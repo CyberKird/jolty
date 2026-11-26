@@ -8,7 +8,7 @@ import { ProfileDot } from '../components/Chat'
 import { UncensoredMark } from '../components/ModelPicker'
 import { LimitResets } from '../components/LimitResets'
 import { api, ENGINE_LABEL, errMsg, levelColor, resetAt, resetIn, useStore } from '../store'
-import { tr } from '@shared/i18n'
+import { tr, trn } from '@shared/i18n'
 import { useExitClose } from '../usePresence'
 import { useShallow } from 'zustand/shallow'
 
@@ -271,7 +271,7 @@ function ModelCatalog({ baseUrl, secret, profileId, models, onChange }: { baseUr
     <div className="catalog">
       <div className="catalog-head">
         <Search size={14} />
-        <input className="input" value={query} autoFocus placeholder={tr("Caută în {n} modele", { n: list.length })} onChange={(e) => setQuery(e.target.value)} />
+        <input className="input" value={query} autoFocus placeholder={trn("Caută în {n} modele", list.length, undefined, { one: "Caută în {n} model", many: "Caută în {n} de modele" })} onChange={(e) => setQuery(e.target.value)} />
         <span className="faint small">{tr("Alese: {n}", { n: picked.length })}</span>
       </div>
       <div className="catalog-list">

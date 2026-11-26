@@ -564,6 +564,8 @@ function registerIpc(): void {
     return r.canceled ? undefined : r.filePaths[0]
   })
   handle('app:openExternal', (url: string) => openWeb(url))
+  // files found damaged at start: the window says so once (store.ts moved them aside, restored the last good copy when it had one)
+  handle('app:damagedFiles', () => store.damagedFiles())
   handle('app:sendBugReport', (message: unknown, facts: unknown) => sendBugReport(message, facts))
   // Windows keeps its toast switches in the registry: one for every app, one per app id. Off in either, and nothing shows outside the window.
   handle('app:notificationsBlocked', async () => {
@@ -683,6 +685,8 @@ if (!app.requestSingleInstanceLock()) {
       isMain: (e) => Boolean(win && !win.isDestroyed() && e.sender === win.webContents),
       state: background.state
     })
+    // the phone's Settings shows the same card (remote-policy.ts allows it); quick.ts answers only the PC's own windows over IPC
+    remote.register('background:state', () => background.state())
     // model lists and the scores table refreshed in the background, so a newly released model is announced without opening the picker
     modelWatch.start({
       scan: !process.env.JOLTY_TEST,

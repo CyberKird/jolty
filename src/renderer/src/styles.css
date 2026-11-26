@@ -445,6 +445,10 @@ a {
   color: var(--white);
   outline: none;
 }
+/* the keyboard needs more than a 3 % tint to see where it is */
+.live-item:focus-visible {
+  box-shadow: inset 0 0 0 1px var(--volt);
+}
 .live-item.active {
   background: rgba(255, 255, 255, 0.055);
   color: var(--white);
@@ -646,6 +650,17 @@ a {
   grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
 }
 
+/* a tag with a long text (a model name): it shrinks to the row and ends in "…" instead of running past a phone's edge */
+.tag.tag-fit {
+  max-width: 100%;
+  min-width: 0;
+}
+.tag-fit .tag-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .tag {
   display: inline-flex;
   align-items: center;
@@ -838,6 +853,10 @@ a {
 .pill-select:hover {
   border-color: var(--line-3);
 }
+/* the select inside draws no ring of its own: the pill shows where the keyboard is */
+.pill-select:has(select:focus-visible) {
+  border-color: var(--volt);
+}
 .pill-select select {
   appearance: none;
   border: 0;
@@ -870,6 +889,47 @@ a {
   text-align: center;
   padding: 56px 20px;
   color: var(--grey-2);
+}
+
+/* a part of the window that stopped (PageBoundary): the error in its own place, the rest keeps working */
+.page-fault {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 100%;
+  min-height: 220px;
+  padding: 32px 24px;
+  text-align: center;
+  color: var(--white);
+}
+.page-fault > svg {
+  color: var(--critical);
+}
+.page-fault-detail {
+  max-width: 520px;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.page-fault .btn {
+  margin-top: 6px;
+}
+/* a page whose code is still arriving (PageLoading): only after 300 ms, so a fast load never flashes */
+.page-loading {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  min-height: 220px;
+  color: var(--grey-2);
+  animation: fade var(--t-base) var(--e-out);
+}
+.page-fault.compact {
+  min-height: 0;
+  padding: 24px 16px;
 }
 
 .toast-stack {
@@ -2658,6 +2718,33 @@ html:is([data-theme='glass'], [data-theme='frost']) .question-option kbd {
   transition-duration: 0.001ms !important;
 }
 
+/* Windows high contrast (forced colours): shadows and tinted backgrounds are dropped, so rings drawn with box-shadow
+   and rows marked only by a tint vanish. The system colours take their place. */
+@media (forced-colors: active) {
+  :focus-visible,
+  .live-item:focus-visible,
+  .picker-opt:focus-visible,
+  .lib-row:focus-visible,
+  .question-option:focus-visible,
+  .attachment button:focus-visible,
+  .wn-close:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  .pill-select:has(select:focus-visible) {
+    border-color: Highlight;
+  }
+  .session-item.active,
+  .live-item.active,
+  .nav-item.active,
+  .page-tab.on,
+  .segmented button.on,
+  .picker-opt.on {
+    outline: 1px solid Highlight;
+    outline-offset: -1px;
+  }
+}
+
 /* ------------------------------------------------------------------ task advice */
 .advice {
   display: flex;
@@ -2854,6 +2941,9 @@ html:is([data-theme='glass'], [data-theme='frost']) .question-option kbd {
   outline: none;
   background: rgba(255, 255, 255, 0.05);
   color: var(--white);
+}
+.picker-opt:focus-visible {
+  box-shadow: inset 0 0 0 1px var(--volt);
 }
 .picker-opt.on {
   color: var(--white);

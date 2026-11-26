@@ -180,6 +180,7 @@ export function createApi(call: Call, listen: Listen, filePath: (file: File) => 
       openExternal: (url) => call('app:openExternal', url),
       sendBugReport: (message, facts) => call('app:sendBugReport', message, facts),
       notificationsBlocked: () => call('app:notificationsBlocked'),
+      damagedFiles: () => call('app:damagedFiles'),
       openNotificationSettings: () => call('app:openNotificationSettings'),
       glassSupport: () => call('app:glassSupport'),
       openColorSettings: () => call('app:openColorSettings'),

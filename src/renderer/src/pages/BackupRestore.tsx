@@ -2,7 +2,7 @@ import { CloudDownload, Loader2, RotateCcw, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { BackupEntry, RestoreInfo, RestoreProgress, RestoreReport } from '@shared/backup'
 import type { ImportPreview } from '@shared/skills'
-import { getLang, tr } from '@shared/i18n'
+import { getLang, tr, trn } from '@shared/i18n'
 import { api, errMsg, timeAgo } from '../store'
 import { fmtSize } from './PackExport'
 import './backup.css'
@@ -213,7 +213,7 @@ export function RestoreReportCard() {
         </button>
       </div>
       <p className="small" style={{ margin: '6px 0 0' }}>
-        {tr("Versiunea din {when} de pe {host}: {n} fișiere.", { when: when(rep.versionAt), host: rep.host, n: rep.files })}
+        {trn("Versiunea din {when} de pe {host}: {n} fișiere.", rep.files, { when: when(rep.versionAt), host: rep.host }, { one: "Versiunea din {when} de pe {host}: un fișier.", many: "Versiunea din {when} de pe {host}: {n} de fișiere." })}
         {rep.personal ? ` ${tr("Au revenit și {n} skilluri, comenzi, instrucțiuni sau servere MCP.", { n: rep.personal })}` : ''}
       </p>
       {rep.missing.length > 0 && (

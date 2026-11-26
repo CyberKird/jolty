@@ -456,9 +456,10 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
-  margin: -10px -8px;
+  /* a 44 px finger target around the small dot; the margins keep the title's line where it was (same 8 x 12 px footprint) */
+  width: 44px;
+  height: 44px;
+  margin: -18px -16px;
   padding: 0;
   border: 0;
   background: none;

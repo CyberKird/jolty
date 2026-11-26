@@ -1965,5 +1965,8 @@
  "Jolty nu trimite nicio statistică, în afară de numărarea anonimă de mai jos, care e oprită până o pornești tu. Pornește Claude Code și Codex cu telemetria, rapoartele de erori, sondajele de feedback și traficul neesențial oprite. Conversațiile, cheile și consumul rămân doar pe PC-ul tău.": "Jolty は、下の匿名カウント（オンにするまでオフ）を除き、統計を一切送信しません。Claude Code と Codex は、テレメトリ、エラーレポート、フィードバック調査、必須ではない通信をオフにして起動します。会話、キー、使用量はこの PC にだけ残ります。",
  "Numărul de pe acest PC:": "この PC の番号:",
  "Pornește numărarea anonimă; o poți opri oricând din Setări": "匿名カウントをオンにします。設定からいつでもオフにできます",
- "Nu se trimite nimic și nu mai întreb": "何も送信されず、今後は確認しません"
+ "Nu se trimite nimic și nu mai întreb": "何も送信されず、今後は確認しません",
+ "Un fișier Jolty era deteriorat ({names}). Am pus înapoi ultima lui copie bună.": "Jolty のファイルが破損していました（{names}）。最後の正常なコピーを元に戻しました。",
+ "Un fișier Jolty era deteriorat ({names}) și nu avea o copie bună. L-am pus deoparte în datele Jolty, nu l-am șters.": "Jolty のファイルが破損していました（{names}）。正常なコピーがなかったため、削除せずに Jolty のデータ内に退避しました。",
+ "Partea asta s-a oprit dintr-o eroare.": "この部分はエラーで停止しました。"
 }

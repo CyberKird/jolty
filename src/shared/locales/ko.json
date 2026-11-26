@@ -1965,5 +1965,8 @@
  "Jolty nu trimite nicio statistică, în afară de numărarea anonimă de mai jos, care e oprită până o pornești tu. Pornește Claude Code și Codex cu telemetria, rapoartele de erori, sondajele de feedback și traficul neesențial oprite. Conversațiile, cheile și consumul rămân doar pe PC-ul tău.": "Jolty는 아래의 익명 집계(켜기 전까지 꺼져 있음)를 제외하고 어떤 통계도 보내지 않습니다. Claude Code와 Codex는 텔레메트리, 오류 보고, 피드백 설문, 필수가 아닌 트래픽을 끈 상태로 실행됩니다. 대화, 키, 사용량은 이 PC에만 남습니다.",
  "Numărul de pe acest PC:": "이 PC의 번호:",
  "Pornește numărarea anonimă; o poți opri oricând din Setări": "익명 집계를 켭니다. 설정에서 언제든지 끌 수 있습니다",
- "Nu se trimite nimic și nu mai întreb": "아무것도 보내지 않으며 다시 묻지 않습니다"
+ "Nu se trimite nimic și nu mai întreb": "아무것도 보내지 않으며 다시 묻지 않습니다",
+ "Un fișier Jolty era deteriorat ({names}). Am pus înapoi ultima lui copie bună.": "Jolty 파일이 손상되었습니다({names}). 마지막 정상 사본으로 되돌렸습니다.",
+ "Un fișier Jolty era deteriorat ({names}) și nu avea o copie bună. L-am pus deoparte în datele Jolty, nu l-am șters.": "Jolty 파일이 손상되었고({names}) 정상 사본이 없었습니다. 삭제하지 않고 Jolty 데이터에 따로 보관했습니다.",
+ "Partea asta s-a oprit dintr-o eroare.": "이 부분이 오류로 멈췄습니다."
 }

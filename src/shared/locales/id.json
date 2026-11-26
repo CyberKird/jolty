@@ -1965,5 +1965,8 @@
  "Jolty nu trimite nicio statistică, în afară de numărarea anonimă de mai jos, care e oprită până o pornești tu. Pornește Claude Code și Codex cu telemetria, rapoartele de erori, sondajele de feedback și traficul neesențial oprite. Conversațiile, cheile și consumul rămân doar pe PC-ul tău.": "Jolty tidak mengirim statistik apa pun, kecuali penghitungan anonim di bawah, yang nonaktif sampai kamu mengaktifkannya. Jolty menjalankan Claude Code dan Codex dengan telemetri, laporan error, survei umpan balik, dan lalu lintas yang tidak penting dimatikan. Percakapan, kunci, dan pemakaian tetap hanya di PC-mu.",
  "Numărul de pe acest PC:": "Nomor di PC ini:",
  "Pornește numărarea anonimă; o poți opri oricând din Setări": "Menyalakan penghitungan anonim; kamu bisa mematikannya kapan saja di Pengaturan",
- "Nu se trimite nimic și nu mai întreb": "Tidak ada yang dikirim dan aku tidak akan bertanya lagi"
+ "Nu se trimite nimic și nu mai întreb": "Tidak ada yang dikirim dan aku tidak akan bertanya lagi",
+ "Un fișier Jolty era deteriorat ({names}). Am pus înapoi ultima lui copie bună.": "Sebuah file Jolty rusak ({names}). Salinan baiknya yang terakhir sudah dikembalikan.",
+ "Un fișier Jolty era deteriorat ({names}) și nu avea o copie bună. L-am pus deoparte în datele Jolty, nu l-am șters.": "Sebuah file Jolty rusak ({names}) dan tidak punya salinan yang baik. File itu disisihkan di data Jolty, tidak dihapus.",
+ "Partea asta s-a oprit dintr-o eroare.": "Bagian ini berhenti karena sebuah kesalahan."
 }

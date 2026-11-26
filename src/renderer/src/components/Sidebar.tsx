@@ -14,7 +14,7 @@ import { ArchivedSection } from './ArchivedSection'
 import { OrganizeMenu } from './OrganizeMenu'
 import { reopenClosed } from '../organize'
 import { splitSessions } from '@shared/organize'
-import { tr } from '@shared/i18n'
+import { tr, trn } from '@shared/i18n'
 import type { SessionMeta } from '@shared/types'
 import { needsAttention } from '@shared/skills'
 import { useShallow } from 'zustand/shallow'
@@ -546,7 +546,7 @@ export function Sidebar() {
           <button key={n.id} className={`nav-item ${page === n.id ? 'active' : ''}`} onClick={() => setPage(n.id)} title={MOVE_HINT} {...navDrag(n.id)}>
             <n.icon size={15} strokeWidth={1.6} /> {n.label}
             {n.id === 'skills' && skillsAttention ? (
-              <span className="count nav-alert" title={tr("{n} skilluri cer atenție", { n: skillsAttention })}>
+              <span className="count nav-alert" title={trn("{n} skilluri cer atenție", skillsAttention, undefined, { one: "{n} skill cere atenție", many: "{n} de skilluri cer atenție" })}>
                 {skillsAttention}
               </span>
             ) : null}

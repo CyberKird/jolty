@@ -925,6 +925,8 @@ export interface JoltyApi {
     sendBugReport(message: string, facts: string): Promise<void>
     /** Windows has toast notifications off for everyone or for Jolty, so none can show outside the window */
     notificationsBlocked(): Promise<boolean>
+    /** Jolty files found damaged since the last call; `restored` = the previous good copy was put back */
+    damagedFiles(): Promise<Array<{ name: string; restored: boolean }>>
     /** opens Windows' own notification settings */
     openNotificationSettings(): Promise<void>
     /** whether the see-through window can work here: 'os' is older than Windows 11 22H2, 'effects-off' is Windows' own switch */

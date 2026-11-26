@@ -16,7 +16,7 @@ import { openWhatsNew } from '../components/WhatsNew'
 import { openShortcuts } from '../components/Shortcuts'
 import { PageTabs, useSavedTab } from '../components/PageTabs'
 import { soundsOn } from '../mascot/sfx'
-import { setLowPowerMode } from '../lowpower'
+import { reduceMotion, setLowPowerMode } from '../lowpower'
 import { getLang, LANGUAGES, tr } from '@shared/i18n'
 import { GEMINI_BROWSER } from '@shared/gemini'
 import { KOFI_URL } from '@shared/links'
@@ -101,7 +101,7 @@ export function SettingsPage() {
               <label className="card row" style={{ marginBottom: 14, cursor: 'pointer' }}>
                 <input
                   type="checkbox"
-                  checked={Boolean(s.reduceMotion)}
+                  checked={reduceMotion(s.reduceMotion)}
                   onChange={async (e) => {
                     const reduceMotion = e.target.checked
                     document.documentElement.classList.toggle('reduce-motion', reduceMotion)

@@ -11,7 +11,7 @@ import { useNow } from './Tasks'
 import { activityFor, useQuiet } from './useActivity'
 import { useAwaiting } from './WorkStatus'
 import type { ActivityKind } from '@shared/activity'
-import { tr } from '@shared/i18n'
+import { tr, trn } from '@shared/i18n'
 import { ActivityGraph, ActivitySizer } from './ActivityGraph'
 import { useAllModels } from './ModelPicker'
 import { iqAt, modelScore } from '@shared/scores'
@@ -341,7 +341,7 @@ function ChangesView({ changes, cwd, review, onSend, onClear }: { changes: Chang
       })}
       {noted > 0 && (
         <div className="review-bar">
-          <span>{noted === 1 ? tr("1 comentariu") : tr("{n} comentarii", { n: String(noted) })}</span>
+          <span>{noted === 1 ? tr("1 comentariu") : trn("{n} comentarii", noted, undefined, { many: "{n} de comentarii" })}</span>
           <button className="btn ghost small" onClick={onClear}>{tr("Șterge tot")}</button>
           <button className="btn primary small" onClick={onSend}>{tr("Trimite comentariile")}</button>
         </div>

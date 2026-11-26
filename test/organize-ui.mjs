@@ -25,10 +25,16 @@ const launch = () => electron.launch({ args: [path.resolve('out/main/index.js'),
 const pause = (ms) => new Promise((r) => setTimeout(r, ms))
 const titles = (win, sel) => win.locator(`${sel} .session-item .title`).allInnerTexts().then((t) => t.map((x) => x.trim()))
 const row = (win, text) => win.locator('.session-item', { hasText: text }).first()
-// locator.hover() hangs in this window; moving the mouse to the row does the same
+// locator.hover() hangs in this window, and page.mouse.move does not reach :hover when the window is behind another one:
+// the mouse event goes straight through the DevTools protocol instead, after the window is brought to the front
 const hover = async (win, loc) => {
+  // scrolled first: a click that scrolls the row afterwards would leave the mouse somewhere else
+  await loc.scrollIntoViewIfNeeded()
   const b = await loc.boundingBox()
-  await win.mouse.move(b.x + b.width / 2, b.y + b.height / 2)
+  await win.bringToFront()
+  const cdp = await win.context().newCDPSession(win)
+  await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: b.x + b.width / 2, y: b.y + b.height / 2 })
+  await cdp.detach()
 }
 const noToast = (win) => win.waitForFunction(() => !document.querySelector('.toast'), undefined, { timeout: 20000 })
 const shot = (win, name) => win.screenshot({ path: path.join(shots, name + '.png') })

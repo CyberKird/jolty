@@ -1965,5 +1965,15 @@
  "Jolty nu trimite nicio statistică, în afară de numărarea anonimă de mai jos, care e oprită până o pornești tu. Pornește Claude Code și Codex cu telemetria, rapoartele de erori, sondajele de feedback și traficul neesențial oprite. Conversațiile, cheile și consumul rămân doar pe PC-ul tău.": "Jolty sendet keine Statistiken, außer der anonymen Zählung unten, die aus bleibt, bis du sie einschaltest. Claude Code und Codex werden mit abgeschalteter Telemetrie, Fehlerberichten, Feedback-Umfragen und nicht notwendigem Datenverkehr gestartet. Unterhaltungen, Schlüssel und Verbrauch bleiben nur auf deinem PC.",
  "Numărul de pe acest PC:": "Zahl auf diesem PC:",
  "Pornește numărarea anonimă; o poți opri oricând din Setări": "Schaltet die anonyme Zählung ein; du kannst sie jederzeit in den Einstellungen ausschalten",
- "Nu se trimite nimic și nu mai întreb": "Es wird nichts gesendet, und ich frage nicht noch einmal"
+ "Nu se trimite nimic și nu mai întreb": "Es wird nichts gesendet, und ich frage nicht noch einmal",
+ "Un fișier Jolty era deteriorat ({names}). Am pus înapoi ultima lui copie bună.": "Eine Jolty-Datei war beschädigt ({names}). Ihre letzte gute Kopie ist wieder an ihrem Platz.",
+ "Un fișier Jolty era deteriorat ({names}) și nu avea o copie bună. L-am pus deoparte în datele Jolty, nu l-am șters.": "Eine Jolty-Datei war beschädigt ({names}) und hatte keine gute Kopie. Sie wurde in den Jolty-Daten beiseitegelegt, nicht gelöscht.",
+ "Partea asta s-a oprit dintr-o eroare.": "Dieser Teil wurde durch einen Fehler angehalten.",
+ "{n} modele instalate#one": "{n} Modell installiert",
+ "{n} skilluri cer atenție#one": "{n} Skill braucht Aufmerksamkeit",
+ "Pachet salvat: {n} elemente, {size}.#one": "Paket gespeichert: {n} Element, {size}.",
+ "{n} elemente cu conținut pentru adulți au rămas în afara pachetului.#one": "{n} Element mit Inhalten für Erwachsene wurde nicht in das Paket aufgenommen.",
+ "{n} elemente aveau date personale, înlocuite cu marcaje precum <email> sau <user>.#one": "{n} Element hatte persönliche Daten, ersetzt durch Platzhalter wie <email> oder <user>.",
+ "Versiunea din {when} de pe {host}: {n} fișiere.#one": "Die Version vom {when} von {host}: {n} Datei.",
+ "Caută în {n} modele#one": "In {n} Modell suchen"
 }

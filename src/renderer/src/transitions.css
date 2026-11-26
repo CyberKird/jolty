@@ -82,6 +82,12 @@ html.low-power .btn:active:not(:disabled) {
 .session-item:hover .when {
   display: block;
   opacity: 0;
+  /* faded out, it still sat over the pin button and took its click */
+  pointer-events: none;
+}
+.session-item .del,
+.session-item .row-act {
+  z-index: 1;
 }
 .session-item .when {
   transition: opacity var(--t-fast) var(--e-move);
@@ -98,6 +104,7 @@ html.low-power .btn:active:not(:disabled) {
   .session-item.active .when {
     display: block;
     opacity: 0;
+    pointer-events: none;
   }
 }
 

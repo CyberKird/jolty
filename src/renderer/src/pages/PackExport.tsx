@@ -2,7 +2,7 @@ import { Loader2, Upload } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import type { PackItem, PackPart, PersonalKind } from '@shared/skills'
 import { api, errMsg, useStore } from '../store'
-import { tr } from '@shared/i18n'
+import { tr, trn } from '@shared/i18n'
 import { useShallow } from 'zustand/shallow'
 
 export const PART_LABEL = (): Record<PackPart, string> => ({
@@ -64,10 +64,10 @@ export function PackExport() {
     try {
       const r = await api.pack.export({ keys: [...picked], name: name.trim(), author: author.trim() || undefined, note: note.trim() || undefined })
       if (r) {
-        toast(tr("Pachet salvat: {n} elemente, {size}.", { n: r.items, size: fmtSize(r.bytes) }))
+        toast(trn("Pachet salvat: {n} elemente, {size}.", r.items, { size: fmtSize(r.bytes) }, { one: "Pachet salvat: {n} element, {size}.", many: "Pachet salvat: {n} de elemente, {size}." }))
         const adult = (r.skipped ?? []).filter((s) => s.reason === 'adult').length
-        if (adult) toast(tr("{n} elemente cu conținut pentru adulți au rămas în afara pachetului.", { n: adult }))
-        if (r.redacted) toast(tr("{n} elemente aveau date personale, înlocuite cu marcaje precum <email> sau <user>.", { n: r.redacted }))
+        if (adult) toast(trn("{n} elemente cu conținut pentru adulți au rămas în afara pachetului.", adult, undefined, { one: "Un element cu conținut pentru adulți a rămas în afara pachetului.", many: "{n} de elemente cu conținut pentru adulți au rămas în afara pachetului." }))
+        if (r.redacted) toast(trn("{n} elemente aveau date personale, înlocuite cu marcaje precum <email> sau <user>.", r.redacted, undefined, { one: "Un element avea date personale, înlocuite cu marcaje precum <email> sau <user>.", many: "{n} de elemente aveau date personale, înlocuite cu marcaje precum <email> sau <user>." }))
       }
     } catch (e) {
       toast(errMsg(e), true)
@@ -122,7 +122,7 @@ export function PackExport() {
         <textarea className="textarea" rows={2} value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} />
       </div>
       <div className="row">
-        <span className="faint small">{tr("{n} selectate, {size}", { n: picked.size, size: fmtSize(size) })}</span>
+        <span className="faint small">{trn("{n} selectate, {size}", picked.size, { size: fmtSize(size) }, { one: "{n} selectat, {size}", many: "{n} de selectate, {size}" })}</span>
         <div className="spacer" />
         <button className="btn primary" disabled={busy || picked.size === 0 || !name.trim()} onClick={() => void run()}>
           {busy ? <Loader2 size={14} className="spin" /> : <Upload size={14} />} {tr("Exportă pachetul")}

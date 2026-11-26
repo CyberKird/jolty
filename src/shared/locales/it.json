@@ -1965,5 +1965,14 @@
  "Jolty nu trimite nicio statistică, în afară de numărarea anonimă de mai jos, care e oprită până o pornești tu. Pornește Claude Code și Codex cu telemetria, rapoartele de erori, sondajele de feedback și traficul neesențial oprite. Conversațiile, cheile și consumul rămân doar pe PC-ul tău.": "Jolty non invia statistiche, a parte il conteggio anonimo qui sotto, che resta disattivato finché non lo attivi tu. Avvia Claude Code e Codex con telemetria, segnalazioni di errori, sondaggi di feedback e traffico non essenziale disattivati. Conversazioni, chiavi e consumi restano solo sul tuo PC.",
  "Numărul de pe acest PC:": "Numero su questo PC:",
  "Pornește numărarea anonimă; o poți opri oricând din Setări": "Attiva il conteggio anonimo; puoi disattivarlo quando vuoi nelle Impostazioni",
- "Nu se trimite nimic și nu mai întreb": "Non viene inviato nulla e non lo chiederò più"
+ "Nu se trimite nimic și nu mai întreb": "Non viene inviato nulla e non lo chiederò più",
+ "Un fișier Jolty era deteriorat ({names}). Am pus înapoi ultima lui copie bună.": "Un file di Jolty era danneggiato ({names}). È stata ripristinata la sua ultima copia valida.",
+ "Un fișier Jolty era deteriorat ({names}) și nu avea o copie bună. L-am pus deoparte în datele Jolty, nu l-am șters.": "Un file di Jolty era danneggiato ({names}) e non aveva una copia valida. È stato messo da parte nei dati di Jolty, non eliminato.",
+ "Partea asta s-a oprit dintr-o eroare.": "Questa parte si è fermata per un errore.",
+ "{n} modele instalate#one": "{n} modello installato",
+ "{n} skilluri cer atenție#one": "{n} skill richiede attenzione",
+ "Pachet salvat: {n} elemente, {size}.#one": "Pacchetto salvato: {n} elemento, {size}.",
+ "{n} selectate, {size}#one": "{n} selezionato, {size}",
+ "{n} elemente cu conținut pentru adulți au rămas în afara pachetului.#one": "{n} elemento con contenuti per adulti è stato lasciato fuori dal pacchetto.",
+ "{n} elemente aveau date personale, înlocuite cu marcaje precum <email> sau <user>.#one": "{n} elemento aveva dati personali, sostituiti da segnaposto come <email> o <user>."
 }

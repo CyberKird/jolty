@@ -1965,5 +1965,11 @@
  "Jolty nu trimite nicio statistică, în afară de numărarea anonimă de mai jos, care e oprită până o pornești tu. Pornește Claude Code și Codex cu telemetria, rapoartele de erori, sondajele de feedback și traficul neesențial oprite. Conversațiile, cheile și consumul rămân doar pe PC-ul tău.": "Jolty नीचे दी गई गुमनाम गिनती के अलावा कोई आँकड़े नहीं भेजता, और वह भी आप चालू करें तब तक बंद रहती है। यह Claude Code और Codex को टेलीमेट्री, त्रुटि रिपोर्ट, फ़ीडबैक सर्वे और गैर-ज़रूरी ट्रैफ़िक बंद करके चलाता है। बातचीत, कुंजियाँ और उपयोग सिर्फ़ आपके PC पर रहते हैं।",
  "Numărul de pe acest PC:": "इस PC का नंबर:",
  "Pornește numărarea anonimă; o poți opri oricând din Setări": "गुमनाम गिनती चालू करता है; इसे सेटिंग्स में कभी भी बंद कर सकते हैं",
- "Nu se trimite nimic și nu mai întreb": "कुछ नहीं भेजा जाएगा और मैं दोबारा नहीं पूछूँगा"
+ "Nu se trimite nimic și nu mai întreb": "कुछ नहीं भेजा जाएगा और मैं दोबारा नहीं पूछूँगा",
+ "Un fișier Jolty era deteriorat ({names}). Am pus înapoi ultima lui copie bună.": "Jolty की एक फ़ाइल ख़राब थी ({names})। उसकी आख़िरी सही कॉपी वापस रख दी गई है।",
+ "Un fișier Jolty era deteriorat ({names}) și nu avea o copie bună. L-am pus deoparte în datele Jolty, nu l-am șters.": "Jolty की एक फ़ाइल ख़राब थी ({names}) और उसकी कोई सही कॉपी नहीं थी। उसे हटाया नहीं गया, Jolty के डेटा में अलग रख दिया गया है।",
+ "Partea asta s-a oprit dintr-o eroare.": "यह हिस्सा एक त्रुटि के कारण रुक गया।",
+ "{n} modele instalate#one": "{n} मॉडल इंस्टॉल है",
+ "{n} skilluri cer atenție#one": "{n} स्किल पर ध्यान चाहिए",
+ "Versiunea din {when} de pe {host}: {n} fișiere.#one": "{host} से {when} का वर्ज़न: {n} फ़ाइल।"
 }

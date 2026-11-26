@@ -1965,5 +1965,16 @@
  "Jolty nu trimite nicio statistică, în afară de numărarea anonimă de mai jos, care e oprită până o pornești tu. Pornește Claude Code și Codex cu telemetria, rapoartele de erori, sondajele de feedback și traficul neesențial oprite. Conversațiile, cheile și consumul rămân doar pe PC-ul tău.": "Jolty no envía ninguna estadística, salvo el recuento anónimo de abajo, que sigue desactivado hasta que lo actives. Inicia Claude Code y Codex con la telemetría, los informes de errores, las encuestas de opinión y el tráfico no esencial desactivados. Las conversaciones, las claves y el consumo se quedan solo en tu PC.",
  "Numărul de pe acest PC:": "Número de este PC:",
  "Pornește numărarea anonimă; o poți opri oricând din Setări": "Activa el recuento anónimo; puedes desactivarlo cuando quieras en Ajustes",
- "Nu se trimite nimic și nu mai întreb": "No se envía nada y no volveré a preguntar"
+ "Nu se trimite nimic și nu mai întreb": "No se envía nada y no volveré a preguntar",
+ "Un fișier Jolty era deteriorat ({names}). Am pus înapoi ultima lui copie bună.": "Un archivo de Jolty estaba dañado ({names}). Se restauró su última copia buena.",
+ "Un fișier Jolty era deteriorat ({names}) și nu avea o copie bună. L-am pus deoparte în datele Jolty, nu l-am șters.": "Un archivo de Jolty estaba dañado ({names}) y no tenía una copia buena. Se apartó en los datos de Jolty, no se eliminó.",
+ "Partea asta s-a oprit dintr-o eroare.": "Esta parte se detuvo por un error.",
+ "{n} modele instalate#one": "{n} modelo instalado",
+ "{n} skilluri cer atenție#one": "{n} skill requiere atención",
+ "Pachet salvat: {n} elemente, {size}.#one": "Paquete guardado: {n} elemento, {size}.",
+ "{n} selectate, {size}#one": "{n} seleccionado, {size}",
+ "{n} elemente cu conținut pentru adulți au rămas în afara pachetului.#one": "{n} elemento con contenido para adultos se dejó fuera del paquete.",
+ "{n} elemente aveau date personale, înlocuite cu marcaje precum <email> sau <user>.#one": "{n} elemento tenía datos personales, sustituidos por marcadores como <email> o <user>.",
+ "Versiunea din {when} de pe {host}: {n} fișiere.#one": "La versión del {when} de {host}: {n} archivo.",
+ "Caută în {n} modele#one": "Buscar en {n} modelo"
 }

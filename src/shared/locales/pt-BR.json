@@ -1965,5 +1965,16 @@
  "Jolty nu trimite nicio statistică, în afară de numărarea anonimă de mai jos, care e oprită până o pornești tu. Pornește Claude Code și Codex cu telemetria, rapoartele de erori, sondajele de feedback și traficul neesențial oprite. Conversațiile, cheile și consumul rămân doar pe PC-ul tău.": "O Jolty não envia nenhuma estatística, exceto a contagem anônima abaixo, que fica desativada até você ativar. Ele inicia o Claude Code e o Codex com telemetria, relatórios de erro, pesquisas de feedback e tráfego não essencial desativados. Conversas, chaves e consumo ficam só no seu PC.",
  "Numărul de pe acest PC:": "Número neste PC:",
  "Pornește numărarea anonimă; o poți opri oricând din Setări": "Ativa a contagem anônima; você pode desativá-la quando quiser nas Configurações",
- "Nu se trimite nimic și nu mai întreb": "Nada é enviado e não vou perguntar de novo"
+ "Nu se trimite nimic și nu mai întreb": "Nada é enviado e não vou perguntar de novo",
+ "Un fișier Jolty era deteriorat ({names}). Am pus înapoi ultima lui copie bună.": "Um arquivo do Jolty estava danificado ({names}). A última cópia boa dele foi restaurada.",
+ "Un fișier Jolty era deteriorat ({names}) și nu avea o copie bună. L-am pus deoparte în datele Jolty, nu l-am șters.": "Um arquivo do Jolty estava danificado ({names}) e não tinha uma cópia boa. Ele foi separado nos dados do Jolty, não apagado.",
+ "Partea asta s-a oprit dintr-o eroare.": "Esta parte parou por causa de um erro.",
+ "{n} modele instalate#one": "{n} modelo instalado",
+ "{n} skilluri cer atenție#one": "{n} skill precisa de atenção",
+ "Pachet salvat: {n} elemente, {size}.#one": "Pacote salvo: {n} item, {size}.",
+ "{n} selectate, {size}#one": "{n} selecionado, {size}",
+ "{n} elemente cu conținut pentru adulți au rămas în afara pachetului.#one": "{n} item com conteúdo adulto ficou fora do pacote.",
+ "{n} elemente aveau date personale, înlocuite cu marcaje precum <email> sau <user>.#one": "{n} item tinha dados pessoais, substituídos por marcadores como <email> ou <user>.",
+ "Versiunea din {when} de pe {host}: {n} fișiere.#one": "A versão de {when} de {host}: {n} arquivo.",
+ "Caută în {n} modele#one": "Buscar em {n} modelo"
 }

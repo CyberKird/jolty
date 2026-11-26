@@ -1,5 +1,5 @@
 // Pin, archive and reopen-closed actions for the sidebar; each one that hides something offers Undo.
-import { tr } from '@shared/i18n'
+import { tr, trn } from '@shared/i18n'
 import type { SessionMeta } from '@shared/types'
 import { api, errMsg, useStore } from './store'
 import { dropDraft } from './drafts'
@@ -23,7 +23,7 @@ export function archive(ids: string[]): void {
     .then(() => {
       for (const id of ids) dropDraft(id)
       if (ids.includes(st().activeId ?? '')) void st().openSession(undefined)
-      st().toast(ids.length === 1 ? tr("Conversația a fost arhivată") : tr("{n} conversații arhivate", { n: ids.length }), false, { label: tr("Anulează"), run: () => void flags(ids, { archived: false }).catch(fail) })
+      st().toast(ids.length === 1 ? tr("Conversația a fost arhivată") : trn("{n} conversații arhivate", ids.length, undefined, { many: "{n} de conversații arhivate" }), false, { label: tr("Anulează"), run: () => void flags(ids, { archived: false }).catch(fail) })
     })
     .catch(fail)
 }

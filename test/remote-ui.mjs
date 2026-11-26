@@ -95,8 +95,16 @@ try {
       return g && a && !document.querySelector('.nav-glow.off') ? { dy: Math.abs(g.top - a.top), dh: Math.abs(g.height - a.height) } : null
     })
     if (glow) assert.ok(glow.dy <= 1 && glow.dh <= 1, `${pages[i]}: the drawer highlight is on its row (off by ${glow.dy} px, ${glow.dh} px tall)`)
+    const before = await phone.evaluate(() => document.querySelector('.main .page-title')?.textContent ?? '')
     await phone.locator('.nav-item').nth(i).click()
     await phone.waitForSelector('.page', { timeout: 15000 })
+    // the page's code can still be on its way over the network (PageLoading shows meanwhile), and the page before stays
+    // during the switch: measured once the new page has drawn its title
+    await phone.waitForFunction(
+      (prev) => !document.querySelector('.page-loading') && document.querySelectorAll('.main .page').length === 1 && (document.querySelector('.main .page-title')?.textContent ?? '') !== prev,
+      before,
+      { timeout: 15000 }
+    )
     await phone.waitForTimeout(500)
     assert.equal(await phone.locator('.toast.error').count(), 0, `${pages[i]}: no refused call`)
     assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true, `${pages[i]} fits the screen`)

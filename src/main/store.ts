@@ -17,11 +17,56 @@ function file(name: string): string {
   return path.join(dataDir(), name)
 }
 
+/** Small files that hold what the person set up: each write keeps the previous version next to it as `.bak`. */
+const KEEP_BACKUP = new Set(['profiles.json', 'secrets.json', 'sessions.json', 'schedules.json', 'settings.json', 'backup-accounts.json', 'backup-config.json'])
+
+/** Files found damaged since the last time the window asked (see damagedFiles). */
+const damaged = new Set<string>()
+
+/** The files that were damaged and how they were handled; the list empties once read, so the window tells it once. */
+export function damagedFiles(): Array<{ name: string; restored: boolean }> {
+  const out = [...damaged].map((entry) => ({ name: entry.replace(/\|.*$/, ''), restored: entry.endsWith('|restored') }))
+  damaged.clear()
+  return out
+}
+
+function parseFile<T>(at: string): T {
+  return JSON.parse(fs.readFileSync(at, 'utf8')) as T
+}
+
+/**
+ * Reads a file of Jolty's. A missing file is the fallback. A damaged one (cut short by a crash or a full disk) is never
+ * written over: it is moved aside as `<name>.damaged-<time>` and the last good version (`.bak`) takes its place when there is
+ * one, so the next save cannot turn a broken chat list into an empty one.
+ */
 function readJson<T>(name: string, fallback: T): T {
+  const at = file(name)
   try {
-    return JSON.parse(fs.readFileSync(file(name), 'utf8')) as T
-  } catch {
-    return fallback
+    return parseFile<T>(at)
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return fallback
+    if (!(err instanceof SyntaxError)) {
+      // locked for a moment (an antivirus scan, a sync tool): one more try before giving up on this read
+      try {
+        return parseFile<T>(at)
+      } catch {
+        return fallback
+      }
+    }
+    try {
+      fs.renameSync(at, `${at}.damaged-${new Date().toISOString().replace(/[:.]/g, '-')}`)
+    } catch {
+      // cannot move it: the write below still goes to a temporary file first
+    }
+    try {
+      const good = parseFile<T>(`${at}.bak`)
+      fs.copyFileSync(`${at}.bak`, at)
+      damaged.add(`${name}|restored`)
+      return good
+    } catch {
+      damaged.add(name)
+      return fallback
+    }
   }
 }
 
@@ -31,6 +76,13 @@ function writeJson(name: string, value: unknown, pretty = true): void {
   const tmp = `${target}.${process.pid}.tmp`
   const json = pretty ? JSON.stringify(value, null, 2) : JSON.stringify(value)
   fs.writeFileSync(tmp, json)
+  if (KEEP_BACKUP.has(name)) {
+    try {
+      fs.copyFileSync(target, `${target}.bak`)
+    } catch {
+      // first save: nothing to keep yet
+    }
+  }
   try {
     fs.renameSync(tmp, target)
   } catch {
