@@ -927,6 +927,12 @@ export interface JoltyApi {
     notificationsBlocked(): Promise<boolean>
     /** Jolty files found damaged since the last call; `restored` = the previous good copy was put back */
     damagedFiles(): Promise<Array<{ name: string; restored: boolean }>>
+    /** versions, this PC's basics and the end of the local log (cleaned of keys, e-mails and the user's name), for a bug report */
+    diagnostics(extra?: Record<string, string>): Promise<string>
+    /** opens the folder with Jolty's local log */
+    openLogs(): Promise<void>
+    /** asks at the PC, then deletes all of Jolty's data and restarts clean; false when the person said no */
+    wipeData(): Promise<boolean>
     /** opens Windows' own notification settings */
     openNotificationSettings(): Promise<void>
     /** whether the see-through window can work here: 'os' is older than Windows 11 22H2, 'effects-off' is Windows' own switch */

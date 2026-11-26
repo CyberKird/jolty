@@ -1993,5 +1993,13 @@
  "{n} elemente cu conținut pentru adulți au rămas în afara pachetului.#one": "{n} item with adult content was left out of the pack.",
  "{n} elemente aveau date personale, înlocuite cu marcaje precum <email> sau <user>.#one": "{n} item had personal data, replaced with markers like <email> or <user>.",
  "Versiunea din {when} de pe {host}: {n} fișiere.#one": "The version from {when} on {host}: {n} file.",
- "Caută în {n} modele#one": "Search {n} model"
+ "Caută în {n} modele#one": "Search {n} model",
+ "Șterge toate datele…": "Delete all data…",
+ "Diagnostic": "Diagnostics",
+ "Un jurnal local cu erorile din Jolty, fără conversații și fără chei. Rămâne pe PC-ul tău; îl trimiți doar tu, dacă vrei.": "A local log of Jolty's errors, without conversations and without keys. It stays on your PC; only you send it, if you want.",
+ "Copiază diagnosticul": "Copy diagnostics",
+ "Deschide jurnalul": "Open the log",
+ "Diagnosticul e copiat. Îl poți lipi într-un raport sau un email.": "Diagnostics copied. You can paste them into a report or an email.",
+ "Ștergi toate datele Jolty?": "Delete all Jolty data?",
+ "Se șterg conversațiile, setările, conturile adăugate în Jolty cu cheile lor, programările și jurnalul. Jolty repornește apoi ca la prima instalare. Backup-urile din cloud și datele lui Claude Code și Codex din ~/.claude și ~/.codex rămân neatinse. Nu se poate anula.": "Your conversations, settings, the accounts added in Jolty with their keys, schedules and the log are deleted. Jolty then restarts as on a fresh install. Cloud backups and the Claude Code and Codex data in ~/.claude and ~/.codex stay untouched. This cannot be undone."
 }

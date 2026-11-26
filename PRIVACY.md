@@ -38,7 +38,9 @@ Jolty talks to the AI providers and services you connect yourself (for example C
 
 ## Your data on your PC
 
-Your chats, settings and accounts live in Jolty's data folder on your PC (Settings, Updates and about shows where, with a button that opens it). Uninstalling Jolty leaves this folder in place so a reinstall finds everything again; delete the folder yourself to remove it all.
+Your chats, settings and accounts live in Jolty's data folder on your PC (Settings, Updates and about shows where, with a button that opens it). Uninstalling Jolty leaves this folder in place so a reinstall finds everything again. To remove it all, use Delete all data in the same place: Jolty asks first, then deletes the folder's contents (conversations, settings, the accounts and keys added in Jolty, schedules, the local log) and starts again as on a fresh install.
+
+Jolty keeps a small local log of its own errors (crashes, failed updates, failed turns) in that folder, at most 2 MB, without conversations, keys or e-mail addresses. It never leaves your PC on its own: Copy diagnostics puts it on your clipboard for you to send if you want.
 
 ## Stop and delete
 

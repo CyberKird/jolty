@@ -1968,5 +1968,13 @@
  "Nu se trimite nimic și nu mai întreb": "아무것도 보내지 않으며 다시 묻지 않습니다",
  "Un fișier Jolty era deteriorat ({names}). Am pus înapoi ultima lui copie bună.": "Jolty 파일이 손상되었습니다({names}). 마지막 정상 사본으로 되돌렸습니다.",
  "Un fișier Jolty era deteriorat ({names}) și nu avea o copie bună. L-am pus deoparte în datele Jolty, nu l-am șters.": "Jolty 파일이 손상되었고({names}) 정상 사본이 없었습니다. 삭제하지 않고 Jolty 데이터에 따로 보관했습니다.",
- "Partea asta s-a oprit dintr-o eroare.": "이 부분이 오류로 멈췄습니다."
+ "Partea asta s-a oprit dintr-o eroare.": "이 부분이 오류로 멈췄습니다.",
+ "Șterge toate datele…": "모든 데이터 삭제…",
+ "Diagnostic": "진단",
+ "Un jurnal local cu erorile din Jolty, fără conversații și fără chei. Rămâne pe PC-ul tău; îl trimiți doar tu, dacă vrei.": "대화와 키가 포함되지 않은 Jolty 오류의 로컬 로그입니다. PC에만 남으며, 원할 때만 직접 보냅니다.",
+ "Copiază diagnosticul": "진단 복사",
+ "Deschide jurnalul": "로그 열기",
+ "Diagnosticul e copiat. Îl poți lipi într-un raport sau un email.": "진단을 복사했습니다. 보고서나 이메일에 붙여 넣을 수 있습니다.",
+ "Ștergi toate datele Jolty?": "Jolty 데이터를 모두 삭제할까요?",
+ "Se șterg conversațiile, setările, conturile adăugate în Jolty cu cheile lor, programările și jurnalul. Jolty repornește apoi ca la prima instalare. Backup-urile din cloud și datele lui Claude Code și Codex din ~/.claude și ~/.codex rămân neatinse. Nu se poate anula.": "대화, 설정, Jolty에 추가한 계정과 키, 예약 작업, 로그가 삭제됩니다. 그런 다음 Jolty가 새로 설치한 것처럼 다시 시작됩니다. 클라우드 백업과 ~/.claude 및 ~/.codex에 있는 Claude Code와 Codex 데이터는 그대로 유지됩니다. 되돌릴 수 없습니다."
 }

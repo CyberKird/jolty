@@ -1974,5 +1974,13 @@
  "Pachet salvat: {n} elemente, {size}.#one": "Pacchetto salvato: {n} elemento, {size}.",
  "{n} selectate, {size}#one": "{n} selezionato, {size}",
  "{n} elemente cu conținut pentru adulți au rămas în afara pachetului.#one": "{n} elemento con contenuti per adulti è stato lasciato fuori dal pacchetto.",
- "{n} elemente aveau date personale, înlocuite cu marcaje precum <email> sau <user>.#one": "{n} elemento aveva dati personali, sostituiti da segnaposto come <email> o <user>."
+ "{n} elemente aveau date personale, înlocuite cu marcaje precum <email> sau <user>.#one": "{n} elemento aveva dati personali, sostituiti da segnaposto come <email> o <user>.",
+ "Șterge toate datele…": "Elimina tutti i dati…",
+ "Diagnostic": "Diagnostica",
+ "Un jurnal local cu erorile din Jolty, fără conversații și fără chei. Rămâne pe PC-ul tău; îl trimiți doar tu, dacă vrei.": "Un registro locale degli errori di Jolty, senza conversazioni e senza chiavi. Resta sul tuo PC; lo invii solo tu, se vuoi.",
+ "Copiază diagnosticul": "Copia diagnostica",
+ "Deschide jurnalul": "Apri il registro",
+ "Diagnosticul e copiat. Îl poți lipi într-un raport sau un email.": "Diagnostica copiata. Puoi incollarla in una segnalazione o in un'email.",
+ "Ștergi toate datele Jolty?": "Eliminare tutti i dati di Jolty?",
+ "Se șterg conversațiile, setările, conturile adăugate în Jolty cu cheile lor, programările și jurnalul. Jolty repornește apoi ca la prima instalare. Backup-urile din cloud și datele lui Claude Code și Codex din ~/.claude și ~/.codex rămân neatinse. Nu se poate anula.": "Vengono eliminati le conversazioni, le impostazioni, gli account aggiunti in Jolty con le loro chiavi, le attività pianificate e il registro. Poi Jolty si riavvia come dopo una nuova installazione. I backup nel cloud e i dati di Claude Code e Codex in ~/.claude e ~/.codex restano intatti. Non si può annullare."
 }

@@ -3,3 +3,4 @@ export const safeStorage = { isEncryptionAvailable: () => false }
 export const shell = { openExternal: async (_url: string) => undefined }
 export const BrowserWindow = { getFocusedWindow: () => undefined }
 export const dialog = {}
+export const session = {}

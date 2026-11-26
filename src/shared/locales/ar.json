@@ -1968,5 +1968,13 @@
  "Nu se trimite nimic și nu mai întreb": "لن يُرسل شيء ولن أسأل مرة أخرى",
  "Un fișier Jolty era deteriorat ({names}). Am pus înapoi ultima lui copie bună.": "كان أحد ملفات Jolty تالفًا ({names}). أُعيدت آخر نسخة سليمة منه.",
  "Un fișier Jolty era deteriorat ({names}) și nu avea o copie bună. L-am pus deoparte în datele Jolty, nu l-am șters.": "كان أحد ملفات Jolty تالفًا ({names}) ولم تكن له نسخة سليمة. نُقل جانبًا داخل بيانات Jolty ولم يُحذف.",
- "Partea asta s-a oprit dintr-o eroare.": "توقف هذا الجزء بسبب خطأ."
+ "Partea asta s-a oprit dintr-o eroare.": "توقف هذا الجزء بسبب خطأ.",
+ "Șterge toate datele…": "حذف كل البيانات…",
+ "Diagnostic": "التشخيص",
+ "Un jurnal local cu erorile din Jolty, fără conversații și fără chei. Rămâne pe PC-ul tău; îl trimiți doar tu, dacă vrei.": "سجل محلي لأخطاء Jolty، من دون المحادثات ومن دون المفاتيح. يبقى على جهازك، ولا يُرسل إلا إذا أرسلته أنت.",
+ "Copiază diagnosticul": "نسخ التشخيص",
+ "Deschide jurnalul": "فتح السجل",
+ "Diagnosticul e copiat. Îl poți lipi într-un raport sau un email.": "تم نسخ التشخيص. يمكنك لصقه في تقرير أو بريد إلكتروني.",
+ "Ștergi toate datele Jolty?": "حذف كل بيانات Jolty؟",
+ "Se șterg conversațiile, setările, conturile adăugate în Jolty cu cheile lor, programările și jurnalul. Jolty repornește apoi ca la prima instalare. Backup-urile din cloud și datele lui Claude Code și Codex din ~/.claude și ~/.codex rămân neatinse. Nu se poate anula.": "ستُحذف المحادثات والإعدادات والحسابات المضافة في Jolty مع مفاتيحها والمهام المجدولة والسجل. ثم يعيد Jolty التشغيل كأنه مثبت من جديد. تبقى النسخ الاحتياطية في السحابة وبيانات Claude Code وCodex في ‎~/.claude و‎~/.codex كما هي. لا يمكن التراجع عن ذلك."
 }

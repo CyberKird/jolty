@@ -30,6 +30,8 @@ import * as system from './system'
 import * as connect from './connect'
 import * as backup from './backup'
 import { sendBugReport } from './bug-report'
+import * as diag from './diag'
+import { clearBrowserData, confirmWipe, wipeIfRequested } from './wipe'
 import * as useTime from './use-time'
 import * as usagePing from './usage-ping'
 import * as obsidian from './obsidian'
@@ -109,6 +111,8 @@ function shrinkForPhone(data: Buffer, mime: string): { data: Buffer; mime: strin
 }
 
 function send(e: ChatEvent): void {
+  // what support needs from a failed turn: that it failed and why, never what was said
+  if (e.type === 'status' && e.status === 'error') diag.log('engine', e.error || 'turn failed')
   background.track(e)
   remote.broadcast('jolty:event', e)
   if (!win || win.isDestroyed()) return
@@ -241,11 +245,14 @@ function createWindow(): void {
     const now = Date.now()
     reloads = reloads.filter((t) => now - t < 60_000)
     console.error(`[jolty] window page ${why}`)
+    diag.log('window', `page ${why}`)
     if (reloads.length >= 3 || !win || win.isDestroyed()) return
     reloads.push(now)
     win.webContents.reload()
   }
   win.webContents.on('render-process-gone', (_e, d) => revive(`gone: ${d.reason}`))
+  // errors the page itself reports (a part of the window that stopped, a failed call): the message only
+  win.webContents.on('console-message', (e) => e.level === 'error' && diag.log('page', e.message))
   win.webContents.on('unresponsive', () => revive('unresponsive'))
   win.webContents.on('did-fail-load', (_e, code, desc, _url, isMain) => isMain && code !== -3 && revive(`failed to load: ${desc}`))
   background.attach(win)
@@ -566,6 +573,20 @@ function registerIpc(): void {
   handle('app:openExternal', (url: string) => openWeb(url))
   // files found damaged at start: the window says so once (store.ts moved them aside, restored the last good copy when it had one)
   handle('app:damagedFiles', () => store.damagedFiles())
+  // diagnostics for a bug report (diag.ts) and "Delete all Jolty data", asked at the PC only (wipe.ts, not in remote-policy.ts)
+  handle('app:diagnostics', (extra: unknown) => diag.reportFor(extra))
+  handle('app:openLogs', async () => {
+    diag.flushNow()
+    fs.mkdirSync(diag.logDir(), { recursive: true })
+    await shell.openPath(diag.logDir())
+  })
+  handle('app:wipeData', () =>
+    confirmWipe(win, async () => {
+      background.apply({ startWithWindows: false })
+      await remote.enable(false).catch(() => undefined)
+      await Promise.all([jolty.shutdown(), nativeComputer.stop(), nativeBrowser.stop()])
+    })
+  )
   handle('app:sendBugReport', (message: unknown, facts: unknown) => sendBugReport(message, facts))
   // Windows keeps its toast switches in the registry: one for every app, one per app id. Off in either, and nothing shows outside the window.
   handle('app:notificationsBlocked', async () => {
@@ -634,6 +655,10 @@ if (!app.requestSingleInstanceLock()) {
   app.exit(0)
 } else {
   app.setAppUserModelId(APP_ID)
+  // "Delete all Jolty data" restarts with WIPE_ARG: the files go before anything reads them
+  const wiped = wipeIfRequested()
+  diag.watch()
+  if (wiped.wiped) diag.log('data', wiped.left.length ? `all data deleted, could not remove: ${wiped.left.join(', ')}` : 'all data deleted')
   // a window behind other windows (or without focus) keeps painting: the Live panel's browser picture and the
   // preview must follow the model while the user works in another app, not only when Jolty is on top
   app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion')
@@ -649,6 +674,9 @@ if (!app.requestSingleInstanceLock()) {
   // a second launch brings the running Jolty back, also from the tray
   app.on('second-instance', () => background.reveal())
   app.whenReady().then(() => {
+    // Chromium holds its own folders while it starts, so the wipe could not remove them: its sessions are emptied instead
+    // (the main window's storage and every saved sign-in partition, such as a profile's claude.ai login)
+    if (wiped.wiped) void clearBrowserData(app.getPath('userData')).then((n) => diag.log('data', `browser storage cleared in ${n} sessions`))
     jolty = new Jolty(send)
     // tests stream fake engine events through the real path (transcript, desktop window, phones); never in a normal run
     if (process.env.JOLTY_TEST) (globalThis as { joltyTestEvent?: (e: ChatEvent) => void }).joltyTestEvent = (e) => (jolty as unknown as { onEngineEvent(e: ChatEvent): void }).onEngineEvent(e)

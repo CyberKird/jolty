@@ -1971,5 +1971,13 @@
  "Partea asta s-a oprit dintr-o eroare.": "यह हिस्सा एक त्रुटि के कारण रुक गया।",
  "{n} modele instalate#one": "{n} मॉडल इंस्टॉल है",
  "{n} skilluri cer atenție#one": "{n} स्किल पर ध्यान चाहिए",
- "Versiunea din {when} de pe {host}: {n} fișiere.#one": "{host} से {when} का वर्ज़न: {n} फ़ाइल।"
+ "Versiunea din {when} de pe {host}: {n} fișiere.#one": "{host} से {when} का वर्ज़न: {n} फ़ाइल।",
+ "Șterge toate datele…": "सारा डेटा मिटाएं…",
+ "Diagnostic": "डायग्नोस्टिक",
+ "Un jurnal local cu erorile din Jolty, fără conversații și fără chei. Rămâne pe PC-ul tău; îl trimiți doar tu, dacă vrei.": "Jolty की त्रुटियों का एक लोकल लॉग, बिना बातचीत और बिना कुंजियों के। यह आपके PC पर ही रहता है; आप चाहें तो ही इसे भेजते हैं।",
+ "Copiază diagnosticul": "डायग्नोस्टिक कॉपी करें",
+ "Deschide jurnalul": "लॉग खोलें",
+ "Diagnosticul e copiat. Îl poți lipi într-un raport sau un email.": "डायग्नोस्टिक कॉपी हो गया। आप इसे किसी रिपोर्ट या ईमेल में चिपका सकते हैं।",
+ "Ștergi toate datele Jolty?": "Jolty का सारा डेटा मिटाएं?",
+ "Se șterg conversațiile, setările, conturile adăugate în Jolty cu cheile lor, programările și jurnalul. Jolty repornește apoi ca la prima instalare. Backup-urile din cloud și datele lui Claude Code și Codex din ~/.claude și ~/.codex rămân neatinse. Nu se poate anula.": "बातचीत, सेटिंग्स, Jolty में जोड़े गए खाते और उनकी कुंजियां, शेड्यूल किए गए काम और लॉग मिटा दिए जाएंगे। इसके बाद Jolty नई इंस्टॉलेशन की तरह फिर से शुरू होगा। क्लाउड बैकअप और ~/.claude व ~/.codex में Claude Code और Codex का डेटा जैसा है वैसा रहेगा। इसे वापस नहीं किया जा सकता।"
 }

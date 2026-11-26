@@ -1976,5 +1976,13 @@
  "{n} elemente cu conținut pentru adulți au rămas în afara pachetului.#one": "{n} item com conteúdo adulto ficou fora do pacote.",
  "{n} elemente aveau date personale, înlocuite cu marcaje precum <email> sau <user>.#one": "{n} item tinha dados pessoais, substituídos por marcadores como <email> ou <user>.",
  "Versiunea din {when} de pe {host}: {n} fișiere.#one": "A versão de {when} de {host}: {n} arquivo.",
- "Caută în {n} modele#one": "Buscar em {n} modelo"
+ "Caută în {n} modele#one": "Buscar em {n} modelo",
+ "Șterge toate datele…": "Apagar todos os dados…",
+ "Diagnostic": "Diagnóstico",
+ "Un jurnal local cu erorile din Jolty, fără conversații și fără chei. Rămâne pe PC-ul tău; îl trimiți doar tu, dacă vrei.": "Um registro local dos erros do Jolty, sem conversas e sem chaves. Fica no seu PC; só você o envia, se quiser.",
+ "Copiază diagnosticul": "Copiar diagnóstico",
+ "Deschide jurnalul": "Abrir o registro",
+ "Diagnosticul e copiat. Îl poți lipi într-un raport sau un email.": "Diagnóstico copiado. Você pode colá-lo em um relatório ou e-mail.",
+ "Ștergi toate datele Jolty?": "Apagar todos os dados do Jolty?",
+ "Se șterg conversațiile, setările, conturile adăugate în Jolty cu cheile lor, programările și jurnalul. Jolty repornește apoi ca la prima instalare. Backup-urile din cloud și datele lui Claude Code și Codex din ~/.claude și ~/.codex rămân neatinse. Nu se poate anula.": "São apagados as conversas, as configurações, as contas adicionadas no Jolty com suas chaves, as tarefas agendadas e o registro. Depois o Jolty reinicia como numa instalação nova. Os backups na nuvem e os dados do Claude Code e do Codex em ~/.claude e ~/.codex ficam intactos. Não dá para desfazer."
 }
