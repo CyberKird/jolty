@@ -3,6 +3,10 @@ import { parseProviderList } from './model-watch-core'
 import * as store from './store'
 import { opencodeOnce } from './engines/opencode-runtime'
 import { tr } from '@shared/i18n'
+import { prettyModelName } from '@shared/model-names'
+import { isNanoGptProfile } from '@shared/nanogpt'
+import { nanoCatalog } from './nanogpt-catalog'
+import type { ProviderModel } from '@shared/types'
 
 /** Sends the one small request that proves a key works; throws a sentence the welcome screen shows as it is. */
 export async function testKey(baseUrl: unknown, model: unknown, key: unknown): Promise<void> {
@@ -29,7 +33,7 @@ export async function testKey(baseUrl: unknown, model: unknown, key: unknown): P
  * The model ids a provider publishes, for the picker in the profile form. The key (typed, else the one saved for the
  * profile when its address is on the same host) goes only to the host of `baseUrl`, and only over https.
  */
-export async function providerModels(baseUrl: unknown, typedKey: unknown, profileId: unknown): Promise<string[]> {
+export async function providerModels(baseUrl: unknown, typedKey: unknown, profileId: unknown): Promise<ProviderModel[]> {
   let host: string
   try {
     const url = new URL(String(baseUrl))
@@ -37,6 +41,11 @@ export async function providerModels(baseUrl: unknown, typedKey: unknown, profil
     host = url.host
   } catch {
     throw new Error(tr("Furnizor necunoscut"))
+  }
+  // NanoGPT's detailed list carries the names; its plain list is ids only (and the catalog needs no key)
+  if (isNanoGptProfile({ baseUrl: String(baseUrl) })) {
+    const named = [...(await nanoCatalog({ baseUrl: String(baseUrl) })).values()]
+    if (named.length) return named.map((m) => ({ id: m.id, label: m.name }))
   }
   let key = typeof typedKey === 'string' ? typedKey.trim() : ''
   if (!key && typeof profileId === 'string') {
@@ -50,8 +59,8 @@ export async function providerModels(baseUrl: unknown, typedKey: unknown, profil
       if (!res.ok) continue
       const text = await res.text()
       if (text.length > 8_000_000) continue
-      const ids = parseProviderList(JSON.parse(text)).map((m) => m.id)
-      if (ids.length) return ids
+      const list = parseProviderList(JSON.parse(text)).map((m) => ({ id: m.id, label: m.label === m.id ? prettyModelName(m.id) : m.label }))
+      if (list.length) return list
     } catch {
       // not the list's address, try the next one
     }

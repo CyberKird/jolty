@@ -70,6 +70,7 @@ import { Scheduler } from './scheduler'
 import * as modelWatch from './model-watch'
 import { modelScore } from '@shared/scores'
 import { isNanoGptProfile, summarizePrivacy, type PrivacySummary } from '@shared/nanogpt'
+import { nanoCatalog, nanoModelNow } from './nanogpt-catalog'
 import { canHelpSetup, setupHelperBrief } from '@shared/setup'
 import { candidates, FULL_PERCENT, pickAuto, rankHelpers, worthRouting, type Candidate } from './auto-model'
 import type { ScheduledTask } from '@shared/schedule'
@@ -458,7 +459,7 @@ export class Jolty {
 
   private recordUsage(u: TurnUsage): void {
     const p = store.loadProfiles().find((x) => x.id === u.profileId)
-    if (p?.auth === 'endpoint') u = { ...u, costUsd: endpointCost(u, p) }
+    if (p?.auth === 'endpoint') u = { ...u, costUsd: endpointCost(u, p, nanoModelNow(p, u.model)?.price) }
     store.appendUsage(u)
     this.send({ type: 'usage', usage: u })
   }
@@ -737,6 +738,11 @@ export class Jolty {
   /** Whether the session's current model can read images itself. */
   private async canSee(meta: SessionMeta): Promise<boolean> {
     const p = this.profile(meta.profileId)
+    if (p.engine === 'claude' && p.auth === 'endpoint' && isNanoGptProfile(p)) {
+      // NanoGPT says per model whether it reads images; the profile's own switch only covers a model the catalog lacks
+      const m = meta.model ? (await nanoCatalog(p)).get(meta.model) : undefined
+      return m?.vision ?? Boolean(p.vision)
+    }
     if (p.engine === 'claude') return p.auth === 'endpoint' ? Boolean(p.vision) : true
     if (isAcp(p.engine)) return true
     try {

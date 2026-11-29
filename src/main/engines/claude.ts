@@ -36,6 +36,9 @@ import { JOLTY_READ_TOOLS, JOLTY_SERVER, JOLTY_TOOLS_PROMPT } from '../jolty-too
 import { modelInfo } from '../local'
 import { noThinkingUrl } from '../thinking-proxy'
 import { endpointEfforts, endpointThinking } from './thinking'
+import { nanoCatalog } from '../nanogpt-catalog'
+import { prettyModelName } from '@shared/model-names'
+import { isNanoGptProfile, nanoEfforts, nanoName, nanoSummary } from '@shared/nanogpt'
 import { editDiff, partialJsonString } from './partial-json'
 import { TaskBoard } from '@shared/tasks'
 import { getSecret, loadSettings, profileDir } from '../store'
@@ -980,13 +983,34 @@ export class ClaudeDriver implements EngineDriver {
     }
   }
 
+  /** A NanoGPT profile's models by the catalog's own names, with what each can do; ids the catalog lacks keep a readable name. */
+  private async nanoModels(profile: Profile): Promise<ModelOption[]> {
+    const catalog = await nanoCatalog(profile)
+    return (profile.models || []).map((id, i) => {
+      const m = catalog.get(id)
+      const efforts = m ? nanoEfforts(m.efforts, m.reasoning) : undefined
+      const base = endpointEfforts(profile)
+      return {
+        id,
+        label: m?.name || nanoName(id),
+        description: m ? nanoSummary(m) : undefined,
+        tip: id,
+        isDefault: i === 0,
+        vision: m?.vision,
+        ...base,
+        ...(efforts ? { efforts } : {})
+      }
+    })
+  }
+
   async models(profile: Profile): Promise<ModelOption[]> {
+    if (profile.auth === 'endpoint' && isNanoGptProfile(profile)) return this.nanoModels(profile)
     if (profile.auth === 'endpoint') {
       return Promise.all(
         (profile.models || []).map(async (id, i) => {
           // a local model has thinking only when Ollama lists the capability
           const thinks = profile.local ? await modelInfo(id).then((m) => m.thinking, () => false) : true
-          return { id, label: id, isDefault: i === 0, ...endpointEfforts(profile, thinks) }
+          return { id, label: profile.local ? id : prettyModelName(id), tip: profile.local ? undefined : id, isDefault: i === 0, ...endpointEfforts(profile, thinks) }
         })
       )
     }

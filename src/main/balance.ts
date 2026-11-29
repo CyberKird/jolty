@@ -1,6 +1,6 @@
 // Remaining balance for Anthropic-compatible providers that document a balance endpoint.
 // Only official endpoints, and the key only goes back to the host the profile already uses.
-import type { Profile, ProviderBalance, TurnUsage } from '@shared/types'
+import type { Profile, ProviderBalance, TokenPrice, TurnUsage } from '@shared/types'
 import { tr } from '@shared/i18n'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -121,9 +121,10 @@ export async function fetchBalance(profile: Profile, secret: string | undefined,
  * What a turn cost on a third-party endpoint, from the prices the user entered ($ per 1M tokens).
  * Claude Code prices every model as an Anthropic one, so without prices there is no cost at all.
  */
-export function endpointCost(u: TurnUsage, profile: Profile): number | undefined {
+export function endpointCost(u: TurnUsage, profile: Profile, listed?: TokenPrice): number | undefined {
   if (profile.local) return 0
-  const p = profile.price
+  // the price the provider lists for this very model wins (NanoGPT prices each model on its own); else the one typed for the profile
+  const p = listed ?? profile.price
   if (!p) return undefined
   const cacheRead = p.cacheRead ?? p.input
   return (u.inputTokens * p.input + u.cacheWriteTokens * p.input + u.cacheReadTokens * cacheRead + u.outputTokens * p.output) / 1e6
