@@ -69,7 +69,7 @@ import { forget } from './recall'
 import { Scheduler } from './scheduler'
 import * as modelWatch from './model-watch'
 import { modelScore } from '@shared/scores'
-import { isNanoGptProfile, summarizePrivacy, type PrivacySummary } from '@shared/nanogpt'
+import { isNanoGptProfile, summarizePrivacy, UNKNOWN_PRIVACY, type PrivacySummary } from '@shared/nanogpt'
 import { nanoCatalog, nanoModelNow } from './nanogpt-catalog'
 import { canHelpSetup, setupHelperBrief } from '@shared/setup'
 import { candidates, FULL_PERCENT, pickAuto, rankHelpers, worthRouting, type Candidate } from './auto-model'
@@ -436,7 +436,8 @@ export class Jolty {
           const res = await fetch(`${base}/models/${encodeURIComponent(model)}/providers`, { headers, signal: AbortSignal.timeout(8000) })
           if (!res.ok) return
           const summary = summarizePrivacy(((await res.json()) as { providers?: Parameters<typeof summarizePrivacy>[0] })?.providers)
-          if (summary) out[model] = summary
+          // a model NanoGPT lists no routes for runs on a fixed route it does not describe: say so instead of staying silent
+          out[model] = summary ?? UNKNOWN_PRIVACY
         } catch {
           // offline or slow: the model simply has no chip
         }

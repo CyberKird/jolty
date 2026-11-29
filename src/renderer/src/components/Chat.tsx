@@ -233,7 +233,7 @@ function Composer(p: ComposerProps) {
   const sendGroup = groups.find((g) => g.profile.id === p.profileId)
   const sendModel = sendGroup?.models.find((m) => m.id === p.model || m.alias === p.model) || sendGroup?.models.find((m) => m.isDefault)
   const sendPrivacy = sendGroup?.privacy?.[sendModel?.id || '']
-  const personal = sendPrivacy && !sendPrivacy.zdr ? personalHint(text) : undefined
+  const personal = sendPrivacy && !sendPrivacy.allZdr ? personalHint(text) : undefined
   const costNote = usageRisk(text, atts.filter((a) => a.mime.startsWith('image/')).length, atts.filter((a) => a.mime.startsWith('video/')).length)
   // the box no longer keeps the waiting list: the conversation shows it, so what waits reads like a message
   const stop = (): void => {

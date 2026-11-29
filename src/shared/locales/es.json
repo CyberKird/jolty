@@ -1851,5 +1851,12 @@
  "Pe automat, interfața se micșorează puțin pe ecranele 1080p și pe laptopuri, ca să încapă mai mult. O poți schimba și cu Ctrl + rotița sau Ctrl +/-, iar Ctrl+0 o readuce pe automat.": "En automático, la interfaz se reduce un poco en pantallas 1080p y portátiles para que quepa más. También puedes cambiarla con Ctrl + rueda del ratón o Ctrl +/-, y Ctrl+0 la devuelve a automático.",
  "Automat (după ecran)": "Automático (según la pantalla)",
  "{profile} s-a deconectat": "{profile} se ha desconectado",
- "Claude a încheiat autentificarea acestui cont. Deschide Conturi și chei și apasă Conectează contul.": "Claude cerró la sesión de esta cuenta. Abre Cuentas y claves y pulsa Conectar la cuenta."
+ "Claude a încheiat autentificarea acestui cont. Deschide Conturi și chei și apasă Conectează contul.": "Claude cerró la sesión de esta cuenta. Abre Cuentas y claves y pulsa Conectar la cuenta.",
+ "ZDR ?": "ZDR ?",
+ "ZDR parțial": "ZDR parcial",
+ "NanoGPT nu descrie rutele acestui model, deci nu știu ce păstrează. Nu îl folosi pentru datele clienților.": "NanoGPT no describe las rutas de este modelo, así que no sé qué conserva. No lo uses para datos de clientes.",
+ "Toate rutele sunt ZDR și în UE: prompturile nu sunt păstrate și rămân în UE.": "Todas las rutas son ZDR y están en la UE: los prompts no se guardan y permanecen en la UE.",
+ "Toate rutele sunt ZDR: prompturile nu sunt păstrate, dar o rută poate fi în afara UE.": "Todas las rutas son ZDR: los prompts no se guardan, pero una ruta puede estar fuera de la UE.",
+ "Doar unele rute sunt ZDR, dintre care una în UE. Ca toate cererile să meargă pe rute ZDR (și în UE), setează cheia pe „ZDR only” și „EU only” în NanoGPT.": "Solo algunas rutas son ZDR, una de ellas en la UE. Para que todas las peticiones vayan por rutas ZDR (y en la UE), configura la clave en “ZDR only” y “EU only” en NanoGPT.",
+ "Doar unele rute sunt ZDR. Ca toate cererile să meargă pe rute ZDR, setează cheia pe „ZDR only” în NanoGPT.": "Solo algunas rutas son ZDR. Para que todas las peticiones vayan por rutas ZDR, configura la clave en “ZDR only” en NanoGPT."
 }

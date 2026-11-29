@@ -34,18 +34,26 @@ export function UncensoredMark({ id, size = 12 }: { id?: string; size?: number }
 /** Whether the route keeps the prompt, in one word: it decides where someone else's personal data may go. */
 export function PrivacyMark({ privacy }: { privacy?: PrivacySummary }) {
   if (!privacy) return null
+  const kind = privacy.unknown ? 'unknown' : privacy.allZdr ? 'zdr' : privacy.zdr ? 'partial' : 'keeps'
+  const label = privacy.unknown ? tr('ZDR ?') : privacy.allZdr ? (privacy.allEu ? tr('ZDR · UE') : 'ZDR') : privacy.zdr ? tr('ZDR parțial') : tr('fără ZDR')
   return (
-    <span className={`picker-badge privacy ${privacy.zdr ? 'zdr' : 'keeps'}`} title={privacyTitle(privacy)}>
-      {privacy.zdr ? (privacy.eu ? tr('ZDR · UE') : 'ZDR') : tr('fără ZDR')}
+    <span className={`picker-badge privacy ${kind}`} title={privacyTitle(privacy)}>
+      {label}
     </span>
   )
 }
 
+/**
+ * What the chip is entitled to say. Which route serves a request is NanoGPT's choice, so "ZDR" is only claimed when every
+ * route is zero retention; a mix says so and names the key settings that make the safe routes the only ones.
+ */
 export function privacyTitle(p: PrivacySummary): string {
+  if (p.unknown) return tr('NanoGPT nu descrie rutele acestui model, deci nu știu ce păstrează. Nu îl folosi pentru datele clienților.')
+  if (p.allZdr) return p.allEu ? tr('Toate rutele sunt ZDR și în UE: prompturile nu sunt păstrate și rămân în UE.') : tr('Toate rutele sunt ZDR: prompturile nu sunt păstrate, dar o rută poate fi în afara UE.')
   if (p.zdr) {
     return p.eu
-      ? tr('Rută ZDR, cu provider în UE: prompturile nu sunt păstrate.')
-      : tr('Rută ZDR: prompturile nu sunt păstrate, dar providerul nu e în UE.')
+      ? tr('Doar unele rute sunt ZDR, dintre care una în UE. Ca toate cererile să meargă pe rute ZDR (și în UE), setează cheia pe „ZDR only” și „EU only” în NanoGPT.')
+      : tr('Doar unele rute sunt ZDR. Ca toate cererile să meargă pe rute ZDR, setează cheia pe „ZDR only” în NanoGPT.')
   }
   return tr('Nu e ZDR: providerul poate păstra prompturile o vreme{where}.', { where: p.region ? ` (${p.region})` : '' })
 }

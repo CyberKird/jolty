@@ -1851,5 +1851,12 @@
  "Pe automat, interfața se micșorează puțin pe ecranele 1080p și pe laptopuri, ca să încapă mai mult. O poți schimba și cu Ctrl + rotița sau Ctrl +/-, iar Ctrl+0 o readuce pe automat.": "On automatic, the interface gets a little smaller on 1080p screens and laptops so more fits. You can also change it with Ctrl + mouse wheel or Ctrl +/-, and Ctrl+0 sets it back to automatic.",
  "Automat (după ecran)": "Automatic (by screen)",
  "{profile} s-a deconectat": "{profile} signed out",
- "Claude a încheiat autentificarea acestui cont. Deschide Conturi și chei și apasă Conectează contul.": "Claude ended the sign-in of this account. Open Accounts and keys and press Connect the account."
+ "Claude a încheiat autentificarea acestui cont. Deschide Conturi și chei și apasă Conectează contul.": "Claude ended the sign-in of this account. Open Accounts and keys and press Connect the account.",
+ "ZDR ?": "ZDR ?",
+ "ZDR parțial": "partial ZDR",
+ "NanoGPT nu descrie rutele acestui model, deci nu știu ce păstrează. Nu îl folosi pentru datele clienților.": "NanoGPT does not describe this model's routes, so I don't know what it keeps. Don't use it for client data.",
+ "Toate rutele sunt ZDR și în UE: prompturile nu sunt păstrate și rămân în UE.": "Every route is ZDR and inside the EU: prompts are not kept and stay in the EU.",
+ "Toate rutele sunt ZDR: prompturile nu sunt păstrate, dar o rută poate fi în afara UE.": "Every route is ZDR: prompts are not kept, but a route may be outside the EU.",
+ "Doar unele rute sunt ZDR, dintre care una în UE. Ca toate cererile să meargă pe rute ZDR (și în UE), setează cheia pe „ZDR only” și „EU only” în NanoGPT.": "Only some routes are ZDR, one of them in the EU. To send every request over ZDR routes (and in the EU), set the key to “ZDR only” and “EU only” in NanoGPT.",
+ "Doar unele rute sunt ZDR. Ca toate cererile să meargă pe rute ZDR, setează cheia pe „ZDR only” în NanoGPT.": "Only some routes are ZDR. To send every request over ZDR routes, set the key to “ZDR only” in NanoGPT."
 }

@@ -1851,5 +1851,12 @@
  "Pe automat, interfața se micșorează puțin pe ecranele 1080p și pe laptopuri, ca să încapă mai mult. O poți schimba și cu Ctrl + rotița sau Ctrl +/-, iar Ctrl+0 o readuce pe automat.": "ऑटोमैटिक पर, 1080p स्क्रीन और लैपटॉप पर इंटरफ़ेस थोड़ा छोटा हो जाता है ताकि ज़्यादा जगह मिले। आप इसे Ctrl + माउस व्हील या Ctrl +/- से भी बदल सकते हैं, और Ctrl+0 इसे वापस ऑटोमैटिक कर देता है।",
  "Automat (după ecran)": "ऑटोमैटिक (स्क्रीन के अनुसार)",
  "{profile} s-a deconectat": "{profile} साइन आउट हो गया",
- "Claude a încheiat autentificarea acestui cont. Deschide Conturi și chei și apasă Conectează contul.": "Claude ने इस खाते का साइन-इन समाप्त कर दिया। खाते और की खोलें और खाता कनेक्ट करें दबाएँ।"
+ "Claude a încheiat autentificarea acestui cont. Deschide Conturi și chei și apasă Conectează contul.": "Claude ने इस खाते का साइन-इन समाप्त कर दिया। खाते और की खोलें और खाता कनेक्ट करें दबाएँ।",
+ "ZDR ?": "ZDR ?",
+ "ZDR parțial": "आंशिक ZDR",
+ "NanoGPT nu descrie rutele acestui model, deci nu știu ce păstrează. Nu îl folosi pentru datele clienților.": "NanoGPT इस मॉडल के रूट नहीं बताता, इसलिए मुझे नहीं पता कि वह क्या सहेजता है। इसे क्लाइंट डेटा के लिए इस्तेमाल न करें।",
+ "Toate rutele sunt ZDR și în UE: prompturile nu sunt păstrate și rămân în UE.": "सभी रूट ZDR हैं और EU के भीतर हैं: प्रॉम्प्ट सहेजे नहीं जाते और EU में ही रहते हैं।",
+ "Toate rutele sunt ZDR: prompturile nu sunt păstrate, dar o rută poate fi în afara UE.": "सभी रूट ZDR हैं: प्रॉम्प्ट सहेजे नहीं जाते, पर कोई रूट EU के बाहर हो सकता है।",
+ "Doar unele rute sunt ZDR, dintre care una în UE. Ca toate cererile să meargă pe rute ZDR (și în UE), setează cheia pe „ZDR only” și „EU only” în NanoGPT.": "केवल कुछ रूट ZDR हैं, उनमें से एक EU में है। हर अनुरोध ZDR रूट (और EU) से जाए, इसके लिए NanoGPT में कुंजी को “ZDR only” और “EU only” पर सेट करें।",
+ "Doar unele rute sunt ZDR. Ca toate cererile să meargă pe rute ZDR, setează cheia pe „ZDR only” în NanoGPT.": "केवल कुछ रूट ZDR हैं। हर अनुरोध ZDR रूट से जाए, इसके लिए NanoGPT में कुंजी को “ZDR only” पर सेट करें।"
 }
