@@ -1851,5 +1851,12 @@
  "Pe automat, interfața se micșorează puțin pe ecranele 1080p și pe laptopuri, ca să încapă mai mult. O poți schimba și cu Ctrl + rotița sau Ctrl +/-, iar Ctrl+0 o readuce pe automat.": "En automatique, l'interface se réduit un peu sur les écrans 1080p et les ordinateurs portables pour afficher davantage. Vous pouvez aussi la changer avec Ctrl + molette ou Ctrl +/-, et Ctrl+0 la remet en automatique.",
  "Automat (după ecran)": "Automatique (selon l'écran)",
  "{profile} s-a deconectat": "{profile} est déconnecté",
- "Claude a încheiat autentificarea acestui cont. Deschide Conturi și chei și apasă Conectează contul.": "Claude a mis fin à la connexion de ce compte. Ouvre Comptes et clés et appuie sur Connecter le compte."
+ "Claude a încheiat autentificarea acestui cont. Deschide Conturi și chei și apasă Conectează contul.": "Claude a mis fin à la connexion de ce compte. Ouvre Comptes et clés et appuie sur Connecter le compte.",
+ "ZDR ?": "ZDR ?",
+ "ZDR parțial": "ZDR partiel",
+ "NanoGPT nu descrie rutele acestui model, deci nu știu ce păstrează. Nu îl folosi pentru datele clienților.": "NanoGPT ne décrit pas les routes de ce modèle, donc je ne sais pas ce qu'il conserve. Ne l'utilise pas pour des données de clients.",
+ "Toate rutele sunt ZDR și în UE: prompturile nu sunt păstrate și rămân în UE.": "Toutes les routes sont ZDR et dans l'UE : les prompts ne sont pas conservés et restent dans l'UE.",
+ "Toate rutele sunt ZDR: prompturile nu sunt păstrate, dar o rută poate fi în afara UE.": "Toutes les routes sont ZDR : les prompts ne sont pas conservés, mais une route peut être hors de l'UE.",
+ "Doar unele rute sunt ZDR, dintre care una în UE. Ca toate cererile să meargă pe rute ZDR (și în UE), setează cheia pe „ZDR only” și „EU only” în NanoGPT.": "Seules certaines routes sont ZDR, dont une dans l'UE. Pour que toutes les requêtes passent par des routes ZDR (et dans l'UE), règle la clé sur « ZDR only » et « EU only » dans NanoGPT.",
+ "Doar unele rute sunt ZDR. Ca toate cererile să meargă pe rute ZDR, setează cheia pe „ZDR only” în NanoGPT.": "Seules certaines routes sont ZDR. Pour que toutes les requêtes passent par des routes ZDR, règle la clé sur « ZDR only » dans NanoGPT."
 }

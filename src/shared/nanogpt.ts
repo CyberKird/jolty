@@ -3,17 +3,24 @@ import { prettyModelName } from './model-names'
 /** What the routes of a NanoGPT model promise about the data they receive, as NanoGPT reports it. */
 
 export interface PrivacySummary {
-  /** at least one route keeps no prompts */
+  /** at least one available route keeps no prompts */
   zdr: boolean
-  /** every available route is zero retention */
+  /** every available route is zero retention: true whatever the key's routing setting */
   allZdr: boolean
-  /** a provider inside the EU or EEA can serve it */
+  /** at least one available route is zero retention and one of NanoGPT's reviewed EU routes */
   eu: boolean
+  /** every available route is zero retention and a reviewed EU route */
+  allEu: boolean
+  /** NanoGPT says nothing about the routes of this model (a fixed route it does not describe) */
+  unknown?: boolean
   /** region code of the route the summary comes from */
   region?: string
   /** the provider's own wording about retention, shortened by the page that shows it */
   note?: string
 }
+
+/** What a model with no published routes shows: the chip says so instead of staying silent. */
+export const UNKNOWN_PRIVACY: PrivacySummary = { zdr: false, allZdr: false, eu: false, allEu: false, unknown: true }
 
 export const isNanoGptProfile = (profile?: { baseUrl?: string }): boolean => {
   try {
@@ -28,21 +35,29 @@ interface ProviderRoute {
   available?: boolean
   privacy?: { classification?: string; retainsPrompts?: boolean; note?: string }
   region?: { code?: string; label?: string }
+  /** NanoGPT has reviewed this route for the "EU only" setting of a key */
+  euInference?: boolean
 }
 
-/** Reads the providers answer of a NanoGPT model page. Undefined when it says nothing useful. */
+/**
+ * Reads the providers answer of a NanoGPT model page. Undefined when it says nothing useful.
+ * Only NanoGPT's own words count: a route is zero retention when its classification is "zdr", and an EU route when NanoGPT
+ * marks it `euInference` (the routes the "EU only" key setting uses). A route with no privacy answer is not zero retention.
+ * Which route serves a request is NanoGPT's choice: only the key's "ZDR only" and "EU only" settings make a subset binding.
+ */
 export function summarizePrivacy(providers: ProviderRoute[] | undefined): PrivacySummary | undefined {
-  const list = (providers || []).filter((p) => p.available !== false && p.privacy)
+  const list = (providers || []).filter((p) => p.available !== false)
   if (!list.length) return undefined
-  const zero = (p: ProviderRoute): boolean => p.privacy?.classification === 'zdr' || p.privacy?.retainsPrompts === false
+  const zero = (p: ProviderRoute): boolean => p.privacy?.classification === 'zdr'
+  const inEu = (p: ProviderRoute): boolean => p.euInference === true
   const zeroRoutes = list.filter(zero)
-  // the EU route is the one worth naming: it is both zero retention and inside the EEA
-  const euRoute = zeroRoutes.find((p) => /^(EU|EEA)$/i.test(p.region?.code || ''))
-  const pick = euRoute || zeroRoutes[0]
+  const euRoutes = zeroRoutes.filter(inEu)
+  const pick = euRoutes[0] || zeroRoutes[0]
   return {
     zdr: zeroRoutes.length > 0,
     allZdr: zeroRoutes.length === list.length,
-    eu: Boolean(euRoute),
+    eu: euRoutes.length > 0,
+    allEu: euRoutes.length === list.length,
     region: pick?.region?.code,
     note: pick?.privacy?.note
   }

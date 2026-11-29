@@ -3393,6 +3393,11 @@ html:is([data-theme='glass'], [data-theme='frost']) .picker-foot .segmented butt
 .picker-badge.privacy.zdr {
   color: var(--grey);
 }
+.picker-badge.privacy.partial,
+.picker-badge.privacy.unknown {
+  color: var(--grey);
+  border-style: dashed;
+}
 .picker-badge.privacy.keeps {
   color: var(--warning);
   border-color: rgba(250, 178, 25, 0.32);

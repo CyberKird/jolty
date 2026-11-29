@@ -64,3 +64,26 @@ test('a turn on NanoGPT is priced by the model it ran on', () => {
   assert.equal(endpointCost(u, profile, { input: 0.198, output: 0.792, cacheRead: 0.0132 }), 0.198 + 0.792 + 0.0132)
   assert.equal(endpointCost(u, profile), 9 + 9 + 9, 'without a listed price the profile price stays')
 })
+
+const route = (provider: string, cls: string | undefined, extra: Record<string, unknown> = {}) => ({ provider, available: true, privacy: cls ? { classification: cls } : undefined, region: { code: 'US' }, ...extra })
+
+test('a privacy chip claims only what every route promises', async () => {
+  const { summarizePrivacy } = await import('../src/shared/nanogpt')
+  // heretic: Sable (US, zero retention) and Entrim (EU, retention unverified) as NanoGPT lists them
+  const heretic = summarizePrivacy([route('sable', 'zdr'), route('entrim', 'retention_training_unknown', { euInference: true, region: { code: 'EU' } })])
+  assert.deepEqual([heretic?.zdr, heretic?.allZdr, heretic?.eu, heretic?.allEu], [true, false, false, false], 'one safe route is not a promise')
+  // GLM 5.3 Uncensored: three zero retention routes, one reviewed for EU, one unavailable and ignored
+  const glm = summarizePrivacy([route('arnict', 'zdr'), route('entrim', 'zdr', { euInference: true, region: { code: 'EU' } }), route('routerhub', 'zdr'), route('kitani', 'logs_training_unknown', { available: false })])
+  assert.deepEqual([glm?.zdr, glm?.allZdr, glm?.eu, glm?.allEu], [true, true, true, false])
+  assert.equal(glm?.region, 'EU')
+  // a single EU route that keeps nothing
+  const csf = summarizePrivacy([route('munito', 'zdr', { euInference: true, region: { code: 'EU' } })])
+  assert.deepEqual([csf?.allZdr, csf?.allEu], [true, true])
+  // an EEA address NanoGPT has not reviewed for its EU setting is not an EU promise
+  assert.equal(summarizePrivacy([route('heabsy', 'zdr', { region: { code: 'EEA' } })])?.eu, false)
+  // a route that says nothing about privacy is not zero retention, and "no training" is not either
+  assert.equal(summarizePrivacy([route('a', 'zdr'), route('b', undefined)])?.allZdr, false)
+  assert.equal(summarizePrivacy([route('a', 'no_training', { privacy: { classification: 'no_training', retainsPrompts: false } })])?.zdr, false)
+  assert.equal(summarizePrivacy([]), undefined)
+  assert.equal(summarizePrivacy([route('x', 'zdr', { available: false })]), undefined)
+})

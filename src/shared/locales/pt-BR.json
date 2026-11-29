@@ -1851,5 +1851,12 @@
  "Pe automat, interfața se micșorează puțin pe ecranele 1080p și pe laptopuri, ca să încapă mai mult. O poți schimba și cu Ctrl + rotița sau Ctrl +/-, iar Ctrl+0 o readuce pe automat.": "No automático, a interface fica um pouco menor em telas 1080p e notebooks para caber mais. Você também pode mudar com Ctrl + roda do mouse ou Ctrl +/-, e Ctrl+0 volta para o automático.",
  "Automat (după ecran)": "Automático (pela tela)",
  "{profile} s-a deconectat": "{profile} foi desconectado",
- "Claude a încheiat autentificarea acestui cont. Deschide Conturi și chei și apasă Conectează contul.": "O Claude encerrou o login desta conta. Abra Contas e chaves e toque em Conectar a conta."
+ "Claude a încheiat autentificarea acestui cont. Deschide Conturi și chei și apasă Conectează contul.": "O Claude encerrou o login desta conta. Abra Contas e chaves e toque em Conectar a conta.",
+ "ZDR ?": "ZDR ?",
+ "ZDR parțial": "ZDR parcial",
+ "NanoGPT nu descrie rutele acestui model, deci nu știu ce păstrează. Nu îl folosi pentru datele clienților.": "A NanoGPT não descreve as rotas deste modelo, então não sei o que ele guarda. Não use para dados de clientes.",
+ "Toate rutele sunt ZDR și în UE: prompturile nu sunt păstrate și rămân în UE.": "Todas as rotas são ZDR e estão na UE: os prompts não são guardados e ficam na UE.",
+ "Toate rutele sunt ZDR: prompturile nu sunt păstrate, dar o rută poate fi în afara UE.": "Todas as rotas são ZDR: os prompts não são guardados, mas uma rota pode estar fora da UE.",
+ "Doar unele rute sunt ZDR, dintre care una în UE. Ca toate cererile să meargă pe rute ZDR (și în UE), setează cheia pe „ZDR only” și „EU only” în NanoGPT.": "Só algumas rotas são ZDR, uma delas na UE. Para que todas as requisições passem por rotas ZDR (e na UE), configure a chave como “ZDR only” e “EU only” no NanoGPT.",
+ "Doar unele rute sunt ZDR. Ca toate cererile să meargă pe rute ZDR, setează cheia pe „ZDR only” în NanoGPT.": "Só algumas rotas são ZDR. Para que todas as requisições passem por rotas ZDR, configure a chave como “ZDR only” no NanoGPT."
 }

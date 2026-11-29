@@ -1851,5 +1851,12 @@
  "Pe automat, interfața se micșorează puțin pe ecranele 1080p și pe laptopuri, ca să încapă mai mult. O poți schimba și cu Ctrl + rotița sau Ctrl +/-, iar Ctrl+0 o readuce pe automat.": "自動では、1080p の画面やノートPCで少し小さく表示し、より多くの内容が収まるようにします。Ctrl + マウスホイールや Ctrl +/- でも変更でき、Ctrl+0 で自動に戻ります。",
  "Automat (după ecran)": "自動(画面に合わせる)",
  "{profile} s-a deconectat": "{profile} がサインアウトされました",
- "Claude a încheiat autentificarea acestui cont. Deschide Conturi și chei și apasă Conectează contul.": "Claude がこのアカウントのサインインを終了しました。「アカウントとキー」を開いて「アカウントを接続」を押してください。"
+ "Claude a încheiat autentificarea acestui cont. Deschide Conturi și chei și apasă Conectează contul.": "Claude がこのアカウントのサインインを終了しました。「アカウントとキー」を開いて「アカウントを接続」を押してください。",
+ "ZDR ?": "ZDR ?",
+ "ZDR parțial": "ZDR 一部",
+ "NanoGPT nu descrie rutele acestui model, deci nu știu ce păstrează. Nu îl folosi pentru datele clienților.": "NanoGPT はこのモデルのルートを公開していないため、何が保存されるか分かりません。顧客データには使わないでください。",
+ "Toate rutele sunt ZDR și în UE: prompturile nu sunt păstrate și rămân în UE.": "すべてのルートが ZDR で EU 内にあります。プロンプトは保存されず、EU 内にとどまります。",
+ "Toate rutele sunt ZDR: prompturile nu sunt păstrate, dar o rută poate fi în afara UE.": "すべてのルートが ZDR です。プロンプトは保存されませんが、EU 外のルートが使われることがあります。",
+ "Doar unele rute sunt ZDR, dintre care una în UE. Ca toate cererile să meargă pe rute ZDR (și în UE), setează cheia pe „ZDR only” și „EU only” în NanoGPT.": "ZDR のルートは一部だけで、そのうち 1 つは EU 内です。すべてのリクエストを ZDR ルート（かつ EU 内）に通すには、NanoGPT でキーを「ZDR only」と「EU only」に設定してください。",
+ "Doar unele rute sunt ZDR. Ca toate cererile să meargă pe rute ZDR, setează cheia pe „ZDR only” în NanoGPT.": "ZDR のルートは一部だけです。すべてのリクエストを ZDR ルートに通すには、NanoGPT でキーを「ZDR only」に設定してください。"
 }
