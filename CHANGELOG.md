@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.37.1
+
+### Fixed
+
+- The glow that shows Jolty is using the PC covers the whole screen again. With a bar that reserves space at the top of the screen (the Seelen UI top bar, a taskbar moved to the top), Windows pushed the glow below the bar, so its top edge and the status pill sat under it. The glow now always takes the full monitor, above the taskbar and such bars, on every monitor and at any scaling, and goes back into place when a bar appears or changes size while Jolty works.
+
 ## 0.37.0
 
 ### New
