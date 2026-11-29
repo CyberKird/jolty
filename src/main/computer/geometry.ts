@@ -85,3 +85,21 @@ export function displayLine(d: DisplayInfo, displays: DisplayInfo[]): string {
 
 /** A view is only good while its display is still there with the same place and size (monitors get unplugged or rearranged). */
 export const stillThere = (displays: DisplayInfo[], d: DisplayInfo): boolean => displays.some((x) => x.id === d.id && x.x === d.x && x.y === d.y && x.w === d.w && x.h === d.h)
+
+export interface DipRect {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+/**
+ * Where the PC-control overlay of a display goes: the display's full bounds in DIP, never its work area, so bars that
+ * reserve screen space (the taskbar, an appbar such as the Seelen UI top bar) stay under the glow instead of above it.
+ */
+export function overlayBounds(screens: { id: number; bounds: DipRect }[], d: DisplayInfo): DipRect {
+  const b = screens.find((x) => x.id === d.id)?.bounds
+  return b ? { x: b.x, y: b.y, width: b.width, height: b.height } : { x: d.x, y: d.y, width: d.w, height: d.h }
+}
+
+export const sameRect = (a: DipRect, b: DipRect): boolean => a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height
