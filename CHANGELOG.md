@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.37.0
+
+### New
+
+- NanoGPT models read like Claude's. Each model shows the name NanoGPT gives it ("DeepSeek V4.1 Flash Heretic Thinking", not the id), with its context size and price per million tokens under it, the id on hover, and only the thinking levels the model really has (GLM 5.3 has no "off", heretic has all six). Models of other providers (DeepSeek, OpenRouter and the like) get a readable name from their id too, and the model list in an account shows the name next to the id.
+- NanoGPT tells Jolty per model whether it reads images. A model that cannot (GLM 5.3 Uncensored) no longer ends a chat with a 400 error once a picture is in it: Jolty describes the picture with the vision profile, as it does for other models without vision.
+- Real cost on NanoGPT. Every turn is priced with the price NanoGPT lists for the model it ran on, so the cost no longer depends on one price typed for the whole account.
+
+### Improvements
+
+- The privacy chip says only what every route promises. A model is "ZDR" only when all the routes NanoGPT can use for it keep no prompts; a mix shows "ZDR partial", and its hover text names the two key settings in NanoGPT ("ZDR only" and "EU only") that make the safe routes the only ones. "EU" now follows NanoGPT's own list of reviewed EU routes, not the country code, and a route with no privacy answer counts as not safe. Models NanoGPT publishes no routes for show "ZDR ?" instead of nothing, and the warning about someone else's personal data in the message box now shows for everything that is not fully ZDR.
+
+### Fixed
+
+- DeepSeek V4.1 Flash showed 39 on the DeepSeek account and 29 on NanoGPT. Both are the same model; the account used an old fallback score. The fallback now matches the benchmark (33 at max effort, 23 for V4 Pro) and the daily scores table knows DeepSeek's own names "deepseek-flash" and "deepseek-pro".
+
 ## 0.36.2
 
 ### Fixed
