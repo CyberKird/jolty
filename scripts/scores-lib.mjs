@@ -61,6 +61,12 @@ export function buildEntries(models) {
     if (e) aliases.push({ ...e, match: [name] })
   }
   for (const e of entries) if (e.fam.startsWith('gemini-')) aliases.push({ ...e, match: [e.fam.slice(7).replace(/-(preview|beta|exp)$/, '')] })
+  // DeepSeek's own API names its models "deepseek-flash" and "deepseek-pro"; they are the newest V4 of each line
+  const deepseek = (line) => entries.filter((e) => /^deepseek-v[\d-]+-(flash|pro)(-\d+)?$/.exec(e.fam)?.[1] === line).sort((a, b) => b.fam.localeCompare(a.fam, 'en', { numeric: true }))[0]
+  for (const line of ['flash', 'pro']) {
+    const e = deepseek(line)
+    if (e) aliases.push({ ...e, match: [`deepseek-${line}`] }, { ...e, match: [`deepseek-v4-${line}`] })
+  }
   const ultra = entries.find((e) => e.fam === 'mimo-v2-6-pro')
   if (ultra) aliases.push({ ...ultra, match: ['mimo-v2-6-pro-ultraspeed'], tps: undefined, note: `${ultra.note}; the ultraspeed service is not measured` })
   // the longest name first, so "gpt-6-1-sol-mini" is tried before "gpt-6-1-sol"; the short aliases come last

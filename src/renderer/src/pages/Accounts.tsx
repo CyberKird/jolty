@@ -1,6 +1,7 @@
 import { GripVertical, KeyRound, ListChecks, Loader2, LogIn, LogOut, Pencil, Plus, RefreshCw, Search, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from 'react'
-import type { AccountStatus, AuthKind, EngineKind, Profile, ProfileInput } from '@shared/types'
+import type { AccountStatus, AuthKind, EngineKind, Profile, ProfileInput, ProviderModel } from '@shared/types'
+import { prettyModelName } from '@shared/model-names'
 import { isAcp } from '@shared/types'
 import { CONNECT_PROVIDERS } from '@shared/setup'
 import { ProfileDot } from '../components/Chat'
@@ -235,7 +236,7 @@ function ProfileCard({ profile, onEdit, dragProps }: { profile: Profile; onEdit:
  * NanoGPT), so only the ones the person uses reach the chat's model picker. The first one picked is the default.
  */
 function ModelCatalog({ baseUrl, secret, profileId, models, onChange }: { baseUrl: string; secret: string; profileId?: string; models: string; onChange: (models: string) => void }) {
-  const [list, setList] = useState<string[]>()
+  const [list, setList] = useState<ProviderModel[]>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
   const [query, setQuery] = useState('')
@@ -253,7 +254,8 @@ function ModelCatalog({ baseUrl, secret, profileId, models, onChange }: { baseUr
   }
   const toggle = (id: string): void => onChange((picked.includes(id) ? picked.filter((m) => m !== id) : [...picked, id]).join(', '))
   const q = query.trim().toLowerCase()
-  const rest = (list ?? []).filter((id) => !picked.includes(id) && (!q || id.toLowerCase().includes(q)))
+  const nameOf = new Map((list ?? []).map((m) => [m.id, m.label]))
+  const rest = (list ?? []).filter((m) => !picked.includes(m.id) && (!q || m.id.toLowerCase().includes(q) || m.label.toLowerCase().includes(q))).map((m) => m.id)
   const shown = [...picked, ...rest.slice(0, 80)]
   if (!list) {
     return (
@@ -276,7 +278,8 @@ function ModelCatalog({ baseUrl, secret, profileId, models, onChange }: { baseUr
         {shown.map((id) => (
           <label key={id} className="catalog-row">
             <input type="checkbox" checked={picked.includes(id)} onChange={() => toggle(id)} />
-            <span className="mono" title={id}>{id}</span>
+            <span title={id}>{nameOf.get(id) || prettyModelName(id)}</span>
+            <span className="mono faint small ellipsis">{id}</span>
             <UncensoredMark id={id} />
           </label>
         ))}
