@@ -3,7 +3,7 @@
 // never take focus and are excluded from screen capture, so the model's screenshots do not show them.
 import { BrowserWindow, screen } from 'electron'
 import { tr } from '@shared/i18n'
-import type { DisplayInfo } from './geometry'
+import { overlayBounds, sameRect, type DisplayInfo } from './geometry'
 
 export interface Overlay {
   /** the model is acting on this display: glow and pointer on */
@@ -54,6 +54,10 @@ window.__ping=(x,y)=>{cs.animate([{transform:'scale(1)'},{transform:'scale(.72)'
 interface Slot {
   win: BrowserWindow
   ready: Promise<void>
+  display: DisplayInfo
+  refit?: NodeJS.Timeout
+  /** refits since the last show, so a bar that keeps pushing the window cannot start a loop */
+  tries: number
 }
 
 export class ScreenOverlay implements Overlay {
@@ -68,12 +72,40 @@ export class ScreenOverlay implements Overlay {
   /** `hint` is the text of the pill, with the kill key in it */
   constructor(hint: () => string) {
     this.hint = hint
+    // a bar that registers or resizes later (Seelen UI, a moved taskbar) changes the work area, and Chromium then squeezes
+    // every plain window into it; also follows resolution and scaling changes
+    screen.on('display-metrics-changed', this.onDisplays)
+    screen.on('display-added', this.onDisplays)
+    screen.on('display-removed', this.onDisplays)
+  }
+
+  private onDisplays = (): void => {
+    for (const s of this.slots.values()) {
+      s.tries = 0
+      this.later(s)
+    }
+  }
+
+  /** Back to the whole display (bounds, not work area). Windows and Chromium push windows below appbars when shown or when the work area changes. */
+  private fit(s: Slot): void {
+    if (s.win.isDestroyed()) return
+    const want = overlayBounds(screen.getAllDisplays(), s.display)
+    if (!sameRect(s.win.getBounds(), want)) s.win.setBounds(want)
+  }
+
+  private later(s: Slot): void {
+    if (s.win.isDestroyed() || s.tries >= 8) return
+    clearTimeout(s.refit)
+    s.refit = setTimeout(() => {
+      s.tries++
+      this.fit(s)
+    }, 60)
   }
 
   private slot(d: DisplayInfo): Slot {
     let s = this.slots.get(d.id)
     if (s && !s.win.isDestroyed()) return s
-    const bounds = screen.getAllDisplays().find((x) => x.id === d.id)?.bounds || { x: d.x, y: d.y, width: d.w, height: d.h }
+    const bounds = overlayBounds(screen.getAllDisplays(), d)
     const win = new BrowserWindow({
       ...bounds,
       show: false,
@@ -85,17 +117,22 @@ export class ScreenOverlay implements Overlay {
       resizable: false,
       movable: false,
       alwaysOnTop: true,
+      // a tool window: tiling managers and appbar shells (Seelen UI) leave it alone, and it never shows in Alt+Tab
+      type: 'toolbar',
       webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false }
     })
     // measured here: a frameless window comes out 48 px shorter than asked on both displays until the bounds are set again
     win.setBounds(bounds)
     win.setAlwaysOnTop(true, 'screen-saver')
+    // pushed or squeezed by someone else (a bar showing up, Windows on show): put it back
+    win.on('move', () => this.later(s!))
+    win.on('resize', () => this.later(s!))
     win.setIgnoreMouseEvents(true)
     // out of desktopCapturer pictures: the model sees the screen, not our decoration
     win.setContentProtection(true)
     const ready = new Promise<void>((resolve) => win.webContents.once('did-finish-load', () => resolve()))
     void win.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(PAGE))
-    s = { win, ready }
+    s = { win, ready, display: d, tries: 0 }
     this.slots.set(d.id, s)
     return s
   }
@@ -110,7 +147,15 @@ export class ScreenOverlay implements Overlay {
     if (this.current && this.current.id !== d.id) this.run(this.current, '__off()')
     this.current = d
     const s = this.slot(d)
-    if (!s.win.isVisible()) s.win.showInactive()
+    s.display = d
+    if (!s.win.isVisible()) {
+      s.win.showInactive()
+      s.tries = 0
+      // above bars that are topmost too (Seelen UI, the taskbar): the last window raised in the topmost band wins
+      s.win.setAlwaysOnTop(true, 'screen-saver')
+      s.win.moveTop()
+    }
+    this.fit(s)
     this.run(d, this.onJs())
     this.track()
     // quiet again a few seconds after the last action
@@ -190,7 +235,13 @@ export class ScreenOverlay implements Overlay {
     clearInterval(this.timer)
     this.timer = undefined
     this.current = undefined
-    for (const s of this.slots.values()) if (!s.win.isDestroyed()) s.win.destroy()
+    screen.off('display-metrics-changed', this.onDisplays)
+    screen.off('display-added', this.onDisplays)
+    screen.off('display-removed', this.onDisplays)
+    for (const s of this.slots.values()) {
+      clearTimeout(s.refit)
+      if (!s.win.isDestroyed()) s.win.destroy()
+    }
     this.slots.clear()
   }
 }

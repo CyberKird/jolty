@@ -2,7 +2,7 @@
 // sizes, stacked screens), the tools name the display, and a stale picture is refused after the layout changes.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { displayAt, displayLine, displayOfRect, placement, stillThere, toPhysical, toPicture, viewOf, type DisplayInfo } from '../src/main/computer/geometry'
+import { displayAt, displayLine, displayOfRect, overlayBounds, placement, sameRect, stillThere, toPhysical, toPicture, viewOf, type DisplayInfo } from '../src/main/computer/geometry'
 import type { HelperState, WinInfo } from '../src/main/computer/helper'
 import { ComputerService } from '../src/main/computer/service'
 
@@ -135,4 +135,20 @@ test('a picture of a display that was unplugged or moved is refused', async () =
   assert.throws(() => svc.physical(s, 5, 5), /monitor layout changed/)
   const click = await svc.call('a', 'computer_click', { x: 5, y: 5 })
   assert.equal(click.isError, true)
+})
+
+test('the PC-control overlay covers the whole display, not the work area left by a top bar or the taskbar', () => {
+  const [main, side] = layouts['right of a 150 % primary']
+  // what Electron reports with Seelen UI's top bar on the 4K screen at 150 % and the taskbar at the bottom (DIP)
+  const screens = [
+    { id: main.id, bounds: { x: 0, y: 0, width: 2560, height: 1440 }, workArea: { x: 0, y: 16, width: 2560, height: 1376 } },
+    { id: side.id, bounds: { x: 2560, y: 0, width: 1920, height: 1080 }, workArea: { x: 2560, y: 0, width: 1920, height: 1032 } }
+  ]
+  assert.deepEqual(overlayBounds(screens, main), { x: 0, y: 0, width: 2560, height: 1440 })
+  assert.deepEqual(overlayBounds(screens, side), { x: 2560, y: 0, width: 1920, height: 1080 })
+  // a window pushed under the bar must be put back
+  assert.equal(sameRect({ x: 0, y: 16, width: 2560, height: 1424 }, overlayBounds(screens, main)), false)
+  assert.equal(sameRect({ x: 0, y: 0, width: 2560, height: 1440 }, overlayBounds(screens, main)), true)
+  // a display Electron no longer lists falls back to its own rectangle
+  assert.deepEqual(overlayBounds([], side), { x: 3840, y: 0, width: 1920, height: 1080 })
 })
