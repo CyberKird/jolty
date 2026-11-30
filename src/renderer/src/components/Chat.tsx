@@ -28,6 +28,8 @@ import { tr } from '@shared/i18n'
 import { Liquid } from './Liquid'
 import { VoiceButton } from './VoiceButton'
 import { WorkStatus } from './WorkStatus'
+import { StepsGroup } from './Steps'
+import { stepRuns } from '@shared/steps'
 import { usePttSetting } from '../dictation'
 import './composer-status.css'
 import { Trans } from './Trans'
@@ -903,6 +905,8 @@ export function ChatView({ session }: { session: SessionMeta }) {
   const loaded = useStore((s) => s.transcripts[session.id] !== undefined) || Date.now() - session.createdAt < 10_000
   const settled = useSettled(loaded)
   const { start, older, reveal } = useWindowedItems(items.length, scrollRef)
+  // more than three tool calls in a row fold into one row
+  const { runOf } = useMemo(() => stepRuns(items), [items])
   const lastReasoning = useMemo(() => {
     for (let i = items.length - 1; i >= 0; i--) if (items[i].kind === 'reasoning') return items[i].id
     return undefined
@@ -1029,7 +1033,9 @@ export function ChatView({ session }: { session: SessionMeta }) {
                     <ProfileDot profile={profile} /> {who}
                   </div>
                 )}
-                {it.kind === 'user' && session.engine === 'claude' ? (
+                {runOf[i] ? (
+                  i === Math.max(runOf[i]!.from, start) && <StepsGroup items={items} run={runOf[i]!} first={start} live={running && runOf[i]!.last} />
+                ) : it.kind === 'user' && session.engine === 'claude' ? (
                   <UserTurn sessionId={session.id} itemId={it.id} disabled={running}>
                     <MessageItem item={it} live={false} />
                   </UserTurn>

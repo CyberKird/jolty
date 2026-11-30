@@ -1,0 +1,68 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import type { ChatItem } from '../src/shared/types'
+import { FOLD_AFTER, currentTool, stepRuns, toolLabel } from '../src/shared/steps'
+import { findMatches } from '../src/shared/find'
+
+type Tool = Extract<ChatItem, { kind: 'tool' }>
+const tool = (id: string, status: Tool['status'] = 'done', name = 'Bash'): ChatItem => ({ kind: 'tool', id, name, title: `$ ${id}`, status, command: id })
+const think = (id: string): ChatItem => ({ kind: 'reasoning', id, text: id })
+const say = (id: string): ChatItem => ({ kind: 'assistant', id, text: id })
+const user = (id: string): ChatItem => ({ kind: 'user', id, text: id })
+
+test('three tool calls stay as they are, four fold into one run', () => {
+  assert.equal(FOLD_AFTER, 3)
+  assert.equal(stepRuns([user('u'), tool('a'), tool('b'), tool('c')]).runs.length, 0)
+  const { runs, runOf } = stepRuns([user('u'), tool('a'), tool('b'), tool('c'), tool('d')])
+  assert.deepEqual(runs, [{ from: 1, to: 4, id: 'a', tools: 4, last: true }])
+  assert.equal(runOf[0], undefined)
+  assert.equal(runOf[2], runs[0])
+})
+
+test('thinking between the calls is inside the run, thinking at its ends stays outside', () => {
+  const items = [user('u'), think('t0'), tool('a'), think('t1'), tool('b'), tool('c'), think('t2'), tool('d'), think('t3')]
+  const { runs, runOf } = stepRuns(items)
+  assert.equal(runs.length, 1)
+  assert.deepEqual([runs[0].from, runs[0].to, runs[0].tools], [2, 7, 4])
+  assert.equal(runOf[1], undefined)
+  assert.equal(runOf[3], runs[0])
+  assert.equal(runOf[8], undefined)
+  // only thinking follows: this is where the model works now
+  assert.equal(runs[0].last, true)
+})
+
+test('an answer, a user message or a notice ends a run; each run counts on its own', () => {
+  const items = [user('u'), tool('a'), tool('b'), tool('c'), tool('d'), say('x'), tool('e'), tool('f'), tool('g'), tool('h'), tool('i'), user('u2'), tool('j'), tool('k')]
+  const { runs } = stepRuns(items)
+  assert.deepEqual(runs.map((r) => [r.id, r.tools, r.last]), [['a', 4, false], ['e', 5, false]])
+  const split = [tool('a'), tool('b'), { kind: 'notice', id: 'n', text: '', level: 'info' } as ChatItem, tool('c'), tool('d')]
+  assert.equal(stepRuns(split).runs.length, 0)
+})
+
+test('the id of a growing run does not change, so its open or closed choice sticks', () => {
+  const grow = [user('u'), tool('a'), tool('b'), tool('c'), tool('d')]
+  const before = stepRuns(grow).runs[0].id
+  const after = stepRuns([...grow, tool('e'), tool('f')]).runs[0]
+  assert.equal(after.id, before)
+  assert.equal(after.tools, 6)
+})
+
+test('the current tool is the running one, else the last', () => {
+  const items = [tool('a'), tool('b', 'running'), tool('c'), tool('d')]
+  const run = stepRuns(items).runs[0]
+  assert.equal(currentTool(items, run)?.id, 'b')
+  const done = [tool('a'), tool('b'), tool('c'), tool('d')]
+  assert.equal(currentTool(done, stepRuns(done).runs[0])?.id, 'd')
+})
+
+test('tool names read plainly', () => {
+  assert.equal(toolLabel('Bash'), 'Bash')
+  assert.equal(toolLabel('mcp__jolty-browser__browser_click'), 'browser click')
+  assert.equal(toolLabel('mcp__Roblox_Studio__execute_luau'), 'execute luau')
+})
+
+test('the find still sees the commands of folded steps: it searches the transcript, not the page', () => {
+  const items = [user('u'), tool('npm-test'), tool('b'), tool('c'), tool('d')]
+  assert.equal(stepRuns(items).runs.length, 1)
+  assert.deepEqual(findMatches(items, 'npm-test'), [{ item: 1, nth: 0 }, { item: 1, nth: 1 }])
+})
