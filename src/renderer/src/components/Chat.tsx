@@ -32,6 +32,7 @@ import { OwnKeyStrip } from './Welcome'
 import { usePresence, useSettled } from '../usePresence'
 import { useShallow } from 'zustand/shallow'
 import { SideChat, SideChatButton } from './SideChat'
+import { MachineChip } from './MachineChip'
 
 const EMPTY: ChatItem[] = []
 
@@ -990,6 +991,7 @@ export function ChatView({ session }: { session: SessionMeta }) {
       <div className="chat-header">
         <ProfileDot profile={profile} size={8} />
         <div className="chat-title">{session.title}</div>
+        <MachineChip profileName={profile?.name} />
         <span className="meta-chip" title={session.cwd}>
           {basename(session.cwd)}
         </span>

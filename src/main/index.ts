@@ -41,6 +41,7 @@ import { nativeScreenInput, nativeScreenSource } from './remote-screen-native'
 import { ScreenVideoAuto } from './remote-ffmpeg'
 import { userServerNames } from './mcp-share'
 import * as github from './github'
+import * as devInfo from './dev-info'
 import { getLang, setLang, tr } from '@shared/i18n'
 import { openableUrl } from '@shared/links'
 import { chatImage } from './chat-images'
@@ -582,6 +583,9 @@ function registerIpc(): void {
   // an image an answer embeds with Markdown: fetched or read here, handed back as data: (the page's CSP allows only that)
   handle('app:chatImage', (src: string) => chatImage(src))
   handle('app:version', () => __JOLTY_VERSION__)
+  handle('app:devBuild', () => devInfo.devBuild())
+  handle('app:machineName', () => devInfo.machineName())
+  handle('app:fileInfo', (paths: string[]) => devInfo.fileInfo(paths))
 }
 
 // One Jolty at a time: two instances would write the same profile and conversation files
