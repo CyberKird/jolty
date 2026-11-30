@@ -9,6 +9,7 @@ import { PhoneSettings } from './PhoneSettings'
 import { ThemeSettings } from './ThemeSettings'
 import { ComputerSettings } from './ComputerSettings'
 import { ChildSessionsSettings } from './ChildSessionsSettings'
+import { DictationSettings } from './DictationSettings'
 import { api, timeAgo, useStore } from '../store'
 import { setMascot, setMascotSize } from '../mascot/Mascot'
 import { openWhatsNew } from '../components/WhatsNew'
@@ -252,6 +253,7 @@ export function SettingsPage() {
                   </span>
                 </label>
               ))}
+              <DictationSettings s={s} setS={setS} />
             </>
           )}
           {tab === 'models' && (

@@ -1,0 +1,165 @@
+/* Composer extras: the key chips (same look as the keys sheet), the working status line, the steps row. */
+
+.kbd-chip,
+.mic-kbd {
+  display: inline-block;
+  min-width: 1.9em;
+  padding: 1px 5px;
+  border: 1px solid var(--line-2);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--s3);
+  font-family: var(--label);
+  font-weight: 500;
+  font-size: 10px;
+  line-height: 1.35;
+  letter-spacing: 0.04em;
+  text-align: center;
+  color: var(--grey-1, var(--white));
+  opacity: 0.85;
+}
+/* the mic button grows by the chip (push-to-talk is on) */
+.btn.voice.has-kbd.idle {
+  width: auto;
+  padding-inline: 7px;
+  gap: 5px;
+}
+.btn.voice.has-kbd.idle:hover .mic-kbd {
+  opacity: 1;
+  color: var(--white);
+}
+/* the Stop button shows Esc beside the square */
+.btn.send-btn.has-kbd {
+  width: auto;
+  gap: 7px;
+  padding-inline: 10px;
+}
+/* no keyboard on the phone */
+.remote .mic-kbd,
+.remote .stop-kbd {
+  display: none;
+}
+.remote .btn.voice.has-kbd.idle,
+.remote .btn.send-btn.has-kbd {
+  width: revert-layer;
+  padding-inline: revert-layer;
+}
+
+/* the working status line: its row is reserved while a chat is open, so it appearing moves nothing */
+.work-status-row {
+  max-width: 940px;
+  min-height: 20px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  padding-inline: 2px;
+  box-sizing: border-box;
+}
+@media (min-width: 1700px) {
+  .work-status-row {
+    max-width: 1020px;
+  }
+}
+.work-status {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  color: var(--grey-2);
+  font-family: var(--label);
+  font-weight: 500;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.work-status-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.work-clock-dot {
+  flex: none;
+}
+
+/* the steps of a turn folded into one row */
+.steps {
+  border: 1px solid var(--line);
+  background: var(--s1);
+}
+.steps-head {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 3px;
+  width: 100%;
+  min-height: 36px;
+  padding: 8px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--grey);
+  cursor: pointer;
+  text-align: start;
+}
+.steps-head:hover {
+  background: rgba(255, 255, 255, 0.025);
+}
+.steps-chev {
+  grid-row: 1;
+  color: var(--grey-2);
+  transition: transform 0.18s ease;
+}
+[dir='rtl'] .steps-chev {
+  transform: scaleX(-1);
+}
+.steps.steps-open .steps-chev {
+  transform: rotate(90deg);
+}
+.steps-count {
+  font-family: var(--label);
+  font-weight: 500;
+  font-size: 11.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--grey-2);
+}
+.steps.steps-running .steps-count {
+  color: var(--volt);
+}
+.steps-now {
+  grid-column: 2;
+  min-width: 0;
+  font-family: var(--code);
+  font-size: 12px;
+  color: var(--grey);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.steps-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  border-top: 1px solid var(--line);
+}
+@media (prefers-reduced-motion: reduce) {
+  .steps-chev {
+    transition: none;
+  }
+}
+
+/* a narrow window has no room for the chips: the bar keeps its switches and the send button inside it */
+@media (max-width: 1100px) {
+  .mic-kbd,
+  .stop-kbd {
+    display: none;
+  }
+  .btn.voice.has-kbd.idle {
+    width: 30px;
+    padding-inline: 0;
+  }
+  .btn.send-btn.has-kbd {
+    width: 40px;
+    padding-inline: 0;
+  }
+}

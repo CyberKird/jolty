@@ -3,7 +3,6 @@
 import { Check, ChevronDown, ChevronUp, Loader2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { capability } from '@shared/complexity'
-import { clock } from '@shared/eta'
 import { sameProvider } from '@shared/provider'
 import type { ChatItem, PlanStep, SessionMeta } from '@shared/types'
 import { api, errMsg, fmtTokens, useStore } from '../store'
@@ -14,19 +13,6 @@ import { Collapse } from './Collapse'
 import { useShallow } from 'zustand/shallow'
 
 const NONE: PlanStep[] = []
-
-/** Time worked this turn beside the composer: small digits and a quiet dot, no estimate of the end. */
-export function WorkClock({ sessionId }: { sessionId: string }) {
-  const turn = useStore((s) => s.clocks[sessionId]?.turn)
-  const now = useNow(true)
-  const elapsed = clock(now - (turn || now))
-  return (
-    <div className="work-clock" role="status" aria-label={tr("Lucrează de {clock}", { clock: elapsed })}>
-      <span className="work-clock-dot" aria-hidden="true" />
-      <span>{elapsed}</span>
-    </div>
-  )
-}
 
 /** The current time, re-read every second while `on`, for clocks that count. */
 export function useNow(on: boolean): number {

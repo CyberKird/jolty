@@ -184,7 +184,8 @@ function createWindow(): void {
     title: 'Jolty',
     icon,
     backgroundColor: '#020204',
-    autoHideMenuBar: true,
+    // no menu bar at all (not one that Alt brings up): holding Alt in the message box is push-to-talk
+    autoHideMenuBar: false,
     show: false,
     // our own dark title bar with the native Windows caption buttons on top of it
     titleBarStyle: 'hidden',
@@ -199,6 +200,7 @@ function createWindow(): void {
   if (process.platform === 'win32' && app.isPackaged) {
     win.setAppDetails({ appId: APP_ID, appIconPath: icon, relaunchCommand: process.execPath, relaunchDisplayName: 'Jolty' })
   }
+  win.setMenuBarVisibility(false)
   win.webContents.setWindowOpenHandler(({ url }) => {
     openWeb(url)
     return { action: 'deny' }

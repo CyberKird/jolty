@@ -400,6 +400,9 @@ export const useStore = create<State>((set, get) => ({
       case 'compacting':
         set((s) => ({ compactions: { ...s.compactions, [e.sessionId]: reduceCompaction(s.compactions[e.sessionId], e) } }))
         return
+      case 'turnOut':
+        set((s) => ({ clocks: { ...s.clocks, [e.sessionId]: { ...s.clocks[e.sessionId], out: e.out } } }))
+        return
       case 'context':
         set((s) => ({ contexts: { ...s.contexts, [e.sessionId]: { used: e.used, window: e.window ?? s.contexts[e.sessionId]?.window } } }))
         return
