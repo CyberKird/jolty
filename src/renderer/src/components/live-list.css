@@ -5,7 +5,16 @@
   gap: 8px;
 }
 .live-need {
+  min-width: 0;
+  margin-inline-start: 10px;
+  letter-spacing: 0.06em;
   color: var(--warning);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.live-head-count {
+  flex: none;
 }
 .live-next {
   display: flex;
