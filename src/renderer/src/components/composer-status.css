@@ -111,7 +111,7 @@
 [dir='rtl'] .steps-chev {
   transform: scaleX(-1);
 }
-.steps.open .steps-chev {
+.steps.steps-open .steps-chev {
   transform: rotate(90deg);
 }
 .steps-count {
@@ -122,7 +122,7 @@
   text-transform: uppercase;
   color: var(--grey-2);
 }
-.steps.live .steps-count {
+.steps.steps-running .steps-count {
   color: var(--volt);
 }
 .steps-now {
@@ -145,5 +145,21 @@
 @media (prefers-reduced-motion: reduce) {
   .steps-chev {
     transition: none;
+  }
+}
+
+/* a narrow window has no room for the chips: the bar keeps its switches and the send button inside it */
+@media (max-width: 1100px) {
+  .mic-kbd,
+  .stop-kbd {
+    display: none;
+  }
+  .btn.voice.has-kbd.idle {
+    width: 30px;
+    padding-inline: 0;
+  }
+  .btn.send-btn.has-kbd {
+    width: 40px;
+    padding-inline: 0;
   }
 }
