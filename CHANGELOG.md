@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.38.0
+
+### New
+
+- Every conversation in the sidebar list has a second line: what it is doing right now, what it waits for, or the start of its last answer. A status mark shows if it runs, waits for you or is done, and a running one shows how long it has been going. Turn it off in Settings ("Rows with details in the list") and the rows are as thin as before.
+- Live tells you how many conversations need you ("2 waiting for you") and ends with a "Next" line. Ctrl+J opens the next conversation that needs you from anywhere (the ones waiting for an approval first, then the finished ones you have not seen). Ctrl+D hides a finished conversation from Live. Both keys are in the shortcuts sheet (Ctrl+/) and on the buttons.
+- Hold Alt to dictate. With the cursor in the message box, hold Alt while you talk and let go: the text lands at the cursor, transcribed on your PC as before. A quick Alt tap does nothing and Alt+1 to 9, Alt+arrows and the other combinations work as they did. The mic button shows the key. It can be switched off in Settings ("Hold a key to dictate").
+- A line above the message box while Jolty works: "Working", the time so far and the output tokens of the turn, so you see the cost climb. It reserves its row, so nothing jumps when it appears.
+- A long run folds into one row: "12 steps so far", with the tool in use under it while it works and "12 steps" when it is done. A click opens the steps, and Find still searches inside them. A turn with three tool calls or fewer stays as it was.
+- Files the assistant creates or changes show as a chip with the name and the size ("wade-play.html 20.5 MB"). A click shows the file in Explorer. Jolty only reads the size, never the content.
+- The computer's name can sit in the chat header, before the folder. It is off by default: turn it on in Settings, and type another name there if you do not want the one Windows uses. It hides in narrow windows. Useful when you work on more than one PC.
+- Sessions a chat starts with start_session can run on any model Jolty can use, not only on the model of the chat. The chat names a profile, a model and an effort from list_models (Claude, Codex, OpenCode, Gemini, a local model), and Jolty checks the names against what is signed in and below its limit. A wrong name comes back as an error that lists what works, never as a silent switch to another model. The models you set in Settings for simple and hard jobs still apply when the chat names none.
+- Unpackaged builds show a small "DEV branch @ commit" line at the bottom of the sidebar, so a test window is never mistaken for the installed app. Installed builds do not show it.
+
+### Improvements
+
+- The Stop button shows its key (Esc). The new keys are in the shortcuts sheet.
+- The new texts are translated into all 12 languages.
+
+### Fixed
+
+- A session that could not start (the engine refused it) no longer leaves its git worktree behind.
+
 ## 0.37.1
 
 ### Fixed
