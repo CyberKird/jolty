@@ -366,6 +366,9 @@ class ClaudeSession implements EngineSession {
   }
   private contextWindow?: number
   private contextUsed = 0
+  /** output tokens of the turn: finished model messages, and the one that just reported its count */
+  private turnOut = 0
+  private msgOut = 0
   private lastCost = 0
   /** a turn is under way: a message sent now lands mid-turn */
   private turn = false
@@ -531,8 +534,13 @@ class ClaudeSession implements EngineSession {
       }
       case 'stream_event': {
         if (m.parent_tool_use_id) return
-        const ev = m.event as { type: string; index?: number; message?: { id: string }; content_block?: Block; delta?: Record<string, unknown> }
-        if (ev.type === 'message_start' && ev.message) {
+        const ev = m.event as { type: string; index?: number; message?: { id: string }; content_block?: Block; delta?: Record<string, unknown>; usage?: { output_tokens?: number } }
+        if (ev.type === 'message_delta' && typeof ev.usage?.output_tokens === 'number') {
+          this.msgOut = ev.usage.output_tokens
+          this.host.emit({ type: 'turnOut', sessionId: sid, out: this.turnOut + this.msgOut })
+        } else if (ev.type === 'message_start' && ev.message) {
+          this.turnOut += this.msgOut
+          this.msgOut = 0
           clearTimeout(this.idleTimer)
           this.currentMsgId = ev.message.id
           this.blockN = 0
@@ -646,6 +654,7 @@ class ClaudeSession implements EngineSession {
         })
         if (m.subtype !== 'success' && !this.stopRequested) this.notice(`Claude s-a oprit: ${m.subtype}`, 'warn')
         this.turn = false
+        this.turnOut = this.msgOut = 0
         // a command left running in the background keeps the chat live until it ends
         if (!this.backgroundRunning()) this.host.emit({ type: 'status', sessionId: sid, status: 'idle' })
         this.armClose()
@@ -762,6 +771,7 @@ class ClaudeSession implements EngineSession {
       return
     }
     const mid = this.turn
+    if (!mid) this.turnOut = this.msgOut = 0
     this.turn = true
     this.host.emit({ type: 'status', sessionId: this.meta.id, status: 'running' })
     this.input.push(text, images, clientId)

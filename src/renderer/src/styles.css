@@ -1984,18 +1984,6 @@ html:is([data-theme='glass'], [data-theme='frost']) .question-option kbd {
   height: 36px;
   padding: 0;
 }
-.work-clock {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 44px;
-  color: var(--grey-2);
-  font-family: var(--label);
-  font-weight: 500;
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
 .work-clock-dot {
   width: 5px;
   height: 5px;

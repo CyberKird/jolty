@@ -3,6 +3,8 @@
 export interface Clock {
   /** the turn started */
   turn?: number
+  /** output tokens of the turn so far, when the engine reports them */
+  out?: number
 }
 
 /** 75 000 ms -> "1:15" */
