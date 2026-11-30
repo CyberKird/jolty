@@ -18,6 +18,7 @@ import { tr } from '@shared/i18n'
 import type { SessionMeta } from '@shared/types'
 import { needsAttention } from '@shared/skills'
 import { useShallow } from 'zustand/shallow'
+import { DevBuild } from './DevBuild'
 
 function money(n: number, currency = 'USD'): string {
   const v = n.toFixed(2)
@@ -602,6 +603,7 @@ export function Sidebar() {
         <BugReportButton />
         <MergeHost />
       </div>
+      <DevBuild />
     </nav>
   )
 }

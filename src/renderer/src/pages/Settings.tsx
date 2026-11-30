@@ -21,6 +21,7 @@ import { GEMINI_BROWSER } from '@shared/gemini'
 import { KOFI_URL } from '@shared/links'
 import { useShallow } from 'zustand/shallow'
 import { Select } from '../components/Select'
+import { MachineSettings } from '../components/MachineSettings'
 
 const TABS = ['general', 'account', 'models', 'tools', 'privacy', 'about'] as const
 type Tab = (typeof TABS)[number]
@@ -172,6 +173,7 @@ export function SettingsPage() {
                   <option value="off">{tr("Mereu oprit")}</option>
                 </Select>
               </div>
+              <MachineSettings s={s} setS={setS} />
               <label className="card row" style={{ marginBottom: 14, cursor: 'pointer' }}>
                 <input
                   type="checkbox"
