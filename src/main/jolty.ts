@@ -61,6 +61,7 @@ import { removeProfileFiles } from './profile-files'
 import { bindJoltyTools } from './jolty-tools'
 import { cleanAnswers } from './ask-user'
 import { accepts, fileKindsOf, readAskFiles, type AskInput, type AskProfile } from './ask-model'
+import { resolveChildPick, wantsOwnModel, type ChildPickInput } from './child-pick'
 import { addWorktree, removeWorktree } from './workers'
 import * as trash from './trash'
 import { learnedFiles, learnedSince, learningNudge } from './learning'
@@ -1016,7 +1017,7 @@ export class Jolty {
    * a worktree and a branch, so the sessions never write the same files. Same account, model and effort as the
    * lead; nobody approves its steps one by one, so it starts in the mode from Settings (no permissions unless changed), with the browser.
    */
-  private async startChild(leadId: string, input: { title: string; brief: string; isolate: boolean; complexity?: string }): Promise<{ meta: SessionMeta; note: string }> {
+  private async startChild(leadId: string, input: { title: string; brief: string; isolate: boolean; complexity?: string; pick?: ChildPickInput }): Promise<{ meta: SessionMeta; note: string }> {
     const lead = this.meta(leadId)
     if (lead.parentId) throw new Error('A session started by another session cannot start sessions of its own.')
     if (lead.temporary) throw new Error('A temporary chat leaves nothing behind, so it cannot start sessions.')
@@ -1024,6 +1025,8 @@ export class Jolty {
     if (mine.length >= MAX_CHILDREN) throw new Error(`This chat already started ${MAX_CHILDREN} sessions: finish with those, or ask the user to start a new chat.`)
     const running = [...this.busy].filter((id) => this.findMeta(id)?.parentId).length
     if (running >= MAX_RUNNING_CHILDREN) throw new Error(`${running} started sessions are working already (the limit is ${MAX_RUNNING_CHILDREN}): use wait_for_sessions, then start the next one.`)
+    // a model the lead named: checked first, so a wrong name leaves no worktree behind
+    const named = input.pick && wantsOwnModel(input.pick) ? resolveChildPick(await this.askProfiles(), input.pick, { profileId: lead.profileId, model: lead.model, effort: lead.effort, engine: lead.engine }) : undefined
     let cwd = lead.cwd
     let tree: Awaited<ReturnType<typeof addWorktree>>
     let note = 'It works in the same folder as you, so do not give it files you are editing yourself.'
@@ -1044,16 +1047,25 @@ export class Jolty {
       else note += ' Opus 5.5 is not available now (not signed in, or at its limit): this one uses the other model settings.'
     }
     if (kind && !pick && st.childAutoModel) pick = await this.autoModel(kind)
-    const own = pick && store.loadProfiles().some((p) => p.id === pick.profileId) ? pick : undefined
-    if (own?.label) note += ` Model chosen by Jolty for a ${kind} job: ${own.label}.`
+    let own = pick && store.loadProfiles().some((p) => p.id === pick.profileId) ? pick : undefined
+    if (named) {
+      // the lead's own choice beats the settings for simple and hard jobs
+      own = { profileId: named.profileId, model: named.model as string, effort: named.effort, label: named.label }
+      note += ` Model chosen by you: ${named.label}.`
+    } else if (own?.label) note += ` Model chosen by Jolty for a ${kind} job: ${own.label}.`
+    const engine = own ? this.profile(own.profileId).engine : lead.engine
     const meta = await this.startSession({
       profileId: own?.profileId ?? lead.profileId,
       cwd,
       model: own ? own.model : lead.model,
       effort: own ? own.effort : lead.effort,
       permissionMode: st.childMode ?? 'full',
-      browser: st.childBrowser !== false && hasJoltyBrowser(lead.engine),
+      browser: st.childBrowser !== false && hasJoltyBrowser(engine),
       title: input.title
+    }).catch((err) => {
+      // the engine refused the start: the worktree made for it must not stay behind
+      if (tree) void removeWorktree(tree.info)
+      throw err
     })
     meta.parentId = leadId
     meta.worktree = tree?.info
