@@ -1,0 +1,121 @@
+/* dev build line, machine chip in the chat header, file chips under write/edit tools; logical properties so Arabic mirrors */
+.dev-build {
+  flex: none;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 18px;
+  padding-block: 0;
+  padding-inline: 12px;
+  border-block-start: 1px solid var(--line);
+  font-family: var(--code);
+  font-size: 10.5px;
+  line-height: 1;
+  color: var(--grey-2);
+  opacity: 0.8;
+  user-select: text;
+}
+/* in a short window the conversation list gives up the line's height, so the account row stays where it always was */
+.sidebar:has(> .dev-build) .session-list {
+  min-height: 38px;
+}
+.dev-build b {
+  flex: none;
+  font-family: var(--label);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--volt);
+}
+.dev-build span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.machine-chip {
+  flex: 0 1 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  max-inline-size: 150px;
+  color: var(--grey-2);
+  font-family: var(--label);
+  font-weight: 500;
+  font-size: 11.5px;
+  letter-spacing: 0.04em;
+}
+.machine-chip-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.machine-chip svg {
+  flex: none;
+}
+html[dir='rtl'] .machine-chip svg {
+  transform: scaleX(-1);
+}
+@media (max-width: 900px) {
+  .machine-chip {
+    display: none;
+  }
+}
+
+.file-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-block: 2px 4px;
+  padding-inline: 10px;
+}
+.file-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-inline-size: 100%;
+  min-height: 22px;
+  padding-block: 0;
+  padding-inline: 8px;
+  border: 1px solid var(--line-2);
+  background: transparent;
+  color: var(--grey);
+  font-family: var(--code);
+  font-size: 11px;
+  cursor: pointer;
+}
+.file-chip:hover,
+.file-chip:focus-visible {
+  border-color: var(--volt-line);
+  color: var(--white);
+}
+.file-chip svg {
+  flex: none;
+}
+.file-chip-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.file-chip-size {
+  flex: none;
+  color: var(--grey-2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* a path an answer mentions gets its size after it (a sibling of the copy chip, so Copy never takes it) once the file is known to exist */
+.md .cv-size {
+  margin-inline-start: 4px;
+  color: var(--grey-2);
+  font-family: var(--code);
+  font-size: 0.85em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  user-select: none;
+}

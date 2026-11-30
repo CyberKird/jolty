@@ -399,9 +399,20 @@ export interface ChildModel {
   model: string
 }
 
+export interface FileInfo {
+  path: string
+  size: number
+  /** false for a missing path, a folder or a link: only regular files get a size */
+  exists: boolean
+}
+
 export interface AppSettings {
   /** where Jolty keeps profiles, conversations and usage (read-only) */
   dataDir: string
+  /** shows the computer's name in the chat header, before the folder */
+  showMachine?: boolean
+  /** the name shown instead of the computer's own */
+  machineLabel?: string
   /** profile that describes images for models that cannot see them */
   visionProfileId?: string
   /** permission mode of sessions a chat starts with start_session; "full" (no permissions) unless set */
@@ -893,6 +904,12 @@ export interface JoltyApi {
     /** an image an answer embeds (https or a local image file) as a data: URL */
     chatImage(src: string): Promise<string>
     version(): Promise<string>
+    /** null in an installed build; in a dev build the branch and short hash of the repo it runs from */
+    devBuild(): Promise<{ branch?: string; hash?: string } | null>
+    /** the computer's name (os hostname) */
+    machineName(): Promise<string>
+    /** size of each regular file in the list (stat only; absolute paths, at most 50 per call) */
+    fileInfo(paths: string[]): Promise<FileInfo[]>
   }
   /** the merge assistant for a session's worktree branch; every call that changes git state is a user click */
   merge: {
