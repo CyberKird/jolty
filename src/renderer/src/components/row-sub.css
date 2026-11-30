@@ -1,0 +1,42 @@
+/* the second line of a conversation row in the sidebar (setting "sessionSubtitles"): what it does, waits for, or said last */
+.session-item.has-sub {
+  flex-wrap: wrap;
+  align-content: center;
+  row-gap: 1px;
+  height: auto;
+  min-height: 46px;
+  padding-block: 5px;
+  contain-intrinsic-size: auto 46px;
+}
+.session-item .row-sub {
+  order: 99;
+  flex: 1 1 100%;
+  min-width: 0;
+  /* under the title: the status mark (7px) and the gap */
+  padding-inline-start: 17px;
+  font-size: 11.5px;
+  line-height: 1.3;
+  color: var(--grey-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.session-item .when {
+  font-variant-numeric: tabular-nums;
+}
+.session-item.running .when {
+  color: var(--volt);
+}
+.session-item.waiting .row-sub {
+  color: var(--warning);
+}
+.dot.waiting {
+  background: var(--warning) !important;
+  animation: blink-soft 1.2s steps(2) infinite;
+}
+.row-check {
+  flex: none;
+  /* same footprint as the 7px dot */
+  margin-inline: -1.5px;
+  color: var(--volt);
+}

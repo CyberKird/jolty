@@ -1,0 +1,76 @@
+/* Live list: the counter of what needs the user, the "next" footer and the key chips */
+.live-head-count {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.live-need {
+  min-width: 0;
+  margin-inline-start: 10px;
+  letter-spacing: 0.06em;
+  color: var(--warning);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.live-head-count {
+  flex: none;
+}
+.live-next {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 6px;
+  padding: 6px 12px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: transparent;
+  color: var(--grey);
+  font: inherit;
+  font-size: 12px;
+  text-align: start;
+  cursor: pointer;
+}
+.live-next:hover,
+.live-next:focus-visible {
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--white);
+  outline: none;
+}
+.live-next-text {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.live-next-text b {
+  font-weight: 500;
+  color: var(--white);
+}
+.live-kbd {
+  flex: none;
+  min-width: 20px;
+  padding: 1px 6px;
+  border: 1px solid var(--line-2);
+  border-bottom-width: 2px;
+  background: var(--s3);
+  font-family: var(--label);
+  font-weight: 500;
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  text-align: center;
+  color: var(--grey);
+  unicode-bidi: isolate;
+  direction: ltr;
+}
+/* the hide hint rides next to the cross of a finished row, shown for the open or focused one */
+.live-item .live-kbd.hide-key {
+  display: none;
+}
+.live-item.done.active .live-kbd.hide-key,
+.live-item.done:focus-visible .live-kbd.hide-key,
+.live-item.done:focus-within .live-kbd.hide-key {
+  display: inline-block;
+}

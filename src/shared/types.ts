@@ -175,6 +175,8 @@ export interface SessionMeta {
   archived?: boolean
   /** a run of a scheduled task (started by Jolty, nobody typed in it) */
   scheduled?: boolean
+  /** first line of the last answer as plain text, kept when a turn ends: the second line of the sidebar row (older sessions have none) */
+  lastSnippet?: string
 }
 
 /** A conversation the user removed this run: Jolty keeps it until it closes so it can be reopened. */
@@ -441,6 +443,8 @@ export interface AppSettings {
   theme?: 'volt' | 'glass' | 'frost'
   /** Glass theme: how much of the desktop shows through the window, 0 (solid) to 100; needs Windows 11 22H2 */
   glassClear?: number
+  /** a second line under each conversation in the sidebar (what it does or its last answer), a waiting and a finished mark and the elapsed time; on unless false */
+  sessionSubtitles?: boolean
   /** calmer UI: no entrance animations or panel slides (independent of the Windows setting) */
   reduceMotion?: boolean
   /** flat look and a lighter mascot for weak PCs; 'auto' (the default) turns on for 4 cores or fewer, or 4 GB of memory or less */

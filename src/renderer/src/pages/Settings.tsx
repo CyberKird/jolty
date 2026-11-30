@@ -136,6 +136,19 @@ export function SettingsPage() {
                   ))}
                 </Select>
               </div>
+              <label className="card row" style={{ marginBottom: 14, cursor: 'pointer' }}>
+                <input
+                  type="checkbox"
+                  checked={s.sessionSubtitles !== false}
+                  onChange={async (e) => setS(await api.app.saveSettings({ sessionSubtitles: e.target.checked }))}
+                />
+                <span>
+                  <b>{tr("Rânduri cu detalii în listă")}</b>
+                  <span className="muted small" style={{ display: 'block' }}>
+                    {tr("Sub fiecare conversație din bara laterală: ce face acum, ce așteaptă sau ultimul răspuns, plus timpul scurs cât lucrează.")}
+                  </span>
+                </span>
+              </label>
               <div className="card" style={{ marginBottom: 14 }}>
                 <div className="row" style={{ marginBottom: 10 }}>
                   <Gauge size={16} color="var(--volt)" />
