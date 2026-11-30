@@ -2,6 +2,7 @@
 // token, one URL per chat): search and read earlier conversations, schedule work for later, and run
 // several sessions at once (start_session, worktrees, a shared ledger). Like Hermes' session_search
 // and cronjob tools, for Claude Code and Codex.
+import { parseChildPick, type ChildPickInput } from './child-pick'
 import type { AskQuestion, ChatItem, PermissionMode, SessionMeta } from '@shared/types'
 import type { ScheduledTask } from '@shared/schedule'
 import { pageOf, savedTurns, search, turnsOf } from './recall'
@@ -18,7 +19,7 @@ export const JOLTY_SERVER = 'jolty'
 export const JOLTY_READ_TOOLS = ['search_conversations', 'read_conversation', 'list_scheduled_tasks', 'list_sessions', 'wait_for_sessions', 'ledger_read', 'ledger_write', 'list_models', 'find_skills']
 
 export const JOLTY_TOOLS_PROMPT =
-  'Jolty tools (MCP server "jolty"): search_conversations and read_conversation find and read the user\'s earlier conversations in Jolty on this PC; use them on your own, without asking, when the user refers to earlier work, a past decision or "what we talked about", or continues a project and you lack its context: search before asking the user to repeat it, and not on every message. schedule_task runs a prompt later or on a repeat, each run in a new conversation, while Jolty is open; list_scheduled_tasks and cancel_scheduled_task manage them. Schedule only when the user asks for it. Several jobs at once: start_session gives each job its own session (own git worktree and branch when the project is a repository) with a short brief that stands on its own; wait_for_sessions returns when they end, list_sessions shows their state and last answer, send_to_session talks to one. Merging their branches is your job. ledger_read and ledger_write keep one shared notes file for the project: read it first when you start, and write decisions, state and open work there instead of re-exploring the codebase. list_models shows the other profiles and models you can ask, with their intelligence and speed; ask_model sends one question (and files) to the profile and model you or the user chose and returns its answer, with no tools: use it for a second opinion or when the user names a model, and never pick a model for them. Start sessions only when the user asked for parallel work or the task clearly splits into independent jobs.'
+  'Jolty tools (MCP server "jolty"): search_conversations and read_conversation find and read the user\'s earlier conversations in Jolty on this PC; use them on your own, without asking, when the user refers to earlier work, a past decision or "what we talked about", or continues a project and you lack its context: search before asking the user to repeat it, and not on every message. schedule_task runs a prompt later or on a repeat, each run in a new conversation, while Jolty is open; list_scheduled_tasks and cancel_scheduled_task manage them. Schedule only when the user asks for it. Several jobs at once: start_session gives each job its own session (own git worktree and branch when the project is a repository) with a short brief that stands on its own; wait_for_sessions returns when they end, list_sessions shows their state and last answer, send_to_session talks to one. Merging their branches is your job. ledger_read and ledger_write keep one shared notes file for the project: read it first when you start, and write decisions, state and open work there instead of re-exploring the codebase. list_models shows the other profiles and models you can ask or start sessions on, with their intelligence and speed (start_session takes a profile, model and effort from it); ask_model sends one question (and files) to the profile and model you or the user chose and returns its answer, with no tools: use it for a second opinion or when the user names a model, and never pick a model for them. Start sessions only when the user asked for parallel work or the task clearly splits into independent jobs.'
 
 export interface ToolHost {
   /** saved conversations (never temporary ones) */
@@ -28,7 +29,7 @@ export interface ToolHost {
   history(sessionId: string): Promise<ChatItem[]>
   scheduler: Scheduler
   /** a new session for one job of a lead session */
-  startChild(leadId: string, input: { title: string; brief: string; isolate: boolean; complexity?: string }): Promise<{ meta: SessionMeta; note: string }>
+  startChild(leadId: string, input: { title: string; brief: string; isolate: boolean; complexity?: string; pick?: ChildPickInput }): Promise<{ meta: SessionMeta; note: string }>
   children(leadId: string): SessionMeta[]
   busy(sessionId: string): boolean
   /** the end of the last answer of a session */
@@ -120,14 +121,17 @@ const TOOLS = [
   {
     name: 'start_session',
     description:
-      'Starts a new session for one job and returns at once; the session works on its own, with the same account, model and effort as this chat, with the permission mode chosen in the Jolty settings (no permissions unless the user changed it) and the Jolty browser. In a git repository it gets its own worktree and branch cut from the last commit (your uncommitted changes and untracked files such as node_modules are not in it), so sessions never write the same files; it commits its work on that branch. The session does not see this conversation: the brief must hold everything it needs (goal, the files and decisions that matter, what done looks like). Up to 8 sessions work at once. Then use wait_for_sessions, and merge the branches yourself.',
+      'Starts a new session for one job and returns at once; the session works on its own, with the same account, model and effort as this chat unless you name another profile, model or effort (any usable one from list_models), with the permission mode chosen in the Jolty settings (no permissions unless the user changed it) and the Jolty browser. In a git repository it gets its own worktree and branch cut from the last commit (your uncommitted changes and untracked files such as node_modules are not in it), so sessions never write the same files; it commits its work on that branch. The session does not see this conversation: the brief must hold everything it needs (goal, the files and decisions that matter, what done looks like). Up to 8 sessions work at once. Then use wait_for_sessions, and merge the branches yourself.',
     inputSchema: {
       type: 'object',
       properties: {
         title: { type: 'string', description: 'short name shown to the user in the sidebar' },
         brief: { type: 'string', description: 'the full, self-contained instructions for the job' },
         complexity: { type: 'string', enum: ['simple', 'normal', 'hard'], description: 'how demanding the job is: simple (mechanical, clear steps, small files: renames, tests after an existing pattern, translations, running commands) or hard (needs the strongest model); the user may have set a different model for each in the settings. Simple may go to a small fast model with a short context, so never use it for judgment work: security audits, code review, debugging, design or reading a large codebase are normal or hard. Default normal: the model of this chat' },
-        isolate: { type: 'boolean', description: "false: work in this chat's folder instead of a worktree (default true when the folder is a git repository)" }
+        isolate: { type: 'boolean', description: "false: work in this chat's folder instead of a worktree (default true when the folder is a git repository)" },
+        profile: { type: 'string', description: 'optional: the profile (id or name from list_models) this session runs on. Any profile that list_models shows can run a session: Claude Code, Codex, OpenCode, Gemini, a local model. Leave out to use the profile of this chat' },
+        model: { type: 'string', description: 'optional: a model id from list_models. With a profile it must belong to it; without one it is looked for on the profile of this chat first, then on the other profiles (name the profile when two have it). Your choice beats the models set in the settings for simple and hard jobs. Choose another model only when the user asked for it or when the job clearly fits it (needs vision, a large context, a cheaper model for a mechanical job); never give judgment work (review, security, debugging, design) to a weaker model than this chat. Leave out to use the model of this chat' },
+        effort: { type: 'string', description: 'optional: the effort level of the model (low, medium, high, xhigh, max, as the model accepts). Leave out for the default of the model' }
       },
       required: ['title', 'brief']
     }
@@ -169,7 +173,7 @@ const TOOLS = [
   {
     name: 'list_models',
     description:
-      'Lists every profile you can ask a question with ask_model right now (signed in, not at its usage limit), with the engine, the models, the intelligence and speed of each model, and which files the profile can read. Nothing is chosen for you: the user or you pick the profile and the model.',
+      'Lists every profile you can ask a question with ask_model, or run a session on with start_session (profile, model and effort), right now (signed in, not at its usage limit), with the engine, the models, the intelligence and speed of each model, and which files the profile can read. Nothing is chosen for you: the user or you pick the profile and the model.',
     inputSchema: { type: 'object', properties: {} },
     annotations: { readOnlyHint: true }
   },
@@ -302,7 +306,19 @@ async function run(h: ToolHost, sid: string, name: string, a: Record<string, unk
     const title = String(a.title || '').replace(/\s+/g, ' ').trim().slice(0, 80)
     const brief = String(a.brief || '').trim()
     if (!title || !brief) return fail('title and brief are both needed')
-    const { meta, note } = await h.startChild(sid, { title, brief, isolate: a.isolate !== false, complexity: String(a.complexity || '') })
+    let pick: ChildPickInput
+    try {
+      pick = parseChildPick(a)
+    } catch (err) {
+      return fail(err instanceof Error ? err.message : String(err))
+    }
+    let started: Awaited<ReturnType<ToolHost['startChild']>>
+    try {
+      started = await h.startChild(sid, { title, brief, isolate: a.isolate !== false, complexity: String(a.complexity || ''), pick })
+    } catch (err) {
+      return fail(err instanceof Error ? err.message : String(err))
+    }
+    const { meta, note } = started
     return ok(`Started "${meta.title}" (id: ${meta.id}). ${note} It is working now: use wait_for_sessions to wait for it.`)
   }
   if (name === 'list_sessions' || name === 'wait_for_sessions') {

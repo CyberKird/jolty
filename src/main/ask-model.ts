@@ -138,5 +138,5 @@ export function formatAskable(list: AskProfile[]): string {
     })
     return `${head}\n${models.join('\n')}`
   })
-  return `${list.length} profile(s) you can ask with ask_model (intelligence: Artificial Analysis index, higher is better; speed: median tokens per second):\n\n${rows.join('\n\n')}`
+  return `${list.length} profile(s) you can ask with ask_model or run a session on with start_session (intelligence: Artificial Analysis index, higher is better; speed: median tokens per second):\n\n${rows.join('\n\n')}`
 }
