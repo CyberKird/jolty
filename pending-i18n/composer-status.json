@@ -8,7 +8,7 @@
   "Lucrez": "Working",
   "↓{n} tokeni": "↓{n} tokens",
   "Dictare cu tasta apăsată": "Hold a key to dictate",
-  "Ține apăsat {key} cât scrii în câmpul de mesaj, vorbește și eliberează: textul apare la cursor, transcris pe PC-ul tău. Alt+cifră și celelalte combinații merg ca înainte; Esc renunță.": "Hold {key} while the message box has the focus, talk and let go: the text appears at the cursor, transcribed on your PC. Alt+digit and the other combinations work as before; Esc cancels.",
+  "Cu cursorul în câmpul de mesaj, ține apăsat {key} cât vorbești și eliberează: textul apare la cursor, transcris pe PC-ul tău. Alt+cifră și celelalte combinații merg ca înainte; Esc renunță.": "With the cursor in the message box, hold {key} while you talk and let go: the text appears at the cursor, transcribed on your PC. Alt+digit and the other combinations work as before; Esc cancels.",
   "{n} pași până acum": "{n} steps so far",
   "{n} pași": "{n} steps",
   "Ascunde pașii": "Hide the steps",

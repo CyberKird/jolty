@@ -18,7 +18,7 @@ export function DictationSettings({ s, setS }: { s: AppSettings; setS: (s: AppSe
       <span>
         <b>{tr("Dictare cu tasta apăsată")}</b>
         <span className="muted small" style={{ display: 'block' }}>
-          {tr("Ține apăsat {key} cât scrii în câmpul de mesaj, vorbește și eliberează: textul apare la cursor, transcris pe PC-ul tău. Alt+cifră și celelalte combinații merg ca înainte; Esc renunță.", { key: mac ? '⌥' : 'Alt' })}
+          {tr("Cu cursorul în câmpul de mesaj, ține apăsat {key} cât vorbești și eliberează: textul apare la cursor, transcris pe PC-ul tău. Alt+cifră și celelalte combinații merg ca înainte; Esc renunță.", { key: mac ? '⌥' : 'Alt' })}
         </span>
       </span>
     </label>

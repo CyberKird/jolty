@@ -238,6 +238,7 @@ export function SettingsPage() {
                   </span>
                 </label>
               ))}
+              <DictationSettings s={s} setS={setS} />
             </>
           )}
           {tab === 'models' && (
@@ -273,7 +274,6 @@ export function SettingsPage() {
                 </p>
               </div>
               <ChildSessionsSettings s={s} setS={setS} />
-              <DictationSettings s={s} setS={setS} />
               <label className="card row" style={{ marginBottom: 14, cursor: 'pointer' }}>
                 <input type="checkbox" checked={s.learningLoop !== false} onChange={async (e) => setS(await api.app.saveSettings({ learningLoop: e.target.checked }))} />
                 <span>

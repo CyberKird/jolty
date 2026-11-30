@@ -44,7 +44,7 @@ export function StepsGroup({ items, run, first, live }: { items: readonly ChatIt
   const tool = live && !open ? currentTool(items, run) : undefined
   const label = live ? tr("{n} pași până acum", { n: run.tools }) : tr("{n} pași", { n: run.tools })
   return (
-    <div className={`steps ${live ? 'live' : ''} ${open ? 'open' : ''}`}>
+    <div className={`steps ${live ? 'steps-running' : ''} ${open ? 'steps-open' : ''}`}>
       <button type="button" className="steps-head" aria-expanded={open} onClick={() => setOpened(run.id, !open)} title={open ? tr("Ascunde pașii") : tr("Arată pașii")}>
         <ChevronRight size={14} className="steps-chev" aria-hidden="true" />
         <span className="steps-count">{label}</span>
