@@ -1,0 +1,11 @@
+{
+  "1 așteaptă după tine": "1 is waiting for you",
+  "{n} așteaptă după tine": "{n} are waiting for you",
+  "Conversații care așteaptă un răspuns sau au terminat și nu le-ai văzut": "Conversations waiting for an answer, or finished and not seen yet",
+  "Următoarea: {title} · gata": "Next: {title} · finished",
+  "Următoarea: {title} · așteaptă": "Next: {title} · waiting",
+  "Deschide următoarea conversație care are nevoie de tine": "Open the next conversation that needs you",
+  "Ascunde din Live conversația terminată (nu în câmp de text)": "Hide the finished conversation from Live (not in a text field)",
+  "Rânduri cu detalii în listă": "Rows with details in the list",
+  "Sub fiecare conversație din bara laterală: ce face acum, ce așteaptă sau ultimul răspuns, plus timpul scurs cât lucrează.": "Under each conversation in the sidebar: what it is doing, what it waits for or its last answer, plus the elapsed time while it works."
+}

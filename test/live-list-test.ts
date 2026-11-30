@@ -1,0 +1,72 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import type { ChatItem } from '../src/shared/types'
+import { attentionCount, liveRows, nextAttention } from '../src/shared/live'
+import { lastSnippet, rowSubtitle, runningTool, snippetOf } from '../src/shared/row-subtitle'
+import { SHORTCUTS } from '../src/shared/shortcuts'
+
+const sess = (id: string, createdAt: number, parentId?: string) => ({ id, parentId, createdAt })
+
+test('next attention: waiting first, then finished, never the open one', () => {
+  const rows = liveRows({
+    sessions: [sess('a', 1), sess('b', 2), sess('c', 3), sess('d', 4)],
+    status: { a: 'running' },
+    permissions: { c: [{ id: 'p', title: 'Run npm test' } as never] },
+    unseen: { b: true, d: true }
+  })
+  assert.deepEqual(rows.map((r) => [r.session.id, r.state]), [['c', 'waiting'], ['a', 'running'], ['b', 'done'], ['d', 'done']])
+  assert.equal(nextAttention(rows, undefined)?.session.id, 'c')
+  assert.equal(nextAttention(rows, 'c')?.session.id, 'b')
+  assert.equal(nextAttention(rows, 'b')?.session.id, 'c')
+  assert.equal(nextAttention(rows.filter((r) => r.state === 'running'), undefined), undefined)
+  assert.equal(nextAttention([], 'x'), undefined)
+  // the only one that needs the user is the open one: nothing to jump to
+  assert.equal(nextAttention(rows.filter((r) => r.session.id === 'd'), 'd'), undefined)
+})
+
+test('attention count is waiting plus finished-unseen', () => {
+  assert.equal(attentionCount([]), 0)
+  assert.equal(attentionCount([{ state: 'running' }, { state: 'waiting' }, { state: 'done' }, { state: 'done' }]), 3)
+  assert.equal(attentionCount([{ state: 'running' }]), 0)
+})
+
+test('snippet is the first line as plain text', () => {
+  assert.equal(snippetOf('**Done.** I fixed the [login bug](http://x) in `auth.ts`.\n\nMore text'), 'Done. I fixed the login bug in auth.ts.')
+  assert.equal(snippetOf('# Summary\nAll good'), 'Summary')
+  assert.equal(snippetOf('- first item\n- second'), 'first item')
+  assert.equal(snippetOf('```ts\nconst a = 1\n```\nThen I ran it'), 'Then I ran it')
+  assert.equal(snippetOf('---\n\nHello   there'), 'Hello there')
+  assert.equal(snippetOf(''), '')
+  assert.equal(snippetOf('```\nonly code\n```'), '')
+  const long = snippetOf('x'.repeat(500))
+  assert.equal(long.length, 140)
+  assert.ok(long.endsWith('…'))
+})
+
+const items: ChatItem[] = [
+  { kind: 'user', id: 'u', text: 'hi' },
+  { kind: 'assistant', id: 'a1', text: 'Earlier answer' },
+  { kind: 'tool', id: 't1', name: 'Bash', title: 'Run tests', status: 'done' },
+  { kind: 'tool', id: 't2', name: 'Read', title: 'Read App.tsx', status: 'running' },
+  { kind: 'assistant', id: 'a2', text: '   \n' }
+]
+
+test('last snippet skips empty answers; running tool is the last one still running', () => {
+  assert.equal(lastSnippet(items), 'Earlier answer')
+  assert.equal(lastSnippet([]), '')
+  assert.equal(runningTool(items), 'Read App.tsx')
+  assert.equal(runningTool(items.slice(0, 3)), '')
+})
+
+test('row subtitle by state', () => {
+  assert.equal(rowSubtitle({ state: 'waiting', permission: 'Run rm', step: 's', snippet: 'old' }), 'Run rm')
+  assert.equal(rowSubtitle({ state: 'running', step: 'Write tests', tool: 'Bash', snippet: 'old' }), 'Write tests')
+  assert.equal(rowSubtitle({ state: 'running', tool: 'Bash', snippet: 'old' }), 'Bash')
+  assert.equal(rowSubtitle({ state: 'running', snippet: 'old' }), '')
+  assert.equal(rowSubtitle({ state: 'done', snippet: 'Fixed it' }), 'Fixed it')
+  assert.equal(rowSubtitle({ state: undefined }), '')
+})
+
+test('the shortcut list has Ctrl+J and Ctrl+D once each', () => {
+  for (const k of ['J', 'D']) assert.equal(SHORTCUTS.filter((s) => s.keys.join('+') === `Mod+${k}`).length, 1)
+})

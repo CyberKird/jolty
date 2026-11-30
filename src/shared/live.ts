@@ -32,3 +32,17 @@ export function liveRows<S extends LiveInput['sessions'][number]>(s: Omit<LiveIn
   const roots = rows.filter((r) => !r.session.parentId || !ids.has(r.session.parentId)).sort(byStart)
   return roots.flatMap((r) => [r, ...rows.filter((k) => k.session.parentId === r.session.id).sort(byStart).map((k) => ({ ...k, depth: 1 }))])
 }
+
+/** How many Live rows need the user: waiting for an answer or finished and not looked at yet. */
+export function attentionCount(rows: { state: LiveState }[]): number {
+  return rows.filter((r) => r.state !== 'running').length
+}
+
+/**
+ * The next conversation that needs the user, other than the one open: waiting for an answer first, then finished
+ * and not looked at, in list order. Undefined when nothing else needs them.
+ */
+export function nextAttention<R extends { session: { id: string }; state: LiveState }>(rows: R[], activeId?: string): R | undefined {
+  const others = rows.filter((r) => r.session.id !== activeId)
+  return others.find((r) => r.state === 'waiting') ?? others.find((r) => r.state === 'done')
+}
