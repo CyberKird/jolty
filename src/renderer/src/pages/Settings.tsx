@@ -9,6 +9,7 @@ import { PhoneSettings } from './PhoneSettings'
 import { ThemeSettings } from './ThemeSettings'
 import { ComputerSettings } from './ComputerSettings'
 import { ChildSessionsSettings } from './ChildSessionsSettings'
+import { DictationSettings } from './DictationSettings'
 import { api, timeAgo, useStore } from '../store'
 import { setMascot, setMascotSize } from '../mascot/Mascot'
 import { openWhatsNew } from '../components/WhatsNew'
@@ -272,6 +273,7 @@ export function SettingsPage() {
                 </p>
               </div>
               <ChildSessionsSettings s={s} setS={setS} />
+              <DictationSettings s={s} setS={setS} />
               <label className="card row" style={{ marginBottom: 14, cursor: 'pointer' }}>
                 <input type="checkbox" checked={s.learningLoop !== false} onChange={async (e) => setS(await api.app.saveSettings({ learningLoop: e.target.checked }))} />
                 <span>

@@ -37,7 +37,8 @@ export const SHORTCUTS: Shortcut[] = [
   { group: 'composer', keys: ['Shift', 'Tab'], label: () => tr("Schimbă modul de permisiuni") },
   { group: 'composer', keys: ['1-5'], label: () => tr("Alege un mod cât timp meniul modurilor e deschis") },
   { group: 'composer', keys: ['↑ ↓', 'Enter'], label: () => tr("Alege din meniul @ sau /") },
-  { group: 'composer', keys: ['Esc'], label: () => tr("Oprește răspunsul în curs, sau anulează înregistrarea vocală") }
+  { group: 'composer', keys: ['Esc'], label: () => tr("Oprește răspunsul în curs, sau anulează înregistrarea vocală") },
+  { group: 'composer', keys: ['Alt'], label: () => tr("Ține apăsat Alt cât timp vorbești: dictare, textul apare când eliberezi") }
 ]
 
 /** What the chips of a shortcut show on this system. */

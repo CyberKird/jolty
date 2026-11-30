@@ -23,10 +23,13 @@ import { PowerMenu } from './PowerMenu'
 import { withQuote } from '@shared/quote'
 import { ChatTools } from './ChatTools'
 import { QuoteBar, SelectionPopup } from './Quote'
-import { CompactStrip, LimitStrip, TaskStrip, UpdateStrip, VerificationStrip, WorkClock } from './Tasks'
+import { CompactStrip, LimitStrip, TaskStrip, UpdateStrip, VerificationStrip } from './Tasks'
 import { tr } from '@shared/i18n'
 import { Liquid } from './Liquid'
 import { VoiceButton } from './VoiceButton'
+import { WorkStatus } from './WorkStatus'
+import { usePttSetting } from '../dictation'
+import './composer-status.css'
 import { Trans } from './Trans'
 import { OwnKeyStrip } from './Welcome'
 import { usePresence, useSettled } from '../usePresence'
@@ -205,6 +208,7 @@ function Composer(p: ComposerProps) {
   const powerArmed = useStore((s) => s.power.armed)
   const [powerOpen, setPowerOpen] = useState(false)
   const taRef = useRef<HTMLTextAreaElement>(null)
+  const ptt = usePttSetting()
   const fileRef = useRef<HTMLInputElement>(null)
   const wrapRef = useRef<HTMLDivElement>(null)
   // the glass themes let the chat scroll under the box (theme-glass.css): the messages keep this much room at the bottom
@@ -377,6 +381,7 @@ function Composer(p: ComposerProps) {
           </button>
         </div>
       )}
+      {p.sessionId && <div className="work-status-row">{p.running && <WorkStatus sessionId={p.sessionId} />}</div>}
       <div
         className={`composer ${dragging ? 'dragging' : ''}`}
         onDragOver={(e) => {
@@ -503,6 +508,8 @@ function Composer(p: ComposerProps) {
             <Paperclip size={15} />
           </button>
           <VoiceButton
+            field={taRef}
+            ptt={ptt}
             onText={(said) => {
               // at the cursor, with a space if it lands right after a word
               const ta = taRef.current
@@ -587,10 +594,10 @@ function Composer(p: ComposerProps) {
           {p.sessionId && <GithubMenu sessionId={p.sessionId} onIssue={(issue) => { setText((cur) => (cur.trim() ? `${cur.trimEnd()}\n\n${issue}` : issue)); requestAnimationFrame(() => taRef.current?.focus()) }} />}
           {(powerArmed || powerOpen) && <PowerMenu autoOpen={powerOpen} onClosed={() => setPowerOpen(false)} />}
           <div className="spacer" />
-          {p.sessionId && p.running && <WorkClock sessionId={p.sessionId} />}
           {p.running && (
-            <button className="btn send-btn" onClick={stop} title={tr("Oprește (Esc)")}>
+            <button className="btn send-btn has-kbd" onClick={stop} title={tr("Oprește (Esc)")} aria-label={tr("Oprește (Esc)")} aria-keyshortcuts="Escape">
               <Square size={12} fill="currentColor" />
+              <kbd className="kbd-chip stop-kbd" aria-hidden="true">Esc</kbd>
             </button>
           )}
           {hasJoltyTools(engine) && text.trim() && (
