@@ -12,6 +12,7 @@ import { ScreenBar } from './components/ScreenBar'
 import { Sidebar } from './components/Sidebar'
 import { api, liveRows, useStore } from './store'
 import { batchDeltas } from './event-batch'
+import { liveKey } from './live-keys'
 import { lowPower, setLowPowerMode } from './lowpower'
 import { applyTheme, setClear } from './theme'
 import { getLang, isRtl, tr } from '@shared/i18n'
@@ -158,7 +159,7 @@ export function App() {
     }
   }, [loadProfiles, loadSessions, loadUsage, onEvent])
 
-  // Ctrl+N new conversation, Ctrl+K search conversations, Ctrl+B sidebar, Ctrl+L live panel
+  // Ctrl+N new conversation, Ctrl+K search conversations, Ctrl+B sidebar, Ctrl+L live panel, Ctrl+J next conversation that needs you, Ctrl+D hide the finished open one from Live
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       const s = useStore.getState()
@@ -179,6 +180,7 @@ export function App() {
         requestAnimationFrame(() => document.querySelector<HTMLInputElement>('.search input')?.focus())
       } else if (k === 'b') s.setSidebarOpen(!s.sidebarOpen)
       else if (k === 'l') s.setLiveOpen(!s.liveOpen)
+      else if ((k === 'j' || k === 'd') && liveKey(e)) e.preventDefault()
       else return
       e.preventDefault()
     }

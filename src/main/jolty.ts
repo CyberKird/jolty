@@ -79,6 +79,7 @@ import { newExtras } from '@shared/limits'
 import { withDetectedAgents } from './first-run'
 import { saveTranscriptAsync } from './transcript-save'
 import { lastIndexWhere } from '@shared/last-index'
+import { lastSnippet as lastSnippetOf } from '@shared/row-subtitle'
 import { withParallelInstruction } from '@shared/parallel'
 import { cleanImproved, clipForContext, improvePrompt, improveQuestion } from '@shared/improve-prompt'
 import { listed, sideBrief, sideStart, withBrief } from './side-chat'
@@ -496,6 +497,18 @@ export class Jolty {
     return t
   }
 
+  /** The first line of the last answer, kept with the session when a turn ends: the second line of its sidebar row. */
+  private noteSnippet(sessionId: string): void {
+    const meta = this.findMeta(sessionId)
+    if (!meta || meta.sideOf) return
+    const lastSnippet = lastSnippetOf(this.transcript(sessionId))
+    if (!lastSnippet || lastSnippet === meta.lastSnippet) return
+    // the engine's own copy of the meta would write the old line back with its next update
+    const engine = this.live.get(sessionId)
+    if (engine) engine.meta.lastSnippet = lastSnippet
+    this.saveMeta({ ...meta, lastSnippet })
+  }
+
   private scheduleSave(sessionId: string): void {
     if (this.temps.has(sessionId) || this.saveTimers.has(sessionId)) return
     // a long conversation takes longer to write: the next save waits in proportion, so streaming never keeps the disk busy
@@ -555,6 +568,7 @@ export class Jolty {
     } else if (e.type === 'meta') {
       this.saveMeta(e.meta)
     }
+    if (e.type === 'status' && e.status !== 'running') this.noteSnippet(e.sessionId)
     this.send(e)
   }
 
