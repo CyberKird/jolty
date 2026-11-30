@@ -344,6 +344,7 @@ export class CodexSession implements EngineSession, ThreadListener {
           this.turnUsage[k] += delta
         }
         this.lastTotal = total
+        this.host.emit({ type: 'turnOut', sessionId: sid, out: this.turnUsage.outputTokens })
         return
       }
       case 'serverRequest/resolved': {

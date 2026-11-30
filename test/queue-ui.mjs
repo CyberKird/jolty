@@ -33,7 +33,7 @@ try {
   await win.setViewportSize({ width: 1300, height: 900 })
   await win.waitForSelector('.composer textarea')
   await type(win, 'First, a long answer RUN_STREAM=400')
-  await win.waitForSelector('.work-clock')
+  await win.waitForSelector('.work-status')
 
   // Claude Code reads a message sent in the middle of a turn at once: no waiting bubble, it is a message like any other
   await type(win, 'second message')
@@ -43,7 +43,7 @@ try {
   await shot(win, 'steer-1-sent.png')
 
   // the turn goes on and ends with both messages in the conversation
-  await win.waitForFunction(() => !document.querySelector('.work-clock'), undefined, { timeout: 90000 })
+  await win.waitForFunction(() => !document.querySelector('.work-status'), undefined, { timeout: 90000 })
   await new Promise((r) => setTimeout(r, 2500))
   // the list is windowed, so the saved transcript is the place to count messages
   const id = JSON.parse(fs.readFileSync(path.join(data, 'sessions.json'), 'utf8'))[0].id

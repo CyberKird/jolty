@@ -341,6 +341,8 @@ export type ChatEvent =
   | { type: 'permission'; sessionId: string; request: PermissionRequest }
   | { type: 'permissionResolved'; sessionId: string; requestId: string }
   | { type: 'usage'; usage: TurnUsage }
+  /** output tokens the running turn has produced so far, as the engine reports them (Claude: at the end of each model message; Codex: with its token updates) */
+  | { type: 'turnOut'; sessionId: string; out: number }
   /** how full the model's context window is after the last request */
   | { type: 'context'; sessionId: string; used: number; window?: number }
   /** a conversation is being compacted (active) or just was (before and after are context tokens when the engine says) */
@@ -407,6 +409,8 @@ export interface FileInfo {
 }
 
 export interface AppSettings {
+  /** hold Alt in the composer to dictate; 'alt' unless 'off' */
+  pushToTalk?: 'alt' | 'off'
   /** where Jolty keeps profiles, conversations and usage (read-only) */
   dataDir: string
   /** shows the computer's name in the chat header, before the folder */
