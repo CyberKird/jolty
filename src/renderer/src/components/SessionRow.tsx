@@ -1,4 +1,4 @@
-import { Archive, AtSign, FolderOpen, GitBranch, GitMerge, Link, Loader2, MessageSquare, MessageSquareDashed, Pencil, Pin, PinOff, Trash2 } from 'lucide-react'
+import { Archive, AtSign, Check, FolderOpen, GitBranch, GitMerge, Link, Loader2, MessageSquare, MessageSquareDashed, Pencil, Pin, PinOff, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { tr } from '@shared/i18n'
 import type { SessionMeta } from '@shared/types'
@@ -6,6 +6,9 @@ import { api, referenceConversation, timeAgo, useStore } from '../store'
 import { archive, togglePin } from '../organize'
 import { copyItem, showMenu, type Entry } from './ContextMenu'
 import { BranchButton, openMerge } from './MergePanel'
+import { Elapsed } from './Elapsed'
+import { useRowSub, useSubtitlesOn } from './useRowSub'
+import './row-sub.css'
 
 /** One conversation in the sidebar list: open, rename (double click), pin, archive, remove. */
 export function SessionRow({ s, onRemove }: { s: SessionMeta; onRemove: (id: string) => void }) {
@@ -15,6 +18,10 @@ export function SessionRow({ s, onRemove }: { s: SessionMeta; onRemove: (id: str
   const compacting = useStore((st) => st.compactions[s.id]?.active)
   const openSession = useStore((st) => st.openSession)
   const [renaming, setRenaming] = useState(false)
+  const subtitles = useSubtitlesOn()
+  const sub = useRowSub(s)
+  const state = subtitles ? sub.state : undefined
+  const line = subtitles ? sub.subtitle : ''
 
   const rename = async (title: string): Promise<void> => {
     setRenaming(false)
@@ -34,7 +41,7 @@ export function SessionRow({ s, onRemove }: { s: SessionMeta; onRemove: (id: str
 
   return (
     <div
-      className={`session-item ${active ? 'active' : ''}`}
+      className={`session-item ${active ? 'active' : ''} ${line ? 'has-sub' : ''} ${state ?? ''}`}
       onClick={() => void openSession(s.id)}
       onContextMenu={(e) =>
         showMenu(e, [
@@ -54,7 +61,11 @@ export function SessionRow({ s, onRemove }: { s: SessionMeta; onRemove: (id: str
       role="button"
       tabIndex={0}
     >
-      <span className={`dot ${running ? 'running' : ''}`} style={{ background: color }} />
+      {state === 'done' ? (
+        <Check size={10} strokeWidth={3} className="row-check" aria-label={tr("Gata")} />
+      ) : (
+        <span className={`dot ${running ? 'running' : ''} ${state === 'waiting' ? 'waiting' : ''}`} style={state === 'waiting' ? undefined : { background: color }} />
+      )}
       {compacting && <Loader2 size={11} className="spin compact-dot" aria-label={tr("Compactez conversația...")} />}
       <BranchButton s={s} />
       {renaming ? (
@@ -80,7 +91,7 @@ export function SessionRow({ s, onRemove }: { s: SessionMeta; onRemove: (id: str
           {s.title}
         </span>
       )}
-      <span className="when">{timeAgo(s.updatedAt)}</span>
+      <span className="when">{state === 'running' && sub.since ? <Elapsed since={sub.since} /> : timeAgo(s.updatedAt)}</span>
       {!s.temporary && (
         <button
           className="row-act"
@@ -103,6 +114,11 @@ export function SessionRow({ s, onRemove }: { s: SessionMeta; onRemove: (id: str
       >
         <Trash2 size={13} />
       </button>
+      {line && (
+        <span className="row-sub" title={line}>
+          {line}
+        </span>
+      )}
     </div>
   )
 }

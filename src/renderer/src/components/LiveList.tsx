@@ -1,23 +1,16 @@
 import { Check, CircleAlert, GitBranch, GitMerge, X } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { api, basename, liveRows, useStore } from '../store'
+import { attentionCount, nextAttention } from '@shared/live'
+import { keyLabels } from '@shared/shortcuts'
 import { copyItem, showMenu } from './ContextMenu'
 import { BranchButton, openMerge } from './MergePanel'
+import { Elapsed } from './Elapsed'
+import './live-list.css'
 import { tr } from '@shared/i18n'
 import { useShallow } from 'zustand/shallow'
 
-/** Time since a turn started, ticking on its own so the list does not render every second. */
-function Elapsed({ since }: { since?: number }) {
-  const [, tick] = useState(0)
-  useEffect(() => {
-    const t = setInterval(() => tick((n) => n + 1), 1000)
-    return () => clearInterval(t)
-  }, [])
-  if (!since) return null
-  const s = Math.max(0, Math.round((Date.now() - since) / 1000))
-  const m = Math.floor(s / 60)
-  return <>{m >= 60 ? `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m` : `${m}:${String(s % 60).padStart(2, '0')}`}</>
-}
+const MAC = /Mac/i.test(navigator.platform)
 
 /**
  * What is going on right now, above the conversation list: sessions waiting for the user, sessions working
@@ -31,11 +24,17 @@ export function LiveList() {
     void api.sessions.seen(id).catch(() => undefined)
   }
   if (!rows.length) return null
+  const need = attentionCount(rows)
+  const next = nextAttention(rows, page === 'chat' ? activeId : undefined)
+  const chip = (keys: string[]): string[] => keyLabels(keys, MAC)
   return (
     <section className="live-list" aria-label={tr("Live")}>
       <div className="live-head">
-        <span className="label">{tr("Live")}</span>
-        <span className="label">{rows.length}</span>
+        <span className="live-head-count">
+          <span className="label">{tr("Live")}</span>
+          <span className="label">{rows.length}</span>
+        </span>
+        {need > 0 && <span className="label live-need" title={tr("Conversații care așteaptă un răspuns sau au terminat și nu le-ai văzut")}>{need === 1 ? tr("1 așteaptă după tine") : tr("{n} așteaptă după tine", { n: need })}</span>}
       </div>
       {rows.map(({ session: s, state, depth }, i) => {
         const profile = profiles.find((p) => p.id === s.profileId)
@@ -48,12 +47,17 @@ export function LiveList() {
             style={depth ? { paddingInlineStart: 26 } : undefined}
             role="button"
             tabIndex={0}
-            title={`${s.title}\n${s.cwd}${i < 9 ? `\nAlt+${i + 1}` : ''}`}
+            title={`${s.title}\n${s.cwd}${i < 9 ? `\nAlt+${i + 1}` : ''}${state === 'done' ? `\n${tr("Ascunde din Live")}: ${chip(['Mod', 'D']).join('+')}` : ''}`}
             onClick={() => void openSession(s.id)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault()
                 void openSession(s.id)
+              } else if (state === 'done' && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'd') {
+                // the same key hides the open conversation from anywhere (App.tsx); here it is the focused row
+                e.preventDefault()
+                e.stopPropagation()
+                hide(s.id)
               }
             }}
             onContextMenu={(e) =>
@@ -79,10 +83,11 @@ export function LiveList() {
                 <Elapsed since={clocks[s.id]?.turn} />
               </span>
             )}
+            {state === 'done' && <kbd className="live-kbd hide-key">{chip(['Mod', 'D']).join('+')}</kbd>}
             {state === 'done' && (
               <button
                 className="live-x"
-                title={tr("Ascunde din Live")}
+                title={`${tr("Ascunde din Live")} (${chip(['Mod', 'D']).join('+')})`}
                 onClick={(e) => {
                   e.stopPropagation()
                   hide(s.id)
@@ -94,6 +99,14 @@ export function LiveList() {
           </div>
         )
       })}
+      {next && (
+        <button type="button" className="live-next" onClick={() => void openSession(next.session.id)} title={`${tr("Deschide următoarea conversație care are nevoie de tine")} (${chip(['Mod', 'J']).join('+')})`}>
+          <span className="live-next-text">
+            {next.state === 'waiting' ? tr("Următoarea: {title} · așteaptă", { title: next.session.title }) : tr("Următoarea: {title} · gata", { title: next.session.title })}
+          </span>
+          <kbd className="live-kbd">{chip(['Mod', 'J']).join('+')}</kbd>
+        </button>
+      )}
     </section>
   )
 }
