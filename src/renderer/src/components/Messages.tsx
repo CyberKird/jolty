@@ -5,6 +5,8 @@ import type { AskQuestion, ChatItem, PermissionDecision, PermissionRequest } fro
 import { splitQuote } from '@shared/quote'
 import { diffText, newContent } from '@shared/copy-values'
 import { CopyButton } from './CopyField'
+import { FileChips } from './FileChip'
+import { changedPaths } from '@shared/file-size'
 import { MsgBar } from './MsgBar'
 import { DiffView, imageMenu, Markdown, messageMenu, plainDashes } from './Rich'
 import { tr } from '@shared/i18n'
@@ -183,6 +185,7 @@ const ToolRow = memo(function ToolRow({ item }: { item: Tool }) {
   const command = kind === 'run' ? (typeof input.command === 'string' && input.command) || target : ''
   const fresh = item.diffs?.length || kind === 'write' || kind === 'edit' ? newContent(item.input, item.diffs) : ''
   const err = item.status === 'error'
+  const changed = useMemo(() => (kind === 'write' || kind === 'edit' || item.diffs?.length ? changedPaths(file, item.diffs) : []), [kind, file, item.diffs])
   return (
     <div className={`tool ${item.status}`} data-path={file} data-item={item.id}>
       <div className="tool-top">
@@ -199,6 +202,7 @@ const ToolRow = memo(function ToolRow({ item }: { item: Tool }) {
           {item.output ? <CopyButton icon="file" label={err ? tr("Copiază eroarea") : tr("Copiază rezultatul")} said={err ? tr("Eroare copiată") : tr("Rezultat copiat")} get={() => item.output || ''} /> : null}
         </span>
       </div>
+      {item.status === 'done' && changed.length ? <FileChips itemId={item.id} paths={changed} /> : null}
       <Collapse open={open && hasBody}>
         <div className="tool-body">
           {err && item.output ? (

@@ -186,7 +186,10 @@ export function createApi(call: Call, listen: Listen, filePath: (file: File) => 
       openLocal: (p) => call('app:openLocal', p),
       openLink: (u) => call('app:openLink', u),
       chatImage: (src) => call('app:chatImage', src),
-      version: () => call('app:version')
+      version: () => call('app:version'),
+      devBuild: () => call('app:devBuild'),
+      machineName: () => call('app:machineName'),
+      fileInfo: (paths) => call('app:fileInfo', paths)
     },
     merge: {
       status: (id) => call('merge:status', id),

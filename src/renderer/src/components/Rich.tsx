@@ -10,6 +10,7 @@ import { api, errMsg, useStore } from '../store'
 import { chipText, copyText, lastCodeBlock, runAct } from '../copy'
 import { copyItem, imageItems, itemsAt, showMenu } from './ContextMenu'
 import { tr } from '@shared/i18n'
+import { markMentionSizes } from './mention-sizes'
 import { embeddable, needsClick } from '@shared/chat-image'
 
 function escapeHtml(s: string): string {
@@ -263,6 +264,7 @@ export const Markdown = memo(function Markdown({ text, streaming = false }: { te
   }, [text, streaming])
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => loadImages(ref.current), [html])
+  useEffect(() => (streaming ? undefined : markMentionSizes(ref.current)), [html, streaming])
   return <div ref={ref} className="md" onClick={onMdClick} onKeyDown={onMdKey} dangerouslySetInnerHTML={{ __html: html }} />
 })
 
