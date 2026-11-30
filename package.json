@@ -76,6 +76,7 @@
     "test:compaction": "esbuild test/compaction-test.ts --bundle --platform=node --format=cjs --alias:@shared=./src/shared --outfile=out-test/compaction-test.cjs --log-level=warning && node --test out-test/compaction-test.cjs",
     "test:queue-ui": "electron-vite build && node test/queue-ui.mjs",
     "test:theme-ui": "electron-vite build && node test/theme-ui.mjs",
+    "test:dev-machine-files-ui": "electron-vite build && node test/dev-machine-files-ui.mjs",
     "test:find-ui": "electron-vite build && node test/find-shortcuts-ui.mjs",
     "test:file-size": "esbuild test/file-size-test.ts --bundle --platform=node --format=cjs --alias:@shared=./src/shared --outfile=out-test/file-size-test.cjs --log-level=warning && node --test out-test/file-size-test.cjs",
     "test:find": "esbuild test/find-test.ts --bundle --platform=node --format=cjs --alias:@shared=./src/shared --outfile=out-test/find-test.cjs --log-level=warning && node --test out-test/find-test.cjs",
