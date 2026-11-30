@@ -1,0 +1,17 @@
+{
+  "Prima dictare descarcă modelul: apasă o dată butonul cu microfonul.": "The first dictation downloads the model: click the microphone button once.",
+  "Dictează: ține apăsat {key} cât vorbești, sau apasă aici, vorbește și apasă din nou": "Dictate: hold {key} while you talk, or click here, talk and click again",
+  "Ține apăsat Alt cât timp vorbești: dictare, textul apare când eliberezi": "Hold Alt while you talk to dictate: the text appears when you let go",
+  "{h} h {m} min": "{h} h {m} min",
+  "{m} min {s} s": "{m} min {s} s",
+  "{s} s": "{s} s",
+  "Lucrez": "Working",
+  "↓{n} tokeni": "↓{n} tokens",
+  "Dictare cu tasta apăsată": "Hold a key to dictate",
+  "Ține apăsat {key} cât scrii în câmpul de mesaj, vorbește și eliberează: textul apare la cursor, transcris pe PC-ul tău. Alt+cifră și celelalte combinații merg ca înainte; Esc renunță.": "Hold {key} while the message box has the focus, talk and let go: the text appears at the cursor, transcribed on your PC. Alt+digit and the other combinations work as before; Esc cancels.",
+  "{n} pași până acum": "{n} steps so far",
+  "{n} pași": "{n} steps",
+  "Ascunde pașii": "Hide the steps",
+  "Arată pașii": "Show the steps",
+  "Folosește {tool} → {action}": "Using {tool} → {action}"
+}
