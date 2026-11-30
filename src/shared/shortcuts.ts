@@ -15,13 +15,15 @@ export const SHORTCUT_GROUPS: { id: ShortcutGroup; label: () => string }[] = [
   { id: 'composer', label: () => tr("Câmpul de scris") }
 ]
 
-// every line matches a real handler: App.tsx, Chat.tsx (composer), ChatTools.tsx, FindBar.tsx, Shortcuts.tsx, ModelPicker.tsx, VoiceButton.tsx, Sidebar.tsx, main/computer/native.ts
+// every line matches a real handler: App.tsx (live-keys.ts), LiveList.tsx, Chat.tsx (composer), ChatTools.tsx, FindBar.tsx, Shortcuts.tsx, ModelPicker.tsx, VoiceButton.tsx, Sidebar.tsx, main/computer/native.ts
 export const SHORTCUTS: Shortcut[] = [
   { group: 'general', keys: ['Mod', 'N'], label: () => tr("Conversație nouă") },
   { group: 'general', keys: ['Mod', 'K'], label: () => tr("Caută în conversații") },
   { group: 'general', keys: ['Mod', 'B'], label: () => tr("Arată sau ascunde bara laterală") },
   { group: 'general', keys: ['Mod', 'L'], label: () => tr("Arată sau ascunde panoul Live") },
   { group: 'general', keys: ['Alt', '1-9'], label: () => tr("Deschide a N-a conversație din lista Live") },
+  { group: 'general', keys: ['Mod', 'J'], label: () => tr("Deschide următoarea conversație care are nevoie de tine") },
+  { group: 'general', keys: ['Mod', 'D'], label: () => tr("Ascunde din Live conversația terminată (nu în câmp de text)") },
   { group: 'general', keys: ['Mod', '/'], label: () => tr("Această listă de scurtături") },
   { group: 'general', keys: ['Alt', '↑ ↓'], label: () => tr("Mută o secțiune sau un cont în listă (cu elementul în focus)") },
   { group: 'general', keys: ['Ctrl', 'Alt', 'Esc'], label: () => tr("Oprește imediat controlul calculatorului") },
