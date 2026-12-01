@@ -43,12 +43,17 @@ export function improveQuestion(reply: string): string | undefined {
   return m && !m[1].includes('\n') && m[1].length <= 240 ? m[1].trim() : undefined
 }
 
+/** raw tool-call markup some models print as text (`<tool_call>`, `<function=Read>`, `<parameter=...>`, `<function_calls>`, `<invoke ...>`) */
+const TOOL_MARKUP = /<\/?(?:tool_call|tool_calls|function_calls|function=|parameter=|invoke\b|antml:)/i
+
 /**
  * The model's reply as the new message text, or undefined when it cannot be trusted:
  * empty, or much shorter than what the user wrote (the model answered instead of rewriting, or dropped half of it).
  */
 export function cleanImproved(original: string, reply: string): string | undefined {
   let t = reply.trim()
+  // a model that tried to call a tool instead of rewriting: the markup is not a message, and must never replace what the user typed
+  if (TOOL_MARKUP.test(t) && !TOOL_MARKUP.test(original)) return undefined
   const fenced = /^```[\w-]*\n([\s\S]*?)\n```$/.exec(t)
   if (fenced) t = fenced[1].trim()
   // a lead-in line the model adds out of habit

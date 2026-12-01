@@ -28,6 +28,14 @@ test('improve prompt: an empty or much shorter reply is refused', () => {
   assert.equal(cleanImproved('fix bug', 'Fix the bug.'), 'Fix the bug.')
 })
 
+test('improve prompt: raw tool-call markup never replaces the message', () => {
+  const junk = '<tool_call><function=Read><parameter=file_path>C:\\a\\b.md</parameter></function></tool_call>\n\n\n' + original
+  assert.equal(cleanImproved(original, junk), undefined)
+  assert.equal(cleanImproved('?????????????????', '<tool_call><function=Read><parameter=file_path>C:\\a\\b.md</parameter></function></tool_call>\n\n\n?????????????????'), undefined)
+  // a message that is about such markup itself is not blocked
+  assert.equal(cleanImproved('explain <tool_call> in this log', 'Explain what <tool_call> means in this log, step by step.'), 'Explain what <tool_call> means in this log, step by step.')
+})
+
 test('improve prompt: the instruction carries the text, capped', () => {
   assert.ok(improvePrompt(original).endsWith(original))
   assert.ok(improvePrompt('x'.repeat(IMPROVE_MAX + 500)).length < IMPROVE_MAX + 2500)
