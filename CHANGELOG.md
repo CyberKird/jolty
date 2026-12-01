@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.38.1
+
+### Fixed
+
+- The sparkle button ("Improve message") can no longer replace what you typed with a model's raw tool-call text. A helper model sometimes answered with markup like <tool_call> instead of a rewrite, and Jolty put it in the box in place of your message. Such a reply is now refused and your message stays as it was.
+
 ## 0.38.0
 
 ### New
