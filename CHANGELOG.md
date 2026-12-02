@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.38.2
+
+### Fixed
+
+- The 5-hour bar of a Claude account no longer disappears after it resets. It used to vanish until the next full read, and the model bucket (Fable, 0%) moved up into its place in the sidebar. A limit that has reset now stays on its row at 0%, in the same order as before: 5 hours, then 7 days.
+
 ## 0.38.1
 
 ### Fixed

@@ -73,3 +73,20 @@ test('Codex usage: cached tokens are counted once, old lines corrected, Claude u
   assert.equal(newCodex.inputTokens, 100)
   assert.equal(claude.inputTokens, 100)
 })
+
+test('a limit window that has reset stays as 0% under a live event, so the 5 h row never gives way to a bucket', () => {
+  const now = Date.now()
+  const hour = 3600_000
+  store.saveLimit({ profileId: 'lim', updatedAt: now, complete: true, windows: [
+    { label: '5 ore', usedPercent: 99, resetsAt: now - hour },
+    { label: '7 zile', usedPercent: 65, resetsAt: now + 24 * hour },
+    { label: 'Fable', extra: true, scope: 'Fable', usedPercent: 0, resetsAt: now - hour }
+  ] })
+  // the 5 h window has passed: a live event brings only the 7 day window
+  const live = store.saveLimit({ profileId: 'lim', updatedAt: now, windows: [{ label: '7 zile', usedPercent: 66, resetsAt: now + 24 * hour }] })
+  assert.deepEqual(live.windows.map((w) => [w.label, w.usedPercent]), [['5 ore', 0], ['7 zile', 66]])
+  assert.equal(live.windows[0].resetsAt, undefined)
+  // a new reading of the 5 h window replaces the idle 0%
+  const next = store.saveLimit({ profileId: 'lim', updatedAt: now, windows: [{ label: '5 ore', usedPercent: 3, resetsAt: now + 5 * hour }] })
+  assert.deepEqual(next.windows.map((w) => [w.label, w.usedPercent]), [['5 ore', 3], ['7 zile', 66]])
+})
