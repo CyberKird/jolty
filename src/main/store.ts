@@ -1,7 +1,7 @@
 import { app, safeStorage } from 'electron'
 import fs from 'fs'
 import path from 'path'
-import type { AppSettings, ChatItem, Profile, RateLimitSnapshot, SessionMeta, TurnUsage } from '@shared/types'
+import type { AppSettings, ChatItem, LimitWindow, Profile, RateLimitSnapshot, SessionMeta, TurnUsage } from '@shared/types'
 import { isAcp } from '@shared/types'
 import type { ScheduledTask } from '@shared/schedule'
 import type { ClaudeResets } from '@shared/claude-resets'
@@ -253,7 +253,7 @@ export function loadLimits(): Record<string, RateLimitSnapshot> {
 /**
  * Merges into the stored snapshot instead of replacing it: a failed read (empty windows) or a
  * live stream event (only the window it hit) must not wipe the other windows. A window whose
- * reset time has passed is dropped, since its old percentage no longer applies.
+ * reset time has passed shows 0% (see below), since its old percentage no longer applies.
  */
 /** "5 ore" -> 5, "7 zile" -> 168: how long a limit window lasts, for ordering them. */
 export function windowHours(label: string): number {
@@ -266,7 +266,13 @@ export function saveLimit(snapshot: RateLimitSnapshot): RateLimitSnapshot {
   const all = loadLimits()
   const prev = all[snapshot.profileId]
   const now = Date.now()
-  const byLabel = new Map((prev?.windows || []).filter((w) => (!w.resetsAt || w.resetsAt > now) && !(snapshot.complete && w.extra)).map((w) => [w.label, w]))
+  // a main window whose reset has passed is untouched, not gone: it stays as 0% (a live event only brings the window it hit, and the
+  // 5 h row must not vanish, nor let a bucket take its place, until the next full read); an extra bucket that reset is dropped
+  const byLabel = new Map(
+    (prev?.windows || [])
+      .filter((w) => !(snapshot.complete && w.extra) && !(w.extra && w.resetsAt && w.resetsAt <= now))
+      .map((w): [string, LimitWindow] => [w.label, w.resetsAt && w.resetsAt <= now ? { label: w.label, usedPercent: 0 } : w])
+  )
   for (const w of snapshot.windows) byLabel.set(w.label, w)
   const merged: RateLimitSnapshot = {
     ...snapshot,
