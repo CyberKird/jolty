@@ -231,7 +231,7 @@ export type GithubOverview =
   | { kind: 'off'; reason: 'no-gh' | 'no-repo' | 'no-auth' }
 
 export type ChatItem =
-  | { kind: 'user'; id: string; text: string; images?: { name: string; dataUrl: string }[]; files?: { name: string; mime: string }[] }
+  | { kind: 'user'; id: string; text: string; images?: { name: string; dataUrl: string }[]; files?: { name: string; mime: string }[]; /** written by Jolty, not the user (a lead woken by its sessions) */ auto?: boolean }
   | { kind: 'assistant'; id: string; text: string }
   | { kind: 'reasoning'; id: string; text: string }
   | {

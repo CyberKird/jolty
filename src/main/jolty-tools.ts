@@ -19,7 +19,7 @@ export const JOLTY_SERVER = 'jolty'
 export const JOLTY_READ_TOOLS = ['search_conversations', 'read_conversation', 'list_scheduled_tasks', 'list_sessions', 'wait_for_sessions', 'ledger_read', 'ledger_write', 'list_models', 'find_skills']
 
 export const JOLTY_TOOLS_PROMPT =
-  'Jolty tools (MCP server "jolty"): search_conversations and read_conversation find and read the user\'s earlier conversations in Jolty on this PC; use them on your own, without asking, when the user refers to earlier work, a past decision or "what we talked about", or continues a project and you lack its context: search before asking the user to repeat it, and not on every message. schedule_task runs a prompt later or on a repeat, each run in a new conversation, while Jolty is open; list_scheduled_tasks and cancel_scheduled_task manage them. Schedule only when the user asks for it. Several jobs at once: start_session gives each job its own session (own git worktree and branch when the project is a repository) with a short brief that stands on its own; wait_for_sessions returns when they end, list_sessions shows their state and last answer, send_to_session talks to one. Merging their branches is your job. ledger_read and ledger_write keep one shared notes file for the project: read it first when you start, and write decisions, state and open work there instead of re-exploring the codebase. list_models shows the other profiles and models you can ask or start sessions on, with their intelligence and speed (start_session takes a profile, model and effort from it); ask_model sends one question (and files) to the profile and model you or the user chose and returns its answer, with no tools: use it for a second opinion or when the user names a model, and never pick a model for them. Start sessions only when the user asked for parallel work or the task clearly splits into independent jobs.'
+  'Jolty tools (MCP server "jolty"): search_conversations and read_conversation find and read the user\'s earlier conversations in Jolty on this PC; use them on your own, without asking, when the user refers to earlier work, a past decision or "what we talked about", or continues a project and you lack its context: search before asking the user to repeat it, and not on every message. schedule_task runs a prompt later or on a repeat, each run in a new conversation, while Jolty is open; list_scheduled_tasks and cancel_scheduled_task manage them. Schedule only when the user asks for it. Several jobs at once: start_session gives each job its own session (own git worktree and branch when the project is a repository) with a short brief that stands on its own; wait_for_sessions returns when they end, list_sessions shows their state and last answer, send_to_session talks to one. You stay in charge while they run: work on your own part meanwhile; when only waiting is left, tell the user in a line what runs and end your turn (do not loop on wait_for_sessions or sleep to wait: each return costs a model call). Jolty wakes you with the result each time one of them ends, and the chat shows that you are waiting. Then check it, merge their branches and tell the user what came in. ledger_read and ledger_write keep one shared notes file for the project: read it first when you start, and write decisions, state and open work there instead of re-exploring the codebase. list_models shows the other profiles and models you can ask or start sessions on, with their intelligence and speed (start_session takes a profile, model and effort from it); ask_model sends one question (and files) to the profile and model you or the user chose and returns its answer, with no tools: use it for a second opinion or when the user names a model, and never pick a model for them. Start sessions only when the user asked for parallel work or the task clearly splits into independent jobs.'
 
 export interface ToolHost {
   /** saved conversations (never temporary ones) */
@@ -38,6 +38,8 @@ export interface ToolHost {
   problem(sessionId: string): string
   /** resolves when none of `ids` has a turn under way, after `ms`, or when the user writes to `lead` */
   waitIdle(ids: string[], ms: number, lead?: string): Promise<void>
+  /** the lead has read these sessions: the ones idle need no wake-up message */
+  seen?(lead: string, ids: string[]): void
   sendTo(leadId: string, id: string, text: string): Promise<void>
   /** every profile that can answer a question right now (signed in, not at its limit), with its models */
   askable(): Promise<AskProfile[]>
@@ -145,7 +147,7 @@ const TOOLS = [
   {
     name: 'wait_for_sessions',
     description:
-      'Waits until the sessions you started have ended their turn (all of them, or the ids given), for at most 100 seconds per call (it returns sooner when the user writes to this chat), then lists them like list_sessions. When some still run, call it again. Waiting costs nothing.',
+      'Waits until the sessions you started have ended their turn (all of them, or the ids given), for at most 100 seconds per call (it returns sooner when the user writes to this chat), then lists them like list_sessions. Use it when the next step needs their result soon; for a long wait end your turn instead: Jolty wakes this chat when one of them ends, which costs nothing meanwhile.',
     inputSchema: { type: 'object', properties: { ids: { type: 'array', items: { type: 'string' }, description: 'session ids, all of yours when left out' } } },
     annotations: { readOnlyHint: true }
   },
@@ -319,7 +321,7 @@ async function run(h: ToolHost, sid: string, name: string, a: Record<string, unk
       return fail(err instanceof Error ? err.message : String(err))
     }
     const { meta, note } = started
-    return ok(`Started "${meta.title}" (id: ${meta.id}). ${note} It is working now: use wait_for_sessions to wait for it.`)
+    return ok(`Started "${meta.title}" (id: ${meta.id}). ${note} It is working now. Jolty wakes you when it ends a turn; wait_for_sessions waits for it inside this turn.`)
   }
   if (name === 'list_sessions' || name === 'wait_for_sessions') {
     let kids = h.children(sid)
@@ -327,6 +329,7 @@ async function run(h: ToolHost, sid: string, name: string, a: Record<string, unk
     if (ids.length) kids = kids.filter((k) => ids.includes(k.id))
     if (!kids.length) return ok('You have not started any session.')
     if (name === 'wait_for_sessions') await h.waitIdle(kids.map((k) => k.id), 100000, sid)
+    h.seen?.(sid, kids.map((k) => k.id))
     return ok(
       kids
         .map((k) => {

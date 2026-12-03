@@ -1888,5 +1888,12 @@
  "{m} min {s} s": "{m} मि {s} से",
  "{s} s": "{s} से",
  "Lucrez": "काम चल रहा है",
- "↓{n} tokeni": "↓{n} टोकन"
+ "↓{n} tokeni": "↓{n} टोकन",
+ "Sesiunea „{title}” a terminat.": "सत्र “{title}” पूरा हो गया।",
+ "{n} sesiuni au terminat.": "{n} सत्र पूरे हो गए।",
+ "Mai lucrează una.": "एक अभी भी काम कर रहा है।",
+ "Mai lucrează {n}.": "{n} अभी भी काम कर रहे हैं।",
+ "Așteaptă o sesiune": "एक सत्र की प्रतीक्षा",
+ "Așteaptă {n} sesiuni": "{n} सत्रों की प्रतीक्षा",
+ "Nu am putut anunța conversația că o sesiune a terminat: {v0}": "इस चैट को सत्र पूरा होने की सूचना नहीं दे सका: {v0}"
 }

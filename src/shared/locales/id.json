@@ -1888,5 +1888,12 @@
  "{m} min {s} s": "{m} mnt {s} dtk",
  "{s} s": "{s} dtk",
  "Lucrez": "Bekerja",
- "↓{n} tokeni": "↓{n} token"
+ "↓{n} tokeni": "↓{n} token",
+ "Sesiunea „{title}” a terminat.": "Sesi “{title}” sudah selesai.",
+ "{n} sesiuni au terminat.": "{n} sesi sudah selesai.",
+ "Mai lucrează una.": "Satu masih bekerja.",
+ "Mai lucrează {n}.": "{n} masih bekerja.",
+ "Așteaptă o sesiune": "Menunggu satu sesi",
+ "Așteaptă {n} sesiuni": "Menunggu {n} sesi",
+ "Nu am putut anunța conversația că o sesiune a terminat: {v0}": "Tidak dapat memberi tahu chat bahwa sebuah sesi selesai: {v0}"
 }

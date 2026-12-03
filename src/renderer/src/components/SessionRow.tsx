@@ -7,6 +7,8 @@ import { archive, togglePin } from '../organize'
 import { copyItem, showMenu, type Entry } from './ContextMenu'
 import { BranchButton, openMerge } from './MergePanel'
 import { Elapsed } from './Elapsed'
+import { useAwaiting } from './WorkStatus'
+import { awaitingText } from '@shared/lead-wake'
 import { useRowSub, useSubtitlesOn } from './useRowSub'
 import './row-sub.css'
 
@@ -21,7 +23,10 @@ export function SessionRow({ s, onRemove }: { s: SessionMeta; onRemove: (id: str
   const subtitles = useSubtitlesOn()
   const sub = useRowSub(s)
   const state = subtitles ? sub.state : undefined
-  const line = subtitles ? sub.subtitle : ''
+  // ended its turn while the sessions it started still work: not idle, Jolty wakes it when one ends
+  const awaiting = useAwaiting(s.id)
+  const waitsKids = !running && awaiting > 0 && state !== 'waiting'
+  const line = subtitles ? (waitsKids ? awaitingText(awaiting) : sub.subtitle) : ''
 
   const rename = async (title: string): Promise<void> => {
     setRenaming(false)
@@ -61,10 +66,10 @@ export function SessionRow({ s, onRemove }: { s: SessionMeta; onRemove: (id: str
       role="button"
       tabIndex={0}
     >
-      {state === 'done' ? (
+      {state === 'done' && !waitsKids ? (
         <Check size={10} strokeWidth={3} className="row-check" aria-label={tr("Gata")} />
       ) : (
-        <span className={`dot ${running ? 'running' : ''} ${state === 'waiting' ? 'waiting' : ''}`} style={state === 'waiting' ? undefined : { background: color }} />
+        <span className={`dot ${running ? 'running' : ''} ${state === 'waiting' ? 'waiting' : ''} ${waitsKids ? 'awaiting' : ''}`} style={state === 'waiting' || waitsKids ? undefined : { background: color }} title={waitsKids ? awaitingText(awaiting) : undefined} />
       )}
       {compacting && <Loader2 size={11} className="spin compact-dot" aria-label={tr("Compactez conversația...")} />}
       <BranchButton s={s} />

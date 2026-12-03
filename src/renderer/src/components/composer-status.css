@@ -163,3 +163,17 @@
     padding-inline: 0;
   }
 }
+
+/* a chat that waits for the sessions it started: an outlined square where the working dot is, still (no model runs) */
+.awaiting-mark,
+.dot.awaiting {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  box-sizing: border-box;
+  background: transparent !important;
+  border: 1.5px solid var(--grey-1, var(--white));
+}
+.work-status.awaiting {
+  color: var(--grey-1, var(--white));
+}
