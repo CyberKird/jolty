@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.39.0
+
+### New
+
+- A chat that started sessions with start_session no longer leaves you alone when its own turn ends. While its sessions still work, it shows "Waiting for 2 sessions" above the message box and an outlined square in the sidebar instead of looking idle. Each time one of them finishes, Jolty wakes the chat with that session's result, so it checks the work, merges it and tells you what came in. Nothing runs and no usage is spent while it waits: the chat is woken only when a session ends, never by polling. The wake-up shows as a short note in the chat ("Session “Tests” has finished. One is still working."), not as a message from you. Press Stop on the chat and it stays quiet until you write to it again.
+- Chats that start sessions are told to work on their own part, then end their turn with a short status line instead of looping on wait_for_sessions, which cost a model call every 100 seconds.
+
 ## 0.38.2
 
 ### Fixed
