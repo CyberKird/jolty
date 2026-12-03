@@ -1888,5 +1888,12 @@
  "{m} min {s} s": "{m} Min. {s} Sek.",
  "{s} s": "{s} Sek.",
  "Lucrez": "Arbeitet",
- "↓{n} tokeni": "↓{n} Tokens"
+ "↓{n} tokeni": "↓{n} Tokens",
+ "Sesiunea „{title}” a terminat.": "Sitzung „{title}“ ist fertig.",
+ "{n} sesiuni au terminat.": "{n} Sitzungen sind fertig.",
+ "Mai lucrează una.": "Eine arbeitet noch.",
+ "Mai lucrează {n}.": "{n} arbeiten noch.",
+ "Așteaptă o sesiune": "Wartet auf eine Sitzung",
+ "Așteaptă {n} sesiuni": "Wartet auf {n} Sitzungen",
+ "Nu am putut anunța conversația că o sesiune a terminat: {v0}": "Konnte dem Chat nicht melden, dass eine Sitzung fertig ist: {v0}"
 }

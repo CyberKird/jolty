@@ -1888,5 +1888,12 @@
  "{m} min {s} s": "{m}분 {s}초",
  "{s} s": "{s}초",
  "Lucrez": "작업 중",
- "↓{n} tokeni": "↓{n} 토큰"
+ "↓{n} tokeni": "↓{n} 토큰",
+ "Sesiunea „{title}” a terminat.": "세션 “{title}”이(가) 끝났습니다.",
+ "{n} sesiuni au terminat.": "세션 {n}개가 끝났습니다.",
+ "Mai lucrează una.": "하나는 아직 작업 중입니다.",
+ "Mai lucrează {n}.": "{n}개는 아직 작업 중입니다.",
+ "Așteaptă o sesiune": "세션 1개를 기다리는 중",
+ "Așteaptă {n} sesiuni": "세션 {n}개를 기다리는 중",
+ "Nu am putut anunța conversația că o sesiune a terminat: {v0}": "세션이 끝났다는 것을 이 채팅에 알리지 못했습니다: {v0}"
 }

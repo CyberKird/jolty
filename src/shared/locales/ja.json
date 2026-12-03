@@ -1888,5 +1888,12 @@
  "{m} min {s} s": "{m}分{s}秒",
  "{s} s": "{s}秒",
  "Lucrez": "作業中",
- "↓{n} tokeni": "↓{n} トークン"
+ "↓{n} tokeni": "↓{n} トークン",
+ "Sesiunea „{title}” a terminat.": "セッション「{title}」が完了しました。",
+ "{n} sesiuni au terminat.": "{n} 件のセッションが完了しました。",
+ "Mai lucrează una.": "1 件はまだ作業中です。",
+ "Mai lucrează {n}.": "{n} 件はまだ作業中です。",
+ "Așteaptă o sesiune": "1 件のセッションを待機中",
+ "Așteaptă {n} sesiuni": "{n} 件のセッションを待機中",
+ "Nu am putut anunța conversația că o sesiune a terminat: {v0}": "セッションの完了をこのチャットに伝えられませんでした: {v0}"
 }

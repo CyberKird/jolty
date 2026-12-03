@@ -58,6 +58,7 @@ import { gitDiff, reviewerFor, reviewPrompt, transcriptDiff } from './review'
 import * as store from './store'
 import { writeReference } from './reference'
 import { removeProfileFiles } from './profile-files'
+import { LeadWake, wakeDisplay, wakePrompt, type KidReport } from '@shared/lead-wake'
 import { bindJoltyTools } from './jolty-tools'
 import { cleanAnswers } from './ask-user'
 import { accepts, fileKindsOf, readAskFiles, type AskInput, type AskProfile } from './ask-model'
@@ -192,6 +193,9 @@ export class Jolty {
   private wiped = new Set<string>()
   /** side chats not sent to yet: their first message carries this brief of the main chat */
   private sideBriefs = new Map<string, string>()
+  /** leads that ended their turn while their sessions still work: woken by the next session that ends, never by polling */
+  private leadWake = new LeadWake()
+  private wakeTimers = new Map<string, NodeJS.Timeout>()
   readonly scheduler = new Scheduler({
     run: (t) => this.runTask(t),
     busy: (id) => this.busy.has(id),
@@ -226,6 +230,7 @@ export class Jolty {
       lastAnswer: (id) => this.lastAnswer(id),
       problem: (id) => this.lastProblem(id),
       waitIdle: (ids, ms, lead) => this.waitIdle(ids, ms, lead),
+      seen: (lead, ids) => this.leadWake.seen(lead, ids, (id) => this.busy.has(id)),
       sendTo: (lead, id, text) => this.sendToChild(lead, id, text),
       askable: () => this.askable(),
       ask: (input) => this.askModel(input),
@@ -551,6 +556,7 @@ export class Jolty {
       if (e.status === 'idle') this.learnFromGemini(e.sessionId)
       if (e.status !== 'running') nativeBrowser.closeLater(e.sessionId)
       if (e.status !== 'running') this.learnReport(e.sessionId)
+      if (e.status !== 'running') this.onTurnEnd(e.sessionId)
     }
     if (e.type === 'compacting' && !e.active && e.failed) for (const w of [...this.compactFailWaiters]) w(e.sessionId)
     if (e.type === 'context') this.ctxUsed.set(e.sessionId, e.used)
@@ -822,8 +828,10 @@ export class Jolty {
       : `[${images.length} attached images (${images.map((i) => i.name).join(', ')}). Their description, by ${who}:]\n${text}\n[End of description]`
   }
 
-  async sendMessage(sessionId: string, text: string, attachments: Attachment[] = [], display?: string, parallel = false): Promise<void> {
+  async sendMessage(sessionId: string, text: string, attachments: Attachment[] = [], display?: string, parallel = false, auto = false): Promise<void> {
     const s = this.liveSession(sessionId)
+    // the user writes again after a Stop: their started sessions may wake this chat again
+    if (!auto) this.leadWake.resume(sessionId)
     this.stopped.delete(sessionId)
     nativeComputer.newTurn(sessionId)
     // Stop switched this chat's computer tools off for the turn that was running; its toggle is still on
@@ -858,7 +866,7 @@ export class Jolty {
       sessionId,
       item: { kind: 'user', id: userId, text: display ?? text,
         images: prepared.images.map((a) => ({ name: a.name, dataUrl: `data:${a.mime};base64,${a.data}` })),
-        files: prepared.files.map((f) => ({ name: f.name, mime: f.mime })) }
+        files: prepared.files.map((f) => ({ name: f.name, mime: f.mime })), ...(auto ? { auto: true } : {}) }
     })
     // every few messages the model is reminded to save what it learned (see learning.ts); a temporary chat leaves nothing behind
     const nudge = s.meta.temporary || store.loadSettings().learningLoop === false ? undefined : learningNudge(s.meta.engine, this.transcript(sessionId).filter((i) => i.kind === 'user').length)
@@ -996,6 +1004,42 @@ export class Jolty {
       if (lead) this.steerWaiters.set(lead, (this.steerWaiters.get(lead) ?? new Set()).add(finish))
       check()
     })
+  }
+
+  /**
+   * A turn ended. A session a lead started that stops is noted for its lead; a lead whose own turn is over gets one
+   * message with what came in (a few seconds later, so sessions that end together arrive together). A lead still in
+   * its turn reads the result with wait_for_sessions, or gets it when its turn ends. Nothing runs while it waits.
+   */
+  private onTurnEnd(id: string): void {
+    const lead = this.leadWake.turnEnded(id, this.findMeta(id)?.parentId, (x) => this.busy.has(x))
+    if (!lead) return
+    clearTimeout(this.wakeTimers.get(lead))
+    this.wakeTimers.set(
+      lead,
+      setTimeout(() => {
+        this.wakeTimers.delete(lead)
+        void this.wakeLead(lead)
+      }, 3000)
+    )
+  }
+
+  private async wakeLead(lead: string): Promise<void> {
+    const busy = (x: string): boolean => this.busy.has(x)
+    const meta = this.findMeta(lead)
+    if (!meta || this.wiped.has(lead) || !this.leadWake.ready(lead, busy)) return
+    const ids = this.leadWake.take(lead, busy)
+    const kids = store.loadSessions().filter((k) => k.parentId === lead)
+    const done: KidReport[] = kids
+      .filter((k) => ids.includes(k.id))
+      .map((k) => ({ id: k.id, title: k.title, branch: k.worktree?.branch, folder: k.worktree?.path, answer: this.lastAnswer(k.id), problem: this.lastProblem(k.id) || undefined }))
+    if (!done.length) return
+    const running = kids.filter((k) => busy(k.id)).map((k) => k.title)
+    try {
+      await this.sendMessage(lead, wakePrompt(done, running), [], wakeDisplay(done.map((k) => k.title), running.length), false, true)
+    } catch (err) {
+      this.onEngineEvent({ type: 'item', sessionId: lead, item: { kind: 'notice', id: randomUUID(), text: tr("Nu am putut anunța conversația că o sesiune a terminat: {v0}", { v0: err instanceof Error ? err.message : err }), level: 'warn' } })
+    }
   }
 
   /** The end of what a conversation last said, for a lead that follows the sessions it started. */
@@ -1223,6 +1267,8 @@ export class Jolty {
   async interrupt(sessionId: string): Promise<void> {
     const s = this.live.get(sessionId)
     const working = this.busy.has(sessionId)
+    // a lead the user stopped stays stopped: its sessions do not wake it until the user writes
+    this.leadWake.pause(sessionId)
     this.denyComputerAsks(sessionId)
     if (working) {
       for (const it of this.transcript(sessionId)) {
@@ -1792,6 +1838,9 @@ ${text.slice(0, 1500)}`
   }
 
   async removeSession(sessionId: string): Promise<void> {
+    this.leadWake.forget(sessionId)
+    clearTimeout(this.wakeTimers.get(sessionId))
+    this.wakeTimers.delete(sessionId)
     void nativeBrowser.release(sessionId)
     this.denyComputerAsks(sessionId)
     nativeComputer.release(sessionId)

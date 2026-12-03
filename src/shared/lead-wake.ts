@@ -1,0 +1,91 @@
+import { tr } from './i18n'
+
+/** One session a lead started, as the wake-up message describes it. */
+export interface KidReport {
+  id: string
+  title: string
+  branch?: string
+  folder?: string
+  answer: string
+  problem?: string
+}
+
+/**
+ * Which leads to wake when a turn ends. A started session that stops is remembered for its lead; the lead is
+ * woken only once its own turn is over, so a lead that waits with wait_for_sessions (and reads the result
+ * there) is never woken twice for the same session. Waiting costs nothing: the next model turn starts only on an event.
+ */
+export class LeadWake {
+  /** lead id -> started sessions that ended a turn the lead has not seen yet */
+  private unseen = new Map<string, Set<string>>()
+  /** leads the user stopped: no wake-up until the user writes to them again */
+  private paused = new Set<string>()
+
+  /** a session ended its turn; returns the lead to wake now, if any */
+  turnEnded(id: string, parentId: string | undefined, busy: (id: string) => boolean): string | undefined {
+    if (parentId) {
+      this.unseen.set(parentId, (this.unseen.get(parentId) ?? new Set()).add(id))
+      return this.ready(parentId, busy) ? parentId : undefined
+    }
+    return this.ready(id, busy) ? id : undefined
+  }
+
+  /** the lead read these sessions (list_sessions, wait_for_sessions): what it saw idle needs no wake-up */
+  seen(lead: string, ids: string[], busy: (id: string) => boolean): void {
+    const set = this.unseen.get(lead)
+    if (!set) return
+    for (const id of ids) if (!busy(id)) set.delete(id)
+    if (!set.size) this.unseen.delete(lead)
+  }
+
+  ready(lead: string, busy: (id: string) => boolean): boolean {
+    return !busy(lead) && !this.paused.has(lead) && Boolean(this.unseen.get(lead)?.size)
+  }
+
+  /** takes the finished sessions to report (those still idle), forgetting them */
+  take(lead: string, busy: (id: string) => boolean): string[] {
+    const ids = [...(this.unseen.get(lead) ?? [])].filter((id) => !busy(id))
+    this.unseen.delete(lead)
+    return ids
+  }
+
+  pause(lead: string): void {
+    this.paused.add(lead)
+  }
+
+  resume(lead: string): void {
+    this.paused.delete(lead)
+  }
+
+  forget(id: string): void {
+    this.unseen.delete(id)
+    this.paused.delete(id)
+    for (const set of this.unseen.values()) set.delete(id)
+  }
+}
+
+/** For the model, not the user: kept in English whatever the interface language. */
+export function wakePrompt(done: KidReport[], running: string[]): string {
+  const list = done
+    .map((k) => {
+      const where = k.branch ? `, branch ${k.branch}, folder ${k.folder}` : ''
+      const problem = k.problem ? `\n  ENDED WITH A PROBLEM: ${k.problem}` : ''
+      return `- ${k.title} (id: ${k.id}) idle${where}\n  last answer: ${k.answer || '(none)'}${problem}`
+    })
+    .join('\n')
+  const rest = running.length
+    ? `Still running: ${running.length} (${running.join(', ')}). When only waiting is left, end your turn with a line for the user (no wait loop): Jolty wakes you again when the next one ends.`
+    : 'None of your sessions is running now.'
+  return `[Jolty: ${done.length === 1 ? 'a session you started has' : `${done.length} sessions you started have`} ended a turn after yours. Waiting cost nothing; Jolty wakes you only on such an event.]\n${list}\n\n${rest}\nCheck the result, integrate or merge what is ready, and tell the user in a few lines what came in and what is next.`
+}
+
+/** The line the chat shows in place of the message the model gets. */
+export function wakeDisplay(done: string[], running: number): string {
+  const head = done.length === 1 ? tr("Sesiunea „{title}” a terminat.", { title: done[0] }) : tr("{n} sesiuni au terminat.", { n: done.length })
+  return running ? `${head} ${running === 1 ? tr("Mai lucrează una.") : tr("Mai lucrează {n}.", { n: running })}` : head
+}
+
+/** The quiet status of a lead that ended its turn while its sessions still work. */
+export function awaitingText(n: number): string {
+  return n === 1 ? tr("Așteaptă o sesiune") : tr("Așteaptă {n} sesiuni", { n })
+}

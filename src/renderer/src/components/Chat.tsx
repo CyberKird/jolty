@@ -27,7 +27,7 @@ import { CompactStrip, LimitStrip, TaskStrip, UpdateStrip, VerificationStrip } f
 import { tr } from '@shared/i18n'
 import { Liquid } from './Liquid'
 import { VoiceButton } from './VoiceButton'
-import { WorkStatus } from './WorkStatus'
+import { AwaitingStatus, useAwaiting, WorkStatus } from './WorkStatus'
 import { StepsGroup } from './Steps'
 import { stepRuns } from '@shared/steps'
 import { usePttSetting } from '../dictation'
@@ -190,6 +190,7 @@ interface ComposerProps {
 
 function Composer(p: ComposerProps) {
   const engine = p.profiles.find((profile) => profile.id === p.profileId)?.engine
+  const awaiting = useAwaiting(p.sessionId ?? '')
   const [connectors, setConnectors] = useState<string[]>([])
   const canMcp = engine === 'claude' && Boolean(p.onMcpOff)
   useEffect(() => {
@@ -384,7 +385,7 @@ function Composer(p: ComposerProps) {
           </button>
         </div>
       )}
-      {p.sessionId && <div className="work-status-row">{p.running && <WorkStatus sessionId={p.sessionId} />}</div>}
+      {p.sessionId && <div className="work-status-row">{p.running ? <WorkStatus sessionId={p.sessionId} /> : awaiting > 0 && <AwaitingStatus count={awaiting} />}</div>}
       <div
         className={`composer ${dragging ? 'dragging' : ''}`}
         onDragOver={(e) => {

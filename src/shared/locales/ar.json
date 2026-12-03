@@ -1888,5 +1888,12 @@
  "{m} min {s} s": "{m} د {s} ث",
  "{s} s": "{s} ث",
  "Lucrez": "يعمل",
- "↓{n} tokeni": "↓{n} رموز"
+ "↓{n} tokeni": "↓{n} رموز",
+ "Sesiunea „{title}” a terminat.": "انتهت الجلسة «{title}».",
+ "{n} sesiuni au terminat.": "انتهت {n} جلسات.",
+ "Mai lucrează una.": "ما زالت واحدة تعمل.",
+ "Mai lucrează {n}.": "ما زالت {n} تعمل.",
+ "Așteaptă o sesiune": "بانتظار جلسة واحدة",
+ "Așteaptă {n} sesiuni": "بانتظار {n} جلسات",
+ "Nu am putut anunța conversația că o sesiune a terminat: {v0}": "تعذر إبلاغ المحادثة بانتهاء جلسة: {v0}"
 }

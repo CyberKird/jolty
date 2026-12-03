@@ -280,6 +280,8 @@ function Reasoning({ text, live }: { text: string; live: boolean }) {
 export const MessageItem = memo(function MessageItem({ item, live, streaming = false }: { item: ChatItem; live: boolean; streaming?: boolean }) {
   switch (item.kind) {
     case 'user': {
+      // Jolty woke this chat because a session it started ended: a quiet note, not a message the user wrote
+      if (item.auto) return <div className="msg-notice info msg-wake" data-item={item.id}>{plainDashes(item.text)}</div>
       const { quote, body } = splitQuote(item.text)
       return (
         <div className="msg-row" data-item={item.id} onContextMenu={(e) => messageMenu(e)}>

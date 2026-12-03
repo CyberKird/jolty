@@ -94,5 +94,5 @@ test('the parallel send puts the instruction in front of the prompt and leaves t
   assert.ok(out.startsWith(PARALLEL_INSTRUCTION))
   assert.ok(out.endsWith('\n\nFix the login and add tests'))
   assert.match(PARALLEL_INSTRUCTION, /start_session/)
-  assert.match(PARALLEL_INSTRUCTION, /wait_for_sessions/)
+  assert.match(PARALLEL_INSTRUCTION, /end your turn/)
 })

@@ -1,5 +1,6 @@
 import { dateLocale, tr } from '@shared/i18n'
 import { workElapsed, workStatus } from '@shared/work-status'
+import { awaitingText } from '@shared/lead-wake'
 import { fmtTokens, useStore } from '../store'
 import { useNow } from './Tasks'
 import './composer-status.css'
@@ -24,6 +25,21 @@ export function WorkStatus({ sessionId }: { sessionId: string }) {
     <div className="work-status" role="status" aria-label={tr("Lucrează de {clock}", { clock: workElapsed(now - (turn || now)) })}>
       <span className="work-clock-dot" aria-hidden="true" />
       <span className="work-status-text" aria-hidden="true">{text}</span>
+    </div>
+  )
+}
+
+/** How many sessions this chat started are working now (a lead that ended its turn and waits for them). */
+export function useAwaiting(sessionId: string): number {
+  return useStore((s) => s.sessions.reduce((n, x) => n + (x.parentId === sessionId && s.status[x.id] === 'running' ? 1 : 0), 0))
+}
+
+/** The same quiet line while the chat waits for its sessions: no model runs, Jolty wakes it when one ends. */
+export function AwaitingStatus({ count }: { count: number }) {
+  return (
+    <div className="work-status awaiting" role="status">
+      <span className="awaiting-mark" aria-hidden="true" />
+      <span className="work-status-text">{awaitingText(count)}</span>
     </div>
   )
 }
