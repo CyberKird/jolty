@@ -28,8 +28,19 @@ function writeJson(name: string, value: unknown, pretty = true): void {
   const target = file(name)
   fs.mkdirSync(path.dirname(target), { recursive: true })
   const tmp = `${target}.${process.pid}.tmp`
-  fs.writeFileSync(tmp, pretty ? JSON.stringify(value, null, 2) : JSON.stringify(value))
-  fs.renameSync(tmp, target)
+  const json = pretty ? JSON.stringify(value, null, 2) : JSON.stringify(value)
+  fs.writeFileSync(tmp, json)
+  try {
+    fs.renameSync(tmp, target)
+  } catch {
+    // On Windows the target can be held open for a moment (antivirus, backup, indexer): rename then fails with EPERM.
+    // Write in place instead of throwing into a timer or handler.
+    try {
+      fs.writeFileSync(target, json)
+    } finally {
+      fs.rmSync(tmp, { force: true })
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------

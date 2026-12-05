@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.39.1
+
+### Fixed
+
+- Jolty no longer closes with "A JavaScript error occurred in the main process" (EPERM, rename) when Windows holds one of its data files open for a moment, for example while an antivirus or the backup reads it. If the safe save is refused, the file is written in place and the next save tries again; the use-time counter can no longer take the app down over a failed save.
+
 ## 0.39.0
 
 ### New
