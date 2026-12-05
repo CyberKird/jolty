@@ -46,8 +46,19 @@ function read(): Counted {
 function write(c: Counted): void {
   fs.mkdirSync(dataDir(), { recursive: true })
   const tmp = `${file()}.${process.pid}.tmp`
-  fs.writeFileSync(tmp, JSON.stringify(c))
-  fs.renameSync(tmp, file())
+  const json = JSON.stringify(c)
+  fs.writeFileSync(tmp, json)
+  try {
+    fs.renameSync(tmp, file())
+  } catch {
+    // On Windows the file can be held open for a moment (antivirus, backup, indexer): rename then fails with EPERM.
+    // Write in place instead; the next tick tries the atomic way again.
+    try {
+      fs.writeFileSync(file(), json)
+    } finally {
+      fs.rmSync(tmp, { force: true })
+    }
+  }
 }
 
 const TIME_MAGIC = Buffer.from('JTIME1' + String.fromCharCode(10))
@@ -107,14 +118,22 @@ export function startUseTime(working: () => boolean, inFront: () => boolean): ()
   const c = read()
   live = c
   let last = Date.now()
-  write(c)
+  try {
+    write(c)
+  } catch {
+    // the count lives in memory; the next tick saves it
+  }
   const timer = setInterval(() => {
     const now = Date.now()
     const dt = Math.min(now - last, MAX_STEP)
     last = now
     if (working()) c.aiMs += dt
     if (inFront()) c.appMs += dt
-    write(c)
+    try {
+      write(c)
+    } catch {
+      // a locked or full disk must never take the app down over a usage counter
+    }
   }, TICK)
   timer.unref()
   return () => clearInterval(timer)
