@@ -200,9 +200,15 @@ async function withProbe<T>(profile: Profile, fn: (q: Query) => Promise<T>, time
 
 /** The usage endpoint is rate limited (429 + retry-after), so remember when we may ask again. */
 const usageCooldown = new Map<string, number>()
+/** 429s in a row per profile: the server's retry-after is often 0 (no information), so each refusal doubles the wait */
+const usageRefusals = new Map<string, number>()
+/** the last good answer per profile: the meter asks every 25-60 s while you work, but the server tolerates about one read a minute for long */
+const usageCache = new Map<string, { at: number; limits: Record<string, unknown>; plan?: string }>()
+const USAGE_MIN_GAP = 120e3
+const USAGE_MAX_WAIT = 30 * 60e3
 /** when Claude Code was last asked for the usage instead (a process start each time) */
 const lastSdkProbe = new Map<string, number>()
-const SDK_PROBE_GAP = 90e3
+const SDK_PROBE_GAP = 10 * 60e3
 /**
  * Reads plan limits with this profile's OAuth token. The SDK usage probe can report no
  * limits even while this endpoint has data, and probing first may consume its rate limit.
@@ -256,6 +262,8 @@ export async function claudeAccount(profile: Profile): Promise<{ accountUuid?: s
 async function oauthUsage(profile: Profile): Promise<{ limits?: Record<string, unknown>; plan?: string; cooldownMs?: number }> {
   const until = usageCooldown.get(profile.id)
   if (until && Date.now() < until) return { cooldownMs: until - Date.now() }
+  const cached = usageCache.get(profile.id)
+  if (cached && Date.now() - cached.at < USAGE_MIN_GAP) return { limits: cached.limits, plan: cached.plan }
   try {
     const creds = oauthCreds(profile)
     if (!creds) return {}
@@ -264,14 +272,18 @@ async function oauthUsage(profile: Profile): Promise<{ limits?: Record<string, u
       signal: AbortSignal.timeout(15000)
     })
     if (res.status === 429) {
-      const after = (Number(res.headers.get('retry-after')) || 300) * 1000
+      const refusals = (usageRefusals.get(profile.id) || 0) + 1
+      usageRefusals.set(profile.id, refusals)
+      const after = Math.min(USAGE_MAX_WAIT, Math.max((Number(res.headers.get('retry-after')) || 0) * 1000, 300e3 * 2 ** (refusals - 1)))
       usageCooldown.set(profile.id, Date.now() + after)
       return { cooldownMs: after }
     }
     if (!res.ok) return {}
     usageCooldown.delete(profile.id)
+    usageRefusals.delete(profile.id)
     const limits = await res.json()
     if (!limits || typeof limits !== 'object' || Array.isArray(limits)) return {}
+    usageCache.set(profile.id, { at: Date.now(), limits: limits as Record<string, unknown>, plan: creds.subscriptionType })
     return { limits: limits as Record<string, unknown>, plan: creds.subscriptionType }
   } catch {
     return {}

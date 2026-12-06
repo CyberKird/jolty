@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.39.3
+
+### Fixed
+
+- The usage meter no longer freezes on an old number (for example 54%) while you work. Jolty read the limits of your account every 30 seconds, the server answered "too many requests" and kept refusing for a long time, and the number stayed where it was. Now an account is read at most every 2 minutes, and after a refusal Jolty waits 5, 10, 20, then at most 30 minutes (the server's own wait time is 0, so it was useless), and asks Claude Code directly only every 10 minutes.
+
 ## 0.39.2
 
 ### Fixed
