@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { bucketFor, extraWindows, newExtras, withIdleSession } from '../src/shared/limits'
+import { bucketFor, extraWindows, newExtras, pickReading, withIdleSession } from '../src/shared/limits'
 
 // trimmed from a real answer of the account usage endpoint (Pro plan, Fable included for half of the weekly limit)
 const answer = {
@@ -81,4 +81,37 @@ test('no running 5 h window: the limit shows as untouched; a running one, an emp
   assert.equal(withIdleSession(running, '5 ore'), running)
   assert.deepEqual(withIdleSession([], '5 ore'), [])
   assert.deepEqual(withIdleSession([fable], '5 ore'), [fable])
+})
+
+test('a late reading of an ended window never pulls the meter back to 99% or 0%', () => {
+  const now = Date.parse('2026-12-06T01:40:00Z')
+  const hour = 3600_000
+  const current = { label: '5 ore', usedPercent: 62, resetsAt: now + 3 * hour }
+  // a long-lived chat still sends the window that ended an hour ago, at 99%
+  assert.equal(pickReading(current, { label: '5 ore', usedPercent: 99, resetsAt: now - hour }, false, now), current)
+  // an older window than the stored one
+  assert.equal(pickReading(current, { label: '5 ore', usedPercent: 99, resetsAt: now + 1 * hour - 600_000 }, false, now), current)
+  // the idle placeholder does not cover a running window
+  assert.equal(pickReading(current, { label: '5 ore', usedPercent: 0 }, true, now), current)
+  // nothing stored and the window already ended: untouched, 0%
+  assert.deepEqual(pickReading(undefined, { label: '5 ore', usedPercent: 99, resetsAt: now - hour }, false, now), { label: '5 ore', usedPercent: 0 })
+})
+
+test('inside one window a live event only raises the value; a full read sets it; a new window replaces it', () => {
+  const now = Date.parse('2026-12-06T01:40:00Z')
+  const hour = 3600_000
+  const stored = { label: '5 ore', usedPercent: 62, resetsAt: now + 3 * hour }
+  // epoch seconds vs ISO microseconds name the same window
+  const late = { label: '5 ore', usedPercent: 40, resetsAt: now + 3 * hour + 851 }
+  assert.equal(pickReading(stored, late, false, now).usedPercent, 62)
+  assert.equal(pickReading(stored, { ...late, usedPercent: 70 }, false, now).usedPercent, 70)
+  assert.equal(pickReading(stored, late, true, now).usedPercent, 40)
+  assert.equal(pickReading(stored, { label: '5 ore', usedPercent: 3, resetsAt: now + 8 * hour }, false, now).usedPercent, 3)
+  // a stored window that ended is replaced by the first reading of the next one, and by the idle placeholder
+  const ended = { label: '5 ore', usedPercent: 99, resetsAt: now - hour }
+  assert.equal(pickReading(ended, { label: '5 ore', usedPercent: 5, resetsAt: now + 4 * hour }, false, now).usedPercent, 5)
+  assert.equal(pickReading(ended, { label: '5 ore', usedPercent: 0 }, true, now).usedPercent, 0)
+  // extra buckets are not touched by the rule
+  const extra = { label: 'Fable', extra: true, scope: 'Fable', usedPercent: 12, resetsAt: now + hour }
+  assert.equal(pickReading({ ...extra, usedPercent: 50 }, extra, false, now), extra)
 })
