@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.39.2
+
+### Fixed
+
+- The usage meter no longer jumps between 0%, the real value and an old 99%. A reading of a 5-hour or 7-day window that already ended, or of an older window, no longer replaces the one that is running. Inside one window a live reading can only raise the value, and the 0% "no window running" mark is used only when the account itself says so, not when the probe simply has not seen that window yet. A chat that stays open for hours no longer sends the old window again.
+- Diagnosis: when an empty file named `trace-limits` is in Jolty's data folder, every limit write is logged to `limits-trace.jsonl` with its source, the old value and the value shown.
+
 ## 0.39.1
 
 ### Fixed
