@@ -24,6 +24,25 @@ test('next attention: waiting first, then finished, never the open one', () => {
   assert.equal(nextAttention(rows.filter((r) => r.session.id === 'd'), 'd'), undefined)
 })
 
+test('a lead that waits for its running sessions stays in Live, above the sessions that work, with its sessions under it', () => {
+  const rows = liveRows({
+    sessions: [sess('lead', 1), sess('kid', 2, 'lead'), sess('solo', 3), sess('idle', 4)],
+    status: { kid: 'running', solo: 'running' },
+    permissions: {},
+    unseen: { lead: true }
+  })
+  // the lead is not "done" while its sessions work, and it does not need the user
+  assert.deepEqual(rows.map((r) => [r.session.id, r.state, r.depth]), [['lead', 'leading', 0], ['kid', 'running', 1], ['solo', 'running', 0]])
+  assert.equal(attentionCount(rows), 0)
+  assert.equal(nextAttention(rows, undefined), undefined)
+  // once its sessions are idle the lead is an ordinary finished chat again, and nothing else holds it
+  const after = liveRows({ sessions: [sess('lead', 1), sess('kid', 2, 'lead')], status: {}, permissions: {}, unseen: { lead: true } })
+  assert.deepEqual(after.map((r) => [r.session.id, r.state]), [['lead', 'done']])
+  // an answer the lead needs from the user still comes first
+  const ask = liveRows({ sessions: [sess('lead', 1), sess('kid', 2, 'lead'), sess('solo', 3)], status: { kid: 'running', solo: 'running' }, permissions: { lead: [{ id: 'p', title: 'x' } as never] }, unseen: {} })
+  assert.equal(ask[0].state, 'waiting')
+})
+
 test('attention count is waiting plus finished-unseen', () => {
   assert.equal(attentionCount([]), 0)
   assert.equal(attentionCount([{ state: 'running' }, { state: 'waiting' }, { state: 'done' }, { state: 'done' }]), 3)

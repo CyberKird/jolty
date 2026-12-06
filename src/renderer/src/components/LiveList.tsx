@@ -6,6 +6,7 @@ import { keyLabels } from '@shared/shortcuts'
 import { copyItem, showMenu } from './ContextMenu'
 import { BranchButton, openMerge } from './MergePanel'
 import { Elapsed } from './Elapsed'
+import { awaitingText } from '@shared/lead-wake'
 import './live-list.css'
 import { tr } from '@shared/i18n'
 import { useShallow } from 'zustand/shallow'
@@ -39,6 +40,7 @@ export function LiveList() {
       {rows.map(({ session: s, state, depth }, i) => {
         const profile = profiles.find((p) => p.id === s.profileId)
         const step = plans[s.id]?.find((x) => x.status === 'active')?.text
+        const kids = state === 'leading' ? rows.filter((r) => r.session.parentId === s.id).length : 0
         const detail = state === 'waiting' ? permissions[s.id]?.[0]?.title : step || basename(s.cwd)
         return (
           <div
@@ -67,14 +69,14 @@ export function LiveList() {
               ])
             }
           >
-            {state === 'waiting' ? <CircleAlert size={13} className="live-icon wait" /> : state === 'done' ? <Check size={13} className="live-icon done" /> : <span className="dot running" />}
+            {state === 'waiting' ? <CircleAlert size={13} className="live-icon wait" /> : state === 'done' ? <Check size={13} className="live-icon done" /> : state === 'leading' ? <span className="awaiting-mark" aria-hidden="true" /> : <span className="dot running" />}
             <span className="live-text">
               <span className="live-title">
                 <BranchButton s={s} />
                 <span className="ellipsis">{s.title}</span>
               </span>
               <span className="live-sub ellipsis" style={{ ['--c' as string]: profile?.color }}>
-                {state === 'waiting' ? tr("Așteaptă aprobarea ta") : state === 'done' ? tr("Gata") : tr("Rulează")}
+                {state === 'waiting' ? tr("Așteaptă aprobarea ta") : state === 'done' ? tr("Gata") : state === 'leading' ? awaitingText(Math.max(kids, 1)) : tr("Rulează")}
                 {detail ? ` · ${detail}` : ''}
               </span>
             </span>
