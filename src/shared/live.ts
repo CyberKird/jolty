@@ -1,6 +1,6 @@
 import type { PermissionRequest, SessionMeta } from './types'
 
-export type LiveState = 'waiting' | 'running' | 'done'
+export type LiveState = 'waiting' | 'leading' | 'running' | 'done'
 export interface LiveRow {
   session: SessionMeta
   state: LiveState
@@ -16,15 +16,25 @@ interface LiveInput {
 }
 
 /**
- * The conversations to keep in sight: waiting for the user's answer first, then working, then finished and not yet
- * looked at. Order inside a group is by start, so rows do not jump while they work; sessions a lead started follow it.
+ * The conversations to keep in sight: waiting for the user's answer first, then leads (a chat that ended its turn while the
+ * sessions it started still work: it must stay in sight, the user may ask it for progress or give it a prompt), then working,
+ * then finished and not yet looked at. Order inside a group is by start, so rows do not jump while they work; sessions a lead started follow it.
  */
 export function liveRows<S extends LiveInput['sessions'][number]>(s: Omit<LiveInput, 'sessions'> & { sessions: S[] }): { session: S; state: LiveState; depth: number }[] {
-  const rank = { waiting: 0, running: 1, done: 2 }
+  const rank = { waiting: 0, leading: 1, running: 2, done: 3 }
   type Row = { session: S; state: LiveState; depth: number }
   const rows: Row[] = []
+  const leads = new Set(s.sessions.filter((k) => k.parentId && s.status[k.id] === 'running').map((k) => k.parentId))
   for (const session of s.sessions) {
-    const state: LiveState | undefined = s.permissions[session.id]?.length ? 'waiting' : s.status[session.id] === 'running' ? 'running' : s.unseen[session.id] ? 'done' : undefined
+    const state: LiveState | undefined = s.permissions[session.id]?.length
+      ? 'waiting'
+      : s.status[session.id] === 'running'
+        ? 'running'
+        : leads.has(session.id)
+          ? 'leading'
+          : s.unseen[session.id]
+            ? 'done'
+            : undefined
     if (state) rows.push({ session, state, depth: 0 })
   }
   const ids = new Set(rows.map((r) => r.session.id))
@@ -33,9 +43,9 @@ export function liveRows<S extends LiveInput['sessions'][number]>(s: Omit<LiveIn
   return roots.flatMap((r) => [r, ...rows.filter((k) => k.session.parentId === r.session.id).sort(byStart).map((k) => ({ ...k, depth: 1 }))])
 }
 
-/** How many Live rows need the user: waiting for an answer or finished and not looked at yet. */
+/** How many Live rows need the user: waiting for an answer or finished and not looked at yet (a lead waiting for its sessions does not). */
 export function attentionCount(rows: { state: LiveState }[]): number {
-  return rows.filter((r) => r.state !== 'running').length
+  return rows.filter((r) => r.state === 'waiting' || r.state === 'done').length
 }
 
 /**

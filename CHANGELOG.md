@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.39.4
+
+### Improvements
+
+- A chat that started sessions and waits for them now stays in the Live list, above the sessions that work, with the outlined square and "Waiting for one session". Its sessions sit under it. Before, it dropped out of Live as soon as its turn ended, and its sessions looked like ordinary ones, so you could no longer tell which chat leads them or ask it for progress. It does not count as "waiting for you"; when its sessions are done it becomes an ordinary finished chat.
+
 ## 0.39.3
 
 ### Fixed
