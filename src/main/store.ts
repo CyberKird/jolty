@@ -3,6 +3,7 @@ import fs from 'fs'
 import path from 'path'
 import type { AppSettings, ChatItem, LimitWindow, Profile, RateLimitSnapshot, SessionMeta, TurnUsage } from '@shared/types'
 import { isAcp } from '@shared/types'
+import { pickReading } from '@shared/limits'
 import type { ScheduledTask } from '@shared/schedule'
 import type { ClaudeResets } from '@shared/claude-resets'
 import type { SeenFile } from './model-watch-core'
@@ -284,7 +285,7 @@ export function saveLimit(snapshot: RateLimitSnapshot): RateLimitSnapshot {
       .filter((w) => !(snapshot.complete && w.extra) && !(w.extra && w.resetsAt && w.resetsAt <= now))
       .map((w): [string, LimitWindow] => [w.label, w.resetsAt && w.resetsAt <= now ? { label: w.label, usedPercent: 0 } : w])
   )
-  for (const w of snapshot.windows) byLabel.set(w.label, w)
+  for (const w of snapshot.windows) byLabel.set(w.label, pickReading(byLabel.get(w.label), w, Boolean(snapshot.complete), now))
   const merged: RateLimitSnapshot = {
     ...snapshot,
     // every account in the same order, shortest window first (5 ore above 7 zile), whatever order the engine reports
@@ -294,7 +295,23 @@ export function saveLimit(snapshot: RateLimitSnapshot): RateLimitSnapshot {
   }
   all[snapshot.profileId] = merged
   writeJson('limits.json', all)
+  traceLimit(snapshot, prev, merged)
   return merged
+}
+
+/** Diagnosis: with an empty file `trace-limits` in the data folder, every limit write is logged (who sent it, what came in, what is shown). */
+function traceLimit(snapshot: RateLimitSnapshot, prev: RateLimitSnapshot | undefined, merged: RateLimitSnapshot): void {
+  try {
+    if (!fs.existsSync(file('trace-limits'))) return
+    const sum = (ws: LimitWindow[] | undefined) => (ws || []).map((w) => `${w.label}=${Math.round(w.usedPercent)}${w.resetsAt ? `@${new Date(w.resetsAt).toISOString().slice(11, 16)}` : ''}`).join(' ')
+    const via = (new Error().stack || '').split('\n').slice(2, 6).map((l) => /at (?:async )?([\w.<>]+)/.exec(l)?.[1] || '?').join('<')
+    const line = JSON.stringify({ t: new Date().toISOString(), profile: snapshot.profileId, complete: Boolean(snapshot.complete), note: snapshot.note?.slice(0, 40), via, before: sum(prev?.windows), in: sum(snapshot.windows), shown: sum(merged.windows) })
+    const target = file('limits-trace.jsonl')
+    if (fs.existsSync(target) && fs.statSync(target).size > 1_000_000) fs.renameSync(target, `${target}.old`)
+    fs.appendFileSync(target, `${line}\n`)
+  } catch {
+    // a diagnosis never breaks the meter
+  }
 }
 
 // ---------------------------------------------------------------------------

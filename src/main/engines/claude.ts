@@ -665,6 +665,8 @@ class ClaudeSession implements EngineSession {
         const key = info.rateLimitType || 'five_hour'
         const used = percent(info.utilization)
         if (used !== undefined) this.limitWindows.set(key, { label: LIMIT_LABELS[key] || key, usedPercent: used, resetsAt: toMs(info.resetsAt) })
+        // this chat remembers the windows it saw; one that has ended is not sent again with its old percentage
+        for (const [k, w] of this.limitWindows) if (w.resetsAt && w.resetsAt <= Date.now()) this.limitWindows.delete(k)
         this.host.recordLimits({
           profileId: this.profile.id,
           windows: [...this.limitWindows.values()],
@@ -1128,7 +1130,9 @@ export class ClaudeDriver implements EngineDriver {
       windows.push({ label: LIMIT_LABELS[key], usedPercent: used, resetsAt: toMs(w.resets_at) })
     }
     if (windows.length) {
-      windows.splice(0, windows.length, ...withIdleSession(windows, LIMIT_LABELS.five_hour))
+      // only the account's own answer says "no 5 h window is running" (five_hour: null); Claude Code's probe lists just the windows it
+      // has seen itself, so a missing 5 h there means nothing and must not show as 0%
+      if (direct.limits) windows.splice(0, windows.length, ...withIdleSession(windows, LIMIT_LABELS.five_hour))
       windows.push(...extraWindows(direct.limits))
       // the SDK's own answer lists the same buckets as model_scoped
       const viaSdk = (usage?.rate_limits as { model_scoped?: { display_name: string; utilization: number | null; resets_at: string | null }[] } | undefined)?.model_scoped

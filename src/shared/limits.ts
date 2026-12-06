@@ -81,3 +81,33 @@ export function withIdleSession(windows: LimitWindow[], label: string): LimitWin
   const main = windows.filter((w) => !w.extra)
   return main.length && !main.some((w) => w.label === label) ? [{ label, usedPercent: 0 }, ...windows] : windows
 }
+
+/** two reset times of the same window differ by rounding (ISO with microseconds vs epoch seconds) */
+const SAME_WINDOW_MS = 120_000
+
+/**
+ * Which reading a window shows when a new one arrives for the same label. Readings come from several places at different
+ * times (the usage endpoint, Claude Code's probe, live events of every open chat), and a long-lived chat keeps sending the
+ * window it saw last, even after that window ended. Without a rule the meter jumps between the current value, an old
+ * window's last value (99%) and the idle 0%.
+ *  - a reading of a window that already ended is old news: it never replaces a window that is still running;
+ *  - a reading of an older window than the stored one is ignored;
+ *  - inside one window the usage only grows, so a live event can raise the value but a late, lower one cannot pull it down
+ *    (a full read of the account is the authority and may set any value);
+ *  - an "idle, 0%" placeholder (no reset time) does not replace a window that is still running.
+ */
+export function pickReading(stored: LimitWindow | undefined, next: LimitWindow, complete: boolean, now: number): LimitWindow {
+  // buckets beyond the plan's own limits follow what the account lists; only the 5 h / 7 d windows need the rule
+  if (next.extra) return next
+  const running = stored?.resetsAt !== undefined && stored.resetsAt > now
+  if (next.resetsAt !== undefined && next.resetsAt <= now) {
+    // that window is over: untouched until something new is read, so 0%
+    return running ? stored : { label: next.label, usedPercent: 0 }
+  }
+  if (!stored) return next
+  if (next.resetsAt === undefined) return running ? stored : next
+  if (stored.resetsAt === undefined || stored.resetsAt <= now) return next
+  if (next.resetsAt < stored.resetsAt - SAME_WINDOW_MS) return stored
+  if (next.resetsAt > stored.resetsAt + SAME_WINDOW_MS) return next
+  return complete ? next : { ...next, usedPercent: Math.max(stored.usedPercent, next.usedPercent) }
+}
