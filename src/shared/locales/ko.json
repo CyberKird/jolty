@@ -1657,6 +1657,7 @@
  "Valabil încă {t}": "{t} 더 유효",
  "Codul a expirat": "코드가 만료되었습니다",
  "Cod nou": "새 코드",
+ "Jolty nu a găsit adresa acestui PC în Tailscale, așa că nu poate face linkul și codul QR. Pornește Tailscale pe PC și apasă Cod nou.": "Jolty가 Tailscale에서 이 PC의 주소를 찾지 못해 링크와 QR 코드를 만들 수 없습니다. PC에서 Tailscale을 켠 뒤 새 코드를 누르세요.",
  "{name} s-a conectat": "{name} 연결됨",
  "Gata, poți folosi Jolty de pe telefon.": "완료되었습니다. 이제 휴대폰에서 Jolty를 사용할 수 있습니다.",
  "Dispozitive împerecheate": "페어링된 기기",

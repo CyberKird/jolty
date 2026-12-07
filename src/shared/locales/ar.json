@@ -1657,6 +1657,7 @@
  "Valabil încă {t}": "صالح لمدة {t} أخرى",
  "Codul a expirat": "انتهت صلاحية الرمز",
  "Cod nou": "رمز جديد",
+ "Jolty nu a găsit adresa acestui PC în Tailscale, așa că nu poate face linkul și codul QR. Pornește Tailscale pe PC și apasă Cod nou.": "لم يجد Jolty عنوان هذا الجهاز في Tailscale، لذلك لا يستطيع إنشاء الرابط ورمز QR. شغّل Tailscale على الجهاز ثم اضغط رمز جديد.",
  "{name} s-a conectat": "اتصل {name}",
  "Gata, poți folosi Jolty de pe telefon.": "تم، يمكنك استخدام Jolty من هاتفك.",
  "Dispozitive împerecheate": "الأجهزة المقترنة",

@@ -221,9 +221,11 @@ export class Remote {
   }
 
   /** A one-time code the phone enters (or opens as a link) to receive its own key. It expires in a few minutes. */
-  startPairing(): { code: string; link?: string; minutes: number } {
+  async startPairing(): Promise<{ code: string; link?: string; minutes: number }> {
     const code = crypto.randomBytes(5).toString('hex').toUpperCase()
     this.pairing = { code, until: Date.now() + PAIR_MINUTES * 60_000 }
+    // the address is read fresh: after a restart the cached one is empty until something asked for the status, and a link without it is a blank QR
+    await this.status()
     return { code, link: this.url ? `${this.url}/#pair=${code}` : undefined, minutes: PAIR_MINUTES }
   }
 

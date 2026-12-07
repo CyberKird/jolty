@@ -58,7 +58,7 @@ function request(opts: http.RequestOptions, body?: string): Promise<Reply> {
 }
 
 async function pair(): Promise<string> {
-  const { code } = remote.startPairing()
+  const { code } = await remote.startPairing()
   const r = await request({ path: '/api/pair', method: 'POST', headers: { 'Content-Type': 'application/json' } }, JSON.stringify({ code, name: 'Test phone' }))
   assert.equal(r.status, 200)
   return JSON.parse(r.text).token
@@ -127,14 +127,25 @@ test('refuses other hosts, header tricks and paths outside the page', async () =
 test('pairing: a code works once, wrong codes lock after five tries', async () => {
   const bad = await request({ path: '/api/pair', method: 'POST' }, JSON.stringify({ code: 'NOPE' }))
   assert.equal(bad.status, 403)
-  const { code } = remote.startPairing()
+  const { code } = await remote.startPairing()
   const body = JSON.stringify({ code })
   assert.equal((await request({ path: '/api/pair', method: 'POST' }, body)).status, 200)
   assert.equal((await request({ path: '/api/pair', method: 'POST' }, body)).status, 403)
   for (let i = 0; i < 5; i++) await request({ path: '/api/pair', method: 'POST' }, JSON.stringify({ code: 'WRONG' + i }))
-  const fresh = remote.startPairing().code
+  const fresh = (await remote.startPairing()).code
   assert.equal((await request({ path: '/api/pair', method: 'POST' }, JSON.stringify({ code: fresh }))).status, 403, 'locked even with a right code')
   ;(remote as unknown as { failures: number[] }).failures = []
+})
+
+test('pairing: the link is built from the address read now, not from a cache that is empty after a restart', async () => {
+  const r = remote as unknown as { url?: string }
+  const old = process.env.JOLTY_REMOTE_URL
+  process.env.JOLTY_REMOTE_URL = 'https://pc.example.ts.net'
+  r.url = undefined
+  const p = await remote.startPairing()
+  if (old === undefined) delete process.env.JOLTY_REMOTE_URL
+  else process.env.JOLTY_REMOTE_URL = old
+  assert.equal(p.link, `https://pc.example.ts.net/#pair=${p.code}`)
 })
 
 test('a wrong or missing key is closed, a right one is served', async () => {
@@ -291,7 +302,7 @@ function closeInfo(headers: Record<string, string> = {}, token = 'wrong'): Promi
 }
 
 test('a phone is unpaired only by the PC saying so: the reasons differ, a key kept as a cookie still works, and a file that cannot be read for a moment pairs nobody out', async () => {
-  const code = remote.startPairing().code
+  const code = (await remote.startPairing()).code
   const r = await request({ path: '/api/pair', method: 'POST', headers: { 'Content-Type': 'application/json' } }, JSON.stringify({ code, name: 'Cookie phone' }))
   const token = JSON.parse(r.text).token as string
   const cookie = String(([] as string[]).concat(r.headers['set-cookie'] || [])[0] || '')

@@ -1657,6 +1657,7 @@
  "Valabil încă {t}": "Berlaku {t} lagi",
  "Codul a expirat": "Kode sudah kedaluwarsa",
  "Cod nou": "Kode baru",
+ "Jolty nu a găsit adresa acestui PC în Tailscale, așa că nu poate face linkul și codul QR. Pornește Tailscale pe PC și apasă Cod nou.": "Jolty tidak menemukan alamat PC ini di Tailscale, jadi tidak bisa membuat tautan dan kode QR. Jalankan Tailscale di PC lalu tekan Kode baru.",
  "{name} s-a conectat": "{name} tersambung",
  "Gata, poți folosi Jolty de pe telefon.": "Selesai, kamu bisa memakai Jolty dari ponsel.",
  "Dispozitive împerecheate": "Perangkat tersambung",

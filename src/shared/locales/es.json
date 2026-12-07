@@ -1657,6 +1657,7 @@
  "Valabil încă {t}": "Válido otros {t}",
  "Codul a expirat": "El código ha caducado",
  "Cod nou": "Código nuevo",
+ "Jolty nu a găsit adresa acestui PC în Tailscale, așa că nu poate face linkul și codul QR. Pornește Tailscale pe PC și apasă Cod nou.": "Jolty no encontró la dirección de este PC en Tailscale, así que no puede crear el enlace ni el código QR. Inicia Tailscale en el PC y pulsa Código nuevo.",
  "{name} s-a conectat": "{name} se ha conectado",
  "Gata, poți folosi Jolty de pe telefon.": "Listo, ya puedes usar Jolty desde el teléfono.",
  "Dispozitive împerecheate": "Dispositivos vinculados",

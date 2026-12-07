@@ -65,7 +65,7 @@ function request(opts: http.RequestOptions, body?: string): Promise<Reply> {
 }
 
 async function pair(): Promise<{ token: string; cookie: string }> {
-  const { code } = remote.startPairing()
+  const { code } = await remote.startPairing()
   const r = await request({ path: '/api/pair', method: 'POST', headers: { 'Content-Type': 'application/json' } }, JSON.stringify({ code, name: 'Net phone' }))
   assert.equal(r.status, 200)
   return { token: JSON.parse(r.text).token, cookie: String(([] as string[]).concat(r.headers['set-cookie'] || [])[0]).split(';')[0] }

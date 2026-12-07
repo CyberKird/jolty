@@ -178,17 +178,21 @@ export function PhoneSettings() {
               ) : (
                 pairing && (
                   <div className={`ph-pair ${expired ? 'expired' : ''}`}>
-                    <div className="ph-qr" title={tr("Scanează cu camera telefonului")}>
-                      <span className="ph-corner a" />
-                      <span className="ph-corner b" />
-                      <span className="ph-corner c" />
-                      <span className="ph-corner d" />
-                      {pairing.link ? <QrCode text={pairing.link} size={176} /> : <div className="ph-qr-empty" />}
-                      {!expired && <span className="ph-scan" />}
-                    </div>
+                    {pairing.link && (
+                      <div className="ph-qr" title={tr("Scanează cu camera telefonului")}>
+                        <span className="ph-corner a" />
+                        <span className="ph-corner b" />
+                        <span className="ph-corner c" />
+                        <span className="ph-corner d" />
+                        <QrCode text={pairing.link} size={176} />
+                        {!expired && <span className="ph-scan" />}
+                      </div>
+                    )}
                     <div className="ph-side">
                       <p className="muted small" style={{ margin: 0 }}>
-                        {tr("Scanează codul QR cu camera telefonului (Tailscale trebuie să fie pornit pe el). Codul e valabil {n} minute și merge o singură dată.", { n: Math.round(total.current / 60) })}
+                        {pairing.link
+                          ? tr("Scanează codul QR cu camera telefonului (Tailscale trebuie să fie pornit pe el). Codul e valabil {n} minute și merge o singură dată.", { n: Math.round(total.current / 60) })
+                          : tr("Jolty nu a găsit adresa acestui PC în Tailscale, așa că nu poate face linkul și codul QR. Pornește Tailscale pe PC și apasă Cod nou.")}
                       </p>
                       <div className="ph-code" aria-label={tr("Cod de împerechere")}>
                         {pairing.code.slice(0, 5)}
@@ -202,7 +206,7 @@ export function PhoneSettings() {
                         <span>{expired ? tr("Codul a expirat") : tr("Valabil încă {t}", { t: clock(left) })}</span>
                       </div>
                       <div className="ph-actions">
-                        {expired ? (
+                        {expired || !pairing.link ? (
                           <button className="btn primary small" disabled={busy} onClick={() => void pair()}>
                             {tr("Cod nou")}
                           </button>

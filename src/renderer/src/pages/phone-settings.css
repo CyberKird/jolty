@@ -130,10 +130,6 @@
   transition: opacity 0.4s, filter 0.4s;
   animation: ph-reveal 0.8s var(--ease) both;
 }
-.ph-qr-empty {
-  width: 176px;
-  height: 176px;
-}
 .ph-corner {
   position: absolute;
   width: 20px;
