@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.39.5
+
+### Fixed
+
+- Pairing a phone no longer shows an empty white square with a "Copy link" button that does nothing. After Jolty started, it did not yet know this PC's Tailscale address when you pressed pairing, so it could not make the link and the QR code. It now reads the address at that moment. If Tailscale really is off, the card says so and offers "New code" instead of a blank square.
+
 ## 0.39.4
 
 ### Improvements

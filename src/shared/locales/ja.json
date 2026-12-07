@@ -1657,6 +1657,7 @@
  "Valabil încă {t}": "あと{t}有効",
  "Codul a expirat": "コードの期限が切れました",
  "Cod nou": "新しいコード",
+ "Jolty nu a găsit adresa acestui PC în Tailscale, așa că nu poate face linkul și codul QR. Pornește Tailscale pe PC și apasă Cod nou.": "JoltyがこのPCのTailscaleアドレスを見つけられず、リンクとQRコードを作成できません。PCでTailscaleを起動し、「新しいコード」を押してください。",
  "{name} s-a conectat": "{name}が接続しました",
  "Gata, poți folosi Jolty de pe telefon.": "完了です。スマートフォンからJoltyを使えます。",
  "Dispozitive împerecheate": "ペアリング済みのデバイス",

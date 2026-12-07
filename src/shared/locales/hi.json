@@ -1657,6 +1657,7 @@
  "Valabil încă {t}": "{t} और मान्य",
  "Codul a expirat": "कोड की समय-सीमा समाप्त हो गई",
  "Cod nou": "नया कोड",
+ "Jolty nu a găsit adresa acestui PC în Tailscale, așa că nu poate face linkul și codul QR. Pornește Tailscale pe PC și apasă Cod nou.": "Jolty को Tailscale में इस PC का पता नहीं मिला, इसलिए वह लिंक और QR कोड नहीं बना सकता। PC पर Tailscale चालू करें और नया कोड दबाएँ।",
  "{name} s-a conectat": "{name} जुड़ गया",
  "Gata, poți folosi Jolty de pe telefon.": "हो गया, अब आप फ़ोन से Jolty इस्तेमाल कर सकते हैं।",
  "Dispozitive împerecheate": "जुड़े हुए डिवाइस",
