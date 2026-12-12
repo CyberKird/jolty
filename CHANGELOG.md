@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.39.6
+
+### Fixed
+
+- Jolty no longer stutters while an answer streams in. A small check that decides whether a chat is waiting for the sessions it started walked through every conversation you have, on every piece of text that arrived. With a few thousand conversations that took about a quarter of the app's time, and frames were dropped. It now counts once per change instead. Measured on a copy of a real install with 2,278 conversations: frames longer than 50 ms during a streaming answer went from 22 to 5 in six seconds, and the script time went from 480 to 163 ms per second.
+
+### Improvements
+
+- Claude Code and Codex are updated to their latest versions.
+
 ## 0.39.5
 
 ### Fixed
