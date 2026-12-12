@@ -31,7 +31,21 @@ export function WorkStatus({ sessionId }: { sessionId: string }) {
 
 /** How many sessions this chat started are working now (a lead that ended its turn and waits for them). */
 export function useAwaiting(sessionId: string): number {
-  return useStore((s) => s.sessions.reduce((n, x) => n + (x.parentId === sessionId && s.status[x.id] === 'running' ? 1 : 0), 0))
+  return useStore((s) => runningChildren(s.sessions, s.status).get(sessionId) ?? 0)
+}
+
+// The selector runs on every store update, and a streaming answer updates the store dozens of times a second. Walking all the
+// conversations each time (thousands on a used install) cost a quarter of the main thread, so the counts are built once per change
+// of the session list or the status map, which streaming text never touches.
+let countsFor: { sessions: unknown; status: unknown } | null = null
+let counts = new Map<string, number>()
+function runningChildren(sessions: ReturnType<typeof useStore.getState>['sessions'], status: ReturnType<typeof useStore.getState>['status']): Map<string, number> {
+  if (countsFor && countsFor.sessions === sessions && countsFor.status === status) return counts
+  const next = new Map<string, number>()
+  for (const x of sessions) if (x.parentId && status[x.id] === 'running') next.set(x.parentId, (next.get(x.parentId) ?? 0) + 1)
+  countsFor = { sessions, status }
+  counts = next
+  return next
 }
 
 /** The same quiet line while the chat waits for its sessions: no model runs, Jolty wakes it when one ends. */
