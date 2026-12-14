@@ -1,0 +1,343 @@
+/* The chat's action cards (one per batch of tool calls) and the "Thinking" line.
+   Every colour is a theme token: the accent (--volt family) for the arc, the check and the sheen, --line / --s1 for the card, the
+   theme's own glass tokens in Glass and Frost. Motion is transform and opacity only, one loop at a time (the arc of the newest card
+   or the thinking sheen, never both), and none with Reduce motion, in low power or with prefers-reduced-motion. */
+
+.steps {
+  --card-r: min(var(--radius, 8px), 12px);
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: var(--card-r);
+  background: var(--s1);
+}
+.steps-head {
+  position: relative;
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) 16px;
+  align-items: center;
+  column-gap: 10px;
+  width: 100%;
+  min-height: 35px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--card-r);
+  background: transparent;
+  color: var(--grey);
+  cursor: pointer;
+  text-align: start;
+  font: inherit;
+}
+.steps.steps-open .steps-head {
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+/* the hover surface is a layer that fades in (opacity only), tinted by the theme accent */
+.steps-head::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--volt-dim);
+  opacity: 0;
+  transition: opacity 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  pointer-events: none;
+}
+.steps-head:hover::before,
+.steps-head:focus-visible::before {
+  opacity: 1;
+}
+.steps-head:focus-visible {
+  outline: 2px solid var(--volt);
+  outline-offset: -2px;
+}
+.steps-state {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+}
+.steps-done {
+  color: var(--volt);
+}
+.steps-spin {
+  display: block;
+  animation: steps-turn 1s linear infinite;
+  will-change: transform;
+}
+.steps-spin-track,
+.steps-spin-arc {
+  fill: none;
+  stroke-width: 1.75;
+}
+.steps-spin-track {
+  stroke: var(--line-2);
+}
+.steps-spin-arc {
+  stroke: var(--volt);
+  stroke-linecap: round;
+  stroke-dasharray: 60 100;
+}
+/* the model thinks after this card: the arc holds still, the thinking line is the one thing moving */
+.steps.steps-held .steps-spin {
+  animation-play-state: paused;
+}
+@keyframes steps-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.steps-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.steps-count {
+  overflow: hidden;
+  font-family: var(--label);
+  font-weight: 500;
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--grey);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.steps-count.steps-one {
+  font-family: var(--code);
+  font-size: 12.5px;
+  font-weight: 400;
+}
+.steps-head:hover .steps-count {
+  color: var(--white);
+}
+.steps-now {
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--code);
+  font-size: 12px;
+  color: var(--grey-2);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.steps-chev {
+  justify-self: end;
+  color: var(--grey-2);
+  opacity: 0;
+  transition: transform 0.15s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+}
+/* folded, the chevron shows on hover or focus (always on touch); open, it stays */
+.steps-head:is(:hover, :focus-visible) .steps-chev,
+.steps.steps-open .steps-chev {
+  opacity: 1;
+}
+@media (hover: none) {
+  .steps-chev {
+    opacity: 1;
+  }
+}
+.steps-head:hover .steps-chev {
+  color: var(--grey);
+}
+.steps.steps-open .steps-chev {
+  transform: rotate(90deg);
+}
+[dir='rtl'] .steps-chev {
+  transform: scaleX(-1);
+}
+[dir='rtl'] .steps.steps-open .steps-chev {
+  transform: scaleX(-1) rotate(90deg);
+}
+.steps-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  border-top: 1px solid var(--line);
+  animation: steps-in 0.2s cubic-bezier(0.19, 1, 0.22, 1) both;
+}
+@keyframes steps-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+.steps > .file-chips {
+  padding: 0 10px 10px 36px;
+}
+
+/* the thinking line at the bottom of the flow: muted text, a sheen of the accent travels over the letters.
+   The sheen is a copy of the words in a window that slides right while the words inside slide left by as much, so they stay put:
+   both are transforms; the soft edge is a static mask on the window. */
+.think-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--grey-2);
+  font: inherit;
+  cursor: pointer;
+}
+.think-head:disabled {
+  cursor: default;
+}
+.think-head:focus-visible {
+  outline: 2px solid var(--volt);
+  outline-offset: 2px;
+}
+.think-shimmer {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  font-family: var(--label);
+  font-weight: 500;
+  font-size: 13.5px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.think-sheen {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 50%;
+  overflow: hidden;
+  color: var(--volt);
+  opacity: 0.85;
+  -webkit-mask-image: linear-gradient(90deg, transparent, currentColor 45%, currentColor 55%, transparent);
+  mask-image: linear-gradient(90deg, transparent, currentColor 45%, currentColor 55%, transparent);
+  animation: think-window 3s linear infinite;
+  will-change: transform;
+  pointer-events: none;
+}
+.think-sheen > span {
+  display: block;
+  width: 200%;
+  animation: think-words 3s linear infinite;
+  will-change: transform;
+}
+/* measured on the original: rest for the first and last 15 % of the 3 s loop, the sweep between on one curve */
+@keyframes think-window {
+  0%,
+  15% {
+    transform: translateX(-100%);
+    animation-timing-function: cubic-bezier(0.714, 0.121, 0.211, 0.888);
+  }
+  85%,
+  100% {
+    transform: translateX(200%);
+  }
+}
+@keyframes think-words {
+  0%,
+  15% {
+    transform: translateX(50%);
+    animation-timing-function: cubic-bezier(0.714, 0.121, 0.211, 0.888);
+  }
+  85%,
+  100% {
+    transform: translateX(-100%);
+  }
+}
+.think-chev {
+  flex: none;
+  transition: transform 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.think-open .think-chev {
+  transform: rotate(90deg);
+}
+.think-head:hover {
+  color: var(--grey);
+}
+.reasoning-live .body {
+  animation: steps-in 0.2s cubic-bezier(0.19, 1, 0.22, 1) both;
+}
+
+/* the action rows under an answer and under the user's message: one look. They fade in 120 ms after a 100 ms rest (a pointer passing
+   over does not flash them), out in 60 ms; the hover surface is the accent tint, over 60 ms. */
+.msgbar,
+.umsg-acts {
+  transition: opacity 0.06s cubic-bezier(0.165, 0.84, 0.44, 1);
+}
+.msg-assistant:hover .msgbar,
+.msg-row:hover .msgbar,
+.msgbar:focus-within,
+.msg-row.umsg:hover .umsg-acts,
+.umsg-acts:focus-within {
+  transition: opacity 0.12s cubic-bezier(0.32, 0.72, 0, 1) 0.1s;
+}
+:is(.msgbar, .umsg-acts) .cp {
+  height: 24px;
+  min-width: 24px;
+  border-color: transparent;
+  border-radius: min(var(--radius, 5px), 6px);
+  background: transparent;
+  color: var(--grey-2);
+  transition: color 0.06s cubic-bezier(0.165, 0.84, 0.44, 1), background-color 0.06s cubic-bezier(0.165, 0.84, 0.44, 1);
+}
+:is(.msgbar, .umsg-acts) .cp:not([aria-disabled="true"]):is(:hover, :focus-visible) {
+  border-color: transparent;
+  background: var(--volt-dim);
+  color: var(--white);
+}
+:is(.msgbar, .umsg-acts) .cp .ic {
+  width: 14px;
+  height: 14px;
+}
+
+/* Glass and Frost: the card is a pane like the tool rows (the theme's own sheen, rim and drop), no backdrop blur */
+html:is([data-theme='glass'], [data-theme='frost']) .steps {
+  --card-r: 16px;
+  background: var(--glass-sheen), var(--s1);
+  box-shadow: var(--glass-rim), var(--glass-drop);
+  border-color: transparent;
+}
+html.low-power:is([data-theme='glass'], [data-theme='frost']) .steps {
+  box-shadow: var(--glass-rim);
+}
+/* the inner boxes of a card and of the thinking line keep their own corners, not the pane's */
+html:is([data-theme='glass'], [data-theme='frost']) :is(.steps-state, .steps-text, .think-shimmer, .think-sheen, .think-sheen > span) {
+  border-radius: 0;
+}
+
+/* still: Reduce motion (Settings), low power, the system setting */
+:is(html.reduce-motion, html.low-power) :is(.steps-spin, .think-sheen, .think-sheen > span, .steps-body, .reasoning-live .body) {
+  animation: none;
+}
+:is(html.reduce-motion, html.low-power) .think-sheen {
+  display: none;
+}
+:is(html.reduce-motion, html.low-power) :is(.steps-chev, .think-chev, .steps-head::before, .msgbar, .umsg-acts) {
+  transition: none;
+}
+:is(html.reduce-motion, html.low-power) .think-head {
+  color: var(--grey);
+}
+@media (prefers-reduced-motion: reduce) {
+  .steps-spin,
+  .think-sheen,
+  .think-sheen > span,
+  .steps-body,
+  .reasoning-live .body {
+    animation: none;
+  }
+  .think-sheen {
+    display: none;
+  }
+  .steps-chev,
+  .think-chev,
+  .steps-head::before,
+  .msgbar,
+  .umsg-acts {
+    transition: none;
+  }
+}
+
+/* the phone: a touch target of 44 px, the chips under the text */
+html.remote .steps-head {
+  min-height: 44px;
+}
+html.remote .steps > .file-chips {
+  padding-inline-start: 12px;
+}

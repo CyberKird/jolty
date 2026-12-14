@@ -12,18 +12,6 @@
   font-variant-numeric: tabular-nums;
   user-select: none;
 }
-.turn-footer-dots {
-  display: inline-flex;
-  flex: none;
-  gap: 2px;
-}
-.turn-footer-dots i {
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: var(--volt);
-  opacity: 0.5;
-}
 .turn-footer-text {
   overflow: hidden;
   text-overflow: ellipsis;

@@ -1,8 +1,14 @@
 import { dateLocale, tr } from '@shared/i18n'
-import { workElapsed, workParts, workStatus } from '@shared/work-status'
+import { useRef } from 'react'
+import { activityText, LONG_STEP_MS, type Activity } from '@shared/activity'
+import type { ChatItem, PermissionRequest } from '@shared/types'
+import { workElapsed, workParts } from '@shared/work-status'
 import { awaitingText } from '@shared/lead-wake'
 import { fmtTokens, useStore } from '../store'
 import { useNow } from './Tasks'
+import { activityFor, stepSince, useQuiet } from './useActivity'
+import { OrbitDots, useTurnEndMark } from './OrbitDots'
+import { useEffort } from './useEffort'
 import './composer-status.css'
 
 /** 2.7k in Romanian and most languages is 2,7k */
@@ -11,40 +17,99 @@ function tokens(n: number): string {
   return (1.5).toLocaleString(dateLocale()).includes(',') ? text.replace('.', ',') : text
 }
 
+const EMPTY: ChatItem[] = []
+const NONE: PermissionRequest[] = []
+
+/** What the turn does now, read from the store on the clock's tick (once a second), so streamed tokens re-render nothing here. */
+function useActivityNow(sessionId: string, now: number, turn: number | undefined): { act: Activity; text: string; step?: string; inFlow: boolean } {
+  const st = useStore.getState()
+  const items = st.transcripts[sessionId] || EMPTY
+  const quiet = useQuiet(items)
+  const drafts = Object.values(st.drafts[sessionId] || {}).sort((a, b) => a.at - b.at)
+  const act = activityFor(items, st.permissions[sessionId] || NONE, drafts, runningChildren(st.sessions, st.status).get(sessionId) ?? 0, quiet)
+  const ran = act.step ? now - stepSince(act.step, now) : 0
+  // a step that began with the turn has the turn's time already: its own would only repeat it
+  const own = ran >= LONG_STEP_MS && now - (turn || now) - ran > 5000
+  // the chat shows its own moving mark now: the arc of the newest card (a call is the newest item) or the thinking sheen
+  const last = items[items.length - 1]
+  const inFlow = last?.kind === 'tool' || last?.kind === 'reasoning'
+  return { act, text: activityText(act), step: own ? workElapsed(ran) : undefined, inFlow }
+}
+
 /**
- * The quiet line above the composer while the model works: "Lucrez · 30 s · ↓2,7k tokeni". It ticks on its own clock, so the chat
- * does not re-render each second. The tokens are the output the engine has reported so far (Claude: after each of its messages,
- * Codex: with its usage updates); an engine that reports none shows the time alone.
+ * Says the activity to a screen reader only when its words change, and not more often than every few seconds (the clock beside it
+ * ticks every second and is not announced).
+ */
+function useSaid(words: string): string {
+  const said = useRef({ words, at: 0 })
+  const now = Date.now()
+  if (said.current.words !== words && now - said.current.at > 4000) said.current = { words, at: now }
+  return said.current.words
+}
+
+/**
+ * The quiet line above the composer while the model works: what it does, then the time: "Rulează comanda: npm test · 30 s · ↓2,7k
+ * tokeni". A step that runs long shows its own time after its words ("Rulează comanda: npm run build · 7 min"); a turn that waits on a
+ * command in the background or on the sessions it started says so. It ticks on its own clock, so the chat does not re-render each
+ * second; the words fade in when they change. The tokens are the output the engine has reported so far.
  */
 export function WorkStatus({ sessionId }: { sessionId: string }) {
   const turn = useStore((s) => s.clocks[sessionId]?.turn)
   const out = useStore((s) => s.clocks[sessionId]?.out)
   const now = useNow(true)
-  const text = workStatus(now - (turn || now), out, tokens)
+  const effort = useEffort(sessionId)
+  useTurnEndMark(effort, () => useStore.getState().status[sessionId] === 'running')
+  const { act, text, step, inFlow } = useActivityNow(sessionId, now, turn)
+  const { time, tokens: down } = workParts(now - (turn || now), out, tokens)
+  const said = useSaid(text)
   return (
-    <div className="work-status" role="status" aria-label={tr("Lucrează de {clock}", { clock: workElapsed(now - (turn || now)) })}>
-      <span className="work-clock-dot" aria-hidden="true" />
-      <span className="work-status-text" aria-hidden="true">{text}</span>
+    <div className="work-status" data-kind={act.kind} title={text}>
+      <OrbitDots rest={inFlow} effort={effort} />
+      <span className="work-status-text" aria-hidden="true">
+        <span className="work-act" key={text}>
+          <span className="work-head">{act.head}</span>
+          {act.detail && <span className="work-detail">{`: ${act.detail}`}</span>}
+        </span>
+        {step && <span className="work-step">{` · ${step}`}</span>}
+        <span className="work-meta">
+          {` · ${time}`}
+          {down && <span className="work-tokens">{` · ${down}`}</span>}
+        </span>
+      </span>
+      <span className="sr-only" role="status" aria-live="polite">
+        {said}
+      </span>
     </div>
   )
 }
 
 /**
- * The same clock folded into the task strip when the chat has a list: "30 s · ↓2,7k tokeni" before the strip's chevron, so no
- * separate line sits between the strip and the composer. It ticks on its own; the strip and the chat do not re-render with it.
- * The tokens go first when the strip is narrow (task-strip CSS), the time stays.
+ * The same clock folded into the task strip when the chat has a list: "Rulează comanda · 30 s · ↓2,7k tokeni" before the strip's
+ * chevron, so no separate line sits between the strip and the composer. The strip names the task; this names the step. It ticks on its
+ * own; the strip and the chat do not re-render with it. The tokens go first when the strip is narrow (task-strip CSS), then the words.
  */
 export function StripClock({ sessionId }: { sessionId: string }) {
   const turn = useStore((s) => s.clocks[sessionId]?.turn)
   const out = useStore((s) => s.clocks[sessionId]?.out)
   const now = useNow(true)
+  const effort = useEffort(sessionId)
+  useTurnEndMark(effort, () => useStore.getState().status[sessionId] === 'running')
+  const { act, text, step, inFlow } = useActivityNow(sessionId, now, turn)
   const { time, tokens: down } = workParts(now - (turn || now), out, tokens)
+  const said = useSaid(text)
   return (
-    <span className="tasks-clock" role="status" aria-label={tr("Lucrează de {clock}", { clock: time })}>
-      <span className="work-clock-dot" aria-hidden="true" />
+    <span className="tasks-clock" data-kind={act.kind} title={text}>
+      <OrbitDots rest={inFlow} effort={effort} />
+      <span className="tasks-clock-act" key={act.head} aria-hidden="true">
+        {act.head}
+        {step ? ` · ${step}` : ''}
+      </span>
       <span className="tasks-clock-time" aria-hidden="true">
         {time}
         {down && <span className="tasks-clock-tokens">{` · ${down}`}</span>}
+      </span>
+      <span className="sr-only" role="status" aria-live="polite">
+        {said}
       </span>
     </span>
   )

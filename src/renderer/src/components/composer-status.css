@@ -71,82 +71,81 @@
   font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
+/* what the turn does, then its times: the words end with an ellipsis, the times never shrink; one line, never wraps */
 .work-status-text {
+  display: flex;
+  min-width: 0;
+  white-space: pre;
+}
+.work-act {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
+  color: var(--grey);
+  animation: work-words-in 0.2s cubic-bezier(0.19, 1, 0.22, 1) both;
+}
+.work-detail {
+  font-family: var(--code);
+  font-weight: 400;
+  font-size: 10.5px;
+  color: var(--grey-2);
+}
+.work-step {
+  flex: none;
+  color: var(--grey);
+}
+.work-meta {
+  flex: none;
+}
+/* waiting on something that runs without the model: the words take the accent, so the wait reads as deliberate */
+.work-status:is([data-kind='background'], [data-kind='sessions'], [data-kind='question'], [data-kind='approval']) .work-head,
+.tasks-clock:is([data-kind='background'], [data-kind='sessions'], [data-kind='question'], [data-kind='approval']) .tasks-clock-act {
+  color: var(--volt);
+}
+.tasks-clock-act {
+  min-width: 0;
+  max-width: 22ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--grey);
+  animation: work-words-in 0.2s cubic-bezier(0.19, 1, 0.22, 1) both;
+}
+.tasks-clock-act::after {
+  content: ' ·';
+}
+@keyframes work-words-in {
+  from {
+    opacity: 0;
+  }
+}
+:is(html.reduce-motion, html.low-power) :is(.work-act, .tasks-clock-act) {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .work-act,
+  .tasks-clock-act {
+    animation: none;
+  }
+}
+/* the phone: the tokens go first, then what it works on (the words stay, cut short if they must) */
+html.remote .work-tokens {
+  display: none;
+}
+@media (max-width: 480px) {
+  .work-detail {
+    display: none;
+  }
+}
+@container (max-width: 420px) {
+  .tasks-clock-act {
+    display: none;
+  }
 }
 .work-clock-dot {
   flex: none;
 }
 
-/* the steps of a turn folded into one row */
-.steps {
-  border: 1px solid var(--line);
-  background: var(--s1);
-}
-.steps-head {
-  display: grid;
-  grid-template-columns: 14px minmax(0, 1fr);
-  align-items: center;
-  column-gap: 10px;
-  row-gap: 3px;
-  width: 100%;
-  min-height: 36px;
-  padding: 8px 12px;
-  border: 0;
-  background: transparent;
-  color: var(--grey);
-  cursor: pointer;
-  text-align: start;
-}
-.steps-head:hover {
-  background: rgba(255, 255, 255, 0.025);
-}
-.steps-chev {
-  grid-row: 1;
-  color: var(--grey-2);
-  transition: transform 0.18s ease;
-}
-[dir='rtl'] .steps-chev {
-  transform: scaleX(-1);
-}
-.steps.steps-open .steps-chev {
-  transform: rotate(90deg);
-}
-.steps-count {
-  font-family: var(--label);
-  font-weight: 500;
-  font-size: 11.5px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--grey-2);
-}
-.steps.steps-running .steps-count {
-  color: var(--volt);
-}
-.steps-now {
-  grid-column: 2;
-  min-width: 0;
-  font-family: var(--code);
-  font-size: 12px;
-  color: var(--grey);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.steps-body {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 12px;
-  border-top: 1px solid var(--line);
-}
-@media (prefers-reduced-motion: reduce) {
-  .steps-chev {
-    transition: none;
-  }
-}
+/* the steps of a turn, folded into one card per batch: chat-cards.css */
 
 /* a narrow window has no room for the chips: the bar keeps its switches and the send button inside it */
 @media (max-width: 1100px) {

@@ -1,0 +1,306 @@
+/* The working marker: three 3 px dots in a 15 px box, in the theme accent.
+   Timing measured on the original loader: a 1260 ms loop on cubic-bezier(0.4, 0, 0.2, 1) (split here at the middle of each swing so
+   depth can peak there), each dot moving in its own window of the loop (the third the longest). Each dot turns half a circle round a
+   point beside it: the first two hop over to the next place (in front: larger, brighter), the third swings under them back to the
+   first place (behind: smaller, dimmer). Turning round the pivot also scales the swing, so the front arcs open up and the back one
+   tucks in, like perspective. Only transform (rotate, scale) and opacity.
+
+   The chat's effort (--effort, 0 light to 1 heavy, shared/effort-level.ts) sets the pace and the energy: the measured 1260 ms loop
+   sits in the middle; light levels run slower with fainter dots and a shallow swing, heavy ones faster, with a deeper swing, a short
+   trail of ghost dots (tiers 3 and 4) and a still accent glow behind the row. */
+
+.orbit-dots {
+  --effort: 0.5;
+  --orbit-period: calc(1900ms - var(--effort) * 1040ms);
+  --orbit-rest: calc(0.45 + var(--effort) * 0.35);
+  --orbit-front: calc(1.08 + var(--effort) * 0.32);
+  --orbit-back: calc(0.82 - var(--effort) * 0.2);
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 15px;
+  height: 15px;
+}
+/* the glow: a still, soft disc of the accent behind the row, stronger with the effort (no filter, no blur, never animated) */
+.orbit-dots::before {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(var(--volt-rgb), 0.32), rgba(var(--volt-rgb), 0));
+  opacity: clamp(0, (var(--effort) - 0.45) * 1.6, 1);
+  pointer-events: none;
+}
+.orbit-dots.still::before {
+  display: none;
+}
+.orbit-dots > i {
+  position: absolute;
+  top: 6px;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--volt);
+  opacity: var(--orbit-rest);
+}
+/* the three dots are the last three children (ghosts, when there are any, come first and sit under them).
+   Dot centres at 2.5, 7.5 and 12.5 px; pivots at 5, 10 and 7.5 px, given as origins in each dot's own box. */
+.orbit-dots > i:nth-last-child(3),
+.orbit-dots > i.ghost:nth-child(1) {
+  left: 1px;
+  transform-origin: 4px 1.5px;
+}
+.orbit-dots > i:nth-last-child(2),
+.orbit-dots > i.ghost:nth-child(2) {
+  left: 6px;
+  transform-origin: 4px 1.5px;
+}
+.orbit-dots > i:nth-last-child(1),
+.orbit-dots > i.ghost:nth-child(3) {
+  left: 11px;
+  transform-origin: -3.5px 1.5px;
+}
+/* the trail: a fainter copy of each dot a moment behind it */
+.orbit-dots > i.ghost {
+  background: rgba(var(--volt-rgb), 0.4);
+}
+.orbit-dots.moving > i {
+  will-change: transform, opacity;
+  animation: var(--orbit-period) linear infinite both;
+}
+.orbit-dots.moving > i:nth-last-child(3),
+.orbit-dots.moving > i.ghost:nth-child(1) {
+  animation-name: orbit-hop-a;
+}
+.orbit-dots.moving > i:nth-last-child(2),
+.orbit-dots.moving > i.ghost:nth-child(2) {
+  animation-name: orbit-hop-b;
+}
+.orbit-dots.moving > i:nth-last-child(1),
+.orbit-dots.moving > i.ghost:nth-child(3) {
+  animation-name: orbit-swing;
+}
+.orbit-dots.moving > i.ghost {
+  animation-delay: calc(var(--orbit-period) * -0.95);
+}
+@keyframes orbit-hop-a {
+  0%,
+  31.75% {
+    transform: rotate(0deg) scale(1);
+    opacity: var(--orbit-rest);
+    animation-timing-function: cubic-bezier(0.4, 0, 1, 1);
+  }
+  57.15% {
+    transform: rotate(90deg) scale(var(--orbit-front));
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0, 0, 0.2, 1);
+  }
+  82.54%,
+  100% {
+    transform: rotate(180deg) scale(1);
+    opacity: var(--orbit-rest);
+  }
+}
+@keyframes orbit-hop-b {
+  0%,
+  22.22% {
+    transform: rotate(0deg) scale(1);
+    opacity: var(--orbit-rest);
+    animation-timing-function: cubic-bezier(0.4, 0, 1, 1);
+  }
+  47.62% {
+    transform: rotate(90deg) scale(var(--orbit-front));
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0, 0, 0.2, 1);
+  }
+  73.02%,
+  100% {
+    transform: rotate(180deg) scale(1);
+    opacity: var(--orbit-rest);
+  }
+}
+@keyframes orbit-swing {
+  0% {
+    transform: rotate(0deg) scale(1);
+    opacity: var(--orbit-rest);
+    animation-timing-function: cubic-bezier(0.4, 0, 1, 1);
+  }
+  47.62% {
+    transform: rotate(90deg) scale(var(--orbit-back));
+    opacity: calc(var(--orbit-rest) * 0.5);
+    animation-timing-function: cubic-bezier(0, 0, 0.2, 1);
+  }
+  95.24%,
+  100% {
+    transform: rotate(180deg) scale(1);
+    opacity: var(--orbit-rest);
+  }
+}
+
+/* .rest: the row held in the accent while the chat shows its own moving mark (see OrbitDots) */
+
+/* A finished turn: the dots settled into a calm triangle (each has turned its half circle: the first now sits in the middle, lifted;
+   the others low on either side), muted. Every transform below keeps the same list (rotate, translateY, scale) so the flourish
+   interpolates cleanly into the pose. */
+.orbit-dots.still {
+  --flourish: calc(1500ms - var(--effort) * 600ms);
+}
+.orbit-dots.still > i {
+  opacity: 0.45;
+  transform: rotate(180deg) translateY(0) scale(1);
+}
+.orbit-dots.still > i:nth-last-child(3) {
+  opacity: 0.6;
+  transform: rotate(180deg) translateY(2.5px) scale(1);
+}
+/* the turn that just ended plays one orbit into the pose, slowing down; hover or keyboard focus plays it again (a new animation
+   name restarts it). Once, never a loop: an old answer must not look like work in progress. */
+.orbit-dots.still.play > i,
+.turn-footer:is(:hover, :focus-visible) .orbit-dots.still > i {
+  animation: var(--flourish) cubic-bezier(0.16, 1, 0.3, 1) 1 both;
+}
+.orbit-dots.still.play > i:nth-last-child(3) {
+  animation-name: settle-a;
+}
+.orbit-dots.still.play > i:nth-last-child(2) {
+  animation-name: settle-b;
+}
+.orbit-dots.still.play > i:nth-last-child(1) {
+  animation-name: settle-c;
+}
+.turn-footer:is(:hover, :focus-visible) .orbit-dots.still > i:nth-last-child(3) {
+  animation-name: settle-a-again;
+}
+.turn-footer:is(:hover, :focus-visible) .orbit-dots.still > i:nth-last-child(2) {
+  animation-name: settle-b-again;
+}
+.turn-footer:is(:hover, :focus-visible) .orbit-dots.still > i:nth-last-child(1) {
+  animation-name: settle-c-again;
+}
+.turn-footer:focus-visible {
+  outline: 2px solid var(--volt);
+  outline-offset: 2px;
+}
+@keyframes settle-a {
+  0% {
+    transform: rotate(0deg) translateY(0) scale(1);
+    opacity: 0.7;
+  }
+  45% {
+    transform: rotate(130deg) translateY(0) scale(var(--orbit-front));
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(180deg) translateY(2.5px) scale(1);
+    opacity: 0.6;
+  }
+}
+@keyframes settle-b {
+  0% {
+    transform: rotate(0deg) translateY(0) scale(1);
+    opacity: 0.7;
+  }
+  40% {
+    transform: rotate(125deg) translateY(0) scale(var(--orbit-front));
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(180deg) translateY(0) scale(1);
+    opacity: 0.45;
+  }
+}
+@keyframes settle-c {
+  0% {
+    transform: rotate(0deg) translateY(0) scale(1);
+    opacity: 0.7;
+  }
+  45% {
+    transform: rotate(120deg) translateY(0) scale(var(--orbit-back));
+    opacity: 0.3;
+  }
+  100% {
+    transform: rotate(180deg) translateY(0) scale(1);
+    opacity: 0.45;
+  }
+}
+@keyframes settle-a-again {
+  0% {
+    transform: rotate(0deg) translateY(0) scale(1);
+    opacity: 0.7;
+  }
+  45% {
+    transform: rotate(130deg) translateY(0) scale(var(--orbit-front));
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(180deg) translateY(2.5px) scale(1);
+    opacity: 0.6;
+  }
+}
+@keyframes settle-b-again {
+  0% {
+    transform: rotate(0deg) translateY(0) scale(1);
+    opacity: 0.7;
+  }
+  40% {
+    transform: rotate(125deg) translateY(0) scale(var(--orbit-front));
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(180deg) translateY(0) scale(1);
+    opacity: 0.45;
+  }
+}
+@keyframes settle-c-again {
+  0% {
+    transform: rotate(0deg) translateY(0) scale(1);
+    opacity: 0.7;
+  }
+  45% {
+    transform: rotate(120deg) translateY(0) scale(var(--orbit-back));
+    opacity: 0.3;
+  }
+  100% {
+    transform: rotate(180deg) translateY(0) scale(1);
+    opacity: 0.45;
+  }
+}
+:is(html.reduce-motion, html.low-power) .orbit-dots.still > i {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .orbit-dots.still > i {
+    animation: none !important;
+  }
+}
+
+/* still: a hidden window, Reduce motion (Settings), low power, the system setting. The level still shows, by size and opacity
+   (larger and brighter the heavier the effort), and the glow stays. */
+html.doc-hidden .orbit-dots.moving > i {
+  animation-play-state: paused;
+  will-change: auto;
+}
+:is(html.reduce-motion, html.low-power) .orbit-dots.moving > i {
+  animation: none;
+  will-change: auto;
+}
+:is(html.reduce-motion, html.low-power) .orbit-dots:not(.still) > i:not(.ghost) {
+  transform: scale(calc(0.85 + var(--effort) * 0.35));
+  transform-origin: 1.5px 1.5px;
+}
+:is(html.reduce-motion, html.low-power) .orbit-dots > i.ghost {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .orbit-dots.moving > i {
+    animation: none;
+    will-change: auto;
+  }
+  .orbit-dots:not(.still) > i:not(.ghost) {
+    transform: scale(calc(0.85 + var(--effort) * 0.35));
+    transform-origin: 1.5px 1.5px;
+  }
+  .orbit-dots > i.ghost {
+    display: none;
+  }
+}

@@ -1937,5 +1937,17 @@
  "Revino aici": "ここに戻る",
  "Mesajul nu mai există în conversație.": "このメッセージは会話にもうありません。",
  "Acum": "たった今",
- "{n} min": "{n} 分"
+ "{n} min": "{n} 分",
+ "Arată raționamentul": "推論を表示",
+ "Ascunde raționamentul": "推論を隠す",
+ "Rulează comanda": "コマンドを実行中",
+ "Citește fișiere": "ファイルを読み込み中",
+ "Scrie": "書き込み中",
+ "Deschide o pagină": "ページを開いています",
+ "Caută pe web": "ウェブを検索中",
+ "Rulează un subagent": "サブエージェントを実行中",
+ "Folosește {tool}": "{tool} を使用中",
+ "Așteaptă răspunsul tău": "あなたの回答を待っています",
+ "Așteaptă o comandă în fundal": "バックグラウンドのコマンドを待っています",
+ "Așteaptă sesiunile pornite ({n})": "開始したセッションを待っています ({n})"
 }

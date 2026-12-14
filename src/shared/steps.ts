@@ -14,8 +14,8 @@ export interface StepRun {
   last: boolean
 }
 
-/** More tool calls in a row than this fold into one row. */
-export const FOLD_AFTER = 3
+/** More tool calls in a row than this fold into one card: every batch is a card, like the answer it belongs to. */
+export const FOLD_AFTER = 0
 
 /**
  * The runs of consecutive tool calls (with the thinking between them) that have more than FOLD_AFTER calls.
@@ -66,4 +66,19 @@ export function currentTool(items: readonly ChatItem[], run: StepRun): Extract<C
 /** A tool's own name for a person: the server prefix of an MCP tool and the underscores go. */
 export function toolLabel(name: string): string {
   return name.replace(/^mcp__.*?__/, '').replace(/_/g, ' ').trim() || name
+}
+
+export type ToolKind = 'run' | 'read' | 'edit' | 'write' | 'search' | 'web' | 'agent' | 'plan' | 'other'
+
+/** What kind of work a tool does, by its name (the chat's verbs, the Live panel's phases and the working line all read this). */
+export function toolKind(name: string): ToolKind {
+  if (name === 'Bash' || name === 'Shell' || name === 'BashOutput') return 'run'
+  if (name === 'Read' || name === 'NotebookRead') return 'read'
+  if (name === 'Edit' || name === 'MultiEdit' || name === 'NotebookEdit') return 'edit'
+  if (name === 'Write') return 'write'
+  if (name === 'Glob' || name === 'Grep' || name === 'LS') return 'search'
+  if (name === 'WebFetch' || name === 'WebSearch') return 'web'
+  if (name === 'Task' || name === 'Agent') return 'agent'
+  if (name === 'TodoWrite' || name === 'ExitPlanMode') return 'plan'
+  return 'other'
 }

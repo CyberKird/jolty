@@ -1937,5 +1937,17 @@
  "Revino aici": "Hierher zurück",
  "Mesajul nu mai există în conversație.": "Die Nachricht ist nicht mehr im Gespräch.",
  "Acum": "Gerade eben",
- "{n} min": "{n} Min."
+ "{n} min": "{n} Min.",
+ "Arată raționamentul": "Überlegung anzeigen",
+ "Ascunde raționamentul": "Überlegung ausblenden",
+ "Rulează comanda": "Führt einen Befehl aus",
+ "Citește fișiere": "Liest Dateien",
+ "Scrie": "Schreibt",
+ "Deschide o pagină": "Öffnet eine Seite",
+ "Caută pe web": "Sucht im Web",
+ "Rulează un subagent": "Startet einen Subagenten",
+ "Folosește {tool}": "Nutzt {tool}",
+ "Așteaptă răspunsul tău": "Wartet auf deine Antwort",
+ "Așteaptă o comandă în fundal": "Wartet auf einen Befehl im Hintergrund",
+ "Așteaptă sesiunile pornite ({n})": "Wartet auf die gestarteten Sitzungen ({n})"
 }
