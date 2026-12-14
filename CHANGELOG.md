@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.40.0
+
+### New
+
+- The agent's task list now shows inside the chat, right under the reply that wrote it: a spinning ring on the step it is doing, a dashed circle on the ones waiting and a check on the finished ones. Older turns keep how their list ended, the newest one follows live. The collapsible bar above the message box stays: click it to open the full list, click again to close it. While a turn runs, its clock and tokens now sit in that bar, so there is no extra "Working" line above the box. The old "Plan" rows of the task list tool no longer repeat what the list already shows.
+- Every finished answer ends with a quiet line of how long the turn took and how many tokens it wrote, for example "1 min 23 s · 2.7k tokens". It is saved with the conversation, so it is still there when you reopen it. Engines that report no tokens show the time alone.
+- Your own messages have an action row on hover: how long ago you sent it, Fork (a new conversation from that point), Undo (go back to that point), Edit (change the message and send it again) and Copy. Claude Code and Codex really rewind their context; the other engines start from a short summary of the conversation up to that point.
+- Select text in a chat and a small pill appears next to it with "Ask in the side chat", "Quote" and a microphone to dictate a comment about the selection.
+
+### Fixed
+
+- The line of the current step in the task bar no longer shows a stray blinking square and vertical line.
+- In Glass and Frost the task bar is no longer see-through, and editing a message no longer cuts off the first letter of each line.
+
 ## 0.39.6
 
 ### Fixed
