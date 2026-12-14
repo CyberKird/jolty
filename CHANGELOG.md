@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.41.0
+
+### New
+
+- Every batch of tool calls is now one card in the chat: a small spinner while it runs, a check when it is done, a chevron on the right, a lighter background under the pointer, and a click opens the steps. The short sentence the model writes sits between the cards. All of it takes its colours from the theme you use.
+- While the model thinks, the line says so with a light that sweeps across the words. Click it to read the thought as it comes in; a thought you opened while it arrived stays open.
+- The working line above the message box now says what is happening instead of just "Working": reading files, editing a file, running a command, searching the web, waiting for a command that runs in the background, waiting for the sessions it started, writing the reply. A step that runs long shows its own time ("Running a command: npm run build, 7 min"). It uses the same words as the Live panel, so the two never disagree.
+- The dot next to the time and tokens is now three dots that move around each other. The pace and the glow follow the effort you chose, from slow and quiet to quick and bright. Under a finished answer they play one short orbit and settle, and play it again when you point at them. With "Reduce motion" on, they stay still.
+- The thinking effort is now a slider instead of a row of buttons, and its handle is the Jolty bolt. Each level has its own energy: a calm breath at the lowest, a heartbeat, ripples, sparks running along the track, and an electric arc with a burst at the highest. Drag it, click the track, or use the arrow, Home, End and Page keys. It works with touch, right to left, and for models with three levels as well as six.
+
+### Fixed
+
+- In Glass and Frost, the model picker menus no longer show the message box and the chat through them.
+
 ## 0.40.0
 
 ### New
