@@ -322,6 +322,12 @@ html:is([data-theme='glass'], [data-theme='frost']) .main:has(> .messages) > .co
   background: var(--glass-sheen), var(--glass-bar-fill);
   backdrop-filter: var(--glass-lens-bar);
 }
+/* the task strip floats over the chat too: a dense pane (no second blur to redraw while text streams under it), so the lines
+   scrolling behind it do not show through its text */
+html:is([data-theme='glass'], [data-theme='frost']) .main:has(> .messages) > .composer-wrap .tasks {
+  /* the dense fill twice: one layer still let the text behind ghost through the open list */
+  background: var(--glass-sheen), linear-gradient(var(--glass-bar-solid), var(--glass-bar-solid)), var(--glass-bar-solid);
+}
 
 html:is([data-theme='glass'], [data-theme='frost']) :is(.start, .stat, .search input) {
   background: var(--glass-sheen), rgba(255, 255, 255, 0.03);
