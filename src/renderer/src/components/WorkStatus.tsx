@@ -19,14 +19,16 @@ const EMPTY: ChatItem[] = []
 const NONE: PermissionRequest[] = []
 
 /** What the turn does now, read from the store on the clock's tick (once a second), so streamed tokens re-render nothing here. */
-function useActivityNow(sessionId: string, now: number): { act: Activity; text: string; step?: string } {
+function useActivityNow(sessionId: string, now: number, turn: number | undefined): { act: Activity; text: string; step?: string } {
   const st = useStore.getState()
   const items = st.transcripts[sessionId] || EMPTY
   const quiet = useQuiet(items)
   const drafts = Object.values(st.drafts[sessionId] || {}).sort((a, b) => a.at - b.at)
   const act = activityFor(items, st.permissions[sessionId] || NONE, drafts, runningChildren(st.sessions, st.status).get(sessionId) ?? 0, quiet)
   const ran = act.step ? now - stepSince(act.step, now) : 0
-  return { act, text: activityText(act), step: ran >= LONG_STEP_MS ? workElapsed(ran) : undefined }
+  // a step that began with the turn has the turn's time already: its own would only repeat it
+  const own = ran >= LONG_STEP_MS && now - (turn || now) - ran > 5000
+  return { act, text: activityText(act), step: own ? workElapsed(ran) : undefined }
 }
 
 /**
@@ -50,7 +52,7 @@ export function WorkStatus({ sessionId }: { sessionId: string }) {
   const turn = useStore((s) => s.clocks[sessionId]?.turn)
   const out = useStore((s) => s.clocks[sessionId]?.out)
   const now = useNow(true)
-  const { act, text, step } = useActivityNow(sessionId, now)
+  const { act, text, step } = useActivityNow(sessionId, now, turn)
   const { time, tokens: down } = workParts(now - (turn || now), out, tokens)
   const said = useSaid(text)
   return (
@@ -83,7 +85,7 @@ export function StripClock({ sessionId }: { sessionId: string }) {
   const turn = useStore((s) => s.clocks[sessionId]?.turn)
   const out = useStore((s) => s.clocks[sessionId]?.out)
   const now = useNow(true)
-  const { act, text, step } = useActivityNow(sessionId, now)
+  const { act, text, step } = useActivityNow(sessionId, now, turn)
   const { time, tokens: down } = workParts(now - (turn || now), out, tokens)
   const said = useSaid(text)
   return (
