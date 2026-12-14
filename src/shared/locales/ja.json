@@ -1896,5 +1896,7 @@
  "Mai lucrează {n}.": "{n} 件はまだ作業中です。",
  "Așteaptă o sesiune": "1 件のセッションを待機中",
  "Așteaptă {n} sesiuni": "{n} 件のセッションを待機中",
- "Nu am putut anunța conversația că o sesiune a terminat: {v0}": "セッションの完了をこのチャットに伝えられませんでした: {v0}"
+ "Nu am putut anunța conversația că o sesiune a terminat: {v0}": "セッションの完了をこのチャットに伝えられませんでした: {v0}",
+ "{n} tokeni": "{n} トークン",
+ "Cât a durat răspunsul": "回答にかかった時間"
 }

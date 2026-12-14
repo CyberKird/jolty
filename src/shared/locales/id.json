@@ -1896,5 +1896,7 @@
  "Mai lucrează {n}.": "{n} masih bekerja.",
  "Așteaptă o sesiune": "Menunggu satu sesi",
  "Așteaptă {n} sesiuni": "Menunggu {n} sesi",
- "Nu am putut anunța conversația că o sesiune a terminat: {v0}": "Tidak dapat memberi tahu chat bahwa sebuah sesi selesai: {v0}"
+ "Nu am putut anunța conversația că o sesiune a terminat: {v0}": "Tidak dapat memberi tahu chat bahwa sebuah sesi selesai: {v0}",
+ "{n} tokeni": "{n} token",
+ "Cât a durat răspunsul": "Berapa lama jawaban ini"
 }

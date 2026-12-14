@@ -1896,5 +1896,7 @@
  "Mai lucrează {n}.": "ما زالت {n} تعمل.",
  "Așteaptă o sesiune": "بانتظار جلسة واحدة",
  "Așteaptă {n} sesiuni": "بانتظار {n} جلسات",
- "Nu am putut anunța conversația că o sesiune a terminat: {v0}": "تعذر إبلاغ المحادثة بانتهاء جلسة: {v0}"
+ "Nu am putut anunța conversația că o sesiune a terminat: {v0}": "تعذر إبلاغ المحادثة بانتهاء جلسة: {v0}",
+ "{n} tokeni": "{n} رمز",
+ "Cât a durat răspunsul": "المدة التي استغرقتها الإجابة"
 }

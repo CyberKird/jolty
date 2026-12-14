@@ -1896,5 +1896,7 @@
  "Mai lucrează {n}.": "{n} arbeiten noch.",
  "Așteaptă o sesiune": "Wartet auf eine Sitzung",
  "Așteaptă {n} sesiuni": "Wartet auf {n} Sitzungen",
- "Nu am putut anunța conversația că o sesiune a terminat: {v0}": "Konnte dem Chat nicht melden, dass eine Sitzung fertig ist: {v0}"
+ "Nu am putut anunța conversația că o sesiune a terminat: {v0}": "Konnte dem Chat nicht melden, dass eine Sitzung fertig ist: {v0}",
+ "{n} tokeni": "{n} Tokens",
+ "Cât a durat răspunsul": "Wie lange die Antwort gedauert hat"
 }
