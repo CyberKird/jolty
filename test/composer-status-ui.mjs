@@ -105,7 +105,7 @@ try {
   const busy = await geo()
   check((await win.locator('.work-status').count()) === 1, 'running: the status line shows')
   const line = await win.locator('.work-status-text').textContent()
-  check(/^Lucrez · \d+ s$/.test(line), `no token count yet, only the time (${line})`)
+  check(/^Rulează comanda: npm-test-205 · \d+ s$/.test(line), `the line says what runs, then the time, no token count yet (${line})`)
   check(busy.composer === idle.composer && busy.bar === idle.bar, `the composer does not move when the line appears (${idle.composer} -> ${busy.composer})`)
   check(busy.messages === idle.messages, `the message list keeps its height (${idle.messages} -> ${busy.messages})`)
   await send({ type: 'turnOut', sessionId: 's1', out: 2700 })

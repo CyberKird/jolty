@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import './activity-test'
 import { effortPosition, effortTier } from '../src/shared/effort-level'
 import { turnFooter, turnFooterIndex, workElapsed, workParts, workStatus } from '../src/shared/work-status'
 

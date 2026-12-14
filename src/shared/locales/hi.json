@@ -1937,5 +1937,17 @@
  "Revino aici": "यहाँ वापस जाएँ",
  "Mesajul nu mai există în conversație.": "यह संदेश अब बातचीत में नहीं है।",
  "Acum": "अभी",
- "{n} min": "{n} मिनट"
+ "{n} min": "{n} मिनट",
+ "Arată raționamentul": "तर्क दिखाएँ",
+ "Ascunde raționamentul": "तर्क छिपाएँ",
+ "Rulează comanda": "कमांड चला रहा है",
+ "Citește fișiere": "फ़ाइलें पढ़ रहा है",
+ "Scrie": "लिख रहा है",
+ "Deschide o pagină": "पेज खोल रहा है",
+ "Caută pe web": "वेब पर खोज रहा है",
+ "Rulează un subagent": "सबएजेंट चला रहा है",
+ "Folosește {tool}": "{tool} का उपयोग कर रहा है",
+ "Așteaptă răspunsul tău": "आपके जवाब का इंतज़ार",
+ "Așteaptă o comandă în fundal": "बैकग्राउंड कमांड का इंतज़ार",
+ "Așteaptă sesiunile pornite ({n})": "शुरू किए गए सत्रों का इंतज़ार ({n})"
 }

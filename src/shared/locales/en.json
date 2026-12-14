@@ -1937,5 +1937,17 @@
  "Revino aici": "Go back here",
  "Mesajul nu mai există în conversație.": "The message is no longer in the conversation.",
  "Acum": "Just now",
- "{n} min": "{n} min"
+ "{n} min": "{n} min",
+ "Arată raționamentul": "Show the reasoning",
+ "Ascunde raționamentul": "Hide the reasoning",
+ "Rulează comanda": "Running a command",
+ "Citește fișiere": "Reading files",
+ "Scrie": "Writing",
+ "Deschide o pagină": "Opening a page",
+ "Caută pe web": "Searching the web",
+ "Rulează un subagent": "Running a subagent",
+ "Folosește {tool}": "Using {tool}",
+ "Așteaptă răspunsul tău": "Waiting for your answer",
+ "Așteaptă o comandă în fundal": "Waiting on a background command",
+ "Așteaptă sesiunile pornite ({n})": "Waiting on the sessions it started ({n})"
 }

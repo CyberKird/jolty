@@ -1,4 +1,4 @@
-import { Paperclip } from 'lucide-react'
+import { ChevronRight, Paperclip } from 'lucide-react'
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { AskQuestion, ChatItem, PermissionDecision, PermissionRequest } from '@shared/types'
@@ -13,6 +13,8 @@ import { UserMsg } from './UserMsgActions'
 import { DiffView, imageMenu, Markdown, messageMenu, plainDashes } from './Rich'
 import { tr } from '@shared/i18n'
 import { Collapse } from './Collapse'
+import { toolKind, type ToolKind } from '@shared/steps'
+import './chat-cards.css'
 import { exitMs, usePresence } from '../usePresence'
 
 const MAX_ZOOM = 16
@@ -106,19 +108,7 @@ export function ChatImage({ src, name, className = 'chat-image' }: { src: string
 
 type Tool = Extract<ChatItem, { kind: 'tool' }>
 
-export type ToolKind = 'run' | 'read' | 'edit' | 'write' | 'search' | 'web' | 'agent' | 'plan' | 'other'
-
-export function toolKind(name: string): ToolKind {
-  if (name === 'Bash' || name === 'Shell' || name === 'BashOutput') return 'run'
-  if (name === 'Read' || name === 'NotebookRead') return 'read'
-  if (name === 'Edit' || name === 'MultiEdit' || name === 'NotebookEdit') return 'edit'
-  if (name === 'Write') return 'write'
-  if (name === 'Glob' || name === 'Grep' || name === 'LS') return 'search'
-  if (name === 'WebFetch' || name === 'WebSearch') return 'web'
-  if (name === 'Task' || name === 'Agent') return 'agent'
-  if (name === 'TodoWrite' || name === 'ExitPlanMode') return 'plan'
-  return 'other'
-}
+export { toolKind, type ToolKind } from '@shared/steps'
 
 const VERB: Record<ToolKind, string> = {
   run: tr("Rulează"),
@@ -238,21 +228,50 @@ const ToolRow = memo(function ToolRow({ item }: { item: Tool }) {
   )
 })
 
-/** The thinking while it arrives: whole, readable, following its newest line unless the user scrolled up to read. */
-function LiveThought({ text }: { text: string }) {
+// the thoughts the reader opened stay open, live and after the model is done, for as long as the app is open
+const thoughtsOpen = new Set<string>()
+const handed = new Set<string>()
+/** A thought the reader opened that a card of steps has just taken in: the card opens once, so the thought stays in sight. */
+export function takeOpenedThought(id: string): boolean {
+  if (!thoughtsOpen.has(id) || handed.has(id)) return false
+  handed.add(id)
+  return true
+}
+
+/**
+ * The thinking while it arrives: "Thinking..." with a sheen of the theme accent passing over the letters. A click opens the thought
+ * itself, whole and readable, following its newest line unless the user scrolled up to read; it stays open once the model is done.
+ */
+function LiveThought({ id, text }: { id: string; text: string }) {
+  const [open, setOpen] = useState(() => thoughtsOpen.has(id))
   const ref = useRef<HTMLDivElement>(null)
   const follow = useRef(true)
   useEffect(() => {
     const el = ref.current
     if (el && follow.current) el.scrollTop = el.scrollHeight
-  }, [text])
+  }, [text, open])
+  const toggle = (): void => {
+    if (open) thoughtsOpen.delete(id)
+    else thoughtsOpen.add(id)
+    setOpen(!open)
+  }
+  const has = Boolean(text.trim())
   return (
-    <div className="reasoning reasoning-live" aria-live="polite">
-      <div className="reasoning-head">{tr("Se gândește…")}</div>
-      {text.trim() && (
+    <div className={`reasoning reasoning-live ${open ? 'think-open' : ''}`}>
+      <button type="button" className="think-head" aria-expanded={has ? open : undefined} disabled={!has} onClick={toggle} title={has ? (open ? tr("Ascunde raționamentul") : tr("Arată raționamentul")) : undefined}>
+        <span className="think-shimmer" role="status">
+          {tr("Se gândește…")}
+          <span className="think-sheen" aria-hidden="true">
+            <span>{tr("Se gândește…")}</span>
+          </span>
+        </span>
+        {has && <ChevronRight size={14} className="think-chev" aria-hidden="true" />}
+      </button>
+      {open && has && (
         <div
           className="body"
           ref={ref}
+          aria-live="polite"
           onScroll={(e) => {
             const el = e.currentTarget
             follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24
@@ -265,15 +284,23 @@ function LiveThought({ text }: { text: string }) {
   )
 }
 
-function Reasoning({ text, live }: { text: string; live: boolean }) {
-  const [open, setOpen] = useState(false)
+function Reasoning({ id, text, live }: { id: string; text: string; live: boolean }) {
+  const [open, setOpen] = useState(() => thoughtsOpen.has(id))
   if (!text.trim() && !live) return null
-  // while it thinks, the thinking is on screen as it arrives (its latest part); afterwards it folds away
-  if (live) return <LiveThought text={text} />
+  if (live) return <LiveThought id={id} text={text} />
 
   return (
-    <details className="reasoning" open={open} onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
-      <summary style={{ color: live ? 'var(--volt)' : undefined }}>{live ? tr("Se gândește…{v0}", { v0: text.trim() ? ` ${open ? '−' : '+'}` : '' }) : tr("Raționament {v0}", { v0: open ? '−' : '+' })}</summary>
+    <details
+      className="reasoning"
+      open={open}
+      onToggle={(e) => {
+        const on = (e.target as HTMLDetailsElement).open
+        if (on) thoughtsOpen.add(id)
+        else thoughtsOpen.delete(id)
+        setOpen(on)
+      }}
+    >
+      <summary>{tr("Raționament {v0}", { v0: open ? '−' : '+' })}</summary>
       {text && <div className="body">{plainDashes(text)}</div>}
     </details>
   )
@@ -317,7 +344,7 @@ export const MessageItem = memo(function MessageItem({ item, live, streaming = f
         </div>
       ) : null
     case 'reasoning':
-      return <Reasoning text={item.text} live={live} />
+      return <Reasoning id={item.id} text={item.text} live={live} />
     case 'tool':
       return <ToolRow item={item} />
     case 'notice':
