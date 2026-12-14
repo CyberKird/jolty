@@ -1937,5 +1937,7 @@
  "Revino aici": "여기로 돌아가기",
  "Mesajul nu mai există în conversație.": "이 메시지는 더 이상 대화에 없습니다.",
  "Acum": "방금",
- "{n} min": "{n}분"
+ "{n} min": "{n}분",
+ "Arată raționamentul": "추론 보기",
+ "Ascunde raționamentul": "추론 숨기기"
 }

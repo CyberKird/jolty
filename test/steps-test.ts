@@ -11,9 +11,10 @@ const think = (id: string): ChatItem => ({ kind: 'reasoning', id, text: id })
 const say = (id: string): ChatItem => ({ kind: 'assistant', id, text: id })
 const user = (id: string): ChatItem => ({ kind: 'user', id, text: id })
 
-test('three tool calls stay as they are, four fold into one run', () => {
-  assert.equal(FOLD_AFTER, 3)
-  assert.equal(stepRuns([user('u'), tool('a'), tool('b'), tool('c')]).runs.length, 0)
+test('every batch of tool calls folds into one card, even a single call', () => {
+  assert.equal(FOLD_AFTER, 0)
+  assert.equal(stepRuns([user('u'), say('x')]).runs.length, 0)
+  assert.deepEqual(stepRuns([user('u'), tool('a')]).runs, [{ from: 1, to: 1, id: 'a', tools: 1, last: true }])
   const { runs, runOf } = stepRuns([user('u'), tool('a'), tool('b'), tool('c'), tool('d')])
   assert.deepEqual(runs, [{ from: 1, to: 4, id: 'a', tools: 4, last: true }])
   assert.equal(runOf[0], undefined)
@@ -35,9 +36,9 @@ test('thinking between the calls is inside the run, thinking at its ends stays o
 test('an answer, a user message or a notice ends a run; each run counts on its own', () => {
   const items = [user('u'), tool('a'), tool('b'), tool('c'), tool('d'), say('x'), tool('e'), tool('f'), tool('g'), tool('h'), tool('i'), user('u2'), tool('j'), tool('k')]
   const { runs } = stepRuns(items)
-  assert.deepEqual(runs.map((r) => [r.id, r.tools, r.last]), [['a', 4, false], ['e', 5, false]])
+  assert.deepEqual(runs.map((r) => [r.id, r.tools, r.last]), [['a', 4, false], ['e', 5, false], ['j', 2, true]])
   const split = [tool('a'), tool('b'), { kind: 'notice', id: 'n', text: '', level: 'info' } as ChatItem, tool('c'), tool('d')]
-  assert.equal(stepRuns(split).runs.length, 0)
+  assert.deepEqual(stepRuns(split).runs.map((r) => [r.id, r.tools]), [['a', 2], ['c', 2]])
 })
 
 test('the id of a growing run does not change, so its open or closed choice sticks', () => {

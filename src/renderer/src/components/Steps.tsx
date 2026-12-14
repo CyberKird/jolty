@@ -1,11 +1,13 @@
-import { ChevronRight } from 'lucide-react'
-import { useEffect, useSyncExternalStore } from 'react'
+import { Check, ChevronRight } from 'lucide-react'
+import { memo, useEffect, useMemo, useSyncExternalStore } from 'react'
 import { tr } from '@shared/i18n'
+import { changedPaths } from '@shared/file-size'
 import { currentTool, toolLabel, type StepRun } from '@shared/steps'
 import type { ChatItem } from '@shared/types'
-import { Collapse } from './Collapse'
-import { MessageItem, toolTarget } from './Messages'
+import { FileChips } from './FileChip'
+import { MessageItem, toolTarget, toolVerb } from './Messages'
 import './composer-status.css'
+import './chat-cards.css'
 
 // which runs the reader opened, for as long as the app is open (a run keeps its id while it grows)
 const opened = new Set<string>()
@@ -21,11 +23,39 @@ const subscribe = (l: () => void): (() => void) => {
   return () => void listeners.delete(l)
 }
 
+type Tool = Extract<ChatItem, { kind: 'tool' }>
+
+/** The files the finished calls of a run wrote or edited, once each, in order. */
+function runFiles(items: readonly ChatItem[], run: StepRun): string[] {
+  const seen = new Set<string>()
+  for (let k = run.from; k <= run.to; k++) {
+    const it = items[k]
+    if (it.kind !== 'tool' || it.status !== 'done') continue
+    const i = (it.input || {}) as Record<string, unknown>
+    const p = i.file_path ?? i.notebook_path
+    const writes = it.name === 'Write' || it.name === 'Edit' || it.name === 'MultiEdit' || it.name === 'NotebookEdit'
+    if (!writes && !it.diffs?.length) continue
+    for (const f of changedPaths(typeof p === 'string' ? p : undefined, it.diffs)) seen.add(f)
+  }
+  return [...seen]
+}
+
+/** The arc of a card whose calls still run: one stroke, a quarter of the ring, turned by a transform (compositor only). */
+function Spinner() {
+  return (
+    <svg className="steps-spin" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+      <circle className="steps-spin-track" cx="8" cy="8" r="6" />
+      <circle className="steps-spin-arc" cx="8" cy="8" r="6" pathLength="100" />
+    </svg>
+  )
+}
+
 /**
- * The tool calls of one stretch of a turn as one row: "12 pași până acum" while the model works, "12 pași" after, and while it
- * works the tool it uses now. A click opens the per-step view; the find opens it by itself when a hit is inside.
+ * One batch of tool calls as one card: an arc while it runs, a check when it is done, what it is doing now, a chevron that opens the
+ * per-step view. The find opens it by itself when a hit is inside. A finished card does not render again while the answer streams
+ * (see `same` below).
  */
-export function StepsGroup({ items, run, first, live }: { items: readonly ChatItem[]; run: StepRun; first: number; live: boolean }) {
+export const StepsGroup = memo(function StepsGroup({ items, run, first, live }: { items: readonly ChatItem[]; run: StepRun; first: number; live: boolean }) {
   const open = useSyncExternalStore(subscribe, () => opened.has(run.id))
   // the find bar asks for the step a hit is in
   useEffect(() => {
@@ -41,26 +71,55 @@ export function StepsGroup({ items, run, first, live }: { items: readonly ChatIt
     if (open) window.dispatchEvent(new Event('jolty:steps'))
   }, [open])
 
+  // the arc turns only while the newest thing in the chat is this card; when the model thinks after it, the thinking line moves instead
+  const tail = live && run.to === items.length - 1
+  const files = useMemo(() => (live ? [] : runFiles(items, run)), [live, items, run])
   const tool = live && !open ? currentTool(items, run) : undefined
-  const label = live ? tr("{n} pași până acum", { n: run.tools }) : tr("{n} pași", { n: run.tools })
+  const one = run.tools === 1 ? (items[run.from] as Tool) : undefined
+  const label = one
+    ? `${toolVerb(one.name)} ${toolTarget(one.name, one.title, one.input)}`
+    : live
+      ? tr("{n} pași până acum", { n: run.tools })
+      : tr("{n} pași", { n: run.tools })
+  const now = tool && !one ? tr("Folosește {tool} → {action}", { tool: toolLabel(tool.name), action: toolTarget(tool.name, tool.title, tool.input) }) : ''
+  const hint = open ? tr("Ascunde pașii") : tr("Arată pașii")
   return (
-    <div className={`steps ${live ? 'steps-running' : ''} ${open ? 'steps-open' : ''}`}>
-      <button type="button" className="steps-head" aria-expanded={open} onClick={() => setOpened(run.id, !open)} title={open ? tr("Ascunde pașii") : tr("Arată pașii")}>
-        <ChevronRight size={14} className="steps-chev" aria-hidden="true" />
-        <span className="steps-count">{label}</span>
-        {tool && (
-          <span className="steps-now" role="status">
-            {tr("Folosește {tool} → {action}", { tool: toolLabel(tool.name), action: toolTarget(tool.name, tool.title, tool.input) })}
-          </span>
-        )}
+    <div className={`steps ${live ? 'steps-running' : ''} ${live && !tail ? 'steps-held' : ''} ${open ? 'steps-open' : ''}`} data-item={run.id}>
+      <button type="button" className="steps-head" aria-expanded={open} onClick={() => setOpened(run.id, !open)} title={hint}>
+        <span className="steps-state" aria-hidden="true">
+          {live ? <Spinner /> : <Check size={14} strokeWidth={2.25} className="steps-done" />}
+        </span>
+        <span className="steps-text">
+          <span className={`steps-count ${one ? 'steps-one' : ''}`}>{label}</span>
+          {now && (
+            <span className="steps-now" role="status">
+              {now}
+            </span>
+          )}
+        </span>
+        <ChevronRight size={15} className="steps-chev" aria-hidden="true" />
       </button>
-      <Collapse open={open}>
+      {open && (
         <div className="steps-body">
           {items.slice(Math.max(run.from, first), run.to + 1).map((it) => (
             <MessageItem key={it.id} item={it} live={false} />
           ))}
         </div>
-      </Collapse>
+      )}
+      {files.length > 0 && <FileChips itemId={run.id} paths={files} />}
     </div>
   )
+}, same)
+
+/**
+ * Props of a card that would draw the same thing. The transcript array is new on every streamed token, so comparing it would draw
+ * every card again per token; a card only reads its own items, so those are compared (by reference: the store keeps an item that did
+ * not change), plus the transcript length for the live card (its arc depends on being the newest).
+ */
+function same(a: { items: readonly ChatItem[]; run: StepRun; first: number; live: boolean }, b: typeof a): boolean {
+  if (a.live !== b.live || a.first !== b.first) return false
+  if (a.run.id !== b.run.id || a.run.from !== b.run.from || a.run.to !== b.run.to || a.run.tools !== b.run.tools) return false
+  if (b.live && a.items.length !== b.items.length) return false
+  for (let k = b.run.from; k <= b.run.to; k++) if (a.items[k] !== b.items[k]) return false
+  return true
 }
