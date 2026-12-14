@@ -58,16 +58,18 @@ export class TaskBoard {
    * The list as the saved conversation left it, for a chat opened again or resumed after a restart: the
    * session that replays it goes on from the same tasks, so a later TaskUpdate finds them.
    */
-  replay(items: ChatItem[]): this {
-    for (const i of items) {
-      if (i.kind !== 'tool') continue
-      // like the live list: TodoWrite and TaskUpdate count as called, TaskCreate needs its answer (the new id)
-      const input = i.input as any
-      if (i.name === 'TodoWrite' && Array.isArray(input?.todos)) this.todos(input.todos)
-      else if (i.name === 'TaskCreate' && i.status === 'done') this.created(input, undefined, i.output || '')
-      else if (i.name === 'TaskUpdate') this.updated(input)
-    }
+  replay(items: readonly ChatItem[]): this {
+    for (const i of items) this.apply(i)
     return this
+  }
+
+  /** One saved item, the way the live list took it in: TodoWrite and TaskUpdate count as called, TaskCreate needs its answer (the new id). */
+  apply(i: ChatItem): void {
+    if (i.kind !== 'tool') return
+    const input = i.input as any
+    if (i.name === 'TodoWrite' && Array.isArray(input?.todos)) this.todos(input.todos)
+    else if (i.name === 'TaskCreate' && i.status === 'done') this.created(input, undefined, i.output || '')
+    else if (i.name === 'TaskUpdate') this.updated(input)
   }
 
   steps(): PlanStep[] {
