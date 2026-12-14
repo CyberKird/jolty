@@ -2,6 +2,7 @@ import { ChevronRight } from 'lucide-react'
 import { useEffect, useSyncExternalStore } from 'react'
 import { tr } from '@shared/i18n'
 import { currentTool, toolLabel, type StepRun } from '@shared/steps'
+import { isPlanTool } from '@shared/plan-marks'
 import type { ChatItem } from '@shared/types'
 import { Collapse } from './Collapse'
 import { MessageItem, toolTarget } from './Messages'
@@ -56,9 +57,7 @@ export function StepsGroup({ items, run, first, live }: { items: readonly ChatIt
       </button>
       <Collapse open={open}>
         <div className="steps-body">
-          {items.slice(Math.max(run.from, first), run.to + 1).map((it) => (
-            <MessageItem key={it.id} item={it} live={false} />
-          ))}
+          {items.slice(Math.max(run.from, first), run.to + 1).map((it) => (isPlanTool(it) ? null : <MessageItem key={it.id} item={it} live={false} />))}
         </div>
       </Collapse>
     </div>
