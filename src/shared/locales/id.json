@@ -1896,5 +1896,11 @@
  "Mai lucrează {n}.": "{n} masih bekerja.",
  "Așteaptă o sesiune": "Menunggu satu sesi",
  "Așteaptă {n} sesiuni": "Menunggu {n} sesi",
- "Nu am putut anunța conversația că o sesiune a terminat: {v0}": "Tidak dapat memberi tahu chat bahwa sebuah sesi selesai: {v0}"
+ "Nu am putut anunța conversația că o sesiune a terminat: {v0}": "Tidak dapat memberi tahu chat bahwa sebuah sesi selesai: {v0}",
+ "Oprește și trimite comentariul în conversația laterală (Esc renunță)": "Hentikan dan kirim komentar ke obrolan samping (Esc membatalkan)",
+ "Dictează un comentariu despre selecție; merge ca întrebare în conversația laterală": "Diktekan komentar tentang pilihan; komentar dikirim ke obrolan samping sebagai pertanyaan",
+ "Întreabă despre selecție în conversația laterală": "Tanyakan tentang pilihan di obrolan samping",
+ "Întreabă în conversația laterală": "Tanya di obrolan samping",
+ "Întreabă": "Tanya",
+ "Pune selecția ca citat în mesajul tău": "Tambahkan pilihan ke pesanmu sebagai kutipan"
 }

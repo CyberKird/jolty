@@ -1,0 +1,101 @@
+/* The pill over selected text in the conversation (SelectionPopup.tsx). Glass and Frost give it their sheen and lens
+   (theme-glass.css), low power drops the shadow (lowpower.css); here it takes the theme's surface and lines. */
+.sel-popup {
+  position: fixed;
+  left: -9999px;
+  top: -9999px;
+  z-index: 150;
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  padding: 3px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius, 0px);
+  background: var(--s2);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  animation: sel-pop-in 150ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  transform-origin: 50% 100%;
+}
+.sel-popup.touch {
+  transform-origin: 50% 0;
+}
+@keyframes sel-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.sel-popup button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  min-width: 26px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: max(0px, calc(var(--radius, 0px) - 3px));
+  background: transparent;
+  color: var(--white);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.sel-popup button:has(> svg:only-child) {
+  justify-content: center;
+  padding: 0;
+  width: 26px;
+}
+.sel-popup button:hover:not(:disabled),
+.sel-popup button:focus-visible {
+  background: var(--volt);
+  color: var(--black);
+}
+.sel-popup button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.sel-popup .sel-sep {
+  width: 1px;
+  height: 14px;
+  margin: 0 3px;
+  background: var(--line-2);
+}
+/* recording: the mic button shows the time and breathes with the voice level (--lvl, written by the dictation) */
+.sel-popup .sel-mic.rec {
+  padding: 0 9px;
+  width: auto;
+  color: var(--critical, #ff5a5a);
+  box-shadow: 0 0 0 calc(var(--lvl, 0) * 4px) color-mix(in srgb, var(--critical, #ff5a5a) 30%, transparent);
+}
+.sel-popup .sel-time {
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+}
+/* a phone: bigger targets for a finger */
+html.remote .sel-popup button {
+  height: 34px;
+  min-width: 34px;
+  padding: 0 11px;
+  font-size: 13px;
+}
+html.remote .sel-popup button:has(> svg:only-child) {
+  width: 34px;
+  padding: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sel-popup {
+    animation: none;
+  }
+}
+.low-power .sel-popup {
+  animation: none;
+}

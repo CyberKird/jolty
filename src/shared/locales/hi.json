@@ -1896,5 +1896,11 @@
  "Mai lucrează {n}.": "{n} अभी भी काम कर रहे हैं।",
  "Așteaptă o sesiune": "एक सत्र की प्रतीक्षा",
  "Așteaptă {n} sesiuni": "{n} सत्रों की प्रतीक्षा",
- "Nu am putut anunța conversația că o sesiune a terminat: {v0}": "इस चैट को सत्र पूरा होने की सूचना नहीं दे सका: {v0}"
+ "Nu am putut anunța conversația că o sesiune a terminat: {v0}": "इस चैट को सत्र पूरा होने की सूचना नहीं दे सका: {v0}",
+ "Oprește și trimite comentariul în conversația laterală (Esc renunță)": "रोकें और टिप्पणी साइड चैट में भेजें (Esc रद्द करता है)",
+ "Dictează un comentariu despre selecție; merge ca întrebare în conversația laterală": "चयन के बारे में टिप्पणी बोलकर लिखें; यह साइड चैट में प्रश्न के रूप में जाती है",
+ "Întreabă despre selecție în conversația laterală": "चयन के बारे में साइड चैट में पूछें",
+ "Întreabă în conversația laterală": "साइड चैट में पूछें",
+ "Întreabă": "पूछें",
+ "Pune selecția ca citat în mesajul tău": "चयन को अपने संदेश में उद्धरण के रूप में जोड़ें"
 }
