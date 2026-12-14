@@ -1898,5 +1898,11 @@
  "Așteaptă {n} sesiuni": "Wartet auf {n} Sitzungen",
  "Nu am putut anunța conversația că o sesiune a terminat: {v0}": "Konnte dem Chat nicht melden, dass eine Sitzung fertig ist: {v0}",
  "{n} tokeni": "{n} Tokens",
- "Cât a durat răspunsul": "Wie lange die Antwort gedauert hat"
+ "Cât a durat răspunsul": "Wie lange die Antwort gedauert hat",
+ "Oprește și trimite comentariul în conversația laterală (Esc renunță)": "Stoppen und den Kommentar an den Seitenchat senden (Esc verwirft)",
+ "Dictează un comentariu despre selecție; merge ca întrebare în conversația laterală": "Einen Kommentar zur Auswahl diktieren; er geht als Frage an den Seitenchat",
+ "Întreabă despre selecție în conversația laterală": "Im Seitenchat nach der Auswahl fragen",
+ "Întreabă în conversația laterală": "Im Seitenchat fragen",
+ "Întreabă": "Fragen",
+ "Pune selecția ca citat în mesajul tău": "Die Auswahl als Zitat in deine Nachricht übernehmen"
 }

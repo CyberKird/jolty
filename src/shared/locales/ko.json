@@ -1898,5 +1898,11 @@
  "Așteaptă {n} sesiuni": "세션 {n}개를 기다리는 중",
  "Nu am putut anunța conversația că o sesiune a terminat: {v0}": "세션이 끝났다는 것을 이 채팅에 알리지 못했습니다: {v0}",
  "{n} tokeni": "{n} 토큰",
- "Cât a durat răspunsul": "답변에 걸린 시간"
+ "Cât a durat răspunsul": "답변에 걸린 시간",
+ "Oprește și trimite comentariul în conversația laterală (Esc renunță)": "중지하고 댓글을 사이드 채팅으로 보내기 (Esc로 취소)",
+ "Dictează un comentariu despre selecție; merge ca întrebare în conversația laterală": "선택한 부분에 대한 의견을 받아쓰기합니다. 사이드 채팅에 질문으로 보내집니다",
+ "Întreabă despre selecție în conversația laterală": "선택한 부분에 대해 사이드 채팅에서 질문",
+ "Întreabă în conversația laterală": "사이드 채팅에서 질문",
+ "Întreabă": "질문",
+ "Pune selecția ca citat în mesajul tău": "선택한 부분을 메시지에 인용으로 추가"
 }
