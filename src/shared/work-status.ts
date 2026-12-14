@@ -20,3 +20,23 @@ export function workStatus(ms: number, out: number | undefined, fmtTokens: (n: n
   if (out && out > 0) parts.push(tr("↓{n} tokeni", { n: fmtTokens(out) }))
   return parts.join(' · ')
 }
+
+/** "3 s · 131 tokeni": the quiet footer of a finished turn. Without a real token count it is the time alone. */
+export function turnFooter(turn: { ms: number; out?: number }, fmtTokens: (n: number) => string): string {
+  const parts = [workElapsed(turn.ms)]
+  if (turn.out && turn.out > 0) parts.push(tr("{n} tokeni", { n: fmtTokens(turn.out) }))
+  return parts.join(' · ')
+}
+
+/**
+ * Which item of the transcript carries the footer of the turn that just ended: the last assistant answer with text, looking back
+ * no further than the user message that started the turn. -1 when the turn ended without an answer (a stop, an error).
+ */
+export function turnFooterIndex(items: readonly { kind: string; text?: string }[]): number {
+  for (let i = items.length - 1; i >= 0; i--) {
+    const it = items[i]
+    if (it.kind === 'user') return -1
+    if (it.kind === 'assistant' && it.text?.trim()) return i
+  }
+  return -1
+}
