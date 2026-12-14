@@ -140,6 +140,13 @@ try {
       await pause(600)
       await openPicker()
       await win.locator('.es').focus()
+      // Glass and Frost: the menu over the message box is on the dense fill, so the box's placeholder does not show through it
+      if (theme !== 'volt') {
+        const fill = await win.evaluate(() => getComputedStyle(document.querySelector('.picker-model .picker-pop')).backgroundColor)
+        const alpha = Number(/rgba\([^)]*,\s*([\d.]+)\)\s*$/.exec(fill)?.[1] ?? 1)
+        check(alpha >= 0.9, `the picker menu is on the dense fill (alpha ${alpha})`)
+      }
+      save(`${theme}-${w}-popover`, await grab(await win.evaluate(() => { const r = document.querySelector('.picker-model .picker-pop').getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height } })))
       let s = await st()
       check(s.max === 5 && s.ticks.length === 6, `auto + 5 levels: aria max ${s.max}, ${s.ticks.length} notches`)
       const gaps = s.ticks.slice(1).map((x, i) => x - s.ticks[i])
@@ -244,6 +251,17 @@ try {
           }, t)
           row.push(await grab(r))
         }
+        // the old and the new name are never both readable: sampled every 10 ms through the crossfade
+        const both = await win.evaluate(() => {
+          let worst = 0
+          for (let ms = 0; ms <= 320; ms += 10) {
+            window.__es.forEach((a) => (a.currentTime = ms))
+            const op = (sel) => { const e = document.querySelector(sel); return e ? Number(getComputedStyle(e).opacity) : 0 }
+            worst = Math.max(worst, Math.min(op('.es-name.in'), op('.es-name.out')))
+          }
+          return Math.round(worst * 100) / 100
+        })
+        check(both < 0.05, `level ${i}: the old and new names never overlap (worst shared opacity ${both})`)
         await win.evaluate(() => window.__es.forEach((a) => a.play()))
         frames.push(await strip(row, TIMES.length))
         const s2 = await st()
