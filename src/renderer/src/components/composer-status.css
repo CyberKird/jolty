@@ -71,10 +71,75 @@
   font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
+/* what the turn does, then its times: the words end with an ellipsis, the times never shrink; one line, never wraps */
 .work-status-text {
+  display: flex;
+  min-width: 0;
+  white-space: pre;
+}
+.work-act {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
+  color: var(--grey);
+  animation: work-words-in 0.2s cubic-bezier(0.19, 1, 0.22, 1) both;
+}
+.work-detail {
+  font-family: var(--code);
+  font-weight: 400;
+  font-size: 10.5px;
+  color: var(--grey-2);
+}
+.work-step {
+  flex: none;
+  color: var(--grey);
+}
+.work-meta {
+  flex: none;
+}
+/* waiting on something that runs without the model: the words take the accent, so the wait reads as deliberate */
+.work-status:is([data-kind='background'], [data-kind='sessions'], [data-kind='question'], [data-kind='approval']) .work-head,
+.tasks-clock:is([data-kind='background'], [data-kind='sessions'], [data-kind='question'], [data-kind='approval']) .tasks-clock-act {
+  color: var(--volt);
+}
+.tasks-clock-act {
+  min-width: 0;
+  max-width: 22ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--grey);
+  animation: work-words-in 0.2s cubic-bezier(0.19, 1, 0.22, 1) both;
+}
+.tasks-clock-act::after {
+  content: ' ·';
+}
+@keyframes work-words-in {
+  from {
+    opacity: 0;
+  }
+}
+:is(html.reduce-motion, html.low-power) :is(.work-act, .tasks-clock-act) {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .work-act,
+  .tasks-clock-act {
+    animation: none;
+  }
+}
+/* the phone: the tokens go first, then what it works on (the words stay, cut short if they must) */
+html.remote .work-tokens {
+  display: none;
+}
+@media (max-width: 480px) {
+  .work-detail {
+    display: none;
+  }
+}
+@container (max-width: 420px) {
+  .tasks-clock-act {
+    display: none;
+  }
 }
 .work-clock-dot {
   flex: none;

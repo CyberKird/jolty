@@ -98,7 +98,8 @@ test('an unchanged list keeps its objects, so streaming text does not redraw it'
 
 test('task list calls are drawn as the list, so they are not steps and find skips them', () => {
   const plan = tool('p', 'done', 'TodoWrite')
-  assert.equal(stepRuns([user('u'), plan, tool('a'), tool('b'), tool('c')]).runs.length, 0, 'three real calls and a plan call do not fold')
+  assert.equal(stepRuns([user('u'), plan, say('x')]).runs.length, 0, 'a batch of nothing but plan calls is no card')
+  assert.equal(stepRuns([user('u'), plan, tool('a'), tool('b'), tool('c')]).runs[0].tools, 3, 'the plan call does not count as a step')
   const { runs } = stepRuns([user('u'), tool('a'), plan, tool('b'), tool('c'), tool('d')])
   assert.equal(runs[0].tools, 4)
   assert.equal(currentTool([plan, tool('a'), tool('z', 'done', 'TaskUpdate')], { from: 0, to: 2, id: 'p', tools: 1, last: true })?.id, 'a')

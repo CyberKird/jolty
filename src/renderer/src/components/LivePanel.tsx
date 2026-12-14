@@ -8,6 +8,9 @@ import { toolKind } from './Messages'
 import { DiffView, highlight, highlightLive, langOf, type DiffReview } from './Rich'
 import { reviewMessage, type ReviewComment } from '@shared/review'
 import { useNow } from './Tasks'
+import { activityFor, useQuiet } from './useActivity'
+import { useAwaiting } from './WorkStatus'
+import type { ActivityKind } from '@shared/activity'
 import { tr } from '@shared/i18n'
 import { ActivityGraph, ActivitySizer } from './ActivityGraph'
 import { useAllModels } from './ModelPicker'
@@ -52,24 +55,38 @@ const PHASES: Record<string, Omit<Phase, 'key' | 'detail' | 'code'>> = {
   error: { name: tr("S-a oprit"), wave: 'flat', amp: 0, period: 60, speed: 6, color: 'var(--critical)', on: false }
 }
 
-function phaseOf(items: ChatItem[], status: string | undefined, perms: PermissionRequest[], drafts: Draft[]): Phase {
+// the Live panel's phases for each kind of activity (shared/activity.ts says what the turn does; this picks the wave and colour)
+const PHASE_OF: Record<ActivityKind, string> = {
+  think: 'think',
+  answer: 'answer',
+  run: 'run',
+  read: 'read',
+  edit: 'edit',
+  write: 'write',
+  search: 'search',
+  web: 'web',
+  agent: 'agent',
+  plan: 'plan',
+  tool: 'think',
+  background: 'run',
+  sessions: 'agent',
+  approval: 'approval',
+  question: 'approval'
+}
+
+/** The big phrase: the same words as the working line above the composer (activityFor), drawn with the phase's wave. */
+function phaseOf(items: ChatItem[], status: string | undefined, perms: PermissionRequest[], drafts: Draft[], children: number, quiet: boolean): Phase {
   const make = (key: string, detail?: string, code = false): Phase => ({ key, detail, code, ...PHASES[key] })
-  if (perms.length) return make('approval', perms[0].title, true)
-  if (status === 'error') return make('error', tr("Vezi mesajul din conversație."))
-  if (status !== 'running') return make('idle', tr("Trimite un mesaj și urmărești aici fiecare pas."))
-  const writing = drafts[drafts.length - 1]
-  if (writing && !writing.done && Date.now() - writing.at < 5000) return make(writing.name === 'Write' ? 'write' : 'edit', writing.path, true)
-  for (let i = items.length - 1; i >= 0; i--) {
-    const it = items[i]
-    if (it.kind === 'tool' && it.status === 'running') {
-      const k = toolKind(it.name)
-      return make(k === 'other' ? 'think' : k, it.title.replace(/^\$ /, ''), true)
-    }
-    if (it.kind === 'assistant' && it.text) return make('answer')
-    if (it.kind === 'reasoning') return make('think', it.text.split('\n').filter(Boolean).pop()?.slice(0, 140))
-    if (it.kind === 'user') break
+  if (!perms.length && status === 'error') return make('error', tr("Vezi mesajul din conversație."))
+  if (!perms.length && status !== 'running') return make('idle', tr("Trimite un mesaj și urmărești aici fiecare pas."))
+  const act = activityFor(items, perms, drafts, children, quiet)
+  const key = PHASE_OF[act.kind]
+  let detail = act.detail
+  if (act.kind === 'think' && !detail) {
+    const last = items[items.length - 1]
+    if (last?.kind === 'reasoning') detail = last.text.split('\n').filter(Boolean).pop()?.slice(0, 140)
   }
-  return make('think')
+  return { ...make(key, detail, Boolean(act.detail) && act.kind !== 'think'), name: act.head }
 }
 
 // ---------------------------------------------------------------------------
@@ -603,7 +620,9 @@ export function LivePanel({ session }: { session?: SessionMeta }) {
       toast(errMsg(err), true)
     }
   }
-  const phase = phaseOf(items, status, perms, drafts)
+  const awaiting = useAwaiting(id)
+  const quiet = useQuiet(items)
+  const phase = phaseOf(items, status, perms, drafts, awaiting, quiet)
   const ctx = useStore((st) => st.contexts[id])
   const ctxPct = ctx?.window ? Math.min(100, (ctx.used / ctx.window) * 100) : undefined
   const tools = items.filter((i): i is Tool => i.kind === 'tool')
