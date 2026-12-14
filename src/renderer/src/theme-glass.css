@@ -369,9 +369,15 @@ html:is([data-theme='glass'], [data-theme='frost']) :is(.picker-pop, .ctx, .ment
   transition: opacity 110ms var(--e-in), transform 160ms var(--e-in);
 }
 /* a drop-down sits over lines of text: it is denser than the menus over the sky; so does the pill over a selection, whose small
-   height let the lens pull the lines behind right under its labels */
+   height let the lens pull the lines behind right under its labels, and the pickers above the message box, whose foot (the
+   thinking level slider) sat right over the box's placeholder */
 html:is([data-theme='glass'], [data-theme='frost']) :is(.sel-pop, .sel-popup) {
   background: var(--glass-sheen), var(--glass-pop-solid);
+}
+/* a picker sits inside the message box, which has its own lens: one dense layer still let the placeholder ghost through, so the
+   fill goes on twice, as on the task strip */
+html:is([data-theme='glass'], [data-theme='frost']) .picker-pop {
+  background: var(--glass-sheen), linear-gradient(var(--glass-pop-solid), var(--glass-pop-solid)), var(--glass-pop-solid);
 }
 html:is([data-theme='glass'], [data-theme='frost']) .picker-btn[aria-expanded='true'] {
   background: var(--glass-sheen), rgba(255, 255, 255, 0.05);

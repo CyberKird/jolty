@@ -14,6 +14,7 @@ import { bucketFor } from '@shared/limits'
 import { api, ENGINE_LABEL, errMsg, resetAt, useStore } from '../store'
 import { usePresence } from '../usePresence'
 import { tr } from '@shared/i18n'
+import { EffortSlider } from './EffortSlider'
 
 export interface ModelGroup {
   profile: Profile
@@ -269,20 +270,15 @@ export function ModelPicker(p: {
           </div>
           {efforts.length > 0 && (
             <div className="picker-foot">
-              <span className="picker-foot-label">{tr("Gândire")}</span>
-              <div className="segmented" role="radiogroup" aria-label={tr("Nivel de gândire")}>
-                {/* a model without a declared default (Claude) runs its own default when nothing is picked */}
-                {!current?.defaultEffort && (
-                  <button data-opt role="radio" aria-checked={!p.effort} className={!p.effort ? 'on' : ''} title={tr("Efortul implicit al modelului")} onClick={() => p.onEffort('')}>
-                   {tr("auto")}
-                  </button>
-                )}
-                {efforts.map((e) => (
-                  <button key={e} data-opt role="radio" aria-checked={effort === e} className={effort === e ? 'on' : ''} title={currentScore?.levels ? `${EFFORT_TITLES[e] || e} · ${tr("inteligență {iq}", { iq: iqAt(currentScore, e) })}` : EFFORT_TITLES[e] || e} onClick={() => p.onEffort(e)}>
-                    {e}
-                  </button>
-                ))}
-              </div>
+              {/* a model without a declared default (Claude) runs its own default when nothing is picked: the slider starts at "auto" */}
+              <EffortSlider
+                efforts={efforts}
+                defaultEffort={current?.defaultEffort}
+                value={p.effort}
+                onChange={p.onEffort}
+                titleOf={(e) => EFFORT_TITLES[e] || e}
+                iqOf={currentScore?.levels ? (e) => iqAt(currentScore, e) : undefined}
+              />
             </div>
           )}
         </div>
