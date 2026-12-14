@@ -368,8 +368,9 @@ html:is([data-theme='glass'], [data-theme='frost']) :is(.picker-pop, .ctx, .ment
   transform: scale(0.6, 0.3);
   transition: opacity 110ms var(--e-in), transform 160ms var(--e-in);
 }
-/* a drop-down sits over lines of text: it is denser than the menus over the sky */
-html:is([data-theme='glass'], [data-theme='frost']) .sel-pop {
+/* a drop-down sits over lines of text: it is denser than the menus over the sky; so does the pill over a selection, whose small
+   height let the lens pull the lines behind right under its labels */
+html:is([data-theme='glass'], [data-theme='frost']) :is(.sel-pop, .sel-popup) {
   background: var(--glass-sheen), var(--glass-pop-solid);
 }
 html:is([data-theme='glass'], [data-theme='frost']) .picker-btn[aria-expanded='true'] {
