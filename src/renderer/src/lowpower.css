@@ -5,8 +5,7 @@
 .low-power .work-clock-dot,
 .low-power .plan-step.active .box,
 .low-power .cell.hot,
-.low-power .caret,
-.low-power .tasks-now.live::before {
+.low-power .caret {
   animation: none;
 }
 .low-power .page,
