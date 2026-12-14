@@ -78,6 +78,10 @@
   /* brought into view clear of the chat header above and the composer that floats over the chat in the glass themes */
   scroll-margin-block: 72px calc(var(--composer-h, 0px) + 12px);
 }
+/* square in every theme: Glass and Frost round each field, and with no padding the round corner cut the first letter of a line */
+:root .umsg-edit textarea {
+  border-radius: 0;
+}
 .umsg-edit textarea {
   width: 100%;
   min-height: 44px;
@@ -149,4 +153,8 @@ html.remote .umsg-acts .cp {
 }
 html.remote .msg-user.umsg-edit {
   width: 100%;
+}
+/* no keyboard shortcuts on a phone: the hint only pushed Send onto a second row */
+html.remote .umsg-keys {
+  display: none;
 }

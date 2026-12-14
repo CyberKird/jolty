@@ -3714,16 +3714,6 @@ html:is([data-theme='glass'], [data-theme='frost']) .picker-foot .segmented butt
   font-size: 13px;
   color: var(--white);
 }
-.tasks-now.live::before {
-  content: '';
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  margin-inline-end: 8px;
-  background: var(--volt);
-  vertical-align: 1px;
-  animation: blink-soft 1.2s steps(2) infinite;
-}
 .verification-strip {
   display: flex;
   flex-wrap: wrap;

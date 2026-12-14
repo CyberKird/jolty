@@ -12,7 +12,8 @@
   border: 1px solid var(--line-2);
   border-radius: var(--radius, 0px);
   background: var(--s2);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32);
+  /* the theme's own page colour as the shade (Glass and Frost put their rim instead, theme-glass.css) */
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--black) 32%, transparent);
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
@@ -73,8 +74,8 @@
 .sel-popup .sel-mic.rec {
   padding: 0 9px;
   width: auto;
-  color: var(--critical, #ff5a5a);
-  box-shadow: 0 0 0 calc(var(--lvl, 0) * 4px) color-mix(in srgb, var(--critical, #ff5a5a) 30%, transparent);
+  color: var(--critical);
+  box-shadow: 0 0 0 calc(var(--lvl, 0) * 4px) color-mix(in srgb, var(--critical) 30%, transparent);
 }
 .sel-popup .sel-time {
   font-variant-numeric: tabular-nums;
@@ -96,6 +97,8 @@ html.remote .sel-popup button:has(> svg:only-child) {
     animation: none;
   }
 }
-.low-power .sel-popup {
+/* also Jolty's own Reduce motion switch (html.reduce-motion), not only the system's */
+.low-power .sel-popup,
+html.reduce-motion .sel-popup {
   animation: none;
 }
