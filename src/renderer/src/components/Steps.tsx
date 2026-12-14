@@ -24,8 +24,6 @@ const subscribe = (l: () => void): (() => void) => {
   return () => void listeners.delete(l)
 }
 
-type Tool = Extract<ChatItem, { kind: 'tool' }>
-
 /** The files the finished calls of a run wrote or edited, once each, in order. */
 function runFiles(items: readonly ChatItem[], run: StepRun): string[] {
   const seen = new Set<string>()
@@ -76,7 +74,8 @@ export const StepsGroup = memo(function StepsGroup({ items, run, first, live }: 
   const tail = live && run.to === items.length - 1
   const files = useMemo(() => (live ? [] : runFiles(items, run)), [live, items, run])
   const tool = live && !open ? currentTool(items, run) : undefined
-  const one = run.tools === 1 ? (items[run.from] as Tool) : undefined
+  // a card of one call reads as that call (a task list call beside it is drawn as the list, not counted)
+  const one = run.tools === 1 ? currentTool(items, run) : undefined
   const label = one
     ? `${toolVerb(one.name)} ${toolTarget(one.name, one.title, one.input)}`
     : live

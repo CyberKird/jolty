@@ -1939,5 +1939,15 @@
  "Acum": "방금",
  "{n} min": "{n}분",
  "Arată raționamentul": "추론 보기",
- "Ascunde raționamentul": "추론 숨기기"
+ "Ascunde raționamentul": "추론 숨기기",
+ "Rulează comanda": "명령 실행 중",
+ "Citește fișiere": "파일 읽는 중",
+ "Scrie": "작성 중",
+ "Deschide o pagină": "페이지 여는 중",
+ "Caută pe web": "웹 검색 중",
+ "Rulează un subagent": "서브에이전트 실행 중",
+ "Folosește {tool}": "{tool} 사용 중",
+ "Așteaptă răspunsul tău": "답변을 기다리는 중",
+ "Așteaptă o comandă în fundal": "백그라운드 명령을 기다리는 중",
+ "Așteaptă sesiunile pornite ({n})": "시작한 세션을 기다리는 중 ({n})"
 }

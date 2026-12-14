@@ -1939,5 +1939,15 @@
  "Acum": "À l'instant",
  "{n} min": "{n} min",
  "Arată raționamentul": "Afficher le raisonnement",
- "Ascunde raționamentul": "Masquer le raisonnement"
+ "Ascunde raționamentul": "Masquer le raisonnement",
+ "Rulează comanda": "Exécute une commande",
+ "Citește fișiere": "Lit des fichiers",
+ "Scrie": "Écrit",
+ "Deschide o pagină": "Ouvre une page",
+ "Caută pe web": "Cherche sur le web",
+ "Rulează un subagent": "Lance un sous-agent",
+ "Folosește {tool}": "Utilise {tool}",
+ "Așteaptă răspunsul tău": "Attend ta réponse",
+ "Așteaptă o comandă în fundal": "Attend une commande en arrière-plan",
+ "Așteaptă sesiunile pornite ({n})": "Attend les sessions lancées ({n})"
 }

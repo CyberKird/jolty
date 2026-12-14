@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import './activity-test'
 import { turnFooter, turnFooterIndex, workElapsed, workParts, workStatus } from '../src/shared/work-status'
 
 const k = (n: number): string => (n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(n))

@@ -1939,5 +1939,15 @@
  "Acum": "Baru saja",
  "{n} min": "{n} mnt",
  "Arată raționamentul": "Tampilkan penalaran",
- "Ascunde raționamentul": "Sembunyikan penalaran"
+ "Ascunde raționamentul": "Sembunyikan penalaran",
+ "Rulează comanda": "Menjalankan perintah",
+ "Citește fișiere": "Membaca file",
+ "Scrie": "Menulis",
+ "Deschide o pagină": "Membuka halaman",
+ "Caută pe web": "Mencari di web",
+ "Rulează un subagent": "Menjalankan subagen",
+ "Folosește {tool}": "Memakai {tool}",
+ "Așteaptă răspunsul tău": "Menunggu jawabanmu",
+ "Așteaptă o comandă în fundal": "Menunggu perintah di latar belakang",
+ "Așteaptă sesiunile pornite ({n})": "Menunggu sesi yang dimulai ({n})"
 }

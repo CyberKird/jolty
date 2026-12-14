@@ -13,6 +13,7 @@ import { UserMsg } from './UserMsgActions'
 import { DiffView, imageMenu, Markdown, messageMenu, plainDashes } from './Rich'
 import { tr } from '@shared/i18n'
 import { Collapse } from './Collapse'
+import { toolKind, type ToolKind } from '@shared/steps'
 import './chat-cards.css'
 import { exitMs, usePresence } from '../usePresence'
 
@@ -107,19 +108,7 @@ export function ChatImage({ src, name, className = 'chat-image' }: { src: string
 
 type Tool = Extract<ChatItem, { kind: 'tool' }>
 
-export type ToolKind = 'run' | 'read' | 'edit' | 'write' | 'search' | 'web' | 'agent' | 'plan' | 'other'
-
-export function toolKind(name: string): ToolKind {
-  if (name === 'Bash' || name === 'Shell' || name === 'BashOutput') return 'run'
-  if (name === 'Read' || name === 'NotebookRead') return 'read'
-  if (name === 'Edit' || name === 'MultiEdit' || name === 'NotebookEdit') return 'edit'
-  if (name === 'Write') return 'write'
-  if (name === 'Glob' || name === 'Grep' || name === 'LS') return 'search'
-  if (name === 'WebFetch' || name === 'WebSearch') return 'web'
-  if (name === 'Task' || name === 'Agent') return 'agent'
-  if (name === 'TodoWrite' || name === 'ExitPlanMode') return 'plan'
-  return 'other'
-}
+export { toolKind, type ToolKind } from '@shared/steps'
 
 const VERB: Record<ToolKind, string> = {
   run: tr("Rulează"),

@@ -1939,5 +1939,15 @@
  "Acum": "الآن",
  "{n} min": "{n} د",
  "Arată raționamentul": "إظهار الاستدلال",
- "Ascunde raționamentul": "إخفاء الاستدلال"
+ "Ascunde raționamentul": "إخفاء الاستدلال",
+ "Rulează comanda": "يشغّل أمرًا",
+ "Citește fișiere": "يقرأ الملفات",
+ "Scrie": "يكتب",
+ "Deschide o pagină": "يفتح صفحة",
+ "Caută pe web": "يبحث في الويب",
+ "Rulează un subagent": "يشغّل وكيلًا فرعيًا",
+ "Folosește {tool}": "يستخدم {tool}",
+ "Așteaptă răspunsul tău": "ينتظر إجابتك",
+ "Așteaptă o comandă în fundal": "ينتظر أمرًا في الخلفية",
+ "Așteaptă sesiunile pornite ({n})": "ينتظر الجلسات التي بدأها ({n})"
 }
