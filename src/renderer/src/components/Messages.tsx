@@ -8,6 +8,7 @@ import { CopyButton } from './CopyField'
 import { FileChips } from './FileChip'
 import { changedPaths } from '@shared/file-size'
 import { MsgBar } from './MsgBar'
+import { TurnFooter } from './TurnFooter'
 import { DiffView, imageMenu, Markdown, messageMenu, plainDashes } from './Rich'
 import { tr } from '@shared/i18n'
 import { Collapse } from './Collapse'
@@ -310,6 +311,7 @@ export const MessageItem = memo(function MessageItem({ item, live, streaming = f
         <div className="msg-assistant" data-item={item.id} onContextMenu={(e) => messageMenu(e, item.text)}>
           <Markdown text={item.text} streaming={streaming} />
           {!streaming && <MsgBar text={item.text} markdown={item.text} />}
+          {!streaming && item.turn && <TurnFooter turn={item.turn} />}
         </div>
       ) : null
     case 'reasoning':

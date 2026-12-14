@@ -58,6 +58,7 @@ import { gitDiff, reviewerFor, reviewPrompt, transcriptDiff } from './review'
 import * as store from './store'
 import { writeReference } from './reference'
 import { removeProfileFiles } from './profile-files'
+import { turnFooterIndex } from '@shared/work-status'
 import { LeadWake, wakeDisplay, wakePrompt, type KidReport } from '@shared/lead-wake'
 import { bindJoltyTools } from './jolty-tools'
 import { cleanAnswers } from './ask-user'
@@ -152,6 +153,8 @@ export class Jolty {
   private live = new Map<string, EngineSession>()
   /** conversations with a turn under way */
   private busy = new Set<string>()
+  /** when the running turn of each chat began and the output tokens its engine reported so far: stamped on the answer when it ends */
+  private turnClock = new Map<string, { start: number; out?: number }>()
   /** a chat is working right now (what the use-time counter reads) */
   anyBusy = (): boolean => this.busy.size > 0
   /** conversations the user stopped whose engine has not said "idle" yet: see stop-gate.ts */
@@ -541,6 +544,21 @@ export class Jolty {
     }
   }
 
+  /** A turn ended: its time and output tokens go on the answer it ended with (saved with the chat, shown as a quiet footer). */
+  private stampTurn(sessionId: string): void {
+    const c = this.turnClock.get(sessionId)
+    this.turnClock.delete(sessionId)
+    if (!c) return
+    const t = this.transcript(sessionId)
+    const i = turnFooterIndex(t)
+    const it = t[i]
+    if (!it || it.kind !== 'assistant') return
+    const next: ChatItem = { ...it, turn: { ms: Math.max(0, Date.now() - c.start), ...(c.out && c.out > 0 ? { out: c.out } : {}) } }
+    t[i] = next
+    this.scheduleSave(sessionId)
+    this.send({ type: 'item', sessionId, item: next })
+  }
+
   private onEngineEvent(e: ChatEvent): void {
     if ('sessionId' in e && this.wiped.has(e.sessionId)) return
     if ('sessionId' in e && this.stopped.has(e.sessionId)) {
@@ -548,8 +566,13 @@ export class Jolty {
       if (e.type === 'status') this.stopped.delete(e.sessionId)
     }
     if (e.type === 'status') {
-      if (e.status === 'running') this.busy.add(e.sessionId)
-      else this.busy.delete(e.sessionId)
+      if (e.status === 'running') {
+        if (!this.busy.has(e.sessionId)) this.turnClock.set(e.sessionId, { start: Date.now() - (e.ageMs ?? 0) })
+        this.busy.add(e.sessionId)
+      } else {
+        this.busy.delete(e.sessionId)
+        this.stampTurn(e.sessionId)
+      }
       this.power.onStatus(e.status, e.error)
       if (e.status !== 'running') for (const w of [...this.idleWaiters]) w(e.sessionId)
       if (e.status === 'running') this.learnTake(e.sessionId)
@@ -559,6 +582,10 @@ export class Jolty {
       if (e.status !== 'running') this.onTurnEnd(e.sessionId)
     }
     if (e.type === 'compacting' && !e.active && e.failed) for (const w of [...this.compactFailWaiters]) w(e.sessionId)
+    if (e.type === 'turnOut') {
+      const c = this.turnClock.get(e.sessionId)
+      if (c) c.out = e.out
+    }
     if (e.type === 'context') this.ctxUsed.set(e.sessionId, e.used)
     if (e.type === 'item') {
       const t = this.transcript(e.sessionId)
