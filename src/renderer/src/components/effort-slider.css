@@ -4,8 +4,8 @@
 .es {
   --es-r: 0;
   --es-glint: var(--white);
-  --es-plate: 22px;
-  --es-bolt: 13px;
+  --es-plate: 24px;
+  --es-bolt: 18px;
   --fy: calc(0.55 + var(--effort, 0.5) * 0.45);
   --rise: calc(2px + var(--effort, 0.5) * 5px);
   flex: 1 1 100%;
@@ -186,13 +186,19 @@ html[data-theme='frost'] .es {
   display: block;
   height: var(--es-bolt);
   width: auto;
+  overflow: visible;
   fill: var(--volt);
+  /* the brand bolt is slender: a stroke of its own colour keeps it a bolt at this size */
+  stroke: var(--volt);
+  stroke-width: 26px;
+  stroke-linejoin: round;
 }
 .es:is([data-tier='3'], [data-tier='4']) .es-plate {
   background: var(--volt);
 }
 .es:is([data-tier='3'], [data-tier='4']) .es-bolt {
   fill: var(--on-accent);
+  stroke: var(--on-accent);
 }
 /* the model's own level: an open ring, it is not a level picked here */
 .es[data-level='auto'] .es-plate {
@@ -419,8 +425,8 @@ html:is([data-theme='glass'], [data-theme='frost']) .es[data-level='auto'] .es-p
 
 /* ---- the phone: a thumb the size of a fingertip, a taller hit area */
 html.remote .es {
-  --es-plate: 30px;
-  --es-bolt: 17px;
+  --es-plate: 32px;
+  --es-bolt: 23px;
 }
 html.remote .es-rail {
   height: 48px;
