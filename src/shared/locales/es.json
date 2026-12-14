@@ -1896,5 +1896,11 @@
  "Mai lucrează {n}.": "{n} siguen trabajando.",
  "Așteaptă o sesiune": "Esperando una sesión",
  "Așteaptă {n} sesiuni": "Esperando {n} sesiones",
- "Nu am putut anunța conversația că o sesiune a terminat: {v0}": "No se pudo avisar al chat de que una sesión terminó: {v0}"
+ "Nu am putut anunța conversația că o sesiune a terminat: {v0}": "No se pudo avisar al chat de que una sesión terminó: {v0}",
+ "Oprește și trimite comentariul în conversația laterală (Esc renunță)": "Detener y enviar el comentario al chat lateral (Esc lo descarta)",
+ "Dictează un comentariu despre selecție; merge ca întrebare în conversația laterală": "Dicta un comentario sobre la selección; va al chat lateral como pregunta",
+ "Întreabă despre selecție în conversația laterală": "Preguntar sobre la selección en el chat lateral",
+ "Întreabă în conversația laterală": "Preguntar en el chat lateral",
+ "Întreabă": "Preguntar",
+ "Pune selecția ca citat în mesajul tău": "Añadir la selección a tu mensaje como cita"
 }

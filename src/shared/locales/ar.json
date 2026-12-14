@@ -1896,5 +1896,11 @@
  "Mai lucrează {n}.": "ما زالت {n} تعمل.",
  "Așteaptă o sesiune": "بانتظار جلسة واحدة",
  "Așteaptă {n} sesiuni": "بانتظار {n} جلسات",
- "Nu am putut anunța conversația că o sesiune a terminat: {v0}": "تعذر إبلاغ المحادثة بانتهاء جلسة: {v0}"
+ "Nu am putut anunța conversația că o sesiune a terminat: {v0}": "تعذر إبلاغ المحادثة بانتهاء جلسة: {v0}",
+ "Oprește și trimite comentariul în conversația laterală (Esc renunță)": "إيقاف وإرسال التعليق إلى المحادثة الجانبية (Esc للإلغاء)",
+ "Dictează un comentariu despre selecție; merge ca întrebare în conversația laterală": "أملِ تعليقًا عن التحديد؛ يُرسل إلى المحادثة الجانبية كسؤال",
+ "Întreabă despre selecție în conversația laterală": "اسأل عن التحديد في المحادثة الجانبية",
+ "Întreabă în conversația laterală": "اسأل في المحادثة الجانبية",
+ "Întreabă": "اسأل",
+ "Pune selecția ca citat în mesajul tău": "أضف التحديد إلى رسالتك كاقتباس"
 }

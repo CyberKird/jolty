@@ -22,7 +22,8 @@ import { GithubMenu } from './GithubMenu'
 import { PowerMenu } from './PowerMenu'
 import { withQuote } from '@shared/quote'
 import { ChatTools } from './ChatTools'
-import { QuoteBar, SelectionPopup } from './Quote'
+import { QuoteBar } from './Quote'
+import { SelectionPopup } from './SelectionPopup'
 import { CompactStrip, LimitStrip, TaskStrip, UpdateStrip, VerificationStrip } from './Tasks'
 import { tr } from '@shared/i18n'
 import { Liquid } from './Liquid'
@@ -1077,7 +1078,7 @@ export function ChatView({ session }: { session: SessionMeta }) {
           ))}
         </div>
       </div>
-      <SelectionPopup root={scrollRef} />
+      <SelectionPopup root={scrollRef} sessionId={session.id} />
       <ChatTools />
       <Composer
         above={

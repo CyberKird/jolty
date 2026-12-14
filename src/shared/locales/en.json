@@ -1896,5 +1896,11 @@
  "Mai lucrează {n}.": "{n} are still working.",
  "Așteaptă o sesiune": "Waiting for one session",
  "Așteaptă {n} sesiuni": "Waiting for {n} sessions",
- "Nu am putut anunța conversația că o sesiune a terminat: {v0}": "Could not tell this chat that a session finished: {v0}"
+ "Nu am putut anunța conversația că o sesiune a terminat: {v0}": "Could not tell this chat that a session finished: {v0}",
+ "Oprește și trimite comentariul în conversația laterală (Esc renunță)": "Stop and send the comment to the side chat (Esc discards)",
+ "Dictează un comentariu despre selecție; merge ca întrebare în conversația laterală": "Dictate a comment about the selection; it goes to the side chat as the question",
+ "Întreabă despre selecție în conversația laterală": "Ask about the selection in the side chat",
+ "Întreabă în conversația laterală": "Ask in the side chat",
+ "Întreabă": "Ask",
+ "Pune selecția ca citat în mesajul tău": "Add the selection to your message as a quote"
 }

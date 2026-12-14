@@ -1896,5 +1896,11 @@
  "Mai lucrează {n}.": "{n} 件はまだ作業中です。",
  "Așteaptă o sesiune": "1 件のセッションを待機中",
  "Așteaptă {n} sesiuni": "{n} 件のセッションを待機中",
- "Nu am putut anunța conversația că o sesiune a terminat: {v0}": "セッションの完了をこのチャットに伝えられませんでした: {v0}"
+ "Nu am putut anunța conversația că o sesiune a terminat: {v0}": "セッションの完了をこのチャットに伝えられませんでした: {v0}",
+ "Oprește și trimite comentariul în conversația laterală (Esc renunță)": "停止してコメントをサイドチャットに送信 (Esc で破棄)",
+ "Dictează un comentariu despre selecție; merge ca întrebare în conversația laterală": "選択部分についてのコメントを音声入力。サイドチャットに質問として送られます",
+ "Întreabă despre selecție în conversația laterală": "選択部分についてサイドチャットで質問",
+ "Întreabă în conversația laterală": "サイドチャットで質問",
+ "Întreabă": "質問",
+ "Pune selecția ca citat în mesajul tău": "選択部分を引用としてメッセージに追加"
 }
