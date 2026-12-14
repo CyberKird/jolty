@@ -302,6 +302,9 @@ export const useStore = create<State>((set, get) => ({
       case 'item':
         set((s) => ({ transcripts: { ...s.transcripts, [e.sessionId]: upsert(s.transcripts[e.sessionId] || [], e.item) } }))
         return
+      case 'transcript':
+        set((s) => ({ transcripts: { ...s.transcripts, [e.sessionId]: e.items } }))
+        return
       case 'delta':
         set((s) => {
           const list = s.transcripts[e.sessionId] || []

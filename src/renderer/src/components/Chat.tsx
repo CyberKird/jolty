@@ -40,6 +40,7 @@ import { usePresence, useSettled } from '../usePresence'
 import { useShallow } from 'zustand/shallow'
 import { SideChat, SideChatButton } from './SideChat'
 import { MachineChip } from './MachineChip'
+import { BranchContext, type BranchCtx } from './UserMsgActions'
 
 const EMPTY: ChatItem[] = []
 
@@ -706,53 +707,6 @@ function QueuedTurn({ item, mode, model, onSteer, onEdit, onRemove }: { item: Qu
   )
 }
 
-/**
- * A user message with "undo from here": the button appears only after a dry run (on hover) finds
- * files Claude Code can actually restore; a second click confirms.
- */
-function UserTurn({ sessionId, itemId, disabled, children }: { sessionId: string; itemId: string; disabled: boolean; children: React.ReactNode }) {
-  const [armed, setArmed] = useState(false)
-  const [preview, setPreview] = useState<number>()
-  const toast = useStore((s) => s.toast)
-  useEffect(() => {
-    if (!armed) return
-    const t = setTimeout(() => setArmed(false), 4000)
-    return () => clearTimeout(t)
-  }, [armed])
-  const probe = (): void => {
-    if (disabled || preview !== undefined) return
-    setPreview(-1)
-    void api.sessions
-      .rewind(sessionId, itemId, true)
-      .then((r) => setPreview(r.files.length))
-      .catch(() => setPreview(0))
-  }
-  return (
-    <div className="user-turn" onMouseEnter={probe}>
-      {children}
-      {!disabled && preview !== undefined && preview > 0 && (
-        <button
-          className={`rewind ${armed ? 'armed' : ''}`}
-          title={tr("Readuce fișierele proiectului la starea de dinainte de acest mesaj")}
-          onClick={() => {
-            if (!armed) return setArmed(true)
-            setArmed(false)
-            void api.sessions
-              .rewind(sessionId, itemId)
-              .then((r) => {
-                setPreview(0)
-                toast(tr("Am anulat modificările din {length} {v1}", { length: r.files.length, v1: r.files.length === 1 ? tr("fișier") : tr("fișiere") }))
-              })
-              .catch((e) => toast(errMsg(e), true))
-          }}
-        >
-          <RotateCcw size={12} /> {armed ? tr("Sigur? Clic din nou") : tr("Anulează modificările de aici ({preview} {v1})", { preview, v1: preview === 1 ? tr("fișier") : tr("fișiere") })}
-        </button>
-      )}
-    </div>
-  )
-}
-
 /** How full the context is, with one click to compact it, like the Claude app's context indicator. */
 function ContextMeter({ sessionId, running }: { sessionId: string; running: boolean }) {
   const ctx = useStore((s) => s.contexts[sessionId])
@@ -1002,6 +956,12 @@ export function ChatView({ session }: { session: SessionMeta }) {
     setRestore({ text: pendingText, atts: [], nonce: Date.now() })
   }
 
+  // the user's own messages go back, branch or resend through this (UserMsgActions.tsx); temporary chats only copy
+  const branch = useMemo<BranchCtx | null>(
+    () => (session.temporary ? null : { sessionId: session.id, running, restore: (text, atts) => setRestore({ text, atts, nonce: Date.now() }), send: (text, atts) => send(text, atts) }),
+    [session.id, session.temporary, running, send]
+  )
+
   return (
     <>
       <div className="chat-header">
@@ -1023,6 +983,7 @@ export function ChatView({ session }: { session: SessionMeta }) {
         </button>
       </div>
       <FindBar items={items} scroller={scrollRef} start={start} reveal={reveal} />
+      <BranchContext.Provider value={branch}>
       <div className="messages" ref={scrollRef}>
         <div className="messages-inner" data-live={settled ? '' : undefined}>
           {start > 0 && (
@@ -1042,10 +1003,6 @@ export function ChatView({ session }: { session: SessionMeta }) {
                 )}
                 {runOf[i] ? (
                   i === Math.max(runOf[i]!.from, start) && <StepsGroup items={items} run={runOf[i]!} first={start} live={running && runOf[i]!.last} />
-                ) : it.kind === 'user' && session.engine === 'claude' ? (
-                  <UserTurn sessionId={session.id} itemId={it.id} disabled={running}>
-                    <MessageItem item={it} live={false} />
-                  </UserTurn>
                 ) : (
                   <MessageItem item={it} live={running && it.id === lastReasoning && i === items.length - 1} streaming={running && i === items.length - 1} />
                 )}
@@ -1082,6 +1039,7 @@ export function ChatView({ session }: { session: SessionMeta }) {
           ))}
         </div>
       </div>
+      </BranchContext.Provider>
       <SelectionPopup root={scrollRef} sessionId={session.id} />
       <ChatTools />
       <Composer
@@ -1101,7 +1059,7 @@ export function ChatView({ session }: { session: SessionMeta }) {
         cwd={session.cwd}
         model={session.model}
         otherProfileHint={tr("Continuă conversația în acest cont")}
-        seed={session.handoffPending ? tr("Continuă de unde ai rămas.") : undefined}
+        seed={session.handoffPending && session.handoffFrom ? tr("Continuă de unde ai rămas.") : undefined}
         onPick={(profileId, m, effort) => {
           const id = session.id
           // a switch already under way (compacting takes a while): a second pick would start a second new chat

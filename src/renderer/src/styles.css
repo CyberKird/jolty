@@ -3977,51 +3977,6 @@ html:is([data-theme='glass'], [data-theme='frost']) .picker-foot .segmented butt
   background: conic-gradient(var(--serious) calc(var(--p) * 1%), var(--line-2) 0);
 }
 
-/* undo from a message: quiet until the pointer is on the message */
-.rewind {
-  align-self: flex-end;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: -6px;
-  padding: 3px 6px;
-  border: 0;
-  background: transparent;
-  color: var(--grey-2);
-  font-family: var(--label);
-  font-weight: 500;
-  font-size: 11.5px;
-  letter-spacing: 0.06em;
-  cursor: pointer;
-  opacity: 0;
-  transition: opacity 0.15s, color 0.15s;
-}
-.user-turn {
-  display: flex;
-  flex-direction: column;
-}
-.user-turn:hover .rewind,
-.rewind:hover,
-.rewind:focus-visible,
-.rewind.armed {
-  opacity: 1;
-}
-.rewind:hover {
-  color: var(--white);
-}
-.rewind.armed {
-  color: var(--serious);
-}
-/* touch: the button only exists once the turn was tapped and has files to bring back, so it shows at once */
-@media (hover: none) {
-  .rewind {
-    opacity: 1;
-  }
-}
-.rewind:disabled {
-  display: none;
-}
-
 /* update ready, in the title bar */
 .titlebar-spacer {
   flex: 1;

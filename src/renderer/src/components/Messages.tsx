@@ -9,6 +9,7 @@ import { FileChips } from './FileChip'
 import { changedPaths } from '@shared/file-size'
 import { MsgBar } from './MsgBar'
 import { TurnFooter } from './TurnFooter'
+import { UserMsg } from './UserMsgActions'
 import { DiffView, imageMenu, Markdown, messageMenu, plainDashes } from './Rich'
 import { tr } from '@shared/i18n'
 import { Collapse } from './Collapse'
@@ -285,8 +286,8 @@ export const MessageItem = memo(function MessageItem({ item, live, streaming = f
       if (item.auto) return <div className="msg-notice info msg-wake" data-item={item.id}>{plainDashes(item.text)}</div>
       const { quote, body } = splitQuote(item.text)
       return (
-        <div className="msg-row" data-item={item.id} onContextMenu={(e) => messageMenu(e)}>
-          <MsgBar text={body} />
+        <div className="msg-row umsg" data-item={item.id} onContextMenu={(e) => messageMenu(e)}>
+          <UserMsg item={item} text={body}>
           <div className="msg-user">
           {quote && <div className="msg-quote">{quote}</div>}
           {body && <div className="message-text">{body}</div>}
@@ -303,6 +304,7 @@ export const MessageItem = memo(function MessageItem({ item, live, streaming = f
             </div>
           ) : null}
           </div>
+          </UserMsg>
         </div>
       )
     }
