@@ -1,0 +1,31 @@
+/* the footer of a finished turn: quiet, no border, muted like the working line it replaces */
+.turn-footer {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  margin-top: 4px;
+  color: var(--grey-2);
+  font-family: var(--label);
+  font-weight: 500;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+.turn-footer-dots {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+}
+.turn-footer-dots i {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--volt);
+  opacity: 0.5;
+}
+.turn-footer-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

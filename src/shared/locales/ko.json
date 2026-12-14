@@ -1896,5 +1896,7 @@
  "Mai lucrează {n}.": "{n}개는 아직 작업 중입니다.",
  "Așteaptă o sesiune": "세션 1개를 기다리는 중",
  "Așteaptă {n} sesiuni": "세션 {n}개를 기다리는 중",
- "Nu am putut anunța conversația că o sesiune a terminat: {v0}": "세션이 끝났다는 것을 이 채팅에 알리지 못했습니다: {v0}"
+ "Nu am putut anunța conversația că o sesiune a terminat: {v0}": "세션이 끝났다는 것을 이 채팅에 알리지 못했습니다: {v0}",
+ "{n} tokeni": "{n} 토큰",
+ "Cât a durat răspunsul": "답변에 걸린 시간"
 }
