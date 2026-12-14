@@ -20,7 +20,7 @@ const EMPTY: ChatItem[] = []
 const NONE: PermissionRequest[] = []
 
 /** What the turn does now, read from the store on the clock's tick (once a second), so streamed tokens re-render nothing here. */
-function useActivityNow(sessionId: string, now: number, turn: number | undefined): { act: Activity; text: string; step?: string } {
+function useActivityNow(sessionId: string, now: number, turn: number | undefined): { act: Activity; text: string; step?: string; inFlow: boolean } {
   const st = useStore.getState()
   const items = st.transcripts[sessionId] || EMPTY
   const quiet = useQuiet(items)
@@ -29,7 +29,10 @@ function useActivityNow(sessionId: string, now: number, turn: number | undefined
   const ran = act.step ? now - stepSince(act.step, now) : 0
   // a step that began with the turn has the turn's time already: its own would only repeat it
   const own = ran >= LONG_STEP_MS && now - (turn || now) - ran > 5000
-  return { act, text: activityText(act), step: own ? workElapsed(ran) : undefined }
+  // the chat shows its own moving mark now: the arc of the newest card (a call is the newest item) or the thinking sheen
+  const last = items[items.length - 1]
+  const inFlow = last?.kind === 'tool' || last?.kind === 'reasoning'
+  return { act, text: activityText(act), step: own ? workElapsed(ran) : undefined, inFlow }
 }
 
 /**
@@ -53,12 +56,12 @@ export function WorkStatus({ sessionId }: { sessionId: string }) {
   const turn = useStore((s) => s.clocks[sessionId]?.turn)
   const out = useStore((s) => s.clocks[sessionId]?.out)
   const now = useNow(true)
-  const { act, text, step } = useActivityNow(sessionId, now, turn)
+  const { act, text, step, inFlow } = useActivityNow(sessionId, now, turn)
   const { time, tokens: down } = workParts(now - (turn || now), out, tokens)
   const said = useSaid(text)
   return (
     <div className="work-status" data-kind={act.kind} title={text}>
-      <OrbitDots />
+      <OrbitDots rest={inFlow} />
       <span className="work-status-text" aria-hidden="true">
         <span className="work-act" key={text}>
           <span className="work-head">{act.head}</span>
@@ -86,12 +89,12 @@ export function StripClock({ sessionId }: { sessionId: string }) {
   const turn = useStore((s) => s.clocks[sessionId]?.turn)
   const out = useStore((s) => s.clocks[sessionId]?.out)
   const now = useNow(true)
-  const { act, text, step } = useActivityNow(sessionId, now, turn)
+  const { act, text, step, inFlow } = useActivityNow(sessionId, now, turn)
   const { time, tokens: down } = workParts(now - (turn || now), out, tokens)
   const said = useSaid(text)
   return (
     <span className="tasks-clock" data-kind={act.kind} title={text}>
-      <OrbitDots />
+      <OrbitDots rest={inFlow} />
       <span className="tasks-clock-act" key={act.head} aria-hidden="true">
         {act.head}
         {step ? ` · ${step}` : ''}

@@ -12,11 +12,12 @@ if (typeof document !== 'undefined') {
  * Three dots in the theme accent that juggle round each other while a turn runs: two hop over to the next place, the third swings
  * under them back to the start, so after each loop the row looks the same. Depth is scale and opacity (front larger and brighter,
  * back smaller and dimmer); motion is CSS transform and opacity only, one element per dot. `still` is the calm frozen row of a
- * finished turn.
+ * finished turn; `rest` holds them in the accent while something in the chat already moves (the arc of a running card, the
+ * thinking sheen), so only one thing moves at a time: each loop that runs makes the window draw every frame.
  */
-export function OrbitDots({ still = false }: { still?: boolean }) {
+export function OrbitDots({ still = false, rest = false }: { still?: boolean; rest?: boolean }) {
   return (
-    <span className={`orbit-dots ${still ? 'still' : 'moving'}`} aria-hidden="true">
+    <span className={`orbit-dots ${still ? 'still' : rest ? 'rest' : 'moving'}`} aria-hidden="true">
       <i />
       <i />
       <i />

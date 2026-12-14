@@ -95,6 +95,8 @@ try {
     b.setBounds(perf ? { x: 0, y: 0, width: 3840, height: 2160 } : { x: 3840 + 40, y: 40, width: w, height: 900 })
   }, { w: width, perf })
   await win.waitForSelector('.brand-name', { timeout: 60000 })
+  // GPU bisect: one CSS override per run (BISECT='.x{animation:none!important}')
+  if (process.env.BISECT) await win.addStyleTag({ content: process.env.BISECT })
   await win.keyboard.press('Escape')
   await win.locator('.session-item').first().click()
   await win.waitForSelector('.msg-assistant')
@@ -132,11 +134,12 @@ try {
   await pause(1500)
   check((await win.locator('.steps.steps-running .steps-spin').count()) === 1, 'the running card shows the arc')
   check(/^Rulează comanda: npm run dist/.test((await line()) || ''), `the working line says what runs (${await line()})`)
+  check((await win.locator('.work-status .orbit-dots.rest').count()) === 1, 'while the card arc turns, the working dots rest')
   await shot('cards-running')
   if (perf) gpu('running card, arc')
   await pause(perf ? 14_000 : 20_500)
   const longLine = (await line()) || ''
-  check(/ · \d+ s · \d+ s$/.test(longLine), `a long step shows its own time beside the turn's (${longLine})`)
+  if (!perf) check(/ · \d+ s · \d+ s$/.test(longLine), `a long step shows its own time beside the turn's (${longLine})`)
   const oneRow = await win.evaluate(() => {
     const el = document.querySelector('.work-status-text')
     return el ? el.getBoundingClientRect().height < 24 && el.scrollWidth >= el.clientWidth : false
@@ -153,8 +156,7 @@ try {
   const anims = await win.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && a.effect?.target?.closest?.('.messages')).length)
   check(anims <= 2, `one moving thing in the chat: the sheen (its window and its words move as one) (${anims})`)
   check(/^Se gândește/.test((await line()) || ''), `the working line says it thinks (${await line()})`)
-  check((await win.locator('.work-status .orbit-dots.moving > i').count()) === 3, 'the working line carries the three moving dots')
-  await frames('work')
+  check((await win.locator('.work-status .orbit-dots.rest').count()) === 1, 'while the sheen moves, the working dots rest (one moving thing)')
   await shot('thinking')
   if (perf) {
     gpu('thinking sheen + streaming thought')
@@ -180,7 +182,10 @@ try {
   await send({ type: 'delta', sessionId: 's1', itemId: 'a8', kind: 'assistant', delta: 'Te anunț automat când pachetul e gata.' })
   await pause(4200)
   check(/^Așteaptă o comandă în fundal: sign the installer/.test((await line()) || ''), `quiet with a background command: says it waits on it (${await line()})`)
+  check((await win.locator('.work-status .orbit-dots.moving > i').count()) === 3, 'nothing moves in the chat: the working dots juggle')
+  await frames('work')
   await shot('work-background')
+  if (perf) gpu('waiting on a background command, dots juggle')
   await send({ type: 'item', sessionId: 's1', item: { kind: 'assistant', id: 'a9', text: 'The installer is built and signed.', turn: { ms: 9000, out: 200 } } })
   await send({ type: 'status', sessionId: 's1', status: 'idle' })
   await pause(600)

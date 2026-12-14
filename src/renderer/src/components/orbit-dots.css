@@ -101,6 +101,8 @@
   }
 }
 
+/* .rest: the row held in the accent while the chat shows its own moving mark (see OrbitDots) */
+
 /* a finished turn: the same three dots at rest, muted */
 .orbit-dots.still > i {
   opacity: 0.45;
