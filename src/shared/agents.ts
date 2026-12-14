@@ -228,3 +228,18 @@ export function oneLine(text: string, max = 160): string {
 export function sameSnapshot(a: AgentsSnapshot | undefined, b: AgentsSnapshot | undefined): boolean {
   return JSON.stringify(a) === JSON.stringify(b)
 }
+
+const FAMILIES = ['opus', 'sonnet', 'haiku', 'fable']
+
+/** A short model name for a badge: "claude-opus-5-5" -> "Opus 5.5", "haiku" -> "Haiku", others shortened. */
+export function modelBadge(model: string | undefined): string | undefined {
+  if (!model) return undefined
+  const m = model.toLowerCase().replace(/\[.*?\]$/, '').replace(/^claude-/, '')
+  const fam = FAMILIES.find((f) => m === f || m.startsWith(f + '-'))
+  if (fam) {
+    const v = m.slice(fam.length + 1).split('-').filter((x) => /^\d{1,2}$/.test(x)).slice(0, 2)
+    return fam.charAt(0).toUpperCase() + fam.slice(1) + (v.length ? ' ' + v.join('.') : '')
+  }
+  const tail = model.split('/').pop() || model
+  return tail.length > 18 ? tail.slice(0, 17) + '…' : tail
+}
