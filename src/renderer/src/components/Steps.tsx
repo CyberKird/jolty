@@ -6,7 +6,7 @@ import { currentTool, toolLabel, type StepRun } from '@shared/steps'
 import { isPlanTool } from '@shared/plan-marks'
 import type { ChatItem } from '@shared/types'
 import { FileChips } from './FileChip'
-import { MessageItem, toolTarget, toolVerb } from './Messages'
+import { MessageItem, takeOpenedThought, toolTarget, toolVerb } from './Messages'
 import './composer-status.css'
 import './chat-cards.css'
 
@@ -64,6 +64,10 @@ export const StepsGroup = memo(function StepsGroup({ items, run, first, live }: 
     }
     window.addEventListener('jolty:reveal', onReveal)
     return () => window.removeEventListener('jolty:reveal', onReveal)
+  }, [items, run])
+  // a thought the reader opened while it arrived stays in sight when the next call folds it into this card
+  useEffect(() => {
+    for (let k = run.from; k <= run.to; k++) if (items[k].kind === 'reasoning' && takeOpenedThought(items[k].id)) setOpened(run.id, true)
   }, [items, run])
   // the find bar lays its highlights again once the steps are in the page
   useEffect(() => {

@@ -230,6 +230,13 @@ const ToolRow = memo(function ToolRow({ item }: { item: Tool }) {
 
 // the thoughts the reader opened stay open, live and after the model is done, for as long as the app is open
 const thoughtsOpen = new Set<string>()
+const handed = new Set<string>()
+/** A thought the reader opened that a card of steps has just taken in: the card opens once, so the thought stays in sight. */
+export function takeOpenedThought(id: string): boolean {
+  if (!thoughtsOpen.has(id) || handed.has(id)) return false
+  handed.add(id)
+  return true
+}
 
 /**
  * The thinking while it arrives: "Thinking..." with a sheen of the theme accent passing over the letters. A click opens the thought
