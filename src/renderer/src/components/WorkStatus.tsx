@@ -7,6 +7,7 @@ import { awaitingText } from '@shared/lead-wake'
 import { fmtTokens, useStore } from '../store'
 import { useNow } from './Tasks'
 import { activityFor, stepSince, useQuiet } from './useActivity'
+import { OrbitDots } from './OrbitDots'
 import './composer-status.css'
 
 /** 2.7k in Romanian and most languages is 2,7k */
@@ -57,7 +58,7 @@ export function WorkStatus({ sessionId }: { sessionId: string }) {
   const said = useSaid(text)
   return (
     <div className="work-status" data-kind={act.kind} title={text}>
-      <span className="work-clock-dot" aria-hidden="true" />
+      <OrbitDots />
       <span className="work-status-text" aria-hidden="true">
         <span className="work-act" key={text}>
           <span className="work-head">{act.head}</span>
@@ -90,7 +91,7 @@ export function StripClock({ sessionId }: { sessionId: string }) {
   const said = useSaid(text)
   return (
     <span className="tasks-clock" data-kind={act.kind} title={text}>
-      <span className="work-clock-dot" aria-hidden="true" />
+      <OrbitDots />
       <span className="tasks-clock-act" key={act.head} aria-hidden="true">
         {act.head}
         {step ? ` · ${step}` : ''}
