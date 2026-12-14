@@ -1,4 +1,9 @@
 /* The agent's task list inside the conversation (PlanInline.tsx): no card, a bold lead line, one quiet row per step. */
+/* square in every theme: Glass rounds every box, and the flow clips each row to its box (content-visibility), which cut the corners off */
+:root .plan-inline,
+:root .pi-lead {
+  border-radius: 0;
+}
 .plan-inline {
   margin: 2px 0;
   font-size: 13.5px;
@@ -52,13 +57,14 @@
   border: 1.5px solid var(--grey);
 }
 .pi-spin {
-  color: var(--volt);
+  color: var(--volt-ink, var(--volt));
 }
 .pi-done {
   display: grid;
   place-items: center;
   background: var(--grey);
-  color: var(--s1);
+  /* the page itself, solid in every theme (the panes are see-through in Glass and Frost) */
+  color: var(--black);
 }
 .low-power .pi-spin {
   animation: none;
@@ -71,4 +77,8 @@
 }
 .tasks.open .tasks-chev {
   transform: rotate(180deg);
+}
+/* the same marks in the strip's list, on its 14px rows */
+.tasks-list .pi-icon {
+  margin-top: 4px;
 }
