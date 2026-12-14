@@ -16,7 +16,8 @@ export interface PlanMark {
   steps: PlanStep[]
 }
 
-const isPlanTool = (it: ChatItem): boolean => it.kind === 'tool' && PLAN_TOOL.test(it.name)
+/** A task list call: the list itself is drawn in the flow (PlanInline), so the call has no row of its own and is not a step. */
+export const isPlanTool = (it: ChatItem): boolean => it.kind === 'tool' && PLAN_TOOL.test(it.name)
 
 /** The marks of a transcript, in order. One pass; only the task list calls do any work. */
 export function planMarks(items: readonly ChatItem[]): PlanMark[] {

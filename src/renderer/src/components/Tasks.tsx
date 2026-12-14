@@ -11,6 +11,7 @@ import { tr } from '@shared/i18n'
 import { compactView, RESULT_MS } from '@shared/compaction'
 import { Collapse } from './Collapse'
 import { StepIcon } from './PlanInline'
+import { StripClock } from './WorkStatus'
 import { useShallow } from 'zustand/shallow'
 
 const NONE: PlanStep[] = []
@@ -76,14 +77,23 @@ export function TaskStrip({ sessionId }: { sessionId: string }) {
           ))}
         </ol>
       </Collapse>
-      <button className="tasks-bar" aria-expanded={open} onClick={() => setOpen(!open)} title={open ? tr("Ascunde sarcinile") : tr("Arată toate sarcinile")}>
+      {/* named by its count and step, so the clock inside (a live region of its own) does not rename the button every second */}
+      <button
+        className="tasks-bar"
+        aria-expanded={open}
+        aria-label={`${tr("Sarcini")} ${done}/${steps.length}, ${all ? tr("Toate gata") : current?.text ?? ''}`}
+        onClick={() => setOpen(!open)}
+        title={open ? tr("Ascunde sarcinile") : tr("Arată toate sarcinile")}
+      >
         <span className="tasks-count">
           {tr("Sarcini")} {done}/{steps.length}
         </span>
         <span className="tasks-track" aria-hidden>
           <span style={{ transform: `scaleX(${done / steps.length})` }} />
         </span>
-        <span className={`tasks-now ${running && !all ? 'live' : ''}`}>{all ? tr("Toate gata") : current?.text}</span>
+        <span className="tasks-now">{all ? tr("Toate gata") : current?.text}</span>
+        {/* while the turn runs the composer's "Working" line folds in here (Composer skips it when there is a list) */}
+        {running && <StripClock sessionId={sessionId} />}
         <ChevronUp size={14} className="tasks-chev" aria-hidden />
       </button>
     </div>

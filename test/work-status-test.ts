@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { turnFooter, turnFooterIndex, workElapsed, workStatus } from '../src/shared/work-status'
+import { turnFooter, turnFooterIndex, workElapsed, workParts, workStatus } from '../src/shared/work-status'
 
 const k = (n: number): string => (n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(n))
 
@@ -17,6 +17,11 @@ test('the line shows the output tokens only when the engine reported a real numb
   assert.equal(workStatus(30_000, 2700, k), 'Lucrez · 30 s · ↓2.7k tokeni')
   assert.equal(workStatus(30_000, undefined, k), 'Lucrez · 30 s')
   assert.equal(workStatus(30_000, 0, k), 'Lucrez · 30 s')
+})
+
+test('the task strip takes the time and the tokens apart, the same words as the line', () => {
+  assert.deepEqual(workParts(30_000, 2700, k), { time: '30 s', tokens: '↓2.7k tokeni' })
+  assert.deepEqual(workParts(30_000, 0, k), { time: '30 s', tokens: undefined })
 })
 
 test('the footer of a finished turn is the time, with the tokens only when the engine reported them', () => {

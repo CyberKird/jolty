@@ -31,6 +31,7 @@ import { VoiceButton } from './VoiceButton'
 import { AwaitingStatus, useAwaiting, WorkStatus } from './WorkStatus'
 import { StepsGroup } from './Steps'
 import { PlanInline, usePlanSpots } from './PlanInline'
+import { isPlanTool } from '@shared/plan-marks'
 import { stepRuns } from '@shared/steps'
 import { usePttSetting } from '../dictation'
 import './composer-status.css'
@@ -194,6 +195,8 @@ interface ComposerProps {
 function Composer(p: ComposerProps) {
   const engine = p.profiles.find((profile) => profile.id === p.profileId)?.engine
   const awaiting = useAwaiting(p.sessionId ?? '')
+  // the task strip above shows the turn's clock itself (Tasks.tsx)
+  const hasPlan = useStore((s) => Boolean(p.sessionId && s.plans[p.sessionId]?.length))
   const [connectors, setConnectors] = useState<string[]>([])
   const canMcp = engine === 'claude' && Boolean(p.onMcpOff)
   useEffect(() => {
@@ -388,7 +391,10 @@ function Composer(p: ComposerProps) {
           </button>
         </div>
       )}
-      {p.sessionId && <div className="work-status-row">{p.running ? <WorkStatus sessionId={p.sessionId} /> : awaiting > 0 && <AwaitingStatus count={awaiting} />}</div>}
+      {/* with a task list the clock sits in its strip (StripClock), so no separate line here unless the chat waits for its sessions */}
+      {p.sessionId && !(hasPlan && awaiting === 0) && (
+        <div className="work-status-row">{p.running && !hasPlan ? <WorkStatus sessionId={p.sessionId} /> : awaiting > 0 && <AwaitingStatus count={awaiting} />}</div>
+      )}
       <div
         className={`composer ${dragging ? 'dragging' : ''}`}
         onDragOver={(e) => {
@@ -1003,7 +1009,7 @@ export function ChatView({ session }: { session: SessionMeta }) {
                 )}
                 {runOf[i] ? (
                   i === Math.max(runOf[i]!.from, start) && <StepsGroup items={items} run={runOf[i]!} first={start} live={running && runOf[i]!.last} />
-                ) : (
+                ) : isPlanTool(it) ? null : (
                   <MessageItem item={it} live={running && it.id === lastReasoning && i === items.length - 1} streaming={running && i === items.length - 1} />
                 )}
                 {planSpots.has(i) && <PlanInline sessionId={session.id} steps={planSpots.get(i)!.steps} live={planSpots.get(i)!.live} />}
