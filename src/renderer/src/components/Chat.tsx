@@ -29,6 +29,7 @@ import { Liquid } from './Liquid'
 import { VoiceButton } from './VoiceButton'
 import { AwaitingStatus, useAwaiting, WorkStatus } from './WorkStatus'
 import { StepsGroup } from './Steps'
+import { PlanInline, usePlanSpots } from './PlanInline'
 import { stepRuns } from '@shared/steps'
 import { usePttSetting } from '../dictation'
 import './composer-status.css'
@@ -909,6 +910,8 @@ export function ChatView({ session }: { session: SessionMeta }) {
   const { start, older, reveal } = useWindowedItems(items.length, scrollRef)
   // more than three tool calls in a row fold into one row
   const { runOf } = useMemo(() => stepRuns(items), [items])
+  // the task list, drawn in the flow under the reply that published it
+  const planSpots = usePlanSpots(session.id, items, runOf)
   const lastReasoning = useMemo(() => {
     for (let i = items.length - 1; i >= 0; i--) if (items[i].kind === 'reasoning') return items[i].id
     return undefined
@@ -1045,6 +1048,7 @@ export function ChatView({ session }: { session: SessionMeta }) {
                 ) : (
                   <MessageItem item={it} live={running && it.id === lastReasoning && i === items.length - 1} streaming={running && i === items.length - 1} />
                 )}
+                {planSpots.has(i) && <PlanInline sessionId={session.id} steps={planSpots.get(i)!.steps} live={planSpots.get(i)!.live} />}
               </Fragment>
             )
           })}

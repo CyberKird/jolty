@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { flushSync } from 'react-dom'
 import type { Clock } from '@shared/eta'
 import { TaskBoard } from '@shared/tasks'
+import { planAnchor } from '@shared/plan-marks'
 import type {
   ChatEvent,
   ChatItem,
@@ -70,6 +71,8 @@ interface State {
   dismissUnseen(id: string): void
   drafts: Record<string, Record<string, Draft>>
   plans: Record<string, PlanStep[]>
+  /** the item a list without calls in the transcript (Codex, ACP) is shown under, in the conversation */
+  planAt: Record<string, string | undefined>
   /** when the current turn started, and when its task list started and last ticked a step off */
   clocks: Record<string, Clock>
   browserLive: { frame?: string; url?: string; title?: string; note?: string }
@@ -175,6 +178,7 @@ export const useStore = create<State>((set, get) => ({
   dismissUnseen: (id) => set((s) => (s.unseen[id] ? { unseen: Object.fromEntries(Object.entries(s.unseen).filter(([k]) => k !== id)) as Record<string, true> } : s)),
   drafts: {},
   plans: {},
+  planAt: {},
   clocks: {},
   browserLive: {},
   quotes: {},
@@ -369,7 +373,7 @@ export const useStore = create<State>((set, get) => ({
         set((s) => ({ permissions: { ...s.permissions, [e.sessionId]: (s.permissions[e.sessionId] || []).filter((r) => r.id !== e.requestId) } }))
         return
       case 'plan':
-        set((s) => ({ plans: { ...s.plans, [e.sessionId]: e.steps } }))
+        set((s) => ({ plans: { ...s.plans, [e.sessionId]: e.steps }, planAt: { ...s.planAt, [e.sessionId]: planAnchor(s.transcripts[e.sessionId], s.planAt[e.sessionId]) } }))
         return
       case 'browserLive':
         set((s) => ({ browserLive: e.note ? { note: e.note } : { frame: e.frame ?? s.browserLive.frame, url: e.url, title: e.title } }))
