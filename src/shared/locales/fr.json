@@ -1898,5 +1898,11 @@
  "Așteaptă {n} sesiuni": "Attend {n} sessions",
  "Nu am putut anunța conversația că o sesiune a terminat: {v0}": "Impossible de signaler à la conversation qu’une session est terminée : {v0}",
  "{n} tokeni": "{n} tokens",
- "Cât a durat răspunsul": "Durée de la réponse"
+ "Cât a durat răspunsul": "Durée de la réponse",
+ "Oprește și trimite comentariul în conversația laterală (Esc renunță)": "Arrêter et envoyer le commentaire à la discussion latérale (Échap annule)",
+ "Dictează un comentariu despre selecție; merge ca întrebare în conversația laterală": "Dicter un commentaire sur la sélection ; il part comme question dans la discussion latérale",
+ "Întreabă despre selecție în conversația laterală": "Poser une question sur la sélection dans la discussion latérale",
+ "Întreabă în conversația laterală": "Demander dans la discussion latérale",
+ "Întreabă": "Demander",
+ "Pune selecția ca citat în mesajul tău": "Ajouter la sélection à ton message en citation"
 }

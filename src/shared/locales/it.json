@@ -1898,5 +1898,11 @@
  "Așteaptă {n} sesiuni": "In attesa di {n} sessioni",
  "Nu am putut anunța conversația că o sesiune a terminat: {v0}": "Impossibile avvisare la chat che una sessione ha finito: {v0}",
  "{n} tokeni": "{n} token",
- "Cât a durat răspunsul": "Quanto ha impiegato la risposta"
+ "Cât a durat răspunsul": "Quanto ha impiegato la risposta",
+ "Oprește și trimite comentariul în conversația laterală (Esc renunță)": "Ferma e invia il commento alla chat laterale (Esc lo scarta)",
+ "Dictează un comentariu despre selecție; merge ca întrebare în conversația laterală": "Detta un commento sulla selezione; va alla chat laterale come domanda",
+ "Întreabă despre selecție în conversația laterală": "Chiedi della selezione nella chat laterale",
+ "Întreabă în conversația laterală": "Chiedi nella chat laterale",
+ "Întreabă": "Chiedi",
+ "Pune selecția ca citat în mesajul tău": "Aggiungi la selezione al tuo messaggio come citazione"
 }
