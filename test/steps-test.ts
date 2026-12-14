@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import type { ChatItem } from '../src/shared/types'
 import { FOLD_AFTER, currentTool, stepRuns, toolLabel } from '../src/shared/steps'
 import { findMatches } from '../src/shared/find'
+import { keepSameMarks, planAnchor, planMarks } from '../src/shared/plan-marks'
 
 type Tool = Extract<ChatItem, { kind: 'tool' }>
 const tool = (id: string, status: Tool['status'] = 'done', name = 'Bash'): ChatItem => ({ kind: 'tool', id, name, title: `$ ${id}`, status, command: id })
@@ -65,4 +66,39 @@ test('the find still sees the commands of folded steps: it searches the transcri
   const items = [user('u'), tool('npm-test'), tool('b'), tool('c'), tool('d')]
   assert.equal(stepRuns(items).runs.length, 1)
   assert.deepEqual(findMatches(items, 'npm-test'), [{ item: 1, nth: 0 }, { item: 1, nth: 1 }])
+})
+
+const todo = (id: string, todos: { content: string; status: string }[]): ChatItem => ({ kind: 'tool', id, name: 'TodoWrite', title: 'Plan', status: 'done', input: { todos } })
+
+test('the task list sits where its turn first published it and keeps how that turn ended', () => {
+  const items = [
+    user('u1'), say('a1'),
+    todo('p1', [{ content: 'A', status: 'in_progress' }, { content: 'B', status: 'pending' }]),
+    tool('x1'),
+    todo('p2', [{ content: 'A', status: 'completed' }, { content: 'B', status: 'in_progress' }]),
+    say('a2'),
+    user('u2'), say('a3'),
+    user('u3'), say('a4'),
+    todo('p3', [{ content: 'A', status: 'completed' }, { content: 'B', status: 'completed' }])
+  ]
+  const marks = planMarks(items)
+  assert.deepEqual(marks.map((m) => [m.at, m.id]), [[2, 'p1'], [10, 'p3']])
+  assert.deepEqual(marks[0].steps.map((s) => s.status), ['done', 'active'])
+  assert.deepEqual(marks[1].steps.map((s) => s.status), ['done', 'done'])
+})
+
+test('an unchanged list keeps its objects, so streaming text does not redraw it', () => {
+  const items = [user('u'), todo('p', [{ content: 'A', status: 'pending' }]), say('a')]
+  const first = planMarks(items)
+  assert.equal(keepSameMarks(first, planMarks([...items, say('b')])), first)
+  const moved = keepSameMarks(first, planMarks([user('u'), todo('p', [{ content: 'A', status: 'completed' }])]))
+  assert.notEqual(moved, first)
+})
+
+test('a list with no calls in the transcript hangs under the first item of its turn that saw it', () => {
+  const items = [user('u1'), say('a1'), say('a2')]
+  assert.equal(planAnchor(items, undefined), 'a2')
+  assert.equal(planAnchor([...items, tool('t')], 'a2'), 'a2')
+  assert.equal(planAnchor([...items, user('u2'), say('a3')], 'a2'), 'a3')
+  assert.equal(planAnchor([], 'old'), 'old')
 })

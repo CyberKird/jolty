@@ -1,6 +1,6 @@
 // The agent's own task list above the composer, like the Claude app: one quiet line with the
 // progress and the current step, opening into the full checklist.
-import { Check, ChevronDown, ChevronUp, Loader2 } from 'lucide-react'
+import { Check, ChevronUp, Loader2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { capability } from '@shared/complexity'
 import { sameProvider } from '@shared/provider'
@@ -75,7 +75,7 @@ export function TaskStrip({ sessionId }: { sessionId: string }) {
           ))}
         </ol>
       </Collapse>
-      <button className="tasks-bar" aria-expanded={open} onClick={() => setOpen(!open)} title={open ? 'Ascunde sarcinile' : tr("Arată toate sarcinile")}>
+      <button className="tasks-bar" aria-expanded={open} onClick={() => setOpen(!open)} title={open ? tr("Ascunde sarcinile") : tr("Arată toate sarcinile")}>
         <span className="tasks-count">
           {tr("Sarcini")} {done}/{steps.length}
         </span>
@@ -83,7 +83,7 @@ export function TaskStrip({ sessionId }: { sessionId: string }) {
           <span style={{ transform: `scaleX(${done / steps.length})` }} />
         </span>
         <span className={`tasks-now ${running && !all ? 'live' : ''}`}>{all ? tr("Toate gata") : current?.text}</span>
-        {open ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
+        <ChevronUp size={14} className="tasks-chev" aria-hidden />
       </button>
     </div>
   )

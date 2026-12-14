@@ -1,0 +1,74 @@
+/* The agent's task list inside the conversation (PlanInline.tsx): no card, a bold lead line, one quiet row per step. */
+.plan-inline {
+  margin: 2px 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+.pi-lead {
+  margin-bottom: 6px;
+  font-weight: 600;
+  color: var(--white);
+}
+.pi-list {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pi-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  color: var(--grey);
+  transition: color var(--t-base, 0.2s) var(--e-move, ease);
+}
+.pi-text {
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.pi-step.active {
+  color: var(--white);
+}
+.pi-step.done {
+  color: var(--grey-2);
+  opacity: 0.72;
+}
+/* 15px marks centred on the first line (13.5px x 1.45 ~ 19.6px) */
+.pi-icon {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin-top: 2px;
+  border-radius: 50%;
+}
+.pi-todo {
+  border: 1.5px dashed var(--grey-2);
+}
+/* the turn ended on this step: a still ring where the spinner was */
+.pi-held {
+  border: 1.5px solid var(--grey);
+}
+.pi-spin {
+  color: var(--volt);
+}
+.pi-done {
+  display: grid;
+  place-items: center;
+  background: var(--grey);
+  color: var(--s1);
+}
+.low-power .pi-spin {
+  animation: none;
+}
+
+/* the strip above the composer: one chevron that turns as the list opens and closes */
+.tasks-chev {
+  flex: none;
+  transition: transform var(--t-base, 0.2s) var(--e-move, ease);
+}
+.tasks.open .tasks-chev {
+  transform: rotate(180deg);
+}
