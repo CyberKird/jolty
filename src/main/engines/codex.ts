@@ -18,6 +18,7 @@ import type { EngineDriver, EngineHost, EngineSession } from './types'
 import { codexItem, saveImages } from './codex-items'
 import { CodexSession, type ThreadListener } from './codex-session'
 import { tr } from '@shared/i18n'
+import { cutPoint } from '@shared/branch'
 
 export { codexItem } from './codex-items'
 
@@ -314,6 +315,23 @@ export class CodexDriver implements EngineDriver {
       }
     }
     return items
+  }
+
+  async forkBefore(profile: Profile, engineSessionId: string, _cwd: string, keep: number, total: number): Promise<string | undefined> {
+    const rpc = await this.server(profile).get()
+    const r = await rpc.request<Any>('thread/read', { threadId: engineSessionId, includeTurns: true })
+    const turns: Any[] = r?.thread?.turns || []
+    const at = cutPoint(turns.map((t) => ({ id: String(t.id), prompts: (t.items || []).filter((i: Any) => i?.type === 'userMessage').length })), keep, total)
+    if (!at) return at
+    const f = await rpc.request<Any>('thread/fork', { threadId: engineSessionId, lastTurnId: at, excludeTurns: true })
+    const id = f?.thread?.id
+    if (!id) throw new Error('thread/fork returned no thread')
+    return String(id)
+  }
+
+  async retire(profile: Profile, engineSessionId: string): Promise<void> {
+    const rpc = await this.server(profile).get()
+    await rpc.request('thread/archive', { threadId: engineSessionId })
   }
 
   async limits(profile: Profile): Promise<RateLimitSnapshot | undefined> {
