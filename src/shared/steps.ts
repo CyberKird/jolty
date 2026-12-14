@@ -1,3 +1,4 @@
+import { isPlanTool } from './plan-marks'
 import type { ChatItem } from './types'
 
 /** A stretch of one turn that is nothing but steps: tool calls and the thinking between them. */
@@ -7,7 +8,7 @@ export interface StepRun {
   to: number
   /** the id of its first tool call: it does not change while the run grows, so the open/closed choice sticks */
   id: string
-  /** tool calls in it */
+  /** tool calls in it (the task list calls are not counted: they show as the list, PlanInline) */
   tools: number
   /** nothing but thinking follows it: it is where the model is working now (when a turn runs) */
   last: boolean
@@ -38,7 +39,7 @@ export function stepRuns(items: readonly ChatItem[]): { runs: StepRun[]; runOf: 
     while (to >= from && items[to].kind !== 'tool') to--
     if (from <= to) {
       let tools = 0
-      for (let k = from; k <= to; k++) if (items[k].kind === 'tool') tools++
+      for (let k = from; k <= to; k++) if (items[k].kind === 'tool' && !isPlanTool(items[k])) tools++
       if (tools > FOLD_AFTER) {
         const run: StepRun = { from, to, id: items[from].id, tools, last: end === items.length }
         runs.push(run)
@@ -55,7 +56,7 @@ export function currentTool(items: readonly ChatItem[], run: StepRun): Extract<C
   let last: Extract<ChatItem, { kind: 'tool' }> | undefined
   for (let k = run.from; k <= run.to; k++) {
     const it = items[k]
-    if (it.kind !== 'tool') continue
+    if (it.kind !== 'tool' || isPlanTool(it)) continue
     if (it.status === 'running') return it
     last = it
   }

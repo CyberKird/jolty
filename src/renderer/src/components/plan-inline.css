@@ -78,6 +78,44 @@
 .tasks.open .tasks-chev {
   transform: rotate(180deg);
 }
+/* calm: the chevron and the marks change at once (Jolty's Reduce motion switch, the system's, low power) */
+html.reduce-motion :is(.tasks-chev, .pi-step),
+.low-power :is(.tasks-chev, .pi-step) {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.tasks-chev, .pi-step) {
+    transition: none;
+  }
+}
+/* the turn's clock in the strip (StripClock): muted, steady digits, never wrapping; as the strip narrows the tokens go, then the
+   progress bar, and the step's text gives way with an ellipsis */
+.tasks {
+  container-type: inline-size;
+}
+.tasks-clock {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  color: var(--grey-2);
+  font-family: var(--label);
+  font-weight: 500;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+@container (max-width: 520px) {
+  .tasks-clock-tokens {
+    display: none;
+  }
+}
+@container (max-width: 360px) {
+  .tasks-track {
+    display: none;
+  }
+}
+
 /* the same marks in the strip's list, on its 14px rows */
 .tasks-list .pi-icon {
   margin-top: 4px;

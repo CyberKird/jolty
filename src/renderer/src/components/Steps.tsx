@@ -3,6 +3,7 @@ import { memo, useEffect, useMemo, useSyncExternalStore } from 'react'
 import { tr } from '@shared/i18n'
 import { changedPaths } from '@shared/file-size'
 import { currentTool, toolLabel, type StepRun } from '@shared/steps'
+import { isPlanTool } from '@shared/plan-marks'
 import type { ChatItem } from '@shared/types'
 import { FileChips } from './FileChip'
 import { MessageItem, toolTarget, toolVerb } from './Messages'
@@ -101,9 +102,7 @@ export const StepsGroup = memo(function StepsGroup({ items, run, first, live }: 
       </button>
       {open && (
         <div className="steps-body">
-          {items.slice(Math.max(run.from, first), run.to + 1).map((it) => (
-            <MessageItem key={it.id} item={it} live={false} />
-          ))}
+          {items.slice(Math.max(run.from, first), run.to + 1).map((it) => (isPlanTool(it) ? null : <MessageItem key={it.id} item={it} live={false} />))}
         </div>
       )}
       {files.length > 0 && <FileChips itemId={run.id} paths={files} />}

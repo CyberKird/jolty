@@ -1,5 +1,5 @@
 import { dateLocale, tr } from '@shared/i18n'
-import { workElapsed, workStatus } from '@shared/work-status'
+import { workElapsed, workParts, workStatus } from '@shared/work-status'
 import { awaitingText } from '@shared/lead-wake'
 import { fmtTokens, useStore } from '../store'
 import { useNow } from './Tasks'
@@ -26,6 +26,27 @@ export function WorkStatus({ sessionId }: { sessionId: string }) {
       <span className="work-clock-dot" aria-hidden="true" />
       <span className="work-status-text" aria-hidden="true">{text}</span>
     </div>
+  )
+}
+
+/**
+ * The same clock folded into the task strip when the chat has a list: "30 s · ↓2,7k tokeni" before the strip's chevron, so no
+ * separate line sits between the strip and the composer. It ticks on its own; the strip and the chat do not re-render with it.
+ * The tokens go first when the strip is narrow (task-strip CSS), the time stays.
+ */
+export function StripClock({ sessionId }: { sessionId: string }) {
+  const turn = useStore((s) => s.clocks[sessionId]?.turn)
+  const out = useStore((s) => s.clocks[sessionId]?.out)
+  const now = useNow(true)
+  const { time, tokens: down } = workParts(now - (turn || now), out, tokens)
+  return (
+    <span className="tasks-clock" role="status" aria-label={tr("Lucrează de {clock}", { clock: time })}>
+      <span className="work-clock-dot" aria-hidden="true" />
+      <span className="tasks-clock-time" aria-hidden="true">
+        {time}
+        {down && <span className="tasks-clock-tokens">{` · ${down}`}</span>}
+      </span>
+    </span>
   )
 }
 
