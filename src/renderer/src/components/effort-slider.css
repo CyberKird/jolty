@@ -52,22 +52,43 @@ html[data-theme='frost'] .es {
 .es[data-tier='4'] .es-name {
   letter-spacing: 0.16em;
 }
+/* one name at a time: the old one fades out in the first 40% while it slides up 3 px, the new one comes in over the last 60%, so the
+   two never print over each other */
+.es-name.in,
+.es-name.out {
+  animation-duration: calc(220ms + var(--effort, 0.5) * 80ms);
+  animation-fill-mode: both;
+}
 .es-name.in {
-  animation: es-name-in calc(150ms + var(--effort, 0.5) * 90ms) var(--ease) both;
+  animation-name: es-name-in;
+  animation-timing-function: linear;
 }
 .es-name.out {
-  animation: es-name-out 130ms ease-in both;
+  animation-name: es-name-out;
+  animation-timing-function: linear;
 }
 @keyframes es-name-in {
-  from {
+  0%,
+  40% {
     opacity: 0;
     transform: translateY(var(--rise));
+    animation-timing-function: var(--ease);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
   }
 }
 @keyframes es-name-out {
-  to {
+  0% {
+    opacity: 1;
+    transform: none;
+    animation-timing-function: ease-in;
+  }
+  40%,
+  100% {
     opacity: 0;
-    transform: translateY(calc(var(--rise) * -1));
+    transform: translateY(-3px);
   }
 }
 .es-iq {
