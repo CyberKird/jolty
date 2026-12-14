@@ -1,0 +1,123 @@
+/* The working marker: three 3 px dots in a 15 px box, in the theme accent.
+   Timing measured on the original loader: a 1260 ms loop on cubic-bezier(0.4, 0, 0.2, 1) (split here at the middle of each swing so
+   depth can peak there), each dot moving in its own window of the loop (the third the longest). Each dot turns half a circle round a
+   point beside it: the first two hop over to the next place (in front: larger, brighter), the third swings under them back to the
+   first place (behind: smaller, dimmer). Turning round the pivot also scales the swing, so the front arcs open up and the back one
+   tucks in, like perspective. Only transform (rotate, scale) and opacity. */
+
+.orbit-dots {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 15px;
+  height: 15px;
+}
+.orbit-dots > i {
+  position: absolute;
+  top: 6px;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--volt);
+  opacity: 0.7;
+}
+/* dot centres at 2.5, 7.5 and 12.5 px; pivots at 5, 10 and 7.5 px (as origins in each dot's own box) */
+.orbit-dots > i:nth-child(1) {
+  left: 1px;
+  transform-origin: 4px 1.5px;
+}
+.orbit-dots > i:nth-child(2) {
+  left: 6px;
+  transform-origin: 4px 1.5px;
+}
+.orbit-dots > i:nth-child(3) {
+  left: 11px;
+  transform-origin: -3.5px 1.5px;
+}
+.orbit-dots.moving > i {
+  will-change: transform, opacity;
+  animation: 1260ms linear infinite both;
+}
+.orbit-dots.moving > i:nth-child(1) {
+  animation-name: orbit-hop-a;
+}
+.orbit-dots.moving > i:nth-child(2) {
+  animation-name: orbit-hop-b;
+}
+.orbit-dots.moving > i:nth-child(3) {
+  animation-name: orbit-swing;
+}
+@keyframes orbit-hop-a {
+  0%,
+  31.75% {
+    transform: rotate(0deg) scale(1);
+    opacity: 0.7;
+    animation-timing-function: cubic-bezier(0.4, 0, 1, 1);
+  }
+  57.15% {
+    transform: rotate(90deg) scale(1.25);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0, 0, 0.2, 1);
+  }
+  82.54%,
+  100% {
+    transform: rotate(180deg) scale(1);
+    opacity: 0.7;
+  }
+}
+@keyframes orbit-hop-b {
+  0%,
+  22.22% {
+    transform: rotate(0deg) scale(1);
+    opacity: 0.7;
+    animation-timing-function: cubic-bezier(0.4, 0, 1, 1);
+  }
+  47.62% {
+    transform: rotate(90deg) scale(1.25);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0, 0, 0.2, 1);
+  }
+  73.02%,
+  100% {
+    transform: rotate(180deg) scale(1);
+    opacity: 0.7;
+  }
+}
+@keyframes orbit-swing {
+  0% {
+    transform: rotate(0deg) scale(1);
+    opacity: 0.7;
+    animation-timing-function: cubic-bezier(0.4, 0, 1, 1);
+  }
+  47.62% {
+    transform: rotate(90deg) scale(0.7);
+    opacity: 0.35;
+    animation-timing-function: cubic-bezier(0, 0, 0.2, 1);
+  }
+  95.24%,
+  100% {
+    transform: rotate(180deg) scale(1);
+    opacity: 0.7;
+  }
+}
+
+/* a finished turn: the same three dots at rest, muted */
+.orbit-dots.still > i {
+  opacity: 0.45;
+}
+
+/* still: a hidden window, Reduce motion (Settings), low power, the system setting */
+html.doc-hidden .orbit-dots.moving > i {
+  animation-play-state: paused;
+  will-change: auto;
+}
+:is(html.reduce-motion, html.low-power) .orbit-dots.moving > i {
+  animation: none;
+  will-change: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  .orbit-dots.moving > i {
+    animation: none;
+    will-change: auto;
+  }
+}

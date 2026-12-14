@@ -55,6 +55,23 @@ const shot = async (name) => {
   fs.writeFileSync(file, Buffer.from(png, 'base64'))
   console.log('shot', file)
 }
+// a run of crops round the working dots, for a frame strip (window pixels: the page zoom is applied)
+const frames = async (name, n = 8, gap = 140) => {
+  if (perf) return
+  for (let k = 0; k < n; k++) {
+    const png = await app.evaluate(async ({ BrowserWindow }) => {
+      const w = BrowserWindow.getAllWindows()[0]
+      const r = await w.webContents.executeJavaScript("(() => { const b = document.querySelector('.orbit-dots.moving')?.getBoundingClientRect(); return b ? [b.left, b.top, b.width, b.height] : null })()")
+      if (!r) return ''
+      const z = w.webContents.getZoomFactor()
+      const pad = 8
+      const rect = { x: Math.max(0, Math.floor((r[0] - pad) * z)), y: Math.max(0, Math.floor((r[1] - pad) * z)), width: Math.ceil((r[2] + pad * 2) * z), height: Math.ceil((r[3] + pad * 2) * z) }
+      return (await w.capturePage(rect)).toPNG().toString('base64')
+    })
+    if (png) fs.writeFileSync(path.join(shots, `frames-${name}-${theme}-${k}.png`), Buffer.from(png, 'base64'))
+    await pause(gap)
+  }
+}
 const gpu = (label) => {
   const v = execFileSync('python', ['-I', 'C:/work/jolty-gpu/gpu.py', path.basename(data), '6'], { encoding: 'utf8' }).trim()
   console.log(`GPU ${label}: ${v} %`)
@@ -136,6 +153,8 @@ try {
   const anims = await win.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && a.effect?.target?.closest?.('.messages')).length)
   check(anims <= 2, `one moving thing in the chat: the sheen (its window and its words move as one) (${anims})`)
   check(/^Se gândește/.test((await line()) || ''), `the working line says it thinks (${await line()})`)
+  check((await win.locator('.work-status .orbit-dots.moving > i').count()) === 3, 'the working line carries the three moving dots')
+  await frames('work')
   await shot('thinking')
   if (perf) {
     gpu('thinking sheen + streaming thought')
@@ -167,6 +186,7 @@ try {
   await pause(600)
   check((await win.locator('.steps.steps-open details.reasoning[open]').count()) === 1, 'the opened thought stays open, its card opens around it')
   check((await win.locator('.think-shimmer').count()) === 0, 'no sheen once the turn ended')
+  check((await win.locator('.turn-footer .orbit-dots.still').count()) >= 1, 'a finished turn shows the dots at rest')
   await shot('turn-done')
   if (perf) gpu('idle after the turn')
 
