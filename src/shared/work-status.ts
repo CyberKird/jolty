@@ -16,9 +16,13 @@ export function workElapsed(ms: number): string {
  * `out` is the output tokens the engine has reported for this turn; without a real number the line is just the time.
  */
 export function workStatus(ms: number, out: number | undefined, fmtTokens: (n: number) => string): string {
-  const parts = [tr("Lucrez"), workElapsed(ms)]
-  if (out && out > 0) parts.push(tr("↓{n} tokeni", { n: fmtTokens(out) }))
-  return parts.join(' · ')
+  const { time, tokens } = workParts(ms, out, fmtTokens)
+  return [tr("Lucrez"), time, ...(tokens ? [tokens] : [])].join(' · ')
+}
+
+/** The two parts of that line, for the task strip that shows them on its own (the step it names says what is being done). */
+export function workParts(ms: number, out: number | undefined, fmtTokens: (n: number) => string): { time: string; tokens?: string } {
+  return { time: workElapsed(ms), tokens: out && out > 0 ? tr("↓{n} tokeni", { n: fmtTokens(out) }) : undefined }
 }
 
 /** "3 s · 131 tokeni": the quiet footer of a finished turn. Without a real token count it is the time alone. */
