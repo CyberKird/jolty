@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { create } from 'zustand'
 import type { ChatItem, SessionMeta } from '@shared/types'
 import { isAcp } from '@shared/types'
-import { clipQuote } from '@shared/quote'
+import { clipQuote, withQuote } from '@shared/quote'
 import { tr } from '@shared/i18n'
 import { api, errMsg, useStore } from '../store'
 import { usePresence } from '../usePresence'
@@ -23,10 +23,27 @@ interface Side {
   tokens: number
 }
 
-/** per main chat: whether the panel is open and the side chat it holds (memory only, like the chat itself) */
-const useSide = create<{ open: Record<string, boolean>; chats: Record<string, Side | undefined> }>(() => ({ open: {}, chats: {} }))
+/** text waiting for the question box (a selection asked about from the conversation); `send` goes out once the side chat is ready */
+interface Draft {
+  text: string
+  send: boolean
+}
+
+/** per main chat: whether the panel is open, the side chat it holds and a question waiting for it (memory only, like the chat itself) */
+const useSide = create<{ open: Record<string, boolean>; chats: Record<string, Side | undefined>; drafts: Record<string, Draft | undefined> }>(() => ({ open: {}, chats: {}, drafts: {} }))
 const setOpen = (mainId: string, on: boolean): void => useSide.setState((s) => ({ open: { ...s.open, [mainId]: on } }))
 const setChat = (mainId: string, c: Side | undefined): void => useSide.setState((s) => ({ chats: { ...s.chats, [mainId]: c } }))
+const setDraft = (mainId: string, d: Draft | undefined): void => useSide.setState((s) => ({ drafts: { ...s.drafts, [mainId]: d } }))
+
+/**
+ * Opens the side chat of `mainId` about `quote` (text selected in the conversation): the quote lands in the question box as
+ * Markdown quote lines; with a `question` (a dictated comment) the two go out together as soon as the side chat is ready.
+ */
+export function askInSide(mainId: string, quote: string, question?: string): void {
+  const q = question?.trim() || ''
+  setDraft(mainId, { text: withQuote(quote, q), send: Boolean(q) })
+  setOpen(mainId, true)
+}
 
 const EMPTY: ChatItem[] = []
 
@@ -60,6 +77,7 @@ export function SideChat({ session }: { session: SessionMeta }) {
   const { shown, state } = usePresence(open)
   const profiles = useStore((s) => s.profiles)
   const toast = useStore((s) => s.toast)
+  const draft = useSide((s) => s.drafts[mainId])
   const items = useStore((s) => (side ? s.transcripts[side.id] : undefined)) || EMPTY
   const running = useStore((s) => (side ? s.status[side.id] === 'running' : false))
   const able = useMemo(() => profiles.filter((p) => !isAcp(p.engine)), [profiles])
@@ -107,10 +125,10 @@ export function SideChat({ session }: { session: SessionMeta }) {
     if (el) el.scrollTop = el.scrollHeight
   }, [items, shown])
 
-  const send = async (): Promise<void> => {
-    const q = text.trim()
+  const send = async (said = text): Promise<void> => {
+    const q = said.trim()
     if (!q || !side || running) return
-    setText('')
+    if (said === text) setText('')
     useStore.getState().onEvent({ type: 'status', sessionId: side.id, status: 'running' })
     try {
       await api.sessions.send(side.id, q)
@@ -119,6 +137,28 @@ export function SideChat({ session }: { session: SessionMeta }) {
       toast(errMsg(err), true)
     }
   }
+
+  // a selection asked about from the conversation: a dictated question goes out once the side chat can take it, a bare quote
+  // waits in the question box with the cursor after it
+  useEffect(() => {
+    if (!draft) return
+    if (draft.send) {
+      if (!side || running) return
+      setDraft(mainId, undefined)
+      void send(draft.text)
+      return
+    }
+    setDraft(mainId, undefined)
+    setText(draft.text)
+    requestAnimationFrame(() => {
+      const el = input.current
+      if (!el) return
+      el.focus()
+      el.setSelectionRange(el.value.length, el.value.length)
+      el.scrollTop = el.scrollHeight
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draft, side, running, mainId])
 
   const pick = (profileId: string, model: string, effort?: string): void => {
     if (!side) return
