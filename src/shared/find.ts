@@ -1,3 +1,4 @@
+import { isPlanTool } from './plan-marks'
 import type { ChatItem } from './types'
 
 /** One hit of the find bar: the item it is in (index in the transcript) and which occurrence inside that item. */
@@ -9,7 +10,7 @@ export interface FindMatch {
 /** What the find bar searches in an item: what the reader sees of a message, a tool's title and command. */
 export function itemText(it: ChatItem): string {
   if (it.kind === 'user' || it.kind === 'assistant') return it.text
-  if (it.kind === 'tool') return [it.title, it.command].filter(Boolean).join('\n')
+  if (it.kind === 'tool') return isPlanTool(it) ? '' : [it.title, it.command].filter(Boolean).join('\n')
   return ''
 }
 

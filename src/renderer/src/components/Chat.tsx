@@ -31,6 +31,7 @@ import { VoiceButton } from './VoiceButton'
 import { AwaitingStatus, useAwaiting, WorkStatus } from './WorkStatus'
 import { StepsGroup } from './Steps'
 import { PlanInline, usePlanSpots } from './PlanInline'
+import { isPlanTool } from '@shared/plan-marks'
 import { stepRuns } from '@shared/steps'
 import { usePttSetting } from '../dictation'
 import './composer-status.css'
@@ -1003,7 +1004,7 @@ export function ChatView({ session }: { session: SessionMeta }) {
                 )}
                 {runOf[i] ? (
                   i === Math.max(runOf[i]!.from, start) && <StepsGroup items={items} run={runOf[i]!} first={start} live={running && runOf[i]!.last} />
-                ) : (
+                ) : isPlanTool(it) ? null : (
                   <MessageItem item={it} live={running && it.id === lastReasoning && i === items.length - 1} streaming={running && i === items.length - 1} />
                 )}
                 {planSpots.has(i) && <PlanInline sessionId={session.id} steps={planSpots.get(i)!.steps} live={planSpots.get(i)!.live} />}
