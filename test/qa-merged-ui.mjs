@@ -108,7 +108,7 @@ try {
       const tok = document.querySelector('.tasks-clock-tokens')
       return {
         clock: document.querySelector('.tasks-clock')?.textContent,
-        label: document.querySelector('.tasks-clock')?.getAttribute('aria-label'),
+        label: document.querySelector('.tasks-clock > .sr-only[role="status"]') ? 'status' : null,
         tokens: tok ? getComputedStyle(tok).display !== 'none' : false,
         row: document.querySelectorAll('.work-status-row').length,
         overflow: bar ? bar.scrollWidth - bar.clientWidth : -1

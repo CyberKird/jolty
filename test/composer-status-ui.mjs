@@ -62,16 +62,16 @@ try {
   await pause(600)
 
   // ---- steps
-  check((await win.locator('.steps').count()) === 1, 'twelve tool calls fold into ONE steps row (the two of the second turn do not)')
+  check((await win.locator('.steps').count()) === 2, 'one card per batch: twelve tool calls in one, the two of the second turn in another')
   check((await win.locator('.steps-count').first().textContent()).startsWith('12 pași'), `the row says "12 pași" (${await win.locator('.steps-count').first().textContent()})`)
-  check((await win.locator('.tool').count()) === 2, 'folded, only the two unfolded tool calls are in the page')
+  check((await win.locator('.tool').count()) === 0, 'folded, no tool call row is in the page')
   await win.screenshot({ path: path.join(shots, 'steps-folded-volt.png') })
-  await win.locator('.steps-head').click()
+  await win.locator('.steps-head').first().click()
   await pause(500)
   check((await win.locator('.steps .tool').count()) === 12, 'a click opens the 12 per-step rows')
-  check((await win.locator('.steps-head').getAttribute('aria-expanded')) === 'true', 'aria-expanded follows')
+  check((await win.locator('.steps-head').first().getAttribute('aria-expanded')) === 'true', 'aria-expanded follows')
   await win.screenshot({ path: path.join(shots, 'steps-open-volt.png') })
-  await win.locator('.steps-head').click()
+  await win.locator('.steps-head').first().click()
   await pause(500)
   check((await win.locator('.steps .tool').count()) === 0, 'a second click folds them again')
 
@@ -86,7 +86,7 @@ try {
   check(hits === 1, `the current hit is highlighted (${hits})`)
   await win.screenshot({ path: path.join(shots, 'steps-find-volt.png') })
   await win.keyboard.press('Escape')
-  await win.locator('.steps-head').click()
+  await win.locator('.steps-head').first().click()
   await pause(400)
 
   // ---- the working status line and the Stop chip
