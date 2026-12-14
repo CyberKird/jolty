@@ -96,6 +96,8 @@ html.remote .sel-popup button:has(> svg:only-child) {
     animation: none;
   }
 }
-.low-power .sel-popup {
+/* also Jolty's own Reduce motion switch (html.reduce-motion), not only the system's */
+.low-power .sel-popup,
+html.reduce-motion .sel-popup {
   animation: none;
 }
