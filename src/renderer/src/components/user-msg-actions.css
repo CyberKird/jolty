@@ -1,0 +1,152 @@
+/* the user's own messages: an action row under the bubble, right-aligned like it, in room the row keeps (showing it moves nothing) */
+.msg-row.umsg {
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0;
+}
+.msg-row.umsg > .msg-user {
+  align-self: flex-end;
+}
+.umsg-acts {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 24px;
+  margin-top: 3px;
+  margin-bottom: -6px;
+  opacity: 0;
+  transition: opacity 0.15s;
+  user-select: none;
+}
+.msg-row.umsg:hover .umsg-acts,
+.umsg-acts:focus-within,
+.umsg-acts[aria-busy] {
+  opacity: 1;
+}
+@media (hover: none) {
+  .umsg-acts { opacity: 1; }
+}
+.umsg-acts .cp {
+  height: 22px;
+  min-width: 22px;
+  padding: 0 5px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--grey-2);
+}
+.umsg-acts .cp:hover,
+.umsg-acts .cp:focus-visible {
+  border-color: var(--volt-line);
+  color: var(--white);
+}
+.umsg-acts .cp[aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: default;
+}
+.umsg-acts .cp[aria-disabled='true']:hover {
+  border-color: transparent;
+  color: var(--grey-2);
+}
+.umsg-acts .cp[aria-pressed='true'] {
+  color: var(--volt);
+}
+.umsg-acts[aria-busy] .cp {
+  cursor: progress;
+}
+.umsg-time {
+  padding: 0 6px;
+  color: var(--grey-2);
+  font-family: var(--label);
+  font-weight: 500;
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.umsg-time::before {
+  content: attr(data-t);
+}
+
+/* editing in place: the bubble becomes a text box with its own bar */
+.msg-user.umsg-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(640px, 80%);
+  white-space: normal;
+  border-color: var(--volt-line);
+  /* brought into view clear of the chat header above and the composer that floats over the chat in the glass themes */
+  scroll-margin-block: 72px calc(var(--composer-h, 0px) + 12px);
+}
+.umsg-edit textarea {
+  width: 100%;
+  min-height: 44px;
+  resize: none;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+}
+.umsg-edit-bar,
+.umsg-confirm-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.umsg-keys {
+  margin-inline-end: auto;
+  color: var(--grey-2);
+  font-size: 11.5px;
+}
+.umsg-note {
+  color: var(--grey-2);
+  font-size: 12px;
+}
+
+/* the small confirm under the row: what goes, files, and the two answers */
+.umsg-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: min(420px, 100%);
+  margin-top: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line-2);
+  background: var(--s1);
+  font-size: 12.5px;
+  white-space: normal;
+  scroll-margin-block: 72px calc(var(--composer-h, 0px) + 12px);
+}
+.umsg-confirm-title {
+  color: var(--white);
+  font-weight: 600;
+}
+.umsg-files {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.umsg-files input {
+  accent-color: var(--volt);
+}
+
+/* phone: the row is always there, each action a full 44 px square */
+html.remote .umsg-acts {
+  opacity: 1;
+  height: 44px;
+  gap: 0;
+}
+html.remote .umsg-acts .cp {
+  height: 44px;
+  min-width: 44px;
+}
+html.remote .msg-user.umsg-edit {
+  width: 100%;
+}
