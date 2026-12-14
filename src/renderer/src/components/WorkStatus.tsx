@@ -7,7 +7,8 @@ import { awaitingText } from '@shared/lead-wake'
 import { fmtTokens, useStore } from '../store'
 import { useNow } from './Tasks'
 import { activityFor, stepSince, useQuiet } from './useActivity'
-import { OrbitDots } from './OrbitDots'
+import { OrbitDots, useTurnEndMark } from './OrbitDots'
+import { useEffort } from './useEffort'
 import './composer-status.css'
 
 /** 2.7k in Romanian and most languages is 2,7k */
@@ -56,12 +57,14 @@ export function WorkStatus({ sessionId }: { sessionId: string }) {
   const turn = useStore((s) => s.clocks[sessionId]?.turn)
   const out = useStore((s) => s.clocks[sessionId]?.out)
   const now = useNow(true)
+  const effort = useEffort(sessionId)
+  useTurnEndMark(effort, () => useStore.getState().status[sessionId] === 'running')
   const { act, text, step, inFlow } = useActivityNow(sessionId, now, turn)
   const { time, tokens: down } = workParts(now - (turn || now), out, tokens)
   const said = useSaid(text)
   return (
     <div className="work-status" data-kind={act.kind} title={text}>
-      <OrbitDots rest={inFlow} />
+      <OrbitDots rest={inFlow} effort={effort} />
       <span className="work-status-text" aria-hidden="true">
         <span className="work-act" key={text}>
           <span className="work-head">{act.head}</span>
@@ -89,12 +92,14 @@ export function StripClock({ sessionId }: { sessionId: string }) {
   const turn = useStore((s) => s.clocks[sessionId]?.turn)
   const out = useStore((s) => s.clocks[sessionId]?.out)
   const now = useNow(true)
+  const effort = useEffort(sessionId)
+  useTurnEndMark(effort, () => useStore.getState().status[sessionId] === 'running')
   const { act, text, step, inFlow } = useActivityNow(sessionId, now, turn)
   const { time, tokens: down } = workParts(now - (turn || now), out, tokens)
   const said = useSaid(text)
   return (
     <span className="tasks-clock" data-kind={act.kind} title={text}>
-      <OrbitDots rest={inFlow} />
+      <OrbitDots rest={inFlow} effort={effort} />
       <span className="tasks-clock-act" key={act.head} aria-hidden="true">
         {act.head}
         {step ? ` · ${step}` : ''}

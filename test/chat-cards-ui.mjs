@@ -18,8 +18,17 @@ const width = Number(process.env.WIDTH || 1200)
 const perf = Boolean(process.env.PERF)
 const now = Date.now()
 const tool = (id, name, input, status = 'done', extra = {}) => ({ kind: 'tool', id, name, title: id, status, input, output: 'ok', ...extra })
-fs.writeFileSync(path.join(data, 'profiles.json'), JSON.stringify([{ id: 'p1', name: 'Claude', engine: 'claude', auth: 'subscription', color: '#d97757' }]))
-fs.writeFileSync(path.join(data, 'sessions.json'), JSON.stringify([{ id: 's1', profileId: 'p1', engine: 'claude', cwd: data, title: 'Cards', permissionMode: 'ask', createdAt: 2, updatedAt: 2 }, { id: 's2', profileId: 'p1', engine: 'claude', cwd: data, title: 'Child', parentId: 's1', permissionMode: 'ask', createdAt: 1, updatedAt: 1 }]))
+// EFFORT=off|max|<other>: a DeepSeek endpoint profile (its levels are known offline: off, low, high, max) so the loader shows a tier
+const effort = process.env.EFFORT
+fs.writeFileSync(
+  path.join(data, 'profiles.json'),
+  JSON.stringify([
+    effort
+      ? { id: 'p1', name: 'DeepSeek', engine: 'claude', auth: 'endpoint', baseUrl: 'https://api.deepseek.com/anthropic', local: true, models: ['deepseek-chat'], color: '#4d6bfe' }
+      : { id: 'p1', name: 'Claude', engine: 'claude', auth: 'subscription', color: '#d97757' }
+  ])
+)
+fs.writeFileSync(path.join(data, 'sessions.json'), JSON.stringify([{ id: 's1', profileId: 'p1', engine: 'claude', cwd: data, title: 'Cards', permissionMode: 'ask', createdAt: 2, updatedAt: 2, ...(effort ? { model: 'deepseek-chat', effort } : {}) }, { id: 's2', profileId: 'p1', engine: 'claude', cwd: data, title: 'Child', parentId: 's1', permissionMode: 'ask', createdAt: 1, updatedAt: 1 }]))
 fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: process.env.LANG_UI || 'en', lastCwd: data, theme, mascot: false, reduceMotion: Boolean(process.env.CALM) }))
 fs.mkdirSync(path.join(data, 'transcripts'))
 fs.writeFileSync(
@@ -56,18 +65,22 @@ const shot = async (name) => {
   console.log('shot', file)
 }
 // a run of crops round the working dots, for a frame strip (window pixels: the page zoom is applied)
-const frames = async (name, n = 8, gap = 140) => {
+const frames = async (name, n = 8, gap = 140, sel = '.orbit-dots.moving') => {
   if (perf) return
   for (let k = 0; k < n; k++) {
-    const png = await app.evaluate(async ({ BrowserWindow }) => {
+    const png = await app.evaluate(async ({ BrowserWindow }, sel) => {
       const w = BrowserWindow.getAllWindows()[0]
-      const r = await w.webContents.executeJavaScript("(() => { const b = document.querySelector('.orbit-dots.moving')?.getBoundingClientRect(); return b ? [b.left, b.top, b.width, b.height] : null })()")
+      const r = await w.webContents.executeJavaScript(`(() => { const b = document.querySelector(${JSON.stringify(sel)})?.getBoundingClientRect(); return b ? [b.left, b.top, b.width, b.height, innerWidth, innerHeight] : null })()`)
       if (!r) return ''
       const z = w.webContents.getZoomFactor()
       const pad = 8
-      const rect = { x: Math.max(0, Math.floor((r[0] - pad) * z)), y: Math.max(0, Math.floor((r[1] - pad) * z)), width: Math.ceil((r[2] + pad * 2) * z), height: Math.ceil((r[3] + pad * 2) * z) }
+      // keep the crop inside the window (a crop past its edge fails to capture)
+      const x0 = Math.max(0, r[0] - pad), y0 = Math.max(0, r[1] - pad)
+      const x1 = Math.min(r[4], r[0] + r[2] + pad), y1 = Math.min(r[5], r[1] + r[3] + pad)
+      if (x1 - x0 < 2 || y1 - y0 < 2) return ''
+      const rect = { x: Math.floor(x0 * z), y: Math.floor(y0 * z), width: Math.floor((x1 - x0) * z), height: Math.floor((y1 - y0) * z) }
       return (await w.capturePage(rect)).toPNG().toString('base64')
-    })
+    }, sel)
     if (png) fs.writeFileSync(path.join(shots, `frames-${name}-${theme}-${k}.png`), Buffer.from(png, 'base64'))
     await pause(gap)
   }
@@ -182,13 +195,25 @@ try {
   await send({ type: 'delta', sessionId: 's1', itemId: 'a8', kind: 'assistant', delta: 'Te anunț automat când pachetul e gata.' })
   await pause(4200)
   check(/^Așteaptă o comandă în fundal: sign the installer/.test((await line()) || ''), `quiet with a background command: says it waits on it (${await line()})`)
-  check((await win.locator('.work-status .orbit-dots.moving > i').count()) === 3, 'nothing moves in the chat: the working dots juggle')
-  await frames('work')
+  check((await win.locator('.work-status .orbit-dots.moving > i:not(.ghost)').count()) === 3, 'nothing moves in the chat: the working dots juggle')
+  const tier = await win.locator('.work-status .orbit-dots').getAttribute('data-tier')
+  console.log('effort tier on the loader:', tier, 'ghosts:', await win.locator('.work-status .orbit-dots > i.ghost').count())
+  await frames(effort ? `work-${effort}` : 'work')
   await shot('work-background')
   if (perf) gpu('waiting on a background command, dots juggle')
   await send({ type: 'item', sessionId: 's1', item: { kind: 'assistant', id: 'a9', text: 'The installer is built and signed.', turn: { ms: 9000, out: 200 } } })
   await send({ type: 'status', sessionId: 's1', status: 'idle' })
-  await pause(600)
+  // the footer of the turn that just ended plays one orbit into its settled pose; older footers stay still
+  await pause(60)
+  check((await win.locator('.turn-footer .orbit-dots.still.play').count()) === 1, 'only the new footer plays its flourish')
+  await frames(effort ? `flourish-${effort}` : 'flourish', 9, 120, '.orbit-dots.still.play')
+  await pause(400)
+  check((await win.locator('.turn-footer .orbit-dots.play').count()) === 0, 'the flourish ran once and settled')
+  await win.locator('.turn-footer').first().hover()
+  await pause(150)
+  const replay = await win.evaluate(() => [...document.querySelectorAll('.turn-footer')][0].getAnimations({ subtree: true }).length)
+  check(replay >= 3, `hovering an older footer plays the orbit again (${replay} animations)`)
+  await win.mouse.move(5, 5)
   check((await win.locator('.steps.steps-open details.reasoning[open]').count()) === 1, 'the opened thought stays open, its card opens around it')
   check((await win.locator('.think-shimmer').count()) === 0, 'no sheen once the turn ended')
   check((await win.locator('.turn-footer .orbit-dots.still').count()) >= 1, 'a finished turn shows the dots at rest')
