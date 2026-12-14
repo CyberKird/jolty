@@ -1,0 +1,448 @@
+/* The thinking level slider in the model picker (EffortSlider.tsx). Every colour comes from the theme: the accent family (--volt,
+   --volt-rgb, --volt-ink), the lines and the surfaces. Only transform and opacity move. --f is where the thumb is (0 to 1, set by
+   the component), --effort the energy of the level (0 to 1) and data-tier its step (0 calm to 4 maximum). */
+.es {
+  --es-r: 0;
+  --es-glint: var(--white);
+  --es-plate: 22px;
+  --es-bolt: 13px;
+  --fy: calc(0.55 + var(--effort, 0.5) * 0.45);
+  --rise: calc(2px + var(--effort, 0.5) * 5px);
+  flex: 1 1 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  outline: none;
+}
+html:is([data-theme='glass'], [data-theme='frost']) .es {
+  --es-r: 50%;
+}
+html[data-theme='frost'] .es {
+  --es-glint: var(--on-accent);
+}
+
+/* ---- the head: "Thinking", the level's name, its score */
+.es-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.es-names {
+  display: inline-grid;
+  min-width: 0;
+}
+.es-name {
+  grid-area: 1 / 1;
+  font-family: var(--label);
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--white);
+}
+.es[data-tier='0'] .es-name {
+  color: var(--grey);
+}
+.es:is([data-tier='3'], [data-tier='4']) .es-name {
+  color: var(--volt-ink, var(--volt));
+}
+.es[data-tier='4'] .es-name {
+  letter-spacing: 0.16em;
+}
+.es-name.in {
+  animation: es-name-in calc(150ms + var(--effort, 0.5) * 90ms) var(--ease) both;
+}
+.es-name.out {
+  animation: es-name-out 130ms ease-in both;
+}
+@keyframes es-name-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--rise));
+  }
+}
+@keyframes es-name-out {
+  to {
+    opacity: 0;
+    transform: translateY(calc(var(--rise) * -1));
+  }
+}
+.es-iq {
+  margin-inline-start: auto;
+  font-size: 11.5px;
+  color: var(--grey-2);
+  white-space: nowrap;
+}
+
+/* ---- the rail: the hit area; the track, notches and thumb sit on its middle line */
+.es-rail {
+  position: relative;
+  height: 34px;
+  margin-inline: 12px;
+  touch-action: none;
+  cursor: pointer;
+}
+.es-track {
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  height: 4px;
+  margin-top: -2px;
+  overflow: hidden;
+  background: var(--line-2);
+  border-radius: 0;
+}
+.es-fill {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 0;
+  background: linear-gradient(90deg, rgba(var(--volt-rgb), 0.4), var(--volt));
+  opacity: calc(0.6 + var(--effort, 0.5) * 0.4);
+  transform-origin: left center;
+  transform: scale(var(--f, 0), var(--fy));
+  transition: transform var(--es-dur, 220ms) var(--es-ease, var(--ease)), opacity 0.2s;
+}
+[dir='rtl'] .es-fill {
+  transform-origin: right center;
+  background: linear-gradient(270deg, rgba(var(--volt-rgb), 0.4), var(--volt));
+}
+.es-ticks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.es-tick {
+  position: absolute;
+  top: 50%;
+  inset-inline-start: calc(var(--x) * 100%);
+  width: 2px;
+  height: 10px;
+  margin-top: -5px;
+  margin-inline-start: -1px;
+  background: var(--line-3);
+  transition: transform 0.2s var(--ease), opacity 0.2s;
+}
+.es-tick::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--volt);
+  opacity: 0;
+  transition: opacity 0.16s;
+}
+.es-tick.lit::after {
+  opacity: 1;
+}
+/* at the strong levels the notches light up one after another as the thumb travels there */
+.es:is([data-tier='3'], [data-tier='4']) .es-tick.lit::after {
+  transition-delay: calc(var(--i) * 35ms);
+}
+.es-tick.near {
+  transform: scaleY(1.4);
+}
+.es-tick.at {
+  opacity: 0;
+}
+.es-rail:hover .es-tick:not(.lit) {
+  transform: scaleY(1.2);
+}
+
+/* ---- the thumb: the bolt on a small plate, carried by a layer as wide as the track */
+.es-pos {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transform: translateX(calc(var(--dir) * var(--f, 0) * 100%));
+  transition: transform var(--es-dur, 220ms) var(--es-ease, var(--ease));
+}
+.es.dragging :is(.es-pos, .es-fill) {
+  transition: none;
+}
+.es-thumb {
+  position: absolute;
+  top: 50%;
+  inset-inline-start: 0;
+  width: var(--es-plate);
+  height: var(--es-plate);
+  margin-top: calc(var(--es-plate) / -2);
+  margin-inline-start: calc(var(--es-plate) / -2);
+}
+.es-plate {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: var(--es-r);
+  background: var(--s3);
+  box-shadow: inset 0 0 0 1.5px var(--volt);
+  transition: transform 0.18s var(--ease);
+}
+.es-bolt {
+  display: block;
+  height: var(--es-bolt);
+  width: auto;
+  fill: var(--volt);
+}
+.es:is([data-tier='3'], [data-tier='4']) .es-plate {
+  background: var(--volt);
+}
+.es:is([data-tier='3'], [data-tier='4']) .es-bolt {
+  fill: var(--on-accent);
+}
+/* the model's own level: an open ring, it is not a level picked here */
+.es[data-level='auto'] .es-plate {
+  box-shadow: inset 0 0 0 1.5px var(--volt-line);
+}
+.es[data-level='off'] .es-bolt {
+  opacity: 0.45;
+}
+.es-rail:hover .es-plate {
+  transform: scale(1.08);
+}
+.es.dragging .es-plate {
+  transform: scale(1.16);
+}
+.es:focus-visible .es-plate {
+  outline: 2px solid var(--volt);
+  outline-offset: 3px;
+}
+/* the glow under the bolt: larger and brighter with the level */
+.es-halo {
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(var(--volt-rgb), 0.6), rgba(var(--volt-rgb), 0) 68%);
+  opacity: calc(0.12 + var(--effort, 0.5) * 0.5);
+  transform: scale(calc(0.9 + var(--effort, 0.5) * 0.8));
+  transition: transform 0.3s var(--ease), opacity 0.3s;
+}
+.es[data-level='off'] .es-halo {
+  opacity: 0;
+}
+
+/* ---- what a level does once it is reached: a few beats, then still */
+.es-pulse {
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle, rgba(var(--volt-rgb), 0.75), rgba(var(--volt-rgb), 0) 70%);
+}
+/* calm: one slow breath, twice */
+.es-pulse.t0 {
+  animation: es-breathe 2.2s ease-in-out 2 both;
+}
+/* steady: a heartbeat */
+.es-pulse.t1 {
+  animation: es-beat 1.05s ease-out 3 both;
+}
+/* lively: rings leave the thumb */
+.es-pulse.t2 {
+  inset: 0;
+  border-radius: var(--es-r);
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--volt);
+  animation: es-ripple 0.9s cubic-bezier(0.2, 0.7, 0.3, 1) 3 both;
+}
+/* strong and maximum: a bright flash on the snap, the rest happens along the track */
+.es-pulse:is(.t3, .t4) {
+  animation: es-flash 0.5s ease-out both;
+}
+@keyframes es-breathe {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 0.55;
+    transform: scale(1.6);
+  }
+}
+@keyframes es-beat {
+  0% {
+    opacity: 0;
+    transform: scale(1);
+  }
+  12% {
+    opacity: 0.7;
+    transform: scale(1.45);
+  }
+  26% {
+    opacity: 0.2;
+    transform: scale(1.1);
+  }
+  40% {
+    opacity: 0.55;
+    transform: scale(1.35);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+@keyframes es-ripple {
+  from {
+    opacity: 0.85;
+    transform: scale(0.7);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+@keyframes es-flash {
+  0% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  25% {
+    opacity: 0.9;
+    transform: scale(1.8);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.2);
+  }
+}
+/* strong: sparks run along the filled track to the thumb */
+.es-run {
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  height: 0;
+  pointer-events: none;
+  animation: es-run 0.7s cubic-bezier(0.45, 0, 0.2, 1) 3 both;
+}
+.es-spark {
+  position: absolute;
+  inset-inline-start: -16px;
+  top: -1.5px;
+  width: 16px;
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, rgba(var(--volt-rgb), 0), var(--es-glint));
+  box-shadow: 0 0 6px rgba(var(--volt-rgb), 0.9);
+}
+[dir='rtl'] .es-spark {
+  background: linear-gradient(270deg, rgba(var(--volt-rgb), 0), var(--es-glint));
+}
+@keyframes es-run {
+  0% {
+    opacity: 0;
+    transform: translateX(0);
+  }
+  15%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(calc(var(--dir) * var(--f, 0) * 100%));
+  }
+}
+/* maximum: an arc of light sweeps the whole fill, and the bolt throws sparks */
+.es-arc {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  inset-inline-start: 0;
+  width: 35%;
+  border-radius: 0;
+  background: linear-gradient(90deg, rgba(var(--volt-rgb), 0), var(--es-glint) 50%, rgba(var(--volt-rgb), 0));
+  animation: es-arc 0.85s ease-in-out 2 both;
+}
+@keyframes es-arc {
+  from {
+    opacity: 0.9;
+    transform: translateX(calc(var(--dir) * -100%));
+  }
+  to {
+    opacity: 0.9;
+    transform: translateX(calc(var(--dir) * 300%));
+  }
+}
+.es-burst {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.es-burst i {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 2px;
+  height: 6px;
+  margin: -3px 0 0 -1px;
+  border-radius: 1px;
+  background: var(--volt);
+  opacity: 0;
+  animation: es-burst 0.5s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+@keyframes es-burst {
+  0% {
+    opacity: 1;
+    transform: rotate(var(--a)) translateY(-9px) scaleY(1.4);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--a)) translateY(-21px) scaleY(0.6);
+  }
+}
+
+/* ---- Glass and Frost: a rounded track, a glass plate with the accent ring */
+html:is([data-theme='glass'], [data-theme='frost']) .es-track {
+  height: 6px;
+  margin-top: -3px;
+  border-radius: 999px;
+}
+html:is([data-theme='glass'], [data-theme='frost']) .es-tick {
+  border-radius: 999px;
+}
+html:is([data-theme='glass'], [data-theme='frost']) .es-plate {
+  background: var(--glass-sheen), var(--glass-pop-solid);
+  box-shadow: var(--glass-rim), inset 0 0 0 1.5px var(--volt);
+}
+html:is([data-theme='glass'], [data-theme='frost']) .es:is([data-tier='3'], [data-tier='4']) .es-plate {
+  background: var(--glass-sheen), var(--volt);
+}
+html:is([data-theme='glass'], [data-theme='frost']) .es[data-level='auto'] .es-plate {
+  box-shadow: var(--glass-rim), inset 0 0 0 1.5px var(--volt-line);
+}
+
+/* ---- the phone: a thumb the size of a fingertip, a taller hit area */
+html.remote .es {
+  --es-plate: 30px;
+  --es-bolt: 17px;
+}
+html.remote .es-rail {
+  height: 48px;
+  margin-inline: 16px;
+}
+
+/* ---- calm: the per-level look stays, the motion goes (Jolty's own switch and the system's) */
+html.reduce-motion .es *,
+html.reduce-motion .es *::after {
+  animation: none !important;
+  transition: none !important;
+}
+html.reduce-motion .es :is(.es-pulse, .es-run, .es-arc, .es-burst, .es-name.out) {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .es *,
+  .es *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .es :is(.es-pulse, .es-run, .es-arc, .es-burst, .es-name.out) {
+    display: none;
+  }
+}

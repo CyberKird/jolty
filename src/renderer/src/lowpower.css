@@ -56,3 +56,12 @@
     opacity: 0;
   }
 }
+/* the thinking level slider keeps each level's look (colour, glow size) and drops its motion; the thumb jumps to the notch */
+.low-power .es *,
+.low-power .es *::after {
+  animation: none !important;
+  transition: none !important;
+}
+.low-power .es :is(.es-pulse, .es-run, .es-arc, .es-burst, .es-name.out) {
+  display: none;
+}
