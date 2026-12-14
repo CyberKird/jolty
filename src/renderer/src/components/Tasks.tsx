@@ -10,6 +10,7 @@ import { useAllModels } from './ModelPicker'
 import { tr } from '@shared/i18n'
 import { compactView, RESULT_MS } from '@shared/compaction'
 import { Collapse } from './Collapse'
+import { StepIcon } from './PlanInline'
 import { useShallow } from 'zustand/shallow'
 
 const NONE: PlanStep[] = []
@@ -68,7 +69,7 @@ export function TaskStrip({ sessionId }: { sessionId: string }) {
         <ol className="tasks-list" aria-label={tr("Sarcinile modelului")}>
           {steps.map((s, i) => (
             <li key={i} className={`plan-step ${s.status}`}>
-              <span className="box" aria-hidden />
+              <StepIcon status={s.status} running={running} />
               <span>{s.text}</span>
               <span className="sr-only">{s.status === 'done' ? tr(" (gata)") : s.status === 'active' ? tr(" (în lucru)") : ''}</span>
             </li>

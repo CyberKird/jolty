@@ -42,7 +42,8 @@ export function usePlanSpots(sessionId: string, items: readonly ChatItem[], runO
   }, [marks, anchor, hasList, items, runOf])
 }
 
-function StepIcon({ status, running }: { status: PlanStep['status']; running: boolean }) {
+/** A step's mark: a spinning ring while it runs, a dashed circle before, a filled check after. Shared with the strip above the composer. */
+export function StepIcon({ status, running }: { status: PlanStep['status']; running: boolean }) {
   if (status === 'done')
     return (
       <span className="pi-icon pi-done" aria-hidden>
