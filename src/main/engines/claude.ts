@@ -55,8 +55,19 @@ import { mergeAccountModels, parseAccountModels, type AccountModel } from '@shar
 import { SIDE_READ_ONLY } from '../side-chat'
 import { askRule, DISMISSED, NOBODY_WATCHING, parseQuestions } from '../ask-user'
 import { startsOwnTurn } from './auto-turn'
+import { cutPoint } from '@shared/branch'
 
 type SdkModule = typeof import('@anthropic-ai/claude-agent-sdk')
+
+/** One of the user's own prompts in Claude Code's history (tool results, commands and reminders left out). */
+function isPrompt(m: { type: string; message: unknown; parent_tool_use_id: string | null }): boolean {
+  if (m.type !== 'user' || m.parent_tool_use_id) return false
+  const c = (m.message as { content?: unknown })?.content
+  const blocks = Array.isArray(c) ? (c as { type?: string; text?: string }[]) : [{ type: 'text', text: String(c ?? '') }]
+  if (blocks.some((b) => b.type === 'tool_result')) return false
+  const text = blocks.find((b) => b.type === 'text')?.text?.trim() || ''
+  return Boolean(text || blocks.some((b) => b.type === 'image')) && !text.startsWith('<') && !text.startsWith('/')
+}
 let sdkModule: Promise<SdkModule> | undefined
 const loadSdk = (): Promise<SdkModule> => (sdkModule ??= import('@anthropic-ai/claude-agent-sdk'))
 
@@ -1094,16 +1105,22 @@ export class ClaudeDriver implements EngineDriver {
   async promptIds(profile: Profile, engineSessionId: string, cwd: string): Promise<string[]> {
     const sdk = await loadSdk()
     const messages = await this.withConfigDir(profile, () => sdk.getSessionMessages(engineSessionId, { dir: cwd }))
-    return messages
-      .filter((m) => m.type === 'user' && !m.parent_tool_use_id)
-      .filter((m) => {
-        const c = (m.message as { content?: unknown })?.content
-        const blocks = Array.isArray(c) ? (c as { type?: string; text?: string }[]) : [{ type: 'text', text: String(c ?? '') }]
-        if (blocks.some((b) => b.type === 'tool_result')) return false
-        const text = blocks.find((b) => b.type === 'text')?.text?.trim() || ''
-        return Boolean(text || blocks.some((b) => b.type === 'image')) && !text.startsWith('<') && !text.startsWith('/')
-      })
-      .map((m) => m.uuid)
+    return messages.filter(isPrompt).map((m) => m.uuid)
+  }
+
+  async forkBefore(profile: Profile, engineSessionId: string, cwd: string, keep: number, total: number): Promise<string | undefined> {
+    const sdk = await loadSdk()
+    const messages = (await this.withConfigDir(profile, () => sdk.getSessionMessages(engineSessionId, { dir: cwd }))).filter((m) => !m.parent_tool_use_id)
+    const at = cutPoint(messages.map((m) => ({ id: m.uuid, prompts: isPrompt(m) ? 1 : 0 })), keep, total)
+    if (!at) return at
+    // a new session file with fresh ids, cut after `at`; Claude Code does not copy the file backups into it
+    const r = await this.withConfigDir(profile, () => sdk.forkSession(engineSessionId, { dir: cwd, upToMessageId: at }))
+    return r.sessionId
+  }
+
+  async retire(profile: Profile, engineSessionId: string, cwd: string): Promise<void> {
+    const sdk = await loadSdk()
+    await this.withConfigDir(profile, () => sdk.archiveSession(engineSessionId, { dir: cwd }))
   }
 
   async history(profile: Profile, engineSessionId: string, cwd: string): Promise<ChatItem[]> {

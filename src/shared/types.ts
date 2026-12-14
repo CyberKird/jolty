@@ -231,7 +231,7 @@ export type GithubOverview =
   | { kind: 'off'; reason: 'no-gh' | 'no-repo' | 'no-auth' }
 
 export type ChatItem =
-  | { kind: 'user'; id: string; text: string; images?: { name: string; dataUrl: string }[]; files?: { name: string; mime: string }[]; /** written by Jolty, not the user (a lead woken by its sessions) */ auto?: boolean }
+  | { kind: 'user'; id: string; text: string; images?: { name: string; dataUrl: string }[]; files?: { name: string; mime: string }[]; /** written by Jolty, not the user (a lead woken by its sessions) */ auto?: boolean; /** when it was sent (ms); older messages have none */ at?: number }
   | { kind: 'assistant'; id: string; text: string }
   | { kind: 'reasoning'; id: string; text: string }
   | {
@@ -337,6 +337,8 @@ export type ChatEvent =
   | ({ type: 'power' } & PowerState)
   | { type: 'meta'; sessionId: string; meta: SessionMeta }
   | { type: 'item'; sessionId: string; item: ChatItem }
+  /** the whole conversation changed at once (an undo went back to an earlier message): it replaces what the window holds */
+  | { type: 'transcript'; sessionId: string; items: ChatItem[] }
   | { type: 'delta'; sessionId: string; itemId: string; kind: 'assistant' | 'reasoning'; delta: string }
   | { type: 'permission'; sessionId: string; request: PermissionRequest }
   | { type: 'permissionResolved'; sessionId: string; requestId: string }
@@ -373,6 +375,25 @@ export type ChatEvent =
   | { type: 'settingsChanged' }
   /** Jolty is about to restart to install an update: the phones say so and reconnect */
   | { type: 'restarting' }
+
+export interface BranchPreview {
+  /** messages (the user's and the model's) that go, the chosen one included */
+  messages: number
+  /** files the dropped part edited, as the transcript shows them */
+  edited: string[]
+  /** files that would go back to their earlier state; undefined when no copy exists for that message */
+  restorable?: number
+  /** the engine's own conversation can be cut there; false: it starts over with a brief of what stays */
+  exact: boolean
+}
+
+export interface BranchResult {
+  /** the text of the message gone back to */
+  text: string
+  /** files put back */
+  files: number
+  exact: boolean
+}
 
 export interface PlanStep {
   text: string
@@ -695,6 +716,12 @@ export interface JoltyApi {
     compactAndWait(sessionId: string): Promise<{ before: number; after: number; failed?: boolean } | undefined>
     /** Claude only: the project's files go back to how they were before that user message */
     rewind(sessionId: string, itemId: string, dryRun?: boolean): Promise<{ files: string[]; insertions: number; deletions: number }>
+    /** what going back to the user message `itemId` would drop, for the confirm step */
+    branchPreview(sessionId: string, itemId: string): Promise<BranchPreview>
+    /** the chat goes back to right before that user message (files too when `files`); the message text comes back */
+    undoTo(sessionId: string, itemId: string, files: boolean): Promise<BranchResult>
+    /** a new chat holding the conversation up to right before that user message */
+    forkAt(sessionId: string, itemId: string): Promise<BranchResult & { meta: SessionMeta }>
     /** `answers`: for a question card, the answer to each question, keyed by the question text */
     respond(sessionId: string, requestId: string, decision: PermissionDecision, answers?: Record<string, string>): Promise<void>
     handoff(sessionId: string, targetProfileId: string, model?: string, effort?: string, fresh?: boolean): Promise<SessionMeta>
