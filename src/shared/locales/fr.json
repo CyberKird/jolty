@@ -1937,5 +1937,7 @@
  "Revino aici": "Revenir ici",
  "Mesajul nu mai există în conversație.": "Le message n'est plus dans la conversation.",
  "Acum": "À l'instant",
- "{n} min": "{n} min"
+ "{n} min": "{n} min",
+ "Arată raționamentul": "Afficher le raisonnement",
+ "Ascunde raționamentul": "Masquer le raisonnement"
 }

@@ -13,8 +13,8 @@ export interface StepRun {
   last: boolean
 }
 
-/** More tool calls in a row than this fold into one row. */
-export const FOLD_AFTER = 3
+/** More tool calls in a row than this fold into one card: every batch is a card, like the answer it belongs to. */
+export const FOLD_AFTER = 0
 
 /**
  * The runs of consecutive tool calls (with the thinking between them) that have more than FOLD_AFTER calls.

@@ -1937,5 +1937,7 @@
  "Revino aici": "ここに戻る",
  "Mesajul nu mai există în conversație.": "このメッセージは会話にもうありません。",
  "Acum": "たった今",
- "{n} min": "{n} 分"
+ "{n} min": "{n} 分",
+ "Arată raționamentul": "推論を表示",
+ "Ascunde raționamentul": "推論を隠す"
 }
