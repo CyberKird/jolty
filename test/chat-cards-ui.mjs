@@ -70,7 +70,7 @@ const frames = async (name, n = 8, gap = 140, sel = '.orbit-dots.moving') => {
   for (let k = 0; k < n; k++) {
     const png = await app.evaluate(async ({ BrowserWindow }, sel) => {
       const w = BrowserWindow.getAllWindows()[0]
-      const r = await w.webContents.executeJavaScript(`(() => { const b = document.querySelector(${JSON.stringify(sel)})?.getBoundingClientRect(); return b ? [b.left, b.top, b.width, b.height, innerWidth, innerHeight] : null })()`)
+      const r = await w.webContents.executeJavaScript(`(() => { const el = document.querySelector(${JSON.stringify(sel)}); el?.scrollIntoView({ block: "nearest" }); const b = el?.getBoundingClientRect(); return b ? [b.left, b.top, b.width, b.height, innerWidth, innerHeight] : null })()`)
       if (!r) return ''
       const z = w.webContents.getZoomFactor()
       const pad = 8
@@ -82,6 +82,7 @@ const frames = async (name, n = 8, gap = 140, sel = '.orbit-dots.moving') => {
       return (await w.capturePage(rect)).toPNG().toString('base64')
     }, sel)
     if (png) fs.writeFileSync(path.join(shots, `frames-${name}-${theme}-${k}.png`), Buffer.from(png, 'base64'))
+    else console.log('frame', name, k, 'not on screen')
     await pause(gap)
   }
 }
@@ -206,8 +207,9 @@ try {
   // the footer of the turn that just ended plays one orbit into its settled pose; older footers stay still
   await pause(60)
   check((await win.locator('.turn-footer .orbit-dots.still.play').count()) === 1, 'only the new footer plays its flourish')
-  await frames(effort ? `flourish-${effort}` : 'flourish', 9, 120, '.orbit-dots.still.play')
-  await pause(400)
+  await win.evaluate(() => document.querySelector('.orbit-dots.still.play')?.closest('.turn-footer')?.setAttribute('data-shot', ''))
+  await frames(effort ? `flourish-${effort}` : 'flourish', 9, 120, '.turn-footer[data-shot] .orbit-dots')
+  await pause(perf ? 1700 : 400)
   check((await win.locator('.turn-footer .orbit-dots.play').count()) === 0, 'the flourish ran once and settled')
   await win.locator('.turn-footer').first().hover()
   await pause(150)
