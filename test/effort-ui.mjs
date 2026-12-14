@@ -142,9 +142,11 @@ try {
       await win.locator('.es').focus()
       // Glass and Frost: the menu over the message box is on the dense fill, so the box's placeholder does not show through it
       if (theme !== 'volt') {
-        const fill = await win.evaluate(() => getComputedStyle(document.querySelector('.picker-model .picker-pop')).backgroundColor)
-        const alpha = Number(/rgba\([^)]*,\s*([\d.]+)\)\s*$/.exec(fill)?.[1] ?? 1)
-        check(alpha >= 0.9, `the picker menu is on the dense fill (alpha ${alpha})`)
+        const cs = await win.evaluate(() => { const c = getComputedStyle(document.querySelector('.picker-model .picker-pop')); return { color: c.backgroundColor, image: c.backgroundImage } })
+        const a = Number(/rgba\([^)]*,\s*([\d.]+)\)\s*$/.exec(cs.color)?.[1] ?? 1)
+        // the fill colour plus the same colour once more as a gradient layer: what shows through is (1 - a) squared
+        const layered = (cs.image.match(/linear-gradient/g) || []).length >= 2 ? 1 - (1 - a) ** 2 : a
+        check(layered >= 0.99, `the picker menu covers what is behind it (${Math.round(layered * 1000) / 1000})`)
       }
       save(`${theme}-${w}-popover`, await grab(await win.evaluate(() => { const r = document.querySelector('.picker-model .picker-pop').getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height } })))
       let s = await st()

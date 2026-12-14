@@ -291,6 +291,11 @@ html.remote[data-theme='glass'] body::before {
 html.remote:is([data-theme='glass'], [data-theme='frost']) :is(.picker-pop, .picker-tip, .ctx, .mentions, .sel-popup) {
   background: var(--glass-sheen), var(--glass-pop-solid);
 }
+/* a picker's list is long and sits over the chat and the message box: one layer still let the lines behind ghost through, so its
+   fill goes on twice, as on the PC (theme-glass.css) */
+html.remote:is([data-theme='glass'], [data-theme='frost']) .picker-pop {
+  background: var(--glass-sheen), linear-gradient(var(--glass-pop-solid), var(--glass-pop-solid)), var(--glass-pop-solid);
+}
 
 /* Glass and Frost on a phone: the conversation scrolls under the floating header bar, and with no lens to bend it (the PC's SVG
    lens) the lines passing behind the bar and in the strip above it read as text printed over the title. The lines fade out just
