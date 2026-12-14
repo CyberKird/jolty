@@ -183,17 +183,6 @@
     width: auto;
     max-width: none;
   }
-
-  /* the thinking levels fill the menu's width and wrap like on the PC (styles.css), each a full thumb's height */
-  html.remote .picker-foot .segmented {
-    width: 100%;
-  }
-  html.remote .picker-foot .segmented button {
-    min-height: 44px;
-    padding: 0 8px;
-    letter-spacing: 0.04em;
-    font-size: 11px;
-  }
 }
 
 /* The pairing screen: the same bar as the app, a big headline like the home page, one field and one button. */
