@@ -98,6 +98,9 @@ export function useStickToBottom(dep: unknown): { ref: RefObject<HTMLDivElement 
     el.addEventListener('touchcancel', onTouchEnd, { passive: true })
     el.addEventListener('keydown', onKey)
     el.addEventListener('scroll', onScroll)
+    // something in the chat opened in place (an editor, a confirm) and brings itself into view: the chat stops following the end
+    const onHold = (): void => { stick.current = false }
+    el.addEventListener('jolty:hold', onHold)
     const resize = new ResizeObserver(follow)
     if (el.firstElementChild) resize.observe(el.firstElementChild)
     // the box itself too: the room kept under the last message follows the composer's height (a second line, a note, an attachment), and a window
@@ -117,6 +120,7 @@ export function useStickToBottom(dep: unknown): { ref: RefObject<HTMLDivElement 
       el.removeEventListener('touchcancel', onTouchEnd)
       el.removeEventListener('keydown', onKey)
       el.removeEventListener('scroll', onScroll)
+      el.removeEventListener('jolty:hold', onHold)
       resize.disconnect()
     }
   }, [])

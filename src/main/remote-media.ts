@@ -73,7 +73,8 @@ export class PhoneMedia {
   /** An event on its way to the phones (a new or updated chat item carries pictures and output too). */
   event(channel: string, data: unknown): unknown {
     if (channel !== 'jolty:event' || !data || typeof data !== 'object') return data
-    const e = data as { type?: string; item?: unknown }
+    const e = data as { type?: string; item?: unknown; items?: unknown }
+    if (e.type === 'transcript' && Array.isArray(e.items)) return { ...e, items: e.items.map((x) => this.item(x)) }
     return e.type === 'item' && e.item ? { ...e, item: this.item(e.item) } : data
   }
 

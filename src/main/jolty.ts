@@ -22,6 +22,8 @@ import type {
   ProviderBalance,
   LimitWindow,
   RateLimitSnapshot,
+  BranchPreview,
+  BranchResult,
   SessionMeta,
   StartSessionInput,
   TurnUsage,
@@ -33,6 +35,7 @@ import { nativeBrowser } from './jbrowser/native'
 import { nativeComputer } from './computer/native'
 import { afterStop } from './stop-gate'
 import { drop, rewind as rewindFolder, snapshot } from './checkpoints'
+import { cutBefore, dropSummary, type BranchCut } from '@shared/branch'
 import { PowerGuard, systemShutdown } from './power'
 import { ClaudeDriver } from './engines/claude'
 import { CodexDriver } from './engines/codex'
@@ -893,7 +896,7 @@ export class Jolty {
       sessionId,
       item: { kind: 'user', id: userId, text: display ?? text,
         images: prepared.images.map((a) => ({ name: a.name, dataUrl: `data:${a.mime};base64,${a.data}` })),
-        files: prepared.files.map((f) => ({ name: f.name, mime: f.mime })), ...(auto ? { auto: true } : {}) }
+        files: prepared.files.map((f) => ({ name: f.name, mime: f.mime })), ...(auto ? { auto: true } : {}), at: Date.now() }
     })
     // every few messages the model is reminded to save what it learned (see learning.ts); a temporary chat leaves nothing behind
     const nudge = s.meta.temporary || store.loadSettings().learningLoop === false ? undefined : learningNudge(s.meta.engine, this.transcript(sessionId).filter((i) => i.kind === 'user').length)
@@ -943,6 +946,14 @@ export class Jolty {
 
   /** dryRun: only says what would change, so the UI offers undo only where there is something to undo */
   async rewind(sessionId: string, itemId: string, dryRun = false): Promise<{ files: string[]; insertions: number; deletions: number }> {
+    const r = await this.rewindFiles(sessionId, itemId, dryRun)
+    if (dryRun) return r
+    const what = r.files.length ? `${r.files.length} ${r.files.length === 1 ? tr("fișier") : tr("fișiere")} (+${r.insertions} -${r.deletions})` : tr("nimic de schimbat")
+    this.onEngineEvent({ type: 'item', sessionId, item: { kind: 'notice', id: randomUUID(), text: tr("Fișierele au revenit la starea de dinainte de acel mesaj: {what}.", { what }), level: 'info' } })
+    return r
+  }
+
+  private async rewindFiles(sessionId: string, itemId: string, dryRun: boolean): Promise<{ files: string[]; insertions: number; deletions: number }> {
     const s = this.liveSession(sessionId)
     let target = itemId
     if (s.meta.engine === 'claude' && s.meta.engineSessionId) {
@@ -953,11 +964,95 @@ export class Jolty {
       const offset = ids.length - mine.length
       target = ids[n + Math.max(0, offset)] || itemId
     }
-    const r = s.meta.engine === 'claude' || s.meta.engine === 'gemini' ? await s.rewind(target, dryRun) : await rewindFolder(store.dataDir(), sessionId, s.meta.cwd, itemId, !dryRun)
-    if (dryRun) return r
-    const what = r.files.length ? `${r.files.length} ${r.files.length === 1 ? tr("fișier") : tr("fișiere")} (+${r.insertions} -${r.deletions})` : tr("nimic de schimbat")
-    this.onEngineEvent({ type: 'item', sessionId, item: { kind: 'notice', id: randomUUID(), text: tr("Fișierele au revenit la starea de dinainte de acel mesaj: {what}.", { what }), level: 'info' } })
-    return r
+    return s.meta.engine === 'claude' || s.meta.engine === 'gemini' ? await s.rewind(target, dryRun) : await rewindFolder(store.dataDir(), sessionId, s.meta.cwd, itemId, !dryRun)
+  }
+
+  // -------------------------------------------------------------------------
+  // Going back to a user message: fork, undo, edit (see shared/branch.ts)
+  // -------------------------------------------------------------------------
+  private branchable(sessionId: string): SessionMeta {
+    const meta = this.meta(sessionId)
+    if (meta.temporary) throw new Error(tr("O conversație temporară nu poate reveni la un mesaj."))
+    return meta
+  }
+
+  async branchPreview(sessionId: string, itemId: string): Promise<BranchPreview> {
+    const meta = this.branchable(sessionId)
+    const cut = cutBefore(this.transcript(sessionId), itemId)
+    const { messages, files } = dropSummary(cut.dropped)
+    // the engine's own copies say what would really change (a shell command edits files too); none for that message: undefined
+    // (Gemini edits no files; a Claude chat that never reached Claude Code has no copies, so no process is started to ask)
+    const none = this.busy.has(sessionId) || meta.engine === 'gemini' || (meta.engine === 'claude' && !meta.engineSessionId)
+    const restorable = none ? undefined : await this.rewindFiles(sessionId, itemId, true).then((r) => r.files.length, () => undefined)
+    return { messages, edited: files, restorable, exact: !meta.engineSessionId || Boolean(this.driver(meta.engine).forkBefore) }
+  }
+
+  /**
+   * The engine's conversation cut right before the message: a new engine id (undefined: a fresh one) and whether it is exact.
+   * Engines that cannot cut (ACP, Gemini web) or a cut that fails start fresh; the first message then carries a brief of what stayed.
+   */
+  private async cutEngine(meta: SessionMeta, cut: BranchCut): Promise<{ id?: string; exact: boolean }> {
+    if (!meta.engineSessionId || !cut.keepPrompts) return { id: undefined, exact: true }
+    const d = this.driver(meta.engine)
+    if (d.forkBefore) {
+      try {
+        const id = await d.forkBefore(this.profile(meta.profileId), meta.engineSessionId, meta.cwd, cut.keepPrompts, cut.totalPrompts)
+        if (id !== undefined) return { id: id || undefined, exact: true }
+      } catch (err) {
+        console.warn('[branch] engine fork failed, starting over with a brief:', err instanceof Error ? err.message : err)
+      }
+    }
+    return { id: undefined, exact: false }
+  }
+
+  /** The chat goes back to right before the user message: what came after is dropped, files too when asked. */
+  async undoTo(sessionId: string, itemId: string, files: boolean): Promise<BranchResult> {
+    const meta = this.branchable(sessionId)
+    if (this.busy.has(sessionId)) throw new Error(tr("Oprește răspunsul curent înainte să revii la un mesaj."))
+    const cut = cutBefore(this.transcript(sessionId), itemId)
+    // files first, while the engine still holds its copies; a failure stops here with the chat as it was
+    const restored = files ? (await this.rewindFiles(sessionId, itemId, false)).files.length : 0
+    const old = meta.engineSessionId
+    const r = await this.cutEngine(meta, cut)
+    await this.live.get(sessionId)?.close().catch(() => undefined)
+    this.live.delete(sessionId)
+    meta.engineSessionId = r.id
+    meta.handoffFrom = undefined
+    meta.handoffPending = !r.exact && cut.keep.some((i) => i.kind === 'user' || i.kind === 'assistant') ? true : undefined
+    this.saveMeta(meta)
+    this.transcripts.set(sessionId, cut.keep)
+    store.saveTranscript(sessionId, cut.keep)
+    this.send({ type: 'transcript', sessionId, items: cut.keep })
+    this.send({ type: 'meta', sessionId, meta })
+    if (old && r.exact && r.id !== old) {
+      const d = this.driver(meta.engine)
+      void d.retire?.(this.profile(meta.profileId), old, meta.cwd).catch((err) => console.warn('[branch] could not archive the old engine conversation:', err instanceof Error ? err.message : err))
+    }
+    return { text: cut.text, files: restored, exact: r.exact }
+  }
+
+  /** A new chat with the conversation up to right before the user message; the original stays as it is. */
+  async forkAt(sessionId: string, itemId: string): Promise<BranchResult & { meta: SessionMeta }> {
+    const src = this.branchable(sessionId)
+    const cut = cutBefore(this.transcript(sessionId), itemId)
+    const r = await this.cutEngine(src, cut)
+    const meta = await this.startSession({
+      profileId: src.profileId,
+      cwd: src.cwd,
+      permissionMode: src.permissionMode,
+      browser: src.browser,
+      model: src.model,
+      effort: src.effort,
+      title: tr("{title} (ramură)", { title: src.title })
+    })
+    meta.engineSessionId = r.id
+    meta.titled = true
+    meta.handoffPending = !r.exact && cut.keep.some((i) => i.kind === 'user' || i.kind === 'assistant') ? true : undefined
+    this.saveMeta(meta)
+    const items = cut.keep.map((x) => ({ ...x }))
+    this.transcripts.set(meta.id, items)
+    store.saveTranscript(meta.id, items)
+    return { meta, text: cut.text, files: 0, exact: r.exact }
   }
 
   async compact(sessionId: string): Promise<void> {

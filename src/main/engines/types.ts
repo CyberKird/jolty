@@ -55,6 +55,14 @@ export interface EngineDriver {
   /** one question, one answer, no tools: image descriptions, reviews. `model` overrides the engine's light default */
   describe(profile: Profile, images: Attachment[], prompt: string, model?: string): Promise<string>
   history(profile: Profile, engineSessionId: string, cwd: string): Promise<ChatItem[]>
+  /**
+   * A copy of the engine's conversation that ends right before Jolty's user message number `keep` (0-based) of `total` (see
+   * cutPoint in shared/branch.ts): the new id, '' when nothing comes before it, undefined when the history does not split there.
+   * Engines without it (ACP, Gemini web) start over with a brief instead.
+   */
+  forkBefore?(profile: Profile, engineSessionId: string, cwd: string, keep: number, total: number): Promise<string | undefined>
+  /** puts away an engine conversation an undo replaced (archived, so it can still be found) */
+  retire?(profile: Profile, engineSessionId: string, cwd: string): Promise<void>
   limits(profile: Profile): Promise<RateLimitSnapshot | undefined>
   shutdown(): Promise<void>
 }
