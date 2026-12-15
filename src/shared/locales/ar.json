@@ -1949,5 +1949,13 @@
  "Folosește {tool}": "يستخدم {tool}",
  "Așteaptă răspunsul tău": "ينتظر إجابتك",
  "Așteaptă o comandă în fundal": "ينتظر أمرًا في الخلفية",
- "Așteaptă sesiunile pornite ({n})": "ينتظر الجلسات التي بدأها ({n})"
+ "Așteaptă sesiunile pornite ({n})": "ينتظر الجلسات التي بدأها ({n})",
+ "Răspuns": "إجابة",
+ "Menționează mesajul": "الإشارة إلى الرسالة",
+ "Menționează mesajul: următorul tău mesaj se va referi la acesta": "الإشارة إلى الرسالة: ستشير رسالتك التالية إليها",
+ "Răspunde la selecție": "الرد على التحديد",
+ "Mesaje menționate": "الرسائل المشار إليها",
+ "Scoate mențiunea": "إزالة الإشارة",
+ "Arată mesajul menționat": "عرض الرسالة المشار إليها",
+ "S-a oprit cu o eroare": "توقف بسبب خطأ"
 }

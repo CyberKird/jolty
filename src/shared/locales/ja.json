@@ -1949,5 +1949,13 @@
  "Folosește {tool}": "{tool} を使用中",
  "Așteaptă răspunsul tău": "あなたの回答を待っています",
  "Așteaptă o comandă în fundal": "バックグラウンドのコマンドを待っています",
- "Așteaptă sesiunile pornite ({n})": "開始したセッションを待っています ({n})"
+ "Așteaptă sesiunile pornite ({n})": "開始したセッションを待っています ({n})",
+ "Răspuns": "回答",
+ "Menționează mesajul": "このメッセージをメンション",
+ "Menționează mesajul: următorul tău mesaj se va referi la acesta": "このメッセージをメンション:次のメッセージはこれを参照します",
+ "Răspunde la selecție": "選択範囲に返信",
+ "Mesaje menționate": "メンションされたメッセージ",
+ "Scoate mențiunea": "メンションを外す",
+ "Arată mesajul menționat": "メンションされたメッセージを表示",
+ "S-a oprit cu o eroare": "エラーで停止しました"
 }

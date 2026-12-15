@@ -1949,5 +1949,13 @@
  "Folosește {tool}": "{tool} 사용 중",
  "Așteaptă răspunsul tău": "답변을 기다리는 중",
  "Așteaptă o comandă în fundal": "백그라운드 명령을 기다리는 중",
- "Așteaptă sesiunile pornite ({n})": "시작한 세션을 기다리는 중 ({n})"
+ "Așteaptă sesiunile pornite ({n})": "시작한 세션을 기다리는 중 ({n})",
+ "Răspuns": "답변",
+ "Menționează mesajul": "메시지 멘션",
+ "Menționează mesajul: următorul tău mesaj se va referi la acesta": "메시지 멘션: 다음 메시지가 이 메시지를 참조합니다",
+ "Răspunde la selecție": "선택 영역에 답장",
+ "Mesaje menționate": "멘션된 메시지",
+ "Scoate mențiunea": "멘션 제거",
+ "Arată mesajul menționat": "멘션된 메시지 보기",
+ "S-a oprit cu o eroare": "오류로 중단됨"
 }

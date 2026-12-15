@@ -1949,5 +1949,13 @@
  "Folosește {tool}": "{tool} का उपयोग कर रहा है",
  "Așteaptă răspunsul tău": "आपके जवाब का इंतज़ार",
  "Așteaptă o comandă în fundal": "बैकग्राउंड कमांड का इंतज़ार",
- "Așteaptă sesiunile pornite ({n})": "शुरू किए गए सत्रों का इंतज़ार ({n})"
+ "Așteaptă sesiunile pornite ({n})": "शुरू किए गए सत्रों का इंतज़ार ({n})",
+ "Răspuns": "उत्तर",
+ "Menționează mesajul": "संदेश का उल्लेख करें",
+ "Menționează mesajul: următorul tău mesaj se va referi la acesta": "संदेश का उल्लेख करें: आपका अगला संदेश इसी का संदर्भ देगा",
+ "Răspunde la selecție": "चयन का उत्तर दें",
+ "Mesaje menționate": "उल्लेखित संदेश",
+ "Scoate mențiunea": "उल्लेख हटाएँ",
+ "Arată mesajul menționat": "उल्लेखित संदेश दिखाएँ",
+ "S-a oprit cu o eroare": "त्रुटि के साथ रुक गया"
 }

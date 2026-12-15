@@ -1949,5 +1949,13 @@
  "Folosește {tool}": "Memakai {tool}",
  "Așteaptă răspunsul tău": "Menunggu jawabanmu",
  "Așteaptă o comandă în fundal": "Menunggu perintah di latar belakang",
- "Așteaptă sesiunile pornite ({n})": "Menunggu sesi yang dimulai ({n})"
+ "Așteaptă sesiunile pornite ({n})": "Menunggu sesi yang dimulai ({n})",
+ "Răspuns": "Jawaban",
+ "Menționează mesajul": "Sebut pesan ini",
+ "Menționează mesajul: următorul tău mesaj se va referi la acesta": "Sebut pesan ini: pesan berikutnya akan merujuk ke pesan ini",
+ "Răspunde la selecție": "Balas bagian yang dipilih",
+ "Mesaje menționate": "Pesan yang disebut",
+ "Scoate mențiunea": "Hapus sebutan",
+ "Arată mesajul menționat": "Tampilkan pesan yang disebut",
+ "S-a oprit cu o eroare": "Berhenti karena kesalahan"
 }

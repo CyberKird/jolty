@@ -1949,5 +1949,13 @@
  "Folosește {tool}": "Usando {tool}",
  "Așteaptă răspunsul tău": "Aguardando sua resposta",
  "Așteaptă o comandă în fundal": "Aguardando um comando em segundo plano",
- "Așteaptă sesiunile pornite ({n})": "Aguardando as sessões iniciadas ({n})"
+ "Așteaptă sesiunile pornite ({n})": "Aguardando as sessões iniciadas ({n})",
+ "Răspuns": "Resposta",
+ "Menționează mesajul": "Mencionar a mensagem",
+ "Menționează mesajul: următorul tău mesaj se va referi la acesta": "Mencionar a mensagem: sua próxima mensagem vai se referir a esta",
+ "Răspunde la selecție": "Responder à seleção",
+ "Mesaje menționate": "Mensagens mencionadas",
+ "Scoate mențiunea": "Remover a menção",
+ "Arată mesajul menționat": "Mostrar a mensagem mencionada",
+ "S-a oprit cu o eroare": "Parou com um erro"
 }
