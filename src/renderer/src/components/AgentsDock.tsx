@@ -150,7 +150,11 @@ function useRoom(bar: React.RefObject<HTMLDivElement | null>, on: boolean): numb
     const el = bar.current
     const main = el?.closest('.main') as HTMLElement | null
     if (!on || !el || !main) return
-    const measure = (): void => setRoom(Math.max(160, Math.round(main.getBoundingClientRect().bottom - el.getBoundingClientRect().bottom)))
+    // a theme that floats the bar keeps a gap round the sheet (--agents-gap, Glass and Frost)
+    const measure = (): void => {
+      const gap = parseFloat(getComputedStyle(el).getPropertyValue('--agents-gap')) || 0
+      setRoom(Math.max(160, Math.round(main.getBoundingClientRect().bottom - el.getBoundingClientRect().bottom - gap)))
+    }
     measure()
     const ro = new ResizeObserver(measure)
     ro.observe(main)
@@ -182,14 +186,18 @@ export function AgentsDock({ session }: { session: SessionMeta }) {
   }, [])
   useEffect(() => {
     if (!open) return
+    // Esc steps back (agent, then list). Focus inside the bar takes it first; focus in the message box keeps Esc for the box (stop)
     const onKey = (e: KeyboardEvent): void => {
       if (e.key !== 'Escape' || e.defaultPrevented) return
+      const a = document.activeElement
+      if (a && a !== document.body && !bar.current?.contains(a)) return
       e.preventDefault()
+      e.stopPropagation()
       if (viewing) setViewing(undefined)
       else setOpen(false)
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
   }, [open, viewing])
   const onOpen = useCallback((a: AgentInfo) => setViewing(a), [])
   if (!total.total) return null
@@ -197,7 +205,7 @@ export function AgentsDock({ session }: { session: SessionMeta }) {
   const isRunOpen = (r: AgentRun): boolean => runOpen[r.id] ?? (runs.length === 1 || r.agents.some((a) => a.state === 'running' || a.state === 'failed'))
   const isPhaseOpen = (r: AgentRun) => (g: PhaseGroup): boolean => phaseOpenBy[`${r.id}/${g.name}`] ?? (g.running > 0 || g.failed > 0 || groupByPhase(r).length === 1)
   return (
-    <div className={`agents-dock ${open ? 'is-open' : ''} ${live ? 'is-live' : ''}`} ref={bar}>
+    <div className={`agents-dock ${open ? 'is-open' : ''} ${live ? 'is-live' : ''} ${running ? 'chat-busy' : ''}`} ref={bar}>
       <button type="button" className="agents-dock-head" aria-expanded={open} onClick={() => (open ? close() : setOpen(true))} title={open ? tr("Ascunde agenții (Esc)") : tr("Arată agenții acestei conversații")}>
         <span className={`agent-mark ${live ? 'running' : 'idle'}`} aria-hidden="true" />
         <span className="agents-dock-title">{tr("Agenți")}</span>

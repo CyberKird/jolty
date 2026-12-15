@@ -167,7 +167,10 @@ try {
   await pause(600)
   check((await win.locator('.agent-view .tool.error, .agent-view .steps').count()) >= 1, 'the failed agent shows its failing call')
   await shot('view-failed')
-  await win.locator('.agent-view-back').click()
+  // Esc steps back to the list (focus sits on the Back button, not in the message box)
+  await win.keyboard.press('Escape')
+  await win.waitForSelector('.agents-panel .agent-row')
+  check((await win.locator('.agent-view').count()) === 0, 'Esc goes back from an agent to the list')
 
   // ---- the journal says one more is done: the row changes without a reload
   fs.appendFileSync(path.join(wf, 'journal.jsonl'), JSON.stringify({ type: 'result', key: 'k5', agentId: 'aread4', result: {} }) + '\n')

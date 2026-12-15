@@ -103,7 +103,7 @@ export function AgentView({ sessionId, agent, onBack }: { sessionId: string; age
   return (
     <div className="agent-view" data-state={agent.state}>
       <div className="agent-view-head">
-        <button type="button" className="btn ghost small icon agent-view-back" onClick={onBack} title={tr("Înapoi la agenți (Esc)")} aria-label={tr("Înapoi la agenți (Esc)")}>
+        <button type="button" className="btn ghost small icon agent-view-back" autoFocus onClick={onBack} title={tr("Înapoi la agenți (Esc)")} aria-label={tr("Înapoi la agenți (Esc)")}>
           <ArrowLeft size={15} />
         </button>
         <AgentMark state={agent.state} />

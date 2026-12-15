@@ -128,6 +128,8 @@ svg.agent-mark.failed {
     opacity: 0;
   }
 }
+/* one loop at a time: while the chat itself works its own loader moves, the bar's mark rests (the open panel still breathes) */
+.agents-dock.chat-busy:not(.is-open) > .agents-dock-head span.agent-mark.running::after,
 html.doc-hidden span.agent-mark.running::after,
 html.reduce-motion span.agent-mark.running::after,
 .low-power span.agent-mark.running::after {
@@ -431,15 +433,36 @@ html.reduce-motion span.agent-mark.running::after,
   }
 }
 
-/* Glass and Frost: the bar is part of the glass, the sheet over the conversation is dense (text sits under it) */
-html:is([data-theme='glass'], [data-theme='frost']) .agents-dock {
-  background: transparent;
+/* Glass and Frost: the chat header floats over the messages, so the bar floats under it as a second pill and the messages keep
+   room for both. Dense fills, no second blur: text scrolls under the bar and the sheet, and a lens there would redraw with it. */
+html:is([data-theme='glass'], [data-theme='frost']) {
+  --agents-gap: 20px;
+}
+html:is([data-theme='glass'], [data-theme='frost']) #root .main > .agents-dock {
+  position: absolute;
+  top: 66px;
+  inset-inline: 14px;
+  z-index: 7;
+  border: 0;
+  border-radius: 18px;
+  background: var(--glass-sheen), var(--glass-bar-solid);
+  box-shadow: var(--glass-rim);
+}
+html:is([data-theme='glass'], [data-theme='frost']) .main:has(> .agents-dock) > .messages {
+  padding-top: 122px;
+}
+html:is([data-theme='glass'], [data-theme='frost']) .agents-dock-head {
+  border-radius: 18px;
 }
 html:is([data-theme='glass'], [data-theme='frost']) .agents-sheet {
+  top: calc(100% + 6px);
+  border: 0;
+  border-radius: 18px;
   background: var(--glass-sheen), linear-gradient(var(--glass-pop-solid), var(--glass-pop-solid)), var(--glass-pop-solid);
-  border-radius: 0;
+  box-shadow: var(--glass-rim), 0 18px 40px rgba(0, 0, 0, 0.35);
 }
-html:is([data-theme='glass'], [data-theme='frost']) :is(.agents-dock, .agents-sheet, .agent-view, .agents-panel, .agents-run, .agents-phase, .agents-rows, .agent-view-head) {
+/* every block of the theme gets round corners: inside the sheet they would clip the rows and the first letters */
+html:is([data-theme='glass'], [data-theme='frost']) :is(.agent-view, .agents-panel, .agents-run, .agents-phase, .agents-rows, .agent-view-head, .agent-messages) {
   border-radius: 0;
 }
 .low-power .agents-sheet {
