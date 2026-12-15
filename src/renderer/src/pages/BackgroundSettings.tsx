@@ -11,7 +11,7 @@ export function BackgroundSettings() {
   const [st, setSt] = useState<BackgroundState>()
   const [error, setError] = useState('')
   const [recording, setRecording] = useState(false)
-  useEffect(() => void api.background.state().then(setSt), [])
+  useEffect(() => void api.background.state().then(setSt, () => undefined), [])
   if (!st) return null
 
   const save = async (patch: Parameters<typeof api.app.saveSettings>[0]): Promise<void> => {

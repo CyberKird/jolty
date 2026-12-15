@@ -1965,5 +1965,20 @@
  "Jolty nu trimite nicio statistică, în afară de numărarea anonimă de mai jos, care e oprită până o pornești tu. Pornește Claude Code și Codex cu telemetria, rapoartele de erori, sondajele de feedback și traficul neesențial oprite. Conversațiile, cheile și consumul rămân doar pe PC-ul tău.": "Jolty tidak mengirim statistik apa pun, kecuali penghitungan anonim di bawah, yang nonaktif sampai kamu mengaktifkannya. Jolty menjalankan Claude Code dan Codex dengan telemetri, laporan error, survei umpan balik, dan lalu lintas yang tidak penting dimatikan. Percakapan, kunci, dan pemakaian tetap hanya di PC-mu.",
  "Numărul de pe acest PC:": "Nomor di PC ini:",
  "Pornește numărarea anonimă; o poți opri oricând din Setări": "Menyalakan penghitungan anonim; kamu bisa mematikannya kapan saja di Pengaturan",
- "Nu se trimite nimic și nu mai întreb": "Tidak ada yang dikirim dan aku tidak akan bertanya lagi"
+ "Nu se trimite nimic și nu mai întreb": "Tidak ada yang dikirim dan aku tidak akan bertanya lagi",
+ "Un fișier Jolty era deteriorat ({names}). Am pus înapoi ultima lui copie bună.": "Sebuah file Jolty rusak ({names}). Salinan baiknya yang terakhir sudah dikembalikan.",
+ "Un fișier Jolty era deteriorat ({names}) și nu avea o copie bună. L-am pus deoparte în datele Jolty, nu l-am șters.": "Sebuah file Jolty rusak ({names}) dan tidak punya salinan yang baik. File itu disisihkan di data Jolty, tidak dihapus.",
+ "Partea asta s-a oprit dintr-o eroare.": "Bagian ini berhenti karena sebuah kesalahan.",
+ "Șterge toate datele…": "Hapus semua data…",
+ "Diagnostic": "Diagnostik",
+ "Un jurnal local cu erorile din Jolty, fără conversații și fără chei. Rămâne pe PC-ul tău; îl trimiți doar tu, dacă vrei.": "Log lokal berisi kesalahan di Jolty, tanpa percakapan dan tanpa kunci. Log ini tetap di PC Anda; hanya Anda yang mengirimnya, jika mau.",
+ "Copiază diagnosticul": "Salin diagnostik",
+ "Deschide jurnalul": "Buka log",
+ "Diagnosticul e copiat. Îl poți lipi într-un raport sau un email.": "Diagnostik disalin. Anda bisa menempelkannya ke laporan atau email.",
+ "Ștergi toate datele Jolty?": "Hapus semua data Jolty?",
+ "Se șterg conversațiile, setările, conturile adăugate în Jolty cu cheile lor, programările și jurnalul. Jolty repornește apoi ca la prima instalare. Backup-urile din cloud și datele lui Claude Code și Codex din ~/.claude și ~/.codex rămân neatinse. Nu se poate anula.": "Percakapan, pengaturan, akun yang ditambahkan di Jolty beserta kuncinya, jadwal, dan log akan dihapus. Setelah itu Jolty mulai ulang seperti baru dipasang. Cadangan di cloud serta data Claude Code dan Codex di ~/.claude dan ~/.codex tidak disentuh. Tindakan ini tidak bisa dibatalkan.",
+ "Șterge conversațiile, conturile și setările Jolty de pe acest PC. Windows te întreabă înainte.": "Menghapus obrolan, akun, dan pengaturan Jolty dari PC ini. Windows akan bertanya dulu.",
+ "Copiază versiunile, datele de bază ale PC-ului și finalul jurnalului, fără conversații sau chei": "Menyalin versi, info dasar PC ini, dan bagian akhir log, tanpa obrolan atau kunci",
+ "Deschide folderul cu jurnalul local": "Membuka folder berisi log lokal",
+ "Desenează din nou doar partea asta, restul ferestrei rămâne cum e": "Menggambar ulang bagian ini saja, bagian jendela lainnya tetap seperti semula"
 }

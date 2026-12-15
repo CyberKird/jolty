@@ -1,22 +1,23 @@
-import { Coffee, Cpu, Keyboard, ExternalLink, UserRound, Eye, FolderOpen, Gauge, Globe, Info, Languages, Loader2, RefreshCw, Save, ShieldCheck, Sparkles, SlidersHorizontal, ZoomIn } from 'lucide-react'
+import { Coffee, Cpu, Trash2, Keyboard, ExternalLink, UserRound, Eye, FolderOpen, Gauge, Globe, Info, Languages, Loader2, RefreshCw, Save, ShieldCheck, Sparkles, SlidersHorizontal, ZoomIn } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { AppSettings } from '@shared/types'
 import { isAcp } from '@shared/types'
 import { AccountSettings } from './AccountSettings'
 import { BrowserSettings } from './BrowserSettings'
 import { BackgroundSettings } from './BackgroundSettings'
+import { DiagnosticsCard } from './DiagnosticsCard'
 import { PhoneSettings } from './PhoneSettings'
 import { ThemeSettings } from './ThemeSettings'
 import { ComputerSettings } from './ComputerSettings'
 import { ChildSessionsSettings } from './ChildSessionsSettings'
 import { DictationSettings } from './DictationSettings'
-import { api, timeAgo, useStore } from '../store'
+import { api, errMsg, timeAgo, useStore } from '../store'
 import { setMascot, setMascotSize } from '../mascot/Mascot'
 import { openWhatsNew } from '../components/WhatsNew'
 import { openShortcuts } from '../components/Shortcuts'
 import { PageTabs, useSavedTab } from '../components/PageTabs'
 import { soundsOn } from '../mascot/sfx'
-import { setLowPowerMode } from '../lowpower'
+import { reduceMotion, setLowPowerMode } from '../lowpower'
 import { getLang, LANGUAGES, tr } from '@shared/i18n'
 import { GEMINI_BROWSER } from '@shared/gemini'
 import { KOFI_URL } from '@shared/links'
@@ -28,6 +29,8 @@ const TABS = ['general', 'account', 'models', 'tools', 'privacy', 'about'] as co
 type Tab = (typeof TABS)[number]
 /** the tabs with fields that wait for Save (paths, the vision profile, the browser profile) */
 const NEEDS_SAVE: Tab[] = ['models', 'tools']
+/** A paired phone shows the PC's settings: what acts on the PC's own files (the log, deleting the data) stays at the PC. */
+const onPhone = (): boolean => document.documentElement.classList.contains('remote')
 
 export function SettingsPage() {
   const profiles = useStore((s) => s.profiles)
@@ -101,7 +104,7 @@ export function SettingsPage() {
               <label className="card row" style={{ marginBottom: 14, cursor: 'pointer' }}>
                 <input
                   type="checkbox"
-                  checked={Boolean(s.reduceMotion)}
+                  checked={reduceMotion(s.reduceMotion)}
                   onChange={async (e) => {
                     const reduceMotion = e.target.checked
                     document.documentElement.classList.toggle('reduce-motion', reduceMotion)
@@ -448,7 +451,13 @@ export function SettingsPage() {
                 <button className="btn small" onClick={() => void api.app.openPath(s.dataDir)} title={s.dataDir}>
                   {tr("Deschide datele Jolty")}
                 </button>
+                {!onPhone() && (
+                  <button className="btn small danger" onClick={() => void api.app.wipeData().catch((e) => toast(errMsg(e), true))} title={tr("Șterge conversațiile, conturile și setările Jolty de pe acest PC. Windows te întreabă înainte.")}>
+                    <Trash2 size={13} /> {tr("Șterge toate datele…")}
+                  </button>
+                )}
               </div>
+              {!onPhone() && <DiagnosticsCard />}
             </>
           )}
         </div>

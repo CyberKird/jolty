@@ -68,9 +68,38 @@ export const isRtl = (): boolean => current === 'ar'
 /** For dates and numbers. */
 export const dateLocale = (): string => (current === 'ro' ? 'ro-RO' : current)
 
+const fill = (s: string, vars?: Record<string, unknown>): string => (vars ? s.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m)) : s)
+
 /** `tr('Continuă în {name}', { name })`: the text in the current language, with its {placeholders} filled. */
 export function tr(src: string, vars?: Record<string, unknown>): string {
   // a text not translated into the chosen language yet shows in English (when English has it), not in the Romanian of the code
-  const s = current === 'ro' ? src : (LOCALES[current]?.[src] ?? LOCALES.en?.[src] ?? src)
-  return vars ? s.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m)) : s
+  return fill(current === 'ro' ? src : (LOCALES[current]?.[src] ?? LOCALES.en?.[src] ?? src), vars)
+}
+
+const plurals = new Map<string, Intl.PluralRules>()
+const pluralOf = (n: number, lang: string): Intl.LDMLPluralRule => {
+  let rules = plurals.get(lang)
+  if (!rules) plurals.set(lang, (rules = new Intl.PluralRules(lang)))
+  return rules.select(n)
+}
+
+/**
+ * A text with a count in it, in the form the language uses for that number. `src` is the Romanian text for 2 to 19 and the
+ * dictionaries' key, so the existing translation stays the general form. Romanian's other forms come with the call: `one`
+ * (1) and `many` (20 and up, "20 de conversații"). A dictionary adds the forms its grammar has as `<key>#one`, `#two`,
+ * `#few`, `#many` or `#zero` (Intl.PluralRules' names). `{n}` is filled with the count. A text the chosen language has not
+ * got yet comes in English, with English's forms, like tr().
+ */
+export function trn(src: string, n: number, vars?: Record<string, unknown>, ro?: { one?: string; many?: string }): string {
+  const all = { ...vars, n }
+  if (current === 'ro') {
+    const kind = pluralOf(n, 'ro-RO')
+    return fill((kind === 'one' ? ro?.one : kind === 'other' ? ro?.many : undefined) ?? src, all)
+  }
+  const dict = LOCALES[current]
+  if (dict?.[src] === undefined && LOCALES.en?.[src] !== undefined) {
+    const en = LOCALES.en
+    return fill(en[`${src}#${pluralOf(n, 'en')}`] ?? en[src], all)
+  }
+  return fill(dict?.[`${src}#${pluralOf(n, current)}`] ?? dict?.[src] ?? src, all)
 }

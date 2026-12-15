@@ -1965,5 +1965,20 @@
  "Jolty nu trimite nicio statistică, în afară de numărarea anonimă de mai jos, care e oprită până o pornești tu. Pornește Claude Code și Codex cu telemetria, rapoartele de erori, sondajele de feedback și traficul neesențial oprite. Conversațiile, cheile și consumul rămân doar pe PC-ul tău.": "لا يرسل Jolty أي إحصاءات، باستثناء الإحصاء المجهول أدناه الذي يبقى متوقفًا حتى تشغّله أنت. يشغّل Claude Code وCodex مع إيقاف القياس عن بُعد وتقارير الأخطاء واستبيانات الملاحظات وحركة البيانات غير الضرورية. تبقى المحادثات والمفاتيح والاستهلاك على جهازك فقط.",
  "Numărul de pe acest PC:": "الرقم على هذا الجهاز:",
  "Pornește numărarea anonimă; o poți opri oricând din Setări": "يشغّل العدّ المجهول؛ يمكنك إيقافه في أي وقت من الإعدادات",
- "Nu se trimite nimic și nu mai întreb": "لن يُرسل شيء ولن أسأل مرة أخرى"
+ "Nu se trimite nimic și nu mai întreb": "لن يُرسل شيء ولن أسأل مرة أخرى",
+ "Un fișier Jolty era deteriorat ({names}). Am pus înapoi ultima lui copie bună.": "كان أحد ملفات Jolty تالفًا ({names}). أُعيدت آخر نسخة سليمة منه.",
+ "Un fișier Jolty era deteriorat ({names}) și nu avea o copie bună. L-am pus deoparte în datele Jolty, nu l-am șters.": "كان أحد ملفات Jolty تالفًا ({names}) ولم تكن له نسخة سليمة. نُقل جانبًا داخل بيانات Jolty ولم يُحذف.",
+ "Partea asta s-a oprit dintr-o eroare.": "توقف هذا الجزء بسبب خطأ.",
+ "Șterge toate datele…": "حذف كل البيانات…",
+ "Diagnostic": "التشخيص",
+ "Un jurnal local cu erorile din Jolty, fără conversații și fără chei. Rămâne pe PC-ul tău; îl trimiți doar tu, dacă vrei.": "سجل محلي لأخطاء Jolty، من دون المحادثات ومن دون المفاتيح. يبقى على جهازك، ولا يُرسل إلا إذا أرسلته أنت.",
+ "Copiază diagnosticul": "نسخ التشخيص",
+ "Deschide jurnalul": "فتح السجل",
+ "Diagnosticul e copiat. Îl poți lipi într-un raport sau un email.": "تم نسخ التشخيص. يمكنك لصقه في تقرير أو بريد إلكتروني.",
+ "Ștergi toate datele Jolty?": "حذف كل بيانات Jolty؟",
+ "Se șterg conversațiile, setările, conturile adăugate în Jolty cu cheile lor, programările și jurnalul. Jolty repornește apoi ca la prima instalare. Backup-urile din cloud și datele lui Claude Code și Codex din ~/.claude și ~/.codex rămân neatinse. Nu se poate anula.": "ستُحذف المحادثات والإعدادات والحسابات المضافة في Jolty مع مفاتيحها والمهام المجدولة والسجل. ثم يعيد Jolty التشغيل كأنه مثبت من جديد. تبقى النسخ الاحتياطية في السحابة وبيانات Claude Code وCodex في ‎~/.claude و‎~/.codex كما هي. لا يمكن التراجع عن ذلك.",
+ "Șterge conversațiile, conturile și setările Jolty de pe acest PC. Windows te întreabă înainte.": "يحذف محادثات Jolty وحساباته وإعداداته من هذا الحاسوب. يسألك Windows أولًا.",
+ "Copiază versiunile, datele de bază ale PC-ului și finalul jurnalului, fără conversații sau chei": "ينسخ الإصدارات والمعلومات الأساسية لهذا الحاسوب ونهاية السجل، دون المحادثات أو المفاتيح",
+ "Deschide folderul cu jurnalul local": "يفتح المجلد الذي يحتوي على السجل المحلي",
+ "Desenează din nou doar partea asta, restul ferestrei rămâne cum e": "يعيد رسم هذا الجزء فقط، ويبقى باقي النافذة كما هو"
 }

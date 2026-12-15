@@ -57,8 +57,8 @@ nsis:
   installerIcon: build/icon.ico
   uninstallerIcon: build/icon.ico
   include: build/installer.nsh
-  # Romanian installer texts
-  language: "1048"
-  installerLanguages: [ro_RO]
+  # the installer speaks Romanian on a Romanian Windows and English everywhere else (the app itself has 12 languages)
+  language: "1033"
+  installerLanguages: [ro_RO, en_US]
   # conversations, profiles and logins stay after an uninstall
   deleteAppDataOnUninstall: false

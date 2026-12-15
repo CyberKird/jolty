@@ -10,6 +10,7 @@
 // Releases are public on GitHub, so the app reads them anonymously: no credential is stored or sent.
 // electron-updater checks the SHA-512 in latest.yml.
 import { app, Notification } from 'electron'
+import * as diag from './diag'
 import electronUpdater from 'electron-updater'
 import type { UpdateStatus } from '@shared/types'
 import { tr } from '@shared/i18n'
@@ -96,7 +97,10 @@ export function init(onChange: (s: UpdateStatus) => void, onFocus: () => void, a
       n.show()
     }
   })
-  autoUpdater.on('error', (err) => fail(err?.message))
+  autoUpdater.on('error', (err) => {
+    diag.log('update', err?.message || 'update failed')
+    fail(err?.message)
+  })
   if (!app.isPackaged || process.env.JOLTY_TEST) return
   setTimeout(() => void check(), 15000)
   setInterval(() => void check(), EVERY)

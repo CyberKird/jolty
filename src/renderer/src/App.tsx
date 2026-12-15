@@ -13,9 +13,10 @@ import { Sidebar } from './components/Sidebar'
 import { api, liveRows, useStore } from './store'
 import { batchDeltas } from './event-batch'
 import { liveKey } from './live-keys'
-import { lowPower, setLowPowerMode } from './lowpower'
+import { lowPower, onOsMotionChange, reduceMotion, setLowPowerMode } from './lowpower'
 import { applyTheme, setClear } from './theme'
 import { getLang, isRtl, tr } from '@shared/i18n'
+import { PageBoundary, PageLoading } from './components/PageBoundary'
 import { useShallow } from 'zustand/shallow'
 
 // secondary pages load when first opened: the chat is on screen sooner
@@ -140,7 +141,7 @@ export function App() {
     const applySettings = (): void =>
       void api.app.settings().then((s) => {
         // a phone keeps its own choice (remote/motion.ts), the PC's does not reach it
-        if (!document.documentElement.classList.contains('remote')) document.documentElement.classList.toggle('reduce-motion', Boolean(s.reduceMotion))
+        if (!document.documentElement.classList.contains('remote')) document.documentElement.classList.toggle('reduce-motion', reduceMotion(s.reduceMotion))
         setLowPowerMode(s.lowPower)
         applyTheme(s.theme, s.glassClear)
         // without Windows' transparency effects the window stays solid, so the page must not thin out either
@@ -149,12 +150,30 @@ export function App() {
     applySettings()
     // a preference changed on the PC or on a phone: the look follows at once
     window.addEventListener('jolty:settings', applySettings)
+    const offOsMotion = onOsMotionChange(applySettings)
     document.documentElement.lang = getLang()
     document.documentElement.dir = isRtl() ? 'rtl' : 'ltr'
+    // a file cut short by a crash or a full disk: say what happened instead of starting quietly with an empty list
+    void api.app
+      .damagedFiles()
+      .then((list) => {
+        if (!list.length) return
+        const names = list.map((f) => f.name).join(', ')
+        const lost = list.some((f) => !f.restored)
+        const text = lost
+          ? tr("Un fișier Jolty era deteriorat ({names}) și nu avea o copie bună. L-am pus deoparte în datele Jolty, nu l-am șters.", { names })
+          : tr("Un fișier Jolty era deteriorat ({names}). Am pus înapoi ultima lui copie bună.", { names })
+        useStore.getState().toast(text, lost, {
+          label: tr("Deschide datele Jolty"),
+          run: () => void api.app.settings().then((s) => (s.dataDir ? api.app.openPath(s.dataDir) : undefined))
+        })
+      })
+      .catch(() => undefined)
     void api.updates.status().then((status) => onEvent({ type: 'update', status }))
     void api.power.state().then((p) => onEvent({ type: 'power', ...p }))
     return () => {
       off()
+      offOsMotion()
       window.removeEventListener('jolty:settings', applySettings)
     }
   }, [loadProfiles, loadSessions, loadUsage, onEvent])
@@ -195,20 +214,29 @@ export function App() {
       <TitleBar />
       <Sidebar />
       <main className="main">
-        {isChat && (session ? <ChatView key={session.id} session={session} /> : newUser ? <Welcome /> : <NewChat />)}
-        <Suspense fallback={null}>
-          {page === 'import' && <ImportPage />}
-          {page === 'accounts' && <AccountsPage />}
-          {page === 'local' && <LocalPage />}
-          {page === 'usage' && <UsagePage />}
-          {page === 'schedules' && <SchedulesPage />}
-          {page === 'library' && <LibraryPage />}
-          {page === 'skills' && <SkillsPage />}
-          {page === 'system' && <SystemPage />}
-          {page === 'settings' && <SettingsPage />}
-        </Suspense>
+        {/* moving to another page or chat clears an error shown here; the tree itself is the same as without the boundary */}
+        <PageBoundary resetKey={isChat ? `chat:${session?.id ?? ''}` : page}>
+          {isChat && (session ? <ChatView key={session.id} session={session} /> : newUser ? <Welcome /> : <NewChat />)}
+          <Suspense fallback={<PageLoading />}>
+            {page === 'import' && <ImportPage />}
+            {page === 'accounts' && <AccountsPage />}
+            {page === 'local' && <LocalPage />}
+            {page === 'usage' && <UsagePage />}
+            {page === 'schedules' && <SchedulesPage />}
+            {page === 'library' && <LibraryPage />}
+            {page === 'skills' && <SkillsPage />}
+            {page === 'system' && <SystemPage />}
+            {page === 'settings' && <SettingsPage />}
+          </Suspense>
+        </PageBoundary>
       </main>
-      {isChat ? <LivePanel session={session} /> : <div />}
+      {isChat ? (
+        <PageBoundary compact resetKey={session?.id ?? ''}>
+          <LivePanel session={session} />
+        </PageBoundary>
+      ) : (
+        <div />
+      )}
       {/* shown only while the live panel is a drawer (CSS): dims the chat, a click closes the drawer */}
       {isChat && <div className="live-scrim" data-state={liveOpen ? 'open' : 'closed'} onClick={() => setLiveOpen(false)} aria-hidden />}
       <ContextMenu />

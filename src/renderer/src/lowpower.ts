@@ -59,3 +59,17 @@ export function setLowPowerMode(next: LowPowerMode | undefined): void {
   root.classList.toggle('low-power', on)
   window.dispatchEvent(new CustomEvent('jolty:lowpower', { detail: on }))
 }
+
+/** Windows' "Animation effects" switched off reaches Chromium as prefers-reduced-motion. */
+const osCalm = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : undefined
+
+/** Jolty's own "Reduce motion" choice when the person made one, else what Windows asks for. */
+export function reduceMotion(saved: boolean | undefined): boolean {
+  return saved ?? Boolean(osCalm?.matches)
+}
+
+/** Calls back when Windows' animation setting changes (only matters while Jolty's own choice is unset). */
+export function onOsMotionChange(cb: () => void): () => void {
+  osCalm?.addEventListener('change', cb)
+  return () => osCalm?.removeEventListener('change', cb)
+}

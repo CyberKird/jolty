@@ -1965,5 +1965,20 @@
  "Jolty nu trimite nicio statistică, în afară de numărarea anonimă de mai jos, care e oprită până o pornești tu. Pornește Claude Code și Codex cu telemetria, rapoartele de erori, sondajele de feedback și traficul neesențial oprite. Conversațiile, cheile și consumul rămân doar pe PC-ul tău.": "Jolty は、下の匿名カウント（オンにするまでオフ）を除き、統計を一切送信しません。Claude Code と Codex は、テレメトリ、エラーレポート、フィードバック調査、必須ではない通信をオフにして起動します。会話、キー、使用量はこの PC にだけ残ります。",
  "Numărul de pe acest PC:": "この PC の番号:",
  "Pornește numărarea anonimă; o poți opri oricând din Setări": "匿名カウントをオンにします。設定からいつでもオフにできます",
- "Nu se trimite nimic și nu mai întreb": "何も送信されず、今後は確認しません"
+ "Nu se trimite nimic și nu mai întreb": "何も送信されず、今後は確認しません",
+ "Un fișier Jolty era deteriorat ({names}). Am pus înapoi ultima lui copie bună.": "Jolty のファイルが破損していました（{names}）。最後の正常なコピーを元に戻しました。",
+ "Un fișier Jolty era deteriorat ({names}) și nu avea o copie bună. L-am pus deoparte în datele Jolty, nu l-am șters.": "Jolty のファイルが破損していました（{names}）。正常なコピーがなかったため、削除せずに Jolty のデータ内に退避しました。",
+ "Partea asta s-a oprit dintr-o eroare.": "この部分はエラーで停止しました。",
+ "Șterge toate datele…": "すべてのデータを削除…",
+ "Diagnostic": "診断",
+ "Un jurnal local cu erorile din Jolty, fără conversații și fără chei. Rămâne pe PC-ul tău; îl trimiți doar tu, dacă vrei.": "Jolty のエラーを記録したローカルのログです。会話やキーは含まれません。PC に保存され、送るかどうかはあなたが決めます。",
+ "Copiază diagnosticul": "診断をコピー",
+ "Deschide jurnalul": "ログを開く",
+ "Diagnosticul e copiat. Îl poți lipi într-un raport sau un email.": "診断をコピーしました。レポートやメールに貼り付けられます。",
+ "Ștergi toate datele Jolty?": "Jolty のデータをすべて削除しますか？",
+ "Se șterg conversațiile, setările, conturile adăugate în Jolty cu cheile lor, programările și jurnalul. Jolty repornește apoi ca la prima instalare. Backup-urile din cloud și datele lui Claude Code și Codex din ~/.claude și ~/.codex rămân neatinse. Nu se poate anula.": "会話、設定、Jolty に追加したアカウントとそのキー、スケジュール、ログが削除されます。その後 Jolty は新規インストール時と同じ状態で再起動します。クラウドのバックアップと、~/.claude と ~/.codex にある Claude Code と Codex のデータはそのまま残ります。元に戻すことはできません。",
+ "Șterge conversațiile, conturile și setările Jolty de pe acest PC. Windows te întreabă înainte.": "この PC から Jolty のチャット、アカウント、設定を削除します。実行前に Windows が確認します。",
+ "Copiază versiunile, datele de bază ale PC-ului și finalul jurnalului, fără conversații sau chei": "バージョン、この PC の基本情報、ログの末尾をコピーします。チャットやキーは含みません",
+ "Deschide folderul cu jurnalul local": "ローカルログのフォルダーを開きます",
+ "Desenează din nou doar partea asta, restul ferestrei rămâne cum e": "この部分だけを描き直します。ウィンドウのほかの部分はそのままです"
 }

@@ -90,3 +90,23 @@ test('a limit window that has reset stays as 0% under a live event, so the 5 h r
   const next = store.saveLimit({ profileId: 'lim', updatedAt: now, windows: [{ label: '5 ore', usedPercent: 3, resetsAt: now + 5 * hour }] })
   assert.deepEqual(next.windows.map((w) => [w.label, w.usedPercent]), [['5 ore', 3], ['7 zile', 66]])
 })
+
+test('a damaged chat list is moved aside and the last good copy comes back, never an empty list', () => {
+  const meta = (id: string) => ({ id, title: id, profileId: 'p', cwd: data, createdAt: 1, updatedAt: 1 }) as never
+  store.saveSessions([meta('one')])
+  store.saveSessions([meta('one'), meta('two')])
+  // a crash cut the file short
+  fs.writeFileSync(path.join(data, 'sessions.json'), '[{"id":"one","tit')
+  const back = store.loadSessions()
+  assert.deepEqual(back.map((s) => s.id), ['one'])
+  assert.ok(fs.readdirSync(data).some((f) => f.startsWith('sessions.json.damaged-')), 'the damaged file is kept')
+  assert.deepEqual(store.damagedFiles(), [{ name: 'sessions.json', restored: true }])
+  assert.deepEqual(store.damagedFiles(), [], 'told once')
+})
+
+test('a damaged file without a good copy is kept aside and reported as lost', () => {
+  fs.writeFileSync(path.join(data, 'schedules.json'), '{not json')
+  assert.deepEqual(store.loadSchedules(), [])
+  assert.ok(fs.readdirSync(data).some((f) => f.startsWith('schedules.json.damaged-')))
+  assert.deepEqual(store.damagedFiles(), [{ name: 'schedules.json', restored: false }])
+})

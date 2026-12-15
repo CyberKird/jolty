@@ -2,7 +2,7 @@ import { Cpu, Download, Eye, Gauge, HardDrive, Loader2, MemoryStick, Plus, Refre
 import { useCallback, useEffect, useState } from 'react'
 import type { CatalogModel, HardwareInfo, OllamaStatus } from '@shared/types'
 import { api, errMsg, useStore } from '../store'
-import { tr } from '@shared/i18n'
+import { tr, trn } from '@shared/i18n'
 import { Trans } from '../components/Trans'
 import { useShallow } from 'zustand/shallow'
 
@@ -129,7 +129,7 @@ export function LocalPage() {
             ) : ollama.running ? (
               <>
                 <b>{tr("Pornit")}</b> <span className="muted">{tr("· versiunea {version}", { version: ollama.version })}</span>
-                <div className="muted small">{tr("{n} modele instalate", { n: ollama.models.length })}</div>
+                <div className="muted small">{trn("{n} modele instalate", ollama.models.length, undefined, { one: "{n} model instalat", many: "{n} de modele instalate" })}</div>
               </>
             ) : ollama.installed ? (
               <div className="muted">{tr("Instalat, dar oprit. Pornește aplicația Ollama din meniul Start.")}</div>
@@ -178,8 +178,8 @@ export function LocalPage() {
                   {m.installed && <span className="tag good">{tr("instalat")}</span>}
                 </div>
                 <div className="row wrap" style={{ gap: 6, marginBottom: 10 }}>
-                  <span className="tag volt" title={tr("Estimare orientativă față de modelele Claude")}>
-                    ≈ {m.equivalent}
+                  <span className="tag volt tag-fit" title={`≈ ${m.equivalent}. ${tr("Estimare orientativă față de modelele Claude")}`}>
+                    <span className="tag-text">≈ {m.equivalent}</span>
                   </span>
                   {m.unrestricted && (
                     <span className="tag warn" title={tr("Refuzurile au fost scoase din model. Tu răspunzi de ce generezi cu el.")}>
