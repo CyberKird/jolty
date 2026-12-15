@@ -122,6 +122,9 @@ try {
   const summary = (await win.locator('.agents-dock-head').textContent()) || ''
   console.log('  dock head:', summary)
   check(/3/.test(summary), 'the dock head counts the running agents')
+  // Romanian is the source; English has the texts; a language without them yet (de) falls back to English, not to Romanian
+  const title = (await win.locator('.agents-dock-title').textContent()) || ''
+  check(title === (lang === 'ro' ? 'Agenți' : 'Agents'), `the bar title is in the right language (${lang}: ${title})`)
   await shot('dock-closed')
   await win.locator('.agents-dock-head').click()
   await win.waitForSelector('.agents-panel .agent-row')
@@ -134,7 +137,7 @@ try {
   const progress = (await win.locator('.agents-run .agents-count').first().textContent()) || ''
   check(/\d+\/\d+/.test(progress), `the run shows its progress (${progress})`)
   // the first row of the open phase is a running one
-  const firstState = await win.locator('.agents-phase.open .agent-row').first().getAttribute('data-state')
+  const firstState = await win.locator('.agents-phase.is-open .agent-row').first().getAttribute('data-state')
   check(firstState === 'running', `running agents come first (${firstState})`)
   const hintless = await win.evaluate(() => [...document.querySelectorAll('.agents-dock button, .agents-panel button')].filter((b) => !b.title && !b.getAttribute('aria-label')).length)
   check(hintless === 0, `every button of the panel has a hover hint (${hintless} without)`)

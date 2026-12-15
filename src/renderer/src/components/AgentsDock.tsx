@@ -72,7 +72,7 @@ const AgentRow = memo(function AgentRow({ a, onOpen }: { a: AgentInfo; onOpen: (
       <AgentMark state={a.state} />
       <span className="agent-main">
         <span className="agent-label">{a.label}</span>
-        {a.now && <span className={`agent-now ${a.nowKind || ''}`}>{a.now}</span>}
+        {a.now && <span className={`agent-now k-${a.nowKind || 'none'}`}>{a.now}</span>}
       </span>
       {badge && <span className="agent-model">{badge}</span>}
       <span className="agent-time" aria-label={STATE_TEXT()[a.state]}>
@@ -86,7 +86,7 @@ function Count({ done, total, running, failed }: { done: number; total: number; 
   return (
     <span className="agents-count">
       {running > 0 && <span className="agents-count-run">{tr("{n} rulează", { n: running })}</span>}
-      {failed > 0 && <span className="agents-count-fail">{tr("{n} eșuate", { n: failed })}</span>}
+      {failed > 0 && <span className="agents-count-fail">{failed === 1 ? tr("{n} eșuat", { n: failed }) : tr("{n} eșuate", { n: failed })}</span>}
       <span className="agents-count-done">{`${done}/${total}`}</span>
     </span>
   )
@@ -95,12 +95,12 @@ function Count({ done, total, running, failed }: { done: number; total: number; 
 function Phase({ g, open, onToggle, onOpen }: { g: PhaseGroup; open: boolean; onToggle: () => void; onOpen: (a: AgentInfo) => void }) {
   const named = Boolean(g.name)
   return (
-    <div className={`agents-phase ${open ? 'open' : ''}`}>
+    <div className={`agents-phase ${open ? 'is-open' : ''}`}>
       {named && (
         <button type="button" className="agents-phase-head" aria-expanded={open} onClick={onToggle} title={open ? tr("Restrânge faza") : tr("Extinde faza")}>
           <ChevronRight size={13} className="agents-chev" aria-hidden="true" />
           <span className="agents-phase-name">{g.name}</span>
-          {g.running > 0 && <span className="agent-mark running small" aria-hidden="true" />}
+          {g.running > 0 && <span className="agent-mark running is-small" aria-hidden="true" />}
           <Count done={g.done} total={g.total} running={0} failed={g.failed} />
         </button>
       )}
@@ -125,7 +125,7 @@ function Run({ run, open, phaseOpen, onToggle, onTogglePhase, onOpen }: { run: A
   )
   const title = run.kind === 'workflow' ? tr("Flux de lucru") : tr("Subagenți")
   return (
-    <section className={`agents-run ${open ? 'open' : ''}`} data-run={run.id}>
+    <section className={`agents-run ${open ? 'is-open' : ''}`} data-run={run.id}>
       <button type="button" className="agents-run-head" aria-expanded={open} onClick={onToggle} title={open ? tr("Restrânge grupul") : tr("Extinde grupul")}>
         <ChevronRight size={14} className="agents-chev" aria-hidden="true" />
         <span className="agents-run-title">{title}</span>
@@ -197,7 +197,7 @@ export function AgentsDock({ session }: { session: SessionMeta }) {
   const isRunOpen = (r: AgentRun): boolean => runOpen[r.id] ?? (runs.length === 1 || r.agents.some((a) => a.state === 'running' || a.state === 'failed'))
   const isPhaseOpen = (r: AgentRun) => (g: PhaseGroup): boolean => phaseOpenBy[`${r.id}/${g.name}`] ?? (g.running > 0 || g.failed > 0 || groupByPhase(r).length === 1)
   return (
-    <div className={`agents-dock ${open ? 'open' : ''} ${live ? 'live' : ''}`} ref={bar}>
+    <div className={`agents-dock ${open ? 'is-open' : ''} ${live ? 'is-live' : ''}`} ref={bar}>
       <button type="button" className="agents-dock-head" aria-expanded={open} onClick={() => (open ? close() : setOpen(true))} title={open ? tr("Ascunde agenții (Esc)") : tr("Arată agenții acestei conversații")}>
         <span className={`agent-mark ${live ? 'running' : 'idle'}`} aria-hidden="true" />
         <span className="agents-dock-title">{tr("Agenți")}</span>
@@ -206,7 +206,7 @@ export function AgentsDock({ session }: { session: SessionMeta }) {
         <ChevronDown size={15} className="agents-dock-chev" aria-hidden="true" />
       </button>
       {open && (
-        <div className={`agents-sheet ${viewing ? 'viewing' : ''}`} style={viewing ? { height: room } : { maxHeight: Math.min(room - 8, 620) }}>
+        <div className={`agents-sheet ${viewing ? 'is-viewing' : ''}`} style={viewing ? { height: room } : { maxHeight: Math.min(room - 8, 620) }}>
           {viewing ? (
             <AgentView key={`${viewing.runId}/${viewing.id}`} sessionId={session.id} agent={current ?? viewing} onBack={() => setViewing(undefined)} />
           ) : (

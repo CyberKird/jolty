@@ -52,7 +52,7 @@
   color: var(--grey-2);
   transition: transform var(--t-slow, 220ms) var(--ease);
 }
-.agents-dock.open .agents-dock-chev {
+.agents-dock.is-open .agents-dock-chev {
   transform: rotate(180deg);
 }
 
@@ -100,7 +100,7 @@ span.agent-mark.running::after {
   opacity: 0;
   animation: agent-breathe 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
-span.agent-mark.running.small {
+span.agent-mark.running.is-small {
   width: 10px;
   height: 10px;
 }
@@ -209,8 +209,8 @@ html.reduce-motion span.agent-mark.running::after,
   color: var(--grey-2);
   transition: transform var(--t-slow, 220ms) var(--ease);
 }
-.agents-run.open > .agents-run-head .agents-chev,
-.agents-phase.open > .agents-phase-head .agents-chev {
+.agents-run.is-open > .agents-run-head .agents-chev,
+.agents-phase.is-open > .agents-phase-head .agents-chev {
   transform: rotate(90deg);
 }
 .agents-run-title {
@@ -283,11 +283,11 @@ html.reduce-motion span.agent-mark.running::after,
   font-size: 11.5px;
   color: var(--grey-2);
 }
-.agent-now.tool {
+.agent-now.k-tool {
   font-family: var(--code);
   font-size: 11px;
 }
-.agent-now.thinking {
+.agent-now.k-thinking {
   font-style: italic;
 }
 .agent-row[data-state='failed'] .agent-now {

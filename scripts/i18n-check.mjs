@@ -38,14 +38,25 @@ if (dumpAt > 0) {
 
 const holes = (s) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(',')
 const dir = path.join(root, 'src/shared/locales')
+// texts a branch added in Romanian and English only (pending-i18n/<branch>.json) wait for the other languages: until then tr()
+// shows them in English, so they are reported but do not fail the check. English itself must have every text.
+const english = JSON.parse(fs.readFileSync(path.join(dir, 'en.json'), 'utf8'))
+const pendingDir = path.join(root, 'pending-i18n')
+const pending = new Set(
+  fs.existsSync(pendingDir)
+    ? fs.readdirSync(pendingDir).filter((f) => f.endsWith('.json')).flatMap((f) => Object.keys(JSON.parse(fs.readFileSync(path.join(pendingDir, f), 'utf8'))))
+    : []
+)
 let bad = 0
 for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.json'))) {
   const dict = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'))
-  const missing = [...keys.keys()].filter((k) => typeof dict[k] !== 'string' || !dict[k].trim())
+  const absent = [...keys.keys()].filter((k) => typeof dict[k] !== 'string' || !dict[k].trim())
+  const waiting = file === 'en.json' ? [] : absent.filter((k) => pending.has(k) && typeof english[k] === 'string' && english[k].trim())
+  const missing = absent.filter((k) => !waiting.includes(k))
   const broken = [...keys.keys()].filter((k) => typeof dict[k] === 'string' && holes(dict[k]) !== holes(k))
   const unused = Object.keys(dict).filter((k) => !keys.has(k))
   if (missing.length || broken.length) bad++
-  console.log(`${file}: ${missing.length} missing, ${broken.length} with wrong {placeholders}, ${unused.length} unused`)
+  console.log(`${file}: ${missing.length} missing, ${broken.length} with wrong {placeholders}, ${unused.length} unused${waiting.length ? `, ${waiting.length} pending (shown in English)` : ''}`)
   for (const k of [...missing, ...broken].slice(0, 15)) console.log(`  ${JSON.stringify(k)}  (${keys.get(k)})`)
 }
 console.log(`${keys.size} texts`)
