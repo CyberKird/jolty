@@ -19,6 +19,7 @@ import type { SessionMeta } from '@shared/types'
 import { needsAttention } from '@shared/skills'
 import { useShallow } from 'zustand/shallow'
 import { DevBuild } from './DevBuild'
+import { dropDraft } from '../drafts'
 
 function money(n: number, currency = 'USD'): string {
   const v = n.toFixed(2)
@@ -442,6 +443,7 @@ export function Sidebar() {
     const temporary = saved.find((s) => s.id === id)?.temporary
     const wasActive = activeId === id
     await api.sessions.remove(id)
+    dropDraft(id)
     if (wasActive) await openSession(undefined)
     await loadSessions()
     // a temporary chat leaves nothing behind, so there is nothing to bring back

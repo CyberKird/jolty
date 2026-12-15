@@ -2,6 +2,7 @@
 import { tr } from '@shared/i18n'
 import type { SessionMeta } from '@shared/types'
 import { api, errMsg, useStore } from './store'
+import { dropDraft } from './drafts'
 
 const st = (): ReturnType<typeof useStore.getState> => useStore.getState()
 const fail = (err: unknown): void => st().toast(errMsg(err), true)
@@ -20,6 +21,7 @@ export function archive(ids: string[]): void {
   if (!ids.length) return
   void flags(ids, { archived: true })
     .then(() => {
+      for (const id of ids) dropDraft(id)
       if (ids.includes(st().activeId ?? '')) void st().openSession(undefined)
       st().toast(ids.length === 1 ? tr("Conversația a fost arhivată") : tr("{n} conversații arhivate", { n: ids.length }), false, { label: tr("Anulează"), run: () => void flags(ids, { archived: false }).catch(fail) })
     })

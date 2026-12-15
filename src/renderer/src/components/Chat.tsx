@@ -1,5 +1,5 @@
 import { ArrowRight, ArrowUp, ClipboardList, FolderOpen, GitFork, Globe, Loader2, MessageSquareDashed, Monitor, RotateCcw, Paperclip, PanelRightClose, PanelRightOpen, Power, Sparkles, Square, Undo2, X } from 'lucide-react'
-import { Fragment, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { assess, recommend } from '@shared/complexity'
 import { secretHint } from '@shared/secrets'
@@ -42,6 +42,7 @@ import { useShallow } from 'zustand/shallow'
 import { SideChat, SideChatButton } from './SideChat'
 import { MachineChip } from './MachineChip'
 import { BranchContext, type BranchCtx } from './UserMsgActions'
+import { attachmentUrl, clearDraft, draftAtts, draftTextKey, draftView, setDraftAtts, setDraftView } from '../drafts'
 
 const EMPTY: ChatItem[] = []
 
@@ -204,13 +205,14 @@ function Composer(p: ComposerProps) {
   }, [canMcp, p.sessionId])
   // what is typed stays through a switch of chat, a new chat and a restart; a temporary chat keeps it in memory only
   const draftStore = p.temporary ? sessionStorage : localStorage
-  const draftKey = `jolty:draft:${p.sessionId ?? 'new'}`
+  const draftKey = draftTextKey(p.sessionId)
   const [text, setText] = useState(() => {
     try {
       return draftStore.getItem(draftKey) || ''
     } catch { return '' }
   })
-  const [atts, setAtts] = useState<Attachment[]>([])
+  // the files and pictures stay in memory (drafts.ts) while the box is gone: another chat, the settings, and back
+  const [atts, setAtts] = useState<Attachment[]>(() => draftAtts(draftKey))
   const [dragging, setDragging] = useState(false)
   const [improving, setImproving] = useState(false)
   // one slot above the box for what "improve" has to say: a newer message replaces the old one, it stays until closed or the next send
@@ -262,6 +264,24 @@ function Composer(p: ComposerProps) {
       if (p.temporary) localStorage.removeItem(draftKey)
     } catch { /* a full or blocked storage only loses the draft */ }
   }, [text, draftKey, draftStore, p.temporary])
+
+  useEffect(() => {
+    setDraftAtts(draftKey, atts)
+  }, [atts, draftKey])
+
+  // the cursor and the scroll of a long draft come back too; only when the box is left, not on every key
+  useLayoutEffect(() => {
+    const ta = taRef.current
+    const v = draftView(draftKey)
+    if (ta && v && ta.value) {
+      ta.setSelectionRange(v.start, v.end)
+      ta.scrollTop = v.scroll
+    }
+    return () => {
+      if (!ta) return
+      setDraftView(draftKey, ta.value ? { start: ta.selectionStart, end: ta.selectionEnd, scroll: ta.scrollTop } : undefined)
+    }
+  }, [draftKey])
 
   useEffect(() => {
     if (p.seed) {
@@ -337,6 +357,7 @@ function Composer(p: ComposerProps) {
     try { draftStore.removeItem(draftKey) } catch { /* nothing to remove */ }
     const a = atts
     setAtts([])
+    clearDraft(draftKey)
     // Claude Code takes a message in the middle of a turn and reads it at once (steer); the other engines refuse it, so it waits
     if (p.running && p.onQueue && engine !== 'claude') {
       p.onQueue(t, a, parallel || undefined)
@@ -427,7 +448,7 @@ function Composer(p: ComposerProps) {
           <div className="attachments">
             {atts.map((a) => (
               <div className={`attachment ${a.mime.startsWith('image/') ? 'attachment-image' : 'attachment-file'}`} key={a.id} title={a.name}>
-                {a.mime.startsWith('image/') && a.data ? <ChatImage className="" src={`data:${a.mime};base64,${a.data}`} name={a.name} /> : <Paperclip size={15} />}
+                {a.mime.startsWith('image/') && a.data ? <ChatImage className="" src={attachmentUrl(a)} name={a.name} /> : <Paperclip size={15} />}
                 {!a.mime.startsWith('image/') && <span className="attachment-name">{a.name}</span>}
                 <button onClick={() => setAtts((x) => x.filter((y) => y.id !== a.id))} aria-label={tr("Scoate {name}", { name: a.name })}>
                   <X size={11} />
@@ -449,7 +470,7 @@ function Composer(p: ComposerProps) {
             setText(e.target.value)
             setCaret(e.target.selectionStart)
           }}
-          onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
+          onSelect={(e) => { if (document.activeElement === e.currentTarget) setCaret(e.currentTarget.selectionStart) }}
           onKeyDown={(e) => {
             if (mentions.open) {
               if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -684,7 +705,7 @@ function QueuedTurn({ item, mode, model, onSteer, onEdit, onRemove }: { item: Qu
           <div className="message-attachments">
             {images.length > 0 && (
               <div className="images">
-                {images.map((a) => <img key={a.id} src={`data:${a.mime};base64,${a.data}`} alt={a.name} title={a.name} />)}
+                {images.map((a) => <img key={a.id} src={attachmentUrl(a)} alt={a.name} title={a.name} />)}
               </div>
             )}
             {files.length > 0 && (

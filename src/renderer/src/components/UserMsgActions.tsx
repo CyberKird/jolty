@@ -5,6 +5,7 @@ import { msgTime, needsConfirm } from '@shared/branch'
 import { dateLocale, tr } from '@shared/i18n'
 import { api, errMsg, useStore } from '../store'
 import { CopyButton } from './CopyField'
+import { draftTextKey } from '../drafts'
 import './user-msg-actions.css'
 
 /** What the open chat lends its own messages: without it (a side chat, a pending bubble) only the time and Copy show. */
@@ -129,7 +130,7 @@ export function UserMsg({ item, text, children }: { item: Extract<ChatItem, { ki
     try {
       const r = await api.sessions.forkAt(ctx.sessionId, item.id)
       // the new chat opens with this message in its box, ready to send as it is or changed
-      try { localStorage.setItem(`jolty:draft:${r.meta.id}`, r.text) } catch { /* the draft is only a convenience */ }
+      try { localStorage.setItem(draftTextKey(r.meta.id), r.text) } catch { /* the draft is only a convenience */ }
       const st = useStore.getState()
       await st.loadSessions()
       await st.openSession(r.meta.id)
