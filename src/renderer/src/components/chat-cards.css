@@ -291,6 +291,8 @@
 /* Glass and Frost: the card is a pane like the tool rows (the theme's own sheen, rim and drop), no backdrop blur */
 html:is([data-theme='glass'], [data-theme='frost']) .steps {
   --card-r: 16px;
+  /* its own corner, not the pane radius every div takes in these themes (theme-glass.css), so the header inside matches it */
+  border-radius: var(--card-r);
   background: var(--glass-sheen), var(--s1);
   box-shadow: var(--glass-rim), var(--glass-drop);
   border-color: transparent;

@@ -144,6 +144,13 @@ try {
   await crop('card-rest', '.steps', 16)
   await win.locator('.steps-head').first().hover()
   await pause(350)
+  const hovered = await win.evaluate(() => {
+    const h = document.querySelector('.steps-head')
+    const r = h.getBoundingClientRect()
+    const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+    return { hover: h.matches(':hover'), top: top?.className }
+  })
+  check(hovered.hover, `the header takes the hover (${JSON.stringify(hovered)})`)
   await crop('card-hover', '.steps', 16)
   await win.mouse.move(5, 300)
   await pause(300)
