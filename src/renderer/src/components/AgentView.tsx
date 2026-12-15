@@ -55,7 +55,9 @@ export function AgentView({ sessionId, agent, onBack }: { sessionId: string; age
             return
           }
           pending = chunk.pending
-          const base = h && h.epoch === chunk.epoch ? h : undefined
+          // merged into what is held now (earlier items may have come in while this answer was on its way)
+          const cur = held.current
+          const base = cur && cur.epoch === chunk.epoch ? cur : undefined
           if (!base || chunk.items.length || chunk.total !== base.total) {
             const from = base ? base.from : chunk.from
             const next = base ? base.items.slice() : []

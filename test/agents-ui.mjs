@@ -72,7 +72,12 @@ groups.forEach((g, i) => {
 })
 fs.writeFileSync(path.join(wf, 'journal.jsonl'), journal.map((o) => JSON.stringify(o)).join('\n') + '\n')
 // two Agent tool subagents: one done, one still working
-fs.writeFileSync(path.join(sub, 'agent-aplain1.jsonl'), user('p-u', 'Find where the group list is saved', 500_000) + said('p-e', [{ type: 'text', text: 'It is in data/groups.json.' }], 480_000, 'end_turn'))
+// a long one: 100 notes and a huge tool result, so the view opens on the latest part and the rest comes on request
+let long = user('p-u', 'Find where the group list is saved', 500_000)
+for (let i = 0; i < 100; i++) long += said(`p-n${i}`, [{ type: 'text', text: `Note ${i + 1}: checked folder ${i + 1}.` }], 499_000 - i * 100)
+long += said('p-big', [{ type: 'tool_use', id: 'p-bigt', name: 'Bash', input: { command: 'cat data/groups.json' } }], 485_000, 'tool_use')
+long += res('p-bigr', 'p-bigt', Array.from({ length: 4000 }, (_, i) => `{"group": ${i}, "name": "group number ${i}"}`).join('\n'), 484_000)
+fs.writeFileSync(path.join(sub, 'agent-aplain1.jsonl'), long + said('p-e', [{ type: 'text', text: 'It is in data/groups.json.' }], 480_000, 'end_turn'))
 fs.writeFileSync(path.join(sub, 'agent-aplain1.meta.json'), JSON.stringify({ agentType: 'Explore', description: 'Find the group list', model: 'claude-sonnet-5-5', finished: true }))
 fs.writeFileSync(path.join(sub, 'agent-aplain2.jsonl'), convo('aplain2', 'summary draft'))
 fs.writeFileSync(path.join(sub, 'agent-aplain2.meta.json'), JSON.stringify({ agentType: 'general-purpose', description: 'Draft the summary', model: 'claude-opus-5-5' }))
@@ -171,6 +176,33 @@ try {
   await win.keyboard.press('Escape')
   await win.waitForSelector('.agents-panel .agent-row')
   check((await win.locator('.agent-view').count()) === 0, 'Esc goes back from an agent to the list')
+
+  // ---- a long agent: the latest part first, the earlier part on request, a huge result cut
+  await win.locator('.agent-row[data-agent="aplain1"]').click()
+  await win.waitForSelector('.agent-view .agent-older')
+  await pause(600)
+  const before = await win.locator('.agent-view .msg-assistant').count()
+  check(before > 0 && before < 70, `the view opens on the latest items only (${before} answers shown)`)
+  const cut = await win.evaluate(() => [...document.querySelectorAll('.agent-view .steps-head')].length)
+  check(cut >= 1, 'the big tool call is in a card')
+  await shot('view-long')
+  // the reader scrolls up with the wheel (a scroll set by a script would be taken back by the follow-the-end logic)
+  await win.locator('.agent-view .agent-messages').hover()
+  for (let k = 0; k < 12; k++) await win.mouse.wheel(0, -2000)
+  await pause(400)
+  await win.locator('.agent-view .agent-older').click()
+  await win.waitForFunction((n) => document.querySelectorAll('.agent-view .msg-assistant').length > n, before, { timeout: 8000 }).then(
+    () => check(true, 'Earlier loads the older items'),
+    () => check(false, 'Earlier loads the older items')
+  )
+  await win.locator('.agent-view .steps-head').last().click()
+  await win.locator('.agent-view .steps-body .tool-head').last().click()
+  await pause(400)
+  const outLen = await win.evaluate(() => [...document.querySelectorAll('.agent-view .tool-body pre')].map((p) => p.textContent.length).reduce((a, b) => Math.max(a, b), 0))
+  check(outLen > 0 && outLen < 13_000, `a huge tool result is cut before it reaches the window (${outLen} chars shown)`)
+  check((await win.locator('.agent-view .fold-btn').count()) >= 1, 'a long result folds with a Show all button')
+  await shot('view-long-open')
+  await win.locator('.agent-view-back').click()
 
   // ---- the journal says one more is done: the row changes without a reload
   fs.appendFileSync(path.join(wf, 'journal.jsonl'), JSON.stringify({ type: 'result', key: 'k5', agentId: 'aread4', result: {} }) + '\n')
