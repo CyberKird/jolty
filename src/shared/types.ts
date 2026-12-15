@@ -529,6 +529,12 @@ export interface AppSettings {
   protectSecretFiles?: boolean
   /** every few messages the model saves what it learned to memory and skills (main/learning.ts); on unless false */
   learningLoop?: boolean
+  /** anonymous daily user count (shared/usage-ping.ts): unset or null = not asked yet, nothing is sent unless true */
+  usagePing?: boolean | null
+  /** random id sent with the count; made on the first send, deleted when the count is turned off */
+  pingId?: string
+  /** UTC day of the last count that arrived */
+  lastPing?: string
   /** closing the window hides Jolty to the tray and chats, tasks and sessions keep running; unset: on in the installed app, off in dev and test runs */
   keepInBackground?: boolean
   /** the "Jolty still runs in the tray" notice was shown once */

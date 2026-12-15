@@ -551,7 +551,6 @@
  "Când trimiți o imagine unui model fără vision (de exemplu DeepSeek sau un model local mic), profilul de aici o descrie în detaliu (text exact, interfață, cod, erori), iar modelul tău primește descrierea.": "When you send an image to a model without vision (for example DeepSeek or a small local model), the profile chosen here describes it in detail (exact text, interface, code, errors), and your model gets the description.",
  "Automat (primul profil Claude)": "Automatic (the first Claude profile)",
  "Confidențialitate": "Privacy",
- "Jolty nu trimite nicio statistică. Pornește Claude Code și Codex cu telemetria, rapoartele de erori, sondajele de feedback și traficul neesențial oprite. Conversațiile, cheile și consumul rămân doar pe PC-ul tău.": "Jolty sends no statistics. It starts Claude Code and Codex with telemetry, error reports, feedback surveys and non-essential traffic turned off. Conversations, keys and usage stay on your PC only.",
  "Folosirea conversațiilor pentru antrenarea modelelor se setează în contul fiecărui furnizor, nu în aplicație. Oprește-o o singură dată pe fiecare cont:": "Whether conversations are used to train models is set in each provider's account, not in the app. Turn it off once per account:",
  "Oprește „Help improve Claude”": "Turn off \"Help improve Claude\"",
  "Claude: confidențialitate": "Claude: privacy",
@@ -1975,5 +1974,14 @@
  "Răspunde la selecție": "Reply to the selection",
  "Mesaje menționate": "Mentioned messages",
  "Scoate mențiunea": "Remove the mention",
- "Arată mesajul menționat": "Show the mentioned message"
+ "Arată mesajul menționat": "Show the mentioned message",
+ "Ajută-mă să știu câți folosesc Jolty: o dată pe zi trimit un număr anonim, versiunea și limba. Nimic din conversațiile tale. Detalii în Setări, Confidențialitate.": "Help me see how many people use Jolty: once a day it sends an anonymous number, the version and the language. Nothing from your conversations. Details in Settings, Privacy.",
+ "Da, trimite": "Yes, send it",
+ "Nu, mulțumesc": "No thanks",
+ "Numărarea anonimă a utilizatorilor": "Anonymous user count",
+ "Oprită până o pornești tu. Dacă o pornești, Jolty trimite la joltarise.com cel mult o dată pe zi: un număr aleatoriu generat pe acest PC, versiunea Jolty, sistemul de operare, limba și data. Nimic despre conversații, fișiere, conturi sau modele, nimic legat de numele sau e-mailul tău. Cât e oprită nu se trimite nimic, iar numărul de pe PC se șterge.": "Off until you turn it on. If you do, Jolty sends joltarise.com at most once a day: a random number made on this PC, the Jolty version, the operating system, the language and the date. Nothing about conversations, files, accounts or models, nothing tied to your name or email. While it is off nothing is sent and the number on this PC is deleted.",
+ "Jolty nu trimite nicio statistică, în afară de numărarea anonimă de mai jos, care e oprită până o pornești tu. Pornește Claude Code și Codex cu telemetria, rapoartele de erori, sondajele de feedback și traficul neesențial oprite. Conversațiile, cheile și consumul rămân doar pe PC-ul tău.": "Jolty sends no statistics, apart from the anonymous count below, which stays off until you turn it on. It starts Claude Code and Codex with telemetry, error reports, feedback surveys and non-essential traffic turned off. Conversations, keys and usage stay on your PC only.",
+ "Numărul de pe acest PC:": "Number on this PC:",
+ "Pornește numărarea anonimă; o poți opri oricând din Setări": "Turns the anonymous count on; you can turn it off any time in Settings",
+ "Nu se trimite nimic și nu mai întreb": "Nothing is sent and I will not ask again"
 }
