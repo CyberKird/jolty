@@ -83,6 +83,11 @@
   color: var(--white);
 }
 
+/* the glass themes round every control: the chips follow */
+html:is([data-theme='glass'], [data-theme='frost']) :is(.ref-chip, .ref-chip > button) {
+  border-radius: 999px;
+}
+
 /* the message a sent chip brought into view says so once */
 .ref-flash {
   animation: ref-flash 1.3s ease-out;
