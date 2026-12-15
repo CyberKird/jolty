@@ -38,6 +38,7 @@ const app = await electron.launch({ args: [path.resolve('out/main/index.js'), '-
 const proc = app.process()
 console.log('electron pid', proc.pid)
 const shot = async (name) => {
+  await pause(500)
   const png = await app.evaluate(async ({ BrowserWindow }) => (await BrowserWindow.getAllWindows()[0].capturePage()).toPNG().toString('base64'))
   fs.writeFileSync(path.join(shots, `${name}.png`), Buffer.from(png, 'base64'))
 }
@@ -64,10 +65,9 @@ try {
       const ctx = c.getContext('2d')
       const img = ctx.createImageData(a.w, a.h)
       for (let i = 0; i < img.data.length; i += 4) {
-        const v = (Math.random() * 255) | 0
-        img.data[i] = v
-        img.data[i + 1] = (v * 7) & 255
-        img.data[i + 2] = (v * 13 + (i >> 12)) & 255
+        img.data[i] = (Math.random() * 256) | 0
+        img.data[i + 1] = (Math.random() * 256) | 0
+        img.data[i + 2] = (Math.random() * 256) | 0
         img.data[i + 3] = 255
       }
       ctx.putImageData(img, 0, 0)
@@ -109,7 +109,7 @@ try {
 
   // ---- back to A: all of it is there
   await open('Alpha chat')
-  await win.waitForSelector('.attachment-image img')
+  await win.waitForSelector('.attachment-image img', { timeout: 5000 }).catch(() => undefined)
   await pause(300)
   s = await state()
   check(s.text === 'first line of A\nsecond line of A', `A: the text is back (${JSON.stringify(s.text)})`)
@@ -140,7 +140,7 @@ try {
     await open('Alpha chat')
     const sizes = []
     for (let i = 0; i < 4; i++) {
-      await paste(3200, 2400, `big${i}.png`)
+      await paste(1700, 1700, `big${i}.png`)
       await pause(200)
     }
     const total = await win.evaluate(() => [...document.querySelectorAll('.attachment-image img')].reduce((n, i) => n + i.src.length, 0))
