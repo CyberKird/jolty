@@ -30,6 +30,7 @@ import { Liquid } from './Liquid'
 import { VoiceButton } from './VoiceButton'
 import { AwaitingStatus, useAwaiting, WorkStatus } from './WorkStatus'
 import { StepsGroup } from './Steps'
+import { AgentsDock } from './AgentsDock'
 import { PlanInline, usePlanSpots } from './PlanInline'
 import { isPlanTool } from '@shared/plan-marks'
 import { stepRuns } from '@shared/steps'
@@ -988,6 +989,7 @@ export function ChatView({ session }: { session: SessionMeta }) {
           {liveOpen ? <PanelRightClose size={15} /> : <PanelRightOpen size={15} />}
         </button>
       </div>
+      <AgentsDock session={session} />
       <FindBar items={items} scroller={scrollRef} start={start} reveal={reveal} />
       <BranchContext.Provider value={branch}>
       <div className="messages" ref={scrollRef}>

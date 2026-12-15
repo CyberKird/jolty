@@ -38,6 +38,7 @@ interface FileInfo {
   lastAt?: number
   now?: string
   nowKind?: AgentInfo['nowKind']
+  said?: string
   ended?: boolean
 }
 
@@ -175,7 +176,7 @@ export class AgentsReader {
       // the reader of an open view already parsed everything: use it, the file is not read twice
       const open = this.readers.get(file)
       if (open && open.offset >= st.size) {
-        Object.assign(info, { lastAt: open.t.lastAt, now: open.t.now, nowKind: open.t.nowKind, ended: open.t.ended })
+        Object.assign(info, { lastAt: open.t.lastAt, now: open.t.now, nowKind: open.t.nowKind, said: open.t.said, ended: open.t.ended })
       } else {
         const start = Math.max(0, st.size - TAIL)
         let text = readRange(file, start, st.size - start).toString('utf8')
@@ -186,6 +187,7 @@ export class AgentsReader {
         if (t.lastAt) info.lastAt = t.lastAt
         else info.lastAt ??= stamp(text)
         if (t.now) Object.assign(info, { now: t.now, nowKind: t.nowKind })
+        if (t.said) info.said = t.said
         info.ended = t.ended
       }
     } catch {
@@ -232,8 +234,9 @@ export class AgentsReader {
       state,
       startedAt: info?.startedAt,
       endedAt: state === 'running' ? undefined : (info?.lastAt ?? info?.mtimeMs),
-      now: info?.now,
-      nowKind: info?.nowKind,
+      // a finished agent shows its last words rather than its last tool call (often only the call that hands in its result)
+      now: state !== 'running' && info?.said ? info.said : info?.now,
+      nowKind: state !== 'running' && info?.said ? 'text' : info?.nowKind,
       order
     }
   }

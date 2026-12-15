@@ -36,6 +36,8 @@ export class AgentTranscript {
   ended = false
   now?: string
   nowKind?: 'tool' | 'text' | 'thinking'
+  /** its last words (the answer of a finished agent) */
+  said?: string
   private lines = new LineSplitter()
   private tools = new Map<string, number>()
   private ids = new Set<string>()
@@ -83,6 +85,7 @@ export class AgentTranscript {
         this.add({ kind: 'assistant', id, text: truncate(text, TEXT_MAX) })
         this.now = oneLine(text)
         this.nowKind = 'text'
+        this.said = this.now
       } else if (b.type === 'thinking' && String(b.thinking ?? '').trim()) {
         const text = String(b.thinking)
         this.add({ kind: 'reasoning', id, text: truncate(text, TEXT_MAX) })
