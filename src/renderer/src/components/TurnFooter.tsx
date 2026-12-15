@@ -3,6 +3,7 @@ import { dateLocale, tr } from '@shared/i18n'
 import { turnFooter } from '@shared/work-status'
 import { fmtTokens } from '../store'
 import { claimEnd, OrbitDots, type EndKind, type MarkState } from './OrbitDots'
+import { freshStamp } from '../turn-stamps'
 import './turn-footer.css'
 
 /** 2.7k in Romanian and most languages is 2,7k */
@@ -21,7 +22,8 @@ export function TurnFooter({ turn }: { turn: { ms: number; out?: number; end?: '
   const text = turnFooter(turn, tokens)
   const kind: EndKind = turn.end ?? 'done'
   const [from, setFrom] = useState<MarkState>()
-  useLayoutEffect(() => claimEnd(setFrom), [])
+  // only the footer of the turn that just ended takes its mark: one whose stamp arrived live a moment ago
+  useLayoutEffect(() => (freshStamp(turn) ? claimEnd(setFrom) : undefined), [turn])
   return (
     <div className="turn-footer" data-end={kind} title={tr("Cât a durat răspunsul")} tabIndex={0}>
       <OrbitDots end={kind} from={from} effort={from?.effort} />

@@ -68,7 +68,8 @@ const crop = async (n, sel, pad = 10) => {
   const png = await app.evaluate(
     async ({ BrowserWindow }, [sel, pad]) => {
       const w = BrowserWindow.getAllWindows()[0]
-      const r = await w.webContents.executeJavaScript(`(() => { const el = document.querySelector(${JSON.stringify(sel)}); const b = el?.getBoundingClientRect(); return b ? [b.left, b.top, b.width, b.height, innerWidth, innerHeight] : null })()`)
+      // one selector, or several: the box round all of them
+      const r = await w.webContents.executeJavaScript(`(() => { const bs = ${JSON.stringify([].concat(sel))}.map((q) => document.querySelector(q)?.getBoundingClientRect()).filter(Boolean); if (!bs.length) return null; const l = Math.min(...bs.map((b) => b.left)), t = Math.min(...bs.map((b) => b.top)), r = Math.max(...bs.map((b) => b.right)), btm = Math.max(...bs.map((b) => b.bottom)); return [l, t, r - l, btm - t, innerWidth, innerHeight] })()`)
       if (!r) return ''
       const z = w.webContents.getZoomFactor()
       const x0 = Math.max(0, r[0] - pad), y0 = Math.max(0, r[1] - pad)
@@ -80,6 +81,24 @@ const crop = async (n, sel, pad = 10) => {
   if (png) fs.writeFileSync(name(n), Buffer.from(png, 'base64'))
   else console.log('crop', n, 'not on screen')
 }
+// frames of a finite animation (the morph): its animations paused and moved to even steps of their length, so the strip does not
+// depend on how fast a capture is; `around` is a bigger box to crop (the morph travels from the working line)
+const seek = async (n, sel, count = 6, around = sel, pad = 14) => {
+  // the morph's animations: on the mark, and on its flying copy when it comes from the working line (finite ones only)
+  const mine = `(document.querySelector(SEL)?.getAnimations({ subtree: true }) || []).concat(document.querySelector('.orbit-fly')?.getAnimations({ subtree: true }) || []).filter((a) => a.effect.getComputedTiming().iterations !== Infinity)`
+  const len = await win0.evaluate(([sel, mine]) => {
+    const all = new Function('SEL', `return ${mine}`)(sel)
+    all.forEach((a) => a.pause())
+    return Math.max(0, ...all.map((a) => a.effect.getComputedTiming().endTime))
+  }, [sel, mine])
+  for (let k = 0; k < count; k++) {
+    await win0.evaluate(([sel, mine, t]) => new Function('SEL', `return ${mine}`)(sel).forEach((a) => (a.currentTime = t)), [sel, mine, (len * k) / (count - 1)])
+    await pause(60)
+    await crop(`frames-${n}-${k}`, around, pad)
+  }
+  await win0.evaluate(([sel, mine]) => new Function('SEL', `return ${mine}`)(sel).forEach((a) => a.finish()), [sel, mine])
+  return len
+}
 const frames = async (n, sel, count = 6, gap = 110, pad = 14) => {
   for (let k = 0; k < count; k++) {
     await crop(`frames-${n}-${k}`, sel, pad)
@@ -87,8 +106,10 @@ const frames = async (n, sel, count = 6, gap = 110, pad = 14) => {
   }
 }
 
+let win0
 try {
   const win = await app.firstWindow()
+  win0 = win
   win.setDefaultTimeout(30000)
   // on the second screen (the user works on the first one): move first, then size (moving across scales rescales the window)
   const placed = await app.evaluate(({ BrowserWindow, screen }) => {
@@ -208,14 +229,20 @@ try {
     await win.evaluate(() => {
       const g = globalThis
       g.__jumps = []
+      g.__tiers = []
       let last = null
       const loop = () => {
-        const dots = [...document.querySelectorAll('.work-status .orbit-dots > i:not(.ghost)')]
+        // relative to the mark's box: the row itself may move when the composer re-lays out
+        const box = document.querySelector('.work-status .orbit-dots')?.getBoundingClientRect()
+        const dots = [...document.querySelectorAll('.work-status .orbit-dots > .d')]
         const pts = dots.map((el) => {
           const r = el.getBoundingClientRect()
-          return [r.left + r.width / 2, r.top + r.height / 2]
+          return [r.left + r.width / 2 - (box?.left ?? 0), r.top + r.height / 2 - (box?.top ?? 0)]
         })
-        if (last && pts.length === last.length) g.__jumps.push(Math.max(...pts.map((p, i) => Math.hypot(p[0] - last[i][0], p[1] - last[i][1]))))
+        // the dots trade places at the end of each loop (the last swings back to the first place) and cross on the way: the row is the
+        // same, so each dot is compared with the nearest place of the frame before, not with the same element
+        if (last && pts.length === last.length) g.__jumps.push(Math.max(...pts.map((p) => Math.min(...last.map((q) => Math.hypot(p[0] - q[0], p[1] - q[1]))))))
+        g.__tiers.push(document.querySelector('.work-status .orbit-dots')?.getAttribute('data-tier'))
         last = pts
         if (g.__jumping) requestAnimationFrame(loop)
       }
@@ -228,9 +255,12 @@ try {
     const jumps = await win.evaluate(() => {
       globalThis.__jumping = false
       const j = globalThis.__jumps
-      return { max: Math.max(...j), n: j.length }
+      const t = globalThis.__tiers
+      const top = j.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]).slice(0, 5)
+      return { max: Math.max(...j), n: j.length, top: JSON.stringify(top), change: t.findIndex((x, i) => i && x !== t[i - 1]), normal: [...j].sort((a, b) => b - a)[10] }
     })
     const tier = await win.locator('.work-status .orbit-dots').getAttribute('data-tier')
+    console.log('jumps', jumps.top, 'tier change at frame', jumps.change, 'normal (11th largest)', jumps.normal)
     console.log('effort change: frames', jumps.n, 'largest step between frames', jumps.max.toFixed(2), 'px; tier now', tier)
     check(jumps.max < 4, `changing the effort mid-loop moves no dot by more than a normal step (${jumps.max.toFixed(2)} px)`)
     check(Number(tier) >= 3, `the new effort reaches the dots (tier ${tier})`)
@@ -243,22 +273,29 @@ try {
   await expectMoving('waiting for the user to approve', false)
   await shot('work-approval')
   await send({ type: 'permissionResolved', sessionId: 's1', requestId: 'pr1' })
-  // a message queued while it works
-  const box = win.locator('.composer textarea').first()
-  await box.click()
-  await box.fill('and publish it')
-  await box.press('Enter')
-  await pause(700)
-  await expectMoving('a message waits in the queue', false)
-  await shot('work-queued')
-  await win.evaluate(() => localStorage.removeItem('jolty:queue:s1'))
-  await win.evaluate(() => document.activeElement?.blur())
-  await win.mouse.move(5, 300)
-
   // ---- the end: the same mark turns into the done mark
   await send({ type: 'item', sessionId: 's1', item: { kind: 'assistant', id: 'a8', text: 'The installer is built and signed.', turn: { ms: 80_000, out: 8900 } } })
   await send({ type: 'status', sessionId: 's1', status: 'idle' })
-  await frames('morph-done', '.turn-footer:last-of-type .orbit-dots, .msg-assistant[data-item="a8"] .turn-footer .orbit-dots', 7, 95, 14)
+  if (process.env.DEBUG) console.log('flow at the end:', await win.evaluate(() => [...document.querySelectorAll('.messages [data-item]')].slice(-6).map((e) => e.className.split(' ')[0] + ':' + e.getAttribute('data-item') + (e.querySelector('.turn-footer') ? '+footer' : '')).join(' ')), 'row:', await win.locator('.work-status').count())
+  if (!calm && !lowPower) {
+    await win.waitForSelector('.msg-assistant[data-item="a8"] .turn-footer .orbit-dots', { timeout: 3000 }).catch(() => undefined)
+    const morphing = await win.evaluate(() => {
+      const f = document.querySelector('.msg-assistant[data-item="a8"] .turn-footer .orbit-dots')
+      const fly = document.querySelector('.orbit-fly')
+      return f ? f.getAnimations({ subtree: true }).concat(fly ? fly.getAnimations({ subtree: true }) : []).filter((a) => a.playState === 'running').length : -1
+    })
+    check(morphing >= 3, `the footer's mark plays the morph from the working dots (${morphing} animations)`)
+  }
+  if (process.env.DEBUG)
+    console.log(
+      'morph debug',
+      await win.evaluate(() => {
+        const m = document.querySelector('.msg-assistant[data-item="a8"] .turn-footer .orbit-dots')
+        const row = document.querySelector('.work-status-row')?.getBoundingClientRect()
+        return JSON.stringify({ mark: m?.getBoundingClientRect(), row, anims: m?.getAnimations({ subtree: true }).map((a) => [a.effect.target.className, a.effect.getKeyframes()[0], a.currentTime]) })
+      })
+    )
+  if (!calm && !lowPower) console.log('morph length', await seek('morph-done', '.msg-assistant[data-item="a8"] .turn-footer .orbit-dots', 6, ['.msg-assistant[data-item="a8"] .turn-footer', '.work-status-row']))
   await pause(800)
   const lastFooter = '.msg-assistant[data-item="a8"] .turn-footer'
   check((await win.locator(`${lastFooter} .orbit-dots.end-done`).count()) === 1, 'the finished turn ends on the done mark')
@@ -275,7 +312,8 @@ try {
   await pause(900)
   await win.locator('.send-btn[aria-keyshortcuts="Escape"]').click()
   await send({ type: 'item', sessionId: 's1', item: { kind: 'assistant', id: 'a9', text: 'Writing the docs', turn: { ms: 5_000, out: 40, end: 'stopped' } } })
-  await frames('morph-stopped', '.msg-assistant[data-item="a9"] .turn-footer .orbit-dots', 6, 95, 14)
+  await win.waitForSelector('.msg-assistant[data-item="a9"] .turn-footer .orbit-dots', { timeout: 3000 }).catch(() => undefined)
+  if (!calm && !lowPower) await seek('morph-stopped', '.msg-assistant[data-item="a9"] .turn-footer .orbit-dots', 6, ['.msg-assistant[data-item="a9"] .turn-footer', '.work-status-row'])
   await pause(800)
   check((await win.locator('.msg-assistant[data-item="a9"] .turn-footer .orbit-dots.end-stopped').count()) === 1, 'a stopped turn ends on the stopped mark')
   await crop('footer-stopped', '.msg-assistant[data-item="a9"] .turn-footer', 10)
@@ -283,8 +321,21 @@ try {
   await send({ type: 'item', sessionId: 's1', item: { kind: 'user', id: 'u4', text: 'Try again', at: Date.now() } })
   await send({ type: 'status', sessionId: 's1', status: 'running' })
   await pause(900)
+  // a message queued while it works
+  const box = win.locator('.composer textarea').first()
+  await box.click()
+  await box.fill('and publish it')
+  await box.press('Enter')
+  await pause(700)
+  await expectMoving('a message waits in the queue', false)
+  await shot('work-queued')
+  await win.evaluate(() => localStorage.removeItem('jolty:queue:s1'))
+  await win.evaluate(() => document.activeElement?.blur())
+  await win.mouse.move(5, 300)
+
   await send({ type: 'status', sessionId: 's1', status: 'error', error: 'boom' })
-  await frames('morph-error', '.work-status .orbit-dots', 6, 95, 14)
+  await win.waitForSelector('.work-status .orbit-dots.end-error', { timeout: 3000 }).catch(() => undefined)
+  if (!calm && !lowPower) await seek('morph-error', '.work-status .orbit-dots', 6)
   check((await win.locator('.work-status .orbit-dots.end-error').count()) === 1, 'a turn that failed without an answer ends on the error mark in the working line')
   await crop('end-error', '.work-status', 10)
   await pause(2400)

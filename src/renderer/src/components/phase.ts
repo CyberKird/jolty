@@ -29,9 +29,10 @@ export function setAnchor(key: string, at: number): void {
 /** Puts the CSS loops of `el` and its subtree on the shared clock, `key`'s anchor taken as their start. */
 export function lockPhase(el: Element | null, key: string): void {
   if (!el) return
-  const t = clockNow() - anchorOf(key)
+  // the start time, not the current time: an animation that has not drawn its first frame yet would hold a current time until then
+  const start = anchorOf(key)
   for (const a of el.getAnimations({ subtree: true })) {
     if (a.effect?.getComputedTiming().iterations !== Infinity) continue
-    a.currentTime = t
+    a.startTime = start
   }
 }

@@ -121,7 +121,15 @@ function grown(p: Pose | undefined): Pose | undefined {
   return Math.hypot(Number(m[1]), Number(m[2])) > 0.35 ? p : undefined
 }
 
-/** Plays the turn from `from` (another element's pose, or this one's own a moment ago) into the end mark `el` now shows. */
+// the pace each loop last ran at (by its clock name)
+const paces = new Map<string, Effort>()
+
+/**
+ * Plays the turn from `from` (another element's pose, or this one's own a moment ago) into the end mark `el` now shows.
+ * When the mark comes from another place (the working line under the chat, the footer up in the scrolling list), a copy of the end
+ * mark flies over the page from there to the footer (the list clips what lies outside it, so the footer's own mark could not leave it)
+ * and hands over to the footer's mark when it lands: the same pixels in the same place, so the hand-over does not show.
+ */
 function morph(el: HTMLElement, from: MarkState): void {
   if (calmMotion()) return
   const effort = from.effort?.position ?? 0.5
@@ -130,24 +138,53 @@ function morph(el: HTMLElement, from: MarkState): void {
   const here = el.getBoundingClientRect()
   const dx = from.rect.left - here.left
   const dy = from.rect.top - here.top
-  // the mark travels from where the working mark was, when that is near (a far one, or one off screen, just turns in place)
-  if ((dx || dy) && Math.hypot(dx, dy) < 600) el.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0px 0px' }], { duration: d, easing: ease })
+  // a far one (or one off screen) just turns in place
+  const fly = (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) && Math.hypot(dx, dy) < 600
+  const mark = fly ? (el.cloneNode(true) as HTMLElement) : el
+  const runs: Animation[] = []
+  if (fly) {
+    mark.classList.add('orbit-fly')
+    Object.assign(mark.style, { position: 'fixed', left: `${here.left}px`, top: `${here.top}px`, margin: '0', zIndex: '2147483000', pointerEvents: 'none' })
+    document.body.appendChild(mark)
+    el.style.opacity = '0'
+    const move = mark.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0px 0px' }], { duration: d, easing: ease })
+    runs.push(move)
+    // the chat may still scroll the new footer into place (sticking to the bottom): the copy lands where the footer is now, its start
+    // stays where the working mark was, checked once a frame until it lands
+    let at = { x: here.left, y: here.top }
+    const follow = (): void => {
+      if (move.playState === 'finished' || move.playState === 'idle' || !mark.isConnected) return
+      if (el.isConnected) {
+        const r = el.getBoundingClientRect()
+        if (Math.abs(r.left - at.x) > 0.5 || Math.abs(r.top - at.y) > 0.5) {
+          at = { x: r.left, y: r.top }
+          mark.style.left = `${r.left}px`
+          mark.style.top = `${r.top}px`
+          ;(move.effect as KeyframeEffect).setKeyframes([{ translate: `${from.rect.left - r.left}px ${from.rect.top - r.top}px` }, { translate: '0px 0px' }])
+        }
+      }
+      requestAnimationFrame(follow)
+    }
+    requestAnimationFrame(follow)
+  }
   for (const p of ['d1', 'd2', 'd3']) {
-    const part = el.querySelector<HTMLElement>(`:scope > .${p}`)
+    const part = mark.querySelector<HTMLElement>(`:scope > .${p}`)
     const was = from.parts[p]
     if (!part || !was) continue
     const cs = getComputedStyle(part)
-    part.animate(
-      [
-        { transform: was.transform === 'none' ? 'rotate(0deg) scale(1)' : was.transform, translate: was.translate === 'none' ? '0px 0px' : was.translate, opacity: was.opacity, backgroundColor: was.background },
-        { transform: cs.transform, translate: cs.translate === 'none' ? '0px 0px' : cs.translate, opacity: cs.opacity, backgroundColor: cs.backgroundColor }
-      ],
-      { duration: d, easing: ease }
+    runs.push(
+      part.animate(
+        [
+          { transform: was.transform === 'none' ? 'rotate(0deg) scale(1)' : was.transform, translate: was.translate === 'none' ? '0px 0px' : was.translate, opacity: was.opacity, backgroundColor: was.background },
+          { transform: cs.transform, translate: cs.translate === 'none' ? '0px 0px' : cs.translate, opacity: cs.opacity, backgroundColor: cs.backgroundColor }
+        ],
+        { duration: d, easing: ease }
+      )
     )
   }
   // the strokes grow between the dots once these are nearly there (or carry on from where another mark had them)
   for (const [k, p] of ['b1', 'b2'].entries()) {
-    const part = el.querySelector<HTMLElement>(`:scope > .${p}`)
+    const part = mark.querySelector<HTMLElement>(`:scope > .${p}`)
     if (!part) continue
     const cs = getComputedStyle(part)
     if (cs.display === 'none') continue
@@ -155,14 +192,21 @@ function morph(el: HTMLElement, from: MarkState): void {
     const was = grown(from.parts[p])
     const grow = cs.getPropertyValue('--grow').trim() || 'scaleX(0)'
     const start = was && was.transform !== 'none' ? was.transform : `${cs.transform === 'none' ? '' : cs.transform} ${grow}`
-    part.animate(
-      [
-        { transform: start, opacity: was ? was.opacity : '1', backgroundColor: was ? was.background : cs.backgroundColor },
-        { transform: cs.transform === 'none' ? 'none' : cs.transform, opacity: cs.opacity, backgroundColor: cs.backgroundColor }
-      ],
-      { duration: d * 0.55, delay: was ? 0 : d * (0.38 + k * 0.14), easing: 'cubic-bezier(0.3, 0, 0.2, 1)', fill: 'backwards' }
+    runs.push(
+      part.animate(
+        [
+          { transform: start, opacity: was ? was.opacity : '1', backgroundColor: was ? was.background : cs.backgroundColor },
+          { transform: cs.transform === 'none' ? 'none' : cs.transform, opacity: cs.opacity, backgroundColor: cs.backgroundColor }
+        ],
+        { duration: d * 0.55, delay: was ? 0 : d * (0.38 + k * 0.14), easing: 'cubic-bezier(0.3, 0, 0.2, 1)', fill: 'backwards' }
+      )
     )
   }
+  if (fly)
+    void Promise.allSettled(runs.map((a) => a.finished)).then(() => {
+      mark.remove()
+      el.style.opacity = ''
+    })
 }
 
 /**
@@ -183,8 +227,10 @@ function morph(el: HTMLElement, from: MarkState): void {
  */
 export function OrbitDots({ effort, clock = 'work', end, from }: { effort?: Effort; clock?: string; end?: EndKind; from?: MarkState }) {
   const ref = useRef<HTMLSpanElement>(null)
-  // the effort the loop runs at: a new one waits for the end of the current loop
-  const [applied, setApplied] = useState(effort)
+  // the effort the loop runs at: a new one waits for the end of the current loop. A mark drawn again starts at the pace it had (the
+  // chat's models load a moment later, and a default pace meanwhile would put the loop out of phase)
+  const [applied, setApplied] = useState(() => paces.get(clock) ?? effort)
+  if (applied && !end) paces.set(clock, applied)
   const want = effort && (!applied || applied.position !== effort.position || applied.tier !== effort.tier) ? effort : undefined
   useLayoutEffect(() => {
     const el = ref.current
