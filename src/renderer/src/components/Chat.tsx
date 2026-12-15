@@ -29,6 +29,7 @@ import { tr } from '@shared/i18n'
 import { Liquid } from './Liquid'
 import { VoiceButton } from './VoiceButton'
 import { AwaitingStatus, useAwaiting, WorkStatus } from './WorkStatus'
+import { endKindNow, markStopped, type EndKind } from './OrbitDots'
 import { StepsGroup } from './Steps'
 import { PlanInline, usePlanSpots } from './PlanInline'
 import { isPlanTool } from '@shared/plan-marks'
@@ -197,6 +198,14 @@ function Composer(p: ComposerProps) {
   const awaiting = useAwaiting(p.sessionId ?? '')
   // the task strip above shows the turn's clock itself (Tasks.tsx)
   const hasPlan = useStore((s) => Boolean(p.sessionId && s.plans[p.sessionId]?.length))
+  // the working line, and a moment after its turn ends (the end beat): only the line that was drawn when the turn ended stays for it
+  const showWork = Boolean(p.sessionId && p.running && !hasPlan)
+  const [beat, setBeat] = useState<{ id?: string; was: boolean; ending?: EndKind }>({ id: p.sessionId, was: showWork })
+  if (beat.id !== p.sessionId || beat.was !== showWork) {
+    const ended = beat.id === p.sessionId && beat.was && !p.running && p.sessionId
+    setBeat({ id: p.sessionId, was: showWork, ending: ended ? endKindNow(ended, useStore.getState().status[ended]) : undefined })
+  }
+  const endBeat = useCallback(() => setBeat((b) => (b.ending ? { ...b, ending: undefined } : b)), [])
   const [connectors, setConnectors] = useState<string[]>([])
   const canMcp = engine === 'claude' && Boolean(p.onMcpOff)
   useEffect(() => {
@@ -392,8 +401,15 @@ function Composer(p: ComposerProps) {
         </div>
       )}
       {/* with a task list the clock sits in its strip (StripClock), so no separate line here unless the chat waits for its sessions */}
-      {p.sessionId && !(hasPlan && awaiting === 0) && (
-        <div className="work-status-row">{p.running && !hasPlan ? <WorkStatus sessionId={p.sessionId} /> : awaiting > 0 && <AwaitingStatus count={awaiting} />}</div>
+      {p.sessionId && (beat.ending || !(hasPlan && awaiting === 0)) && (
+        <div className="work-status-row">
+          {/* one WorkStatus in one place: the line of a turn that just ended is the same element, so its dots turn into the end mark */}
+          {showWork || beat.ending ? (
+            <WorkStatus sessionId={p.sessionId} ending={showWork ? undefined : beat.ending} onEnded={endBeat} />
+          ) : (
+            awaiting > 0 && <AwaitingStatus count={awaiting} />
+          )}
+        </div>
       )}
       <div
         className={`composer ${dragging ? 'dragging' : ''}`}
@@ -953,6 +969,7 @@ export function ChatView({ session }: { session: SessionMeta }) {
   const stopRun = (): void => {
     if (queue.length) { setRestoredQueue(true); setStoppedQueue(true) }
     // the chat shows "stopped" now; the engine winds down in its own time and the main process drops what it still says
+    markStopped(session.id)
     useStore.getState().onEvent({ type: 'status', sessionId: session.id, status: 'idle' })
     void api.sessions.interrupt(session.id).catch((err) => toast(errMsg(err), true))
   }

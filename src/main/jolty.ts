@@ -162,6 +162,8 @@ export class Jolty {
   anyBusy = (): boolean => this.busy.size > 0
   /** conversations the user stopped whose engine has not said "idle" yet: see stop-gate.ts */
   private stopped = new Set<string>()
+  // a stop in progress: the turn that ends now was stopped by the user (stampTurn marks its footer)
+  private stopping = new Set<string>()
   /** tokens in each conversation's context after its last request, from the engine's context events */
   private ctxUsed = new Map<string, number>()
   /** callers waiting for a conversation's turn to end (see waitIdle, compactAndWait) */
@@ -547,8 +549,9 @@ export class Jolty {
     }
   }
 
-  /** A turn ended: its time and output tokens go on the answer it ended with (saved with the chat, shown as a quiet footer). */
-  private stampTurn(sessionId: string): void {
+  /** A turn ended: its time and output tokens go on the answer it ended with (saved with the chat, shown as a quiet footer), and how it
+   *  ended when it did not simply finish (stopped by the user, failed), so the footer shows the matching mark. */
+  private stampTurn(sessionId: string, end?: 'stopped' | 'error'): void {
     const c = this.turnClock.get(sessionId)
     this.turnClock.delete(sessionId)
     if (!c) return
@@ -556,7 +559,7 @@ export class Jolty {
     const i = turnFooterIndex(t)
     const it = t[i]
     if (!it || it.kind !== 'assistant') return
-    const next: ChatItem = { ...it, turn: { ms: Math.max(0, Date.now() - c.start), ...(c.out && c.out > 0 ? { out: c.out } : {}) } }
+    const next: ChatItem = { ...it, turn: { ms: Math.max(0, Date.now() - c.start), ...(c.out && c.out > 0 ? { out: c.out } : {}), ...(end ? { end } : {}) } }
     t[i] = next
     this.scheduleSave(sessionId)
     this.send({ type: 'item', sessionId, item: next })
@@ -574,7 +577,7 @@ export class Jolty {
         this.busy.add(e.sessionId)
       } else {
         this.busy.delete(e.sessionId)
-        this.stampTurn(e.sessionId)
+        this.stampTurn(e.sessionId, e.status === 'error' ? 'error' : this.stopping.has(e.sessionId) ? 'stopped' : undefined)
       }
       this.power.onStatus(e.status, e.error)
       if (e.status !== 'running') for (const w of [...this.idleWaiters]) w(e.sessionId)
@@ -1396,7 +1399,12 @@ export class Jolty {
       for (const it of this.transcript(sessionId)) {
         if (it.kind === 'tool' && it.status === 'running') this.onEngineEvent({ type: 'item', sessionId, item: { ...it, status: 'error' } })
       }
-      this.onEngineEvent({ type: 'status', sessionId, status: 'idle' })
+      this.stopping.add(sessionId)
+      try {
+        this.onEngineEvent({ type: 'status', sessionId, status: 'idle' })
+      } finally {
+        this.stopping.delete(sessionId)
+      }
       this.stopped.add(sessionId)
       void nativeBrowser.release(sessionId)
       nativeComputer.interrupt(sessionId)

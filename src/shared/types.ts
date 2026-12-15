@@ -232,7 +232,7 @@ export type GithubOverview =
 
 export type ChatItem =
   | { kind: 'user'; id: string; text: string; images?: { name: string; dataUrl: string }[]; files?: { name: string; mime: string }[]; /** written by Jolty, not the user (a lead woken by its sessions) */ auto?: boolean; /** when it was sent (ms); older messages have none */ at?: number }
-  | { kind: 'assistant'; id: string; text: string; /** how long the turn that ended with this answer took, and the output tokens its engine reported (absent in older chats) */ turn?: { ms: number; out?: number } }
+  | { kind: 'assistant'; id: string; text: string; /** how long the turn that ended with this answer took, and the output tokens its engine reported (absent in older chats); `end` when it did not simply finish: the user stopped it, or it failed */ turn?: { ms: number; out?: number; end?: 'stopped' | 'error' } }
   | { kind: 'reasoning'; id: string; text: string }
   | {
       kind: 'tool'

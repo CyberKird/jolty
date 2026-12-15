@@ -21,9 +21,9 @@ export function anchorOf(key: string): number {
   return a
 }
 
-/** Starts the loop named `key` again from its first frame, from now on (a change that is only seamless at a loop's boundary). */
-export function restartAnchor(key: string): void {
-  anchors.set(key, clockNow())
+/** Moves where the loop named `key` began (a new pace starts from the boundary of the loop just passed). */
+export function setAnchor(key: string, at: number): void {
+  anchors.set(key, at)
 }
 
 /** Puts the CSS loops of `el` and its subtree on the shared clock, `key`'s anchor taken as their start. */
