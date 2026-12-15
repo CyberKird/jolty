@@ -21,11 +21,13 @@ import { ConnectorsMenu } from './ConnectorsMenu'
 import { GithubMenu } from './GithubMenu'
 import { PowerMenu } from './PowerMenu'
 import { withQuote } from '@shared/quote'
+import { splitRefs, withRefs } from '@shared/msg-ref'
 import { ChatTools } from './ChatTools'
 import { QuoteBar } from './Quote'
+import { MentionBar, RefChips } from './MsgRefs'
 import { SelectionPopup } from './SelectionPopup'
 import { CompactStrip, LimitStrip, TaskStrip, UpdateStrip, VerificationStrip } from './Tasks'
-import { tr } from '@shared/i18n'
+import { getLang, tr } from '@shared/i18n'
 import { Liquid } from './Liquid'
 import { VoiceButton } from './VoiceButton'
 import { AwaitingStatus, useAwaiting, WorkStatus } from './WorkStatus'
@@ -242,7 +244,7 @@ function Composer(p: ComposerProps) {
   const groups = p.groups || loaded
   const toast = useStore((s) => s.toast)
   const [caret, setCaret] = useState(0)
-  const mentions = useMentions(text, caret, p.cwd)
+  const mentions = useMentions(text, caret, p.cwd, p.sessionId)
   // a hint, not a block: what is typed here goes to the provider of the chosen profile, unless that profile is local
   const sendProfile = p.profiles.find((x) => x.id === p.profileId)
   const secret = sendProfile && !sendProfile.local ? secretHint(text) : undefined
@@ -351,8 +353,10 @@ function Composer(p: ComposerProps) {
     setNotice(null)
     const store = useStore.getState()
     const quote = p.sessionId ? store.quotes[p.sessionId] : undefined
-    const t = own ? withQuote(quote, own) : own
+    const refs = p.sessionId ? store.mentions[p.sessionId] : undefined
+    const t = own ? withRefs(refs, withQuote(quote, own), getLang() === 'ro' ? 'ro' : 'en') : own
     if (quote && own && p.sessionId) store.setQuote(p.sessionId, undefined)
+    if (refs?.length && own && p.sessionId) store.dropMention(p.sessionId)
     setText('')
     // at once, not on the next render: a new chat unmounts this box before the effect would run
     try { draftStore.removeItem(draftKey) } catch { /* nothing to remove */ }
@@ -461,6 +465,7 @@ function Composer(p: ComposerProps) {
         {atts.some((a) => a.mime.startsWith('image/')) && engine === 'claude' && p.profiles.find((profile) => profile.id === p.profileId)?.vision === false && <div className="attachment-note">{tr("Modelul ales nu vede imagini. Jolty va folosi încă un profil ca să le descrie, cu consum suplimentar.")}</div>}
         {mentions.open && <MentionMenu items={mentions.items} index={mentions.index} onPick={pickMention} onHover={(i) => mentions.move(i - mentions.index)} />}
         <QuoteBar sessionId={p.sessionId} />
+        <MentionBar sessionId={p.sessionId} />
         <textarea
           ref={taRef}
           value={text}
@@ -698,10 +703,12 @@ function PendingTurn({ text, mode, model, onBack, onStop }: { text: string; mode
 function QueuedTurn({ item, mode, model, onSteer, onEdit, onRemove }: { item: QueuedMessage; mode: string; model: string; onSteer: () => void; onEdit: () => void; onRemove: () => void }) {
   const images = item.atts.filter((a) => a.mime.startsWith('image/') && a.data)
   const files = item.atts.filter((a) => !a.mime.startsWith('image/') || !a.data)
+  const { refs, body } = splitRefs(item.text)
   return (
     <div className="pending-msg" data-item={item.id}>
       <div className="msg-user">
-        {item.text && <div className="message-text">{item.text}</div>}
+        <RefChips refs={refs} />
+        {body && <div className="message-text">{body}</div>}
         {(images.length > 0 || files.length > 0) && (
           <div className="message-attachments">
             {images.length > 0 && (

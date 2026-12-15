@@ -1,14 +1,14 @@
 import DOMPurify from 'dompurify'
 import hljs from 'highlight.js/lib/common'
 import { Marked } from 'marked'
-import { FileCode, FileText, Plus, X } from 'lucide-react'
+import { Plus, X } from 'lucide-react'
 import { Fragment, memo, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import { isShell, shellCommand, valueKind } from '@shared/copy-values'
 import { lineNumbers, markOf, type ReviewComment } from '@shared/review'
 import type { FileDiff } from '@shared/types'
 import { api, errMsg, useStore } from '../store'
-import { chipText, copyText, lastCodeBlock, runAct } from '../copy'
-import { copyItem, imageItems, itemsAt, showMenu } from './ContextMenu'
+import { chipText, copyText, runAct } from '../copy'
+import { imageItems, showMenu } from './ContextMenu'
 import { tr } from '@shared/i18n'
 import { markMentionSizes } from './mention-sizes'
 import { embeddable, needsClick } from '@shared/chat-image'
@@ -205,20 +205,6 @@ function onLinkClick(e: MouseEvent<HTMLDivElement>): void {
   // The main process opens documents and reveals executable files without running them.
   const opened = /^https?:\/\//i.test(href) ? api.app.openExternal(href) : api.app.openLocal(href)
   void opened.catch((err) => useStore.getState().toast(errMsg(err), true))
-}
-
-/** Right-click on a chat message: link actions when on a link, then copy actions. */
-export function messageMenu(e: MouseEvent<HTMLElement>, markdown?: string): void {
-  const text = e.currentTarget.innerText.trim()
-  const shown = markdown && plainDashes(markdown)
-  const code = shown ? lastCodeBlock(shown) : ''
-  showMenu(e, [
-    ...itemsAt(e.target as Element),
-    'sep',
-    ...(text ? [copyItem(tr("Copiază mesajul"), text)] : []),
-    ...(shown ? [copyItem(tr("Copiază ca Markdown"), shown, FileText)] : []),
-    ...(code ? [copyItem(tr("Copiază ultimul bloc de cod"), code, FileCode)] : [])
-  ])
 }
 
 export function imageMenu(e: MouseEvent<HTMLElement>, image: string, imageName: string): void {

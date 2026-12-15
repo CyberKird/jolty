@@ -1,4 +1,4 @@
-// The action row under the user's own messages: time, Fork, Undo, Edit, Copy. Undo drops what came after and puts the text back in
+// The action row under the user's own messages: time, Reply, Mention, Fork, Undo, Edit, Copy. Undo drops what came after and puts the text back in
 // the box, Edit opens an editor in the bubble (Esc closes it), Fork opens a new chat holding what came before with the text in its box.
 // Needs no model: the profile is local and nothing is sent. The window opens on the second screen without taking focus.
 import assert from 'node:assert/strict'
@@ -52,11 +52,12 @@ try {
   // the time labels, relative then clock then day
   const time = async (id) => row(id).locator('.umsg-time').getAttribute('data-t')
   assert.equal(await time('u3'), process.env.LANG_UI === 'ro' ? '5 min' : '5 min')
-  assert.match(await time('u2'), /^\d{1,2}:\d{2}/)
+  // two hours ago is still today, except in the first two hours after midnight
+  assert.match(await time('u2'), new Date(now - 2 * 3600_000).getDate() === new Date(now).getDate() ? /^\d{1,2}:\d{2}/ : /, /)
   assert.match(await time('u1'), /, /)
   // each button has a hint
   for (const b of await row('u2').locator('.umsg-acts button').all()) assert.ok(await b.getAttribute('aria-label'), 'every button is labelled')
-  assert.equal(await row('u2').locator('.umsg-acts button').count(), 4)
+  assert.equal(await row('u2').locator('.umsg-acts button').count(), 6)
   // find does not see the time labels: no text node in the row
   assert.equal((await row('u2').locator('.umsg-acts').innerText()).trim(), '')
 
@@ -65,7 +66,7 @@ try {
   await shot('hover')
 
   // Edit: the editor takes the bubble's place with the text, Esc closes it
-  await row('u2').locator('.umsg-acts button').nth(2).click()
+  await row('u2').locator('.umsg-acts button').nth(4).click()
   const ta = row('u2').locator('.umsg-edit textarea')
   await ta.waitFor()
   assert.equal(await ta.inputValue(), 'Now add a dark mode toggle')
@@ -77,7 +78,7 @@ try {
 
   // Undo on u2: a file was edited after it, so a small confirm says so first; Esc closes it and nothing changes
   await row('u2').hover()
-  await row('u2').locator('.umsg-acts button').nth(1).click()
+  await row('u2').locator('.umsg-acts button').nth(3).click()
   const confirm = row('u2').locator('.umsg-confirm')
   await confirm.waitFor()
   assert.match(await confirm.innerText(), /\(1\)/, 'the confirm counts the edited file')
@@ -89,7 +90,7 @@ try {
 
   // Undo on u3: only the message and its answer go, no confirm, the text returns to the box
   await row('u3').hover()
-  await row('u3').locator('.umsg-acts button').nth(1).click()
+  await row('u3').locator('.umsg-acts button').nth(3).click()
   await win.waitForFunction(() => !document.querySelector('.msg-row[data-item="u3"]'), undefined, { timeout: 20000 })
   assert.equal(await win.locator('.msg-assistant[data-item="a3"]').count(), 0)
   assert.equal(await win.locator('.composer textarea').inputValue(), 'And a footer')
@@ -99,7 +100,7 @@ try {
   // Fork from u2: a new chat with u1 and a1, the text in its box; the original stays
   await win.locator('.composer textarea').fill('')
   await row('u2').hover()
-  await row('u2').locator('.umsg-acts button').nth(0).click()
+  await row('u2').locator('.umsg-acts button').nth(2).click()
   await win.waitForFunction(() => !document.querySelector('.msg-row[data-item="u2"]'), undefined, { timeout: 20000 })
   await row('u1').waitFor()
   assert.equal(await win.locator('.composer textarea').inputValue(), 'Now add a dark mode toggle')

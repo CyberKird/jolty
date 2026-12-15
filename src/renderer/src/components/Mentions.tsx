@@ -1,8 +1,10 @@
-// "/" for skills and commands at the start of a message, "@" for project files anywhere, like Claude Code.
-import { File, Sparkles, SquareSlash } from 'lucide-react'
+// "/" for skills and commands at the start of a message, "@" for project files anywhere, like Claude Code. After the files,
+// "@" also lists the last messages of the chat: picking one mentions it (a chip above the box, MsgRefs.tsx), it types nothing.
+import { AtSign, File, Sparkles, SquareSlash } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import type { SlashItem } from '@shared/types'
-import { api } from '../store'
+import { clock, recentRefs, type MsgRef } from '@shared/msg-ref'
+import { api, useStore } from '../store'
 import { tr } from '@shared/i18n'
 
 interface Token {
@@ -16,8 +18,10 @@ export interface MentionItem {
   key: string
   label: string
   detail?: string
-  icon: 'skill' | 'command' | 'file'
+  icon: 'skill' | 'command' | 'file' | 'msg'
   insert: string
+  /** a message of the chat: picking it mentions it */
+  ref?: MsgRef
 }
 
 /** The "/" or "@" word the caret is in, if any. */
@@ -33,7 +37,7 @@ function tokenAt(text: string, caret: number): Token | undefined {
 const slashCache = new Map<string, Promise<SlashItem[]>>()
 const fileCache = new Map<string, Promise<string[]>>()
 
-export function useMentions(text: string, caret: number, cwd?: string) {
+export function useMentions(text: string, caret: number, cwd?: string, sessionId?: string) {
   const token = useMemo(() => tokenAt(text, caret), [text, caret])
   const [slash, setSlash] = useState<SlashItem[]>([])
   const [files, setFiles] = useState<string[]>([])
@@ -63,12 +67,16 @@ export function useMentions(text: string, caret: number, cwd?: string) {
         .map((s) => ({ key: `${s.kind}:${s.name}`, label: `/${s.name}`, detail: s.description || (s.scope === 'proiect' ? tr("din proiect") : undefined), icon: s.kind, insert: `/${s.name} ` }))
     }
     const base = (p: string): string => p.slice(p.lastIndexOf('/') + 1).toLowerCase()
-    return files
+    // read when the query changes, not subscribed: a streaming answer must not redraw the box
+    const said = sessionId ? recentRefs(useStore.getState().transcripts[sessionId] || [], q) : []
+    const msgs: MentionItem[] = said.map((r) => ({ key: `msg:${r.id}`, label: r.excerpt, detail: `${r.who === 'user' ? tr("Tu") : tr("Răspuns")}${r.at ? ` · ${clock(r.at)}` : ''}`, icon: 'msg', insert: '', ref: r }))
+    const found: MentionItem[] = files
       .filter((f) => !q || f.toLowerCase().includes(q))
       .sort((a, b) => Number(!base(a).startsWith(q)) - Number(!base(b).startsWith(q)) || a.length - b.length)
       .slice(0, 8)
       .map((f) => ({ key: f, label: f.slice(f.lastIndexOf('/') + 1), detail: f.includes('/') ? f.slice(0, f.lastIndexOf('/')) : undefined, icon: 'file' as const, insert: `@${f} ` }))
-  }, [token, slash, files])
+    return [...found, ...msgs]
+  }, [token, slash, files, sessionId])
 
   useEffect(() => setIndex(0), [token?.kind, token?.query])
   const open = Boolean(token && items.length && closedAt !== token.start)
@@ -81,6 +89,7 @@ export function useMentions(text: string, caret: number, cwd?: string) {
     /** the text with the chosen item in place of the token, and where the caret goes */
     apply: (item: MentionItem): { text: string; caret: number } => {
       const t = token!
+      if (item.ref && sessionId) useStore.getState().addMention(sessionId, item.ref)
       const next = text.slice(0, t.start) + item.insert + text.slice(t.end)
       return { text: next, caret: t.start + item.insert.length }
     }
@@ -96,11 +105,13 @@ export function MentionMenu({ items, index, onPick, onHover }: { items: MentionI
           role="option"
           aria-selected={i === index}
           className={`mention ${i === index ? 'on' : ''}`}
+          // the chat's messages come after the files, apart
+          data-msg={it.icon === 'msg' ? (i > 0 && items[i - 1].icon !== 'msg' ? 'first' : '') : undefined}
           onMouseDown={(e) => e.preventDefault()}
           onMouseEnter={() => onHover(i)}
           onClick={() => onPick(it)}
         >
-          {it.icon === 'file' ? <File size={14} /> : it.icon === 'skill' ? <Sparkles size={14} /> : <SquareSlash size={14} />}
+          {it.icon === 'msg' ? <AtSign size={14} /> : it.icon === 'file' ? <File size={14} /> : it.icon === 'skill' ? <Sparkles size={14} /> : <SquareSlash size={14} />}
           <span className="mention-label">{it.label}</span>
           {it.detail && <span className="mention-detail">{it.detail}</span>}
         </button>

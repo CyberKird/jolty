@@ -1,15 +1,17 @@
 import { useMemo } from 'react'
+import { AtSign } from 'lucide-react'
 import { lastCodeBlock, shownText } from '../copy'
 import { tr } from '@shared/i18n'
 import { CopyButton } from './CopyField'
 import { quoteActive } from './Quote'
+import { mentionActive } from './MsgRefs'
 import { plainDashes } from './Rich'
 
 /**
  * The hover toolbar of a message. It sits in space the row reserves, shows through CSS only (hover, focus inside, or always on touch),
  * and every button is a real button, so Tab reaches it.
  */
-export function MsgBar({ text, markdown }: { text: string; markdown?: string }) {
+export function MsgBar({ id, text, markdown }: { id?: string; text: string; markdown?: string }) {
   const shown = useMemo(() => (markdown ? plainDashes(markdown) : ''), [markdown])
   const code = useMemo(() => (shown ? lastCodeBlock(shown) : ''), [shown])
   if (!text.trim()) return null
@@ -21,6 +23,12 @@ export function MsgBar({ text, markdown }: { text: string; markdown?: string }) 
       <button type="button" className="cp" aria-label={tr("Răspunde la acest mesaj")} title={tr("Răspunde la acest mesaj")} onClick={() => quoteActive(text)}>
         <i className="ic ic-reply" aria-hidden />
       </button>
+      {id && (
+        // a mention points at a message of the open chat: msg-refs.css hides it in the side chat
+        <button type="button" className="cp cp-mention" aria-label={tr("Menționează mesajul")} title={tr("Menționează mesajul: următorul tău mesaj se va referi la acesta")} onClick={() => mentionActive(id)}>
+          <AtSign size={13} aria-hidden />
+        </button>
+      )}
     </div>
   )
 }
