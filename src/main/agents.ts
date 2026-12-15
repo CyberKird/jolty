@@ -63,6 +63,13 @@ function inside(child: string, parent: string): boolean {
   return Boolean(rel) && !rel.startsWith('..') && !path.isAbsolute(rel)
 }
 
+/** A regular file (not a link, not a folder) or a throw: a link in the folder could point anywhere. */
+function plainFile(p: string): fs.Stats {
+  const st = fs.lstatSync(p)
+  if (!st.isFile()) throw new Error('not a plain file')
+  return st
+}
+
 function readRange(file: string, start: number, length: number): Buffer {
   const fd = fs.openSync(file, 'r')
   try {
@@ -142,7 +149,7 @@ export class AgentsReader {
   private meta(file: string): MetaInfo | undefined {
     let st: fs.Stats
     try {
-      st = fs.statSync(file)
+      st = plainFile(file)
     } catch {
       return undefined
     }
@@ -164,7 +171,7 @@ export class AgentsReader {
   private fileInfo(file: string): FileInfo | undefined {
     let st: fs.Stats
     try {
-      st = fs.statSync(file)
+      st = plainFile(file)
     } catch {
       return undefined
     }
@@ -200,7 +207,7 @@ export class AgentsReader {
   private journal(file: string): JournalReader | undefined {
     let st: fs.Stats
     try {
-      st = fs.statSync(file)
+      st = plainFile(file)
     } catch {
       return undefined
     }
@@ -221,7 +228,7 @@ export class AgentsReader {
 
   private agent(file: string, id: string, order: number, extra: { runId?: string; journal?: ReturnType<JournalReader['agents']['get']> }): AgentInfo {
     const meta = this.meta(file.replace(/\.jsonl$/, '.meta.json'))
-    const info = fs.existsSync(file) ? this.fileInfo(file) : undefined
+    const info = this.fileInfo(file)
     const quietMs = info ? Date.now() - info.mtimeMs : 0
     const state = agentState({ journal: extra.journal?.state, finished: meta?.finished, ended: info?.ended, quietMs })
     return {

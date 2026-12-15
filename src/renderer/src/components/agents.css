@@ -472,3 +472,7 @@ html:is([data-theme='glass'], [data-theme='frost']) :is(.agent-view, .agents-pan
 html.reduce-motion .agents-sheet {
   animation: none;
 }
+/* the phone lays the chat header out on its own (phone-fit.css); the panel is not fitted to it yet */
+html.remote .agents-dock {
+  display: none;
+}

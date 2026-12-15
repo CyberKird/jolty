@@ -163,7 +163,8 @@ function useRoom(bar: React.RefObject<HTMLDivElement | null>, on: boolean): numb
   return room
 }
 
-export function AgentsDock({ session }: { session: SessionMeta }) {
+/** Memoised: the chat draws again on every streamed token, the bar only when its own data or the chat's meta changes. */
+export const AgentsDock = memo(function AgentsDock({ session }: { session: SessionMeta }) {
   const running = useStore((s) => s.status[session.id]) === 'running'
   const snap = useAgents(session, running)
   const [open, setOpen] = useState(false)
@@ -236,4 +237,4 @@ export function AgentsDock({ session }: { session: SessionMeta }) {
       )}
     </div>
   )
-}
+})
