@@ -24,6 +24,9 @@ const dicts = import.meta.glob<Record<string, string>>('../../shared/locales/*.j
 const lang = getLang()
 const load = dicts[`../../shared/locales/${lang}.json`]
 if (load) addLocales({ [lang]: await load() })
+// English as well, for the texts the chosen language has no translation for yet (see tr)
+const english = dicts['../../shared/locales/en.json']
+if (lang !== 'en' && lang !== 'ro' && english) addLocales({ en: await english() })
 // a browser on a paired phone has no preload: the API comes over the connection to the PC (remote/boot.ts); the dictionary is in first, so its screens speak the user's language
 if (!(window as unknown as { jolty?: unknown }).jolty) {
   await (await import('./remote/boot')).connectRemote()

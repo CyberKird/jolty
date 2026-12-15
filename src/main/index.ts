@@ -9,6 +9,7 @@ import os from 'os'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import type { ChatEvent } from '@shared/types'
+import type { AgentViewRequest } from '@shared/agents'
 import { activeBrowser, BROWSER_EXTENSION_URL, BROWSER_TOKEN_KEY, browsers, cleanToken } from './browser'
 import { BrowserLive } from './browser-live'
 import { allowFraming, listening, Preview } from './preview'
@@ -45,6 +46,7 @@ import * as devInfo from './dev-info'
 import { getLang, setLang, tr } from '@shared/i18n'
 import { openableUrl } from '@shared/links'
 import { chatImage } from './chat-images'
+import { AgentsReader } from './agents'
 
 /** Links from chats and pages open in the browser only when they are plain web links. */
 function openWeb(url: unknown): void {
@@ -253,6 +255,29 @@ function createWindow(): void {
 }
 
 /** Registers `channel` so the renderer gets the value, or the error message as a rejection. */
+let agents: AgentsReader | undefined
+function agentsReader(): AgentsReader {
+  agents ??= new AgentsReader({
+    locate: (id) => {
+      const meta = jolty.sessions().find((s) => s.id === id)
+      if (!meta || meta.engine !== 'claude' || !meta.engineSessionId) return undefined
+      const profile = store.loadProfiles().find((p) => p.id === meta.profileId)
+      if (!profile) return undefined
+      return { configDir: store.profileDir(profile) ?? path.join(os.homedir(), '.claude'), engineSessionId: meta.engineSessionId, cwd: meta.cwd }
+    },
+    // the default Claude folder and the folders of Jolty's own profiles; nothing else on the disk
+    roots: () => [path.join(os.homedir(), '.claude', 'projects'), ...store.loadProfiles().flatMap((p) => { const d = store.profileDir(p); return d ? [path.join(d, 'projects')] : [] })]
+  })
+  return agents
+}
+
+/** Only the known fields, with their types, from what the window sent. */
+function agentViewRequest(raw: unknown): AgentViewRequest {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
+  const num = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? v : undefined)
+  return { sessionId: String(o.sessionId ?? ''), runId: typeof o.runId === 'string' ? o.runId : undefined, agentId: String(o.agentId ?? ''), from: num(o.from), to: num(o.to), tail: num(o.tail), since: num(o.since), epoch: num(o.epoch) }
+}
+
 function handle<A extends unknown[], R>(channel: string, fn: (...args: A) => R | Promise<R>): void {
   remote.register(channel, fn as (...a: unknown[]) => unknown)
   ipcMain.handle(channel, async (_e, ...args) => fn(...(args as A)))
@@ -285,6 +310,9 @@ function registerIpc(): void {
   handle('sessions:external', (profileId: string, cwd?: string) => jolty.externalSessions(profileId, cwd))
   handle('sessions:start', (input) => jolty.startSession(input as never))
   handle('sessions:history', (id: string) => jolty.loadHistory(id))
+  // the agents a chat started (read-only, from Claude Code's own files; see main/agents.ts for the checks)
+  handle('sessions:agents', (id: string) => agentsReader().list(String(id)))
+  handle('sessions:agentView', (req) => agentsReader().view(agentViewRequest(req)))
   handle('sessions:importAll', () => jolty.importAll())
   handle('sessions:send', (id: string, text: string, attachments, parallel) => jolty.sendMessage(id, text, (attachments as never) || [], undefined, parallel === true))
   handle('sessions:interrupt', (id: string) => jolty.interrupt(id))

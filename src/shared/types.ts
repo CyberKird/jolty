@@ -743,6 +743,10 @@ export interface JoltyApi {
     restore(sessionId?: string): Promise<SessionMeta>
     /** a throwaway read-only chat beside this one, primed with a short brief of it (shown to the user as `brief`) */
     side(mainId: string, profileId?: string, model?: string, effort?: string): Promise<{ meta: SessionMeta; brief: string; tokens: number }>
+    /** the Workflow runs and Agent tool subagents the chat started (Claude only), read from Claude Code's files */
+    agents(sessionId: string): Promise<import('./agents').AgentsSnapshot>
+    /** a window of one agent's conversation, only what changed since the caller last looked */
+    agentView(req: import('./agents').AgentViewRequest): Promise<import('./agents').AgentViewChunk>
     /** the side chat becomes a normal saved conversation */
     promoteSide(sideId: string): Promise<SessionMeta>
     onEvent(cb: (e: ChatEvent) => void): () => void

@@ -70,6 +70,7 @@ export const dateLocale = (): string => (current === 'ro' ? 'ro-RO' : current)
 
 /** `tr('Continuă în {name}', { name })`: the text in the current language, with its {placeholders} filled. */
 export function tr(src: string, vars?: Record<string, unknown>): string {
-  const s = current === 'ro' ? src : (LOCALES[current]?.[src] ?? src)
+  // a text not translated into the chosen language yet shows in English (when English has it), not in the Romanian of the code
+  const s = current === 'ro' ? src : (LOCALES[current]?.[src] ?? LOCALES.en?.[src] ?? src)
   return vars ? s.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m)) : s
 }
