@@ -550,7 +550,6 @@
  "Când trimiți o imagine unui model fără vision (de exemplu DeepSeek sau un model local mic), profilul de aici o descrie în detaliu (text exact, interfață, cod, erori), iar modelul tău primește descrierea.": "जब आप बिना देखने की क्षमता वाले मॉडल (जैसे DeepSeek या छोटा लोकल मॉडल) को इमेज भेजते हैं, तो यहाँ चुनी गई प्रोफ़ाइल उसका विस्तार से विवरण देती है (सटीक टेक्स्ट, इंटरफ़ेस, कोड, त्रुटियाँ), और आपके मॉडल को वह विवरण मिलता है।",
  "Automat (primul profil Claude)": "अपने आप (पहली Claude प्रोफ़ाइल)",
  "Confidențialitate": "गोपनीयता",
- "Jolty nu trimite nicio statistică. Pornește Claude Code și Codex cu telemetria, rapoartele de erori, sondajele de feedback și traficul neesențial oprite. Conversațiile, cheile și consumul rămân doar pe PC-ul tău.": "Jolty कोई आँकड़ा नहीं भेजता। यह Claude Code और Codex को टेलीमेट्री, त्रुटि रिपोर्ट, फ़ीडबैक सर्वे और गैर-ज़रूरी ट्रैफ़िक बंद करके शुरू करता है। बातचीत, की और खपत सिर्फ़ आपके PC पर रहती हैं।",
  "Folosirea conversațiilor pentru antrenarea modelelor se setează în contul fiecărui furnizor, nu în aplicație. Oprește-o o singură dată pe fiecare cont:": "बातचीत को मॉडल ट्रेनिंग में इस्तेमाल करना हर प्रदाता के खाते में सेट होता है, ऐप में नहीं। इसे हर खाते में एक बार बंद करें:",
  "Oprește „Help improve Claude”": "\"Help improve Claude\" बंद करें",
  "Claude: confidențialitate": "Claude: गोपनीयता",
@@ -1957,5 +1956,14 @@
  "Mesaje menționate": "उल्लेखित संदेश",
  "Scoate mențiunea": "उल्लेख हटाएँ",
  "Arată mesajul menționat": "उल्लेखित संदेश दिखाएँ",
- "S-a oprit cu o eroare": "त्रुटि के साथ रुक गया"
+ "S-a oprit cu o eroare": "त्रुटि के साथ रुक गया",
+ "Ajută-mă să știu câți folosesc Jolty: o dată pe zi trimit un număr anonim, versiunea și limba. Nimic din conversațiile tale. Detalii în Setări, Confidențialitate.": "यह जानने में मेरी मदद करें कि कितने लोग Jolty इस्तेमाल करते हैं: दिन में एक बार यह एक गुमनाम नंबर, वर्ज़न और भाषा भेजता है। आपकी बातचीत का कुछ भी नहीं। विवरण सेटिंग्स, गोपनीयता में हैं।",
+ "Da, trimite": "हाँ, भेजें",
+ "Nu, mulțumesc": "नहीं, धन्यवाद",
+ "Numărarea anonimă a utilizatorilor": "गुमनाम उपयोगकर्ता गिनती",
+ "Oprită până o pornești tu. Dacă o pornești, Jolty trimite la joltarise.com cel mult o dată pe zi: un număr aleatoriu generat pe acest PC, versiunea Jolty, sistemul de operare, limba și data. Nimic despre conversații, fișiere, conturi sau modele, nimic legat de numele sau e-mailul tău. Cât e oprită nu se trimite nimic, iar numărul de pe PC se șterge.": "आप चालू करें तब तक बंद है। चालू करने पर Jolty दिन में अधिकतम एक बार joltarise.com को भेजता है: इस PC पर बना एक यादृच्छिक नंबर, Jolty का वर्ज़न, ऑपरेटिंग सिस्टम, भाषा और तारीख। बातचीत, फ़ाइलों, खातों या मॉडलों के बारे में कुछ नहीं, और आपके नाम या ईमेल से जुड़ा कुछ भी नहीं। बंद रहने पर कुछ नहीं भेजा जाता और इस PC का नंबर मिटा दिया जाता है।",
+ "Jolty nu trimite nicio statistică, în afară de numărarea anonimă de mai jos, care e oprită până o pornești tu. Pornește Claude Code și Codex cu telemetria, rapoartele de erori, sondajele de feedback și traficul neesențial oprite. Conversațiile, cheile și consumul rămân doar pe PC-ul tău.": "Jolty नीचे दी गई गुमनाम गिनती के अलावा कोई आँकड़े नहीं भेजता, और वह भी आप चालू करें तब तक बंद रहती है। यह Claude Code और Codex को टेलीमेट्री, त्रुटि रिपोर्ट, फ़ीडबैक सर्वे और गैर-ज़रूरी ट्रैफ़िक बंद करके चलाता है। बातचीत, कुंजियाँ और उपयोग सिर्फ़ आपके PC पर रहते हैं।",
+ "Numărul de pe acest PC:": "इस PC का नंबर:",
+ "Pornește numărarea anonimă; o poți opri oricând din Setări": "गुमनाम गिनती चालू करता है; इसे सेटिंग्स में कभी भी बंद कर सकते हैं",
+ "Nu se trimite nimic și nu mai întreb": "कुछ नहीं भेजा जाएगा और मैं दोबारा नहीं पूछूँगा"
 }

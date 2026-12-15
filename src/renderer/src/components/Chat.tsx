@@ -27,6 +27,7 @@ import { QuoteBar } from './Quote'
 import { MentionBar, RefChips } from './MsgRefs'
 import { SelectionPopup } from './SelectionPopup'
 import { CompactStrip, LimitStrip, TaskStrip, UpdateStrip, VerificationStrip } from './Tasks'
+import { PingStrip } from './PingStrip'
 import { getLang, tr } from '@shared/i18n'
 import { Liquid } from './Liquid'
 import { VoiceButton } from './VoiceButton'
@@ -1099,6 +1100,7 @@ export function ChatView({ session }: { session: SessionMeta }) {
         above={
           <>
             <UpdateStrip />
+            <PingStrip />
             <LimitStrip session={session} />
             <CompactStrip sessionId={session.id} />
             <TaskStrip sessionId={session.id} />

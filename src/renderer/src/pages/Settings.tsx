@@ -343,7 +343,7 @@ export function SettingsPage() {
                   <b>{tr("Confidențialitate")}</b>
                 </div>
                 <p className="muted small" style={{ marginTop: 0 }}>
-                 {tr("Jolty nu trimite nicio statistică. Pornește Claude Code și Codex cu telemetria, rapoartele de erori, sondajele de feedback și traficul neesențial oprite. Conversațiile, cheile și consumul rămân doar pe PC-ul tău.")}
+                 {tr("Jolty nu trimite nicio statistică, în afară de numărarea anonimă de mai jos, care e oprită până o pornești tu. Pornește Claude Code și Codex cu telemetria, rapoartele de erori, sondajele de feedback și traficul neesențial oprite. Conversațiile, cheile și consumul rămân doar pe PC-ul tău.")}
                 </p>
                 <p className="muted small">
                  {tr("Folosirea conversațiilor pentru antrenarea modelelor se setează în contul fiecărui furnizor, nu în aplicație. Oprește-o o singură dată pe fiecare cont:")}
@@ -360,6 +360,20 @@ export function SettingsPage() {
                  {tr("Cheile API Anthropic și OpenAI nu sunt folosite pentru antrenare implicit. Furnizorii compatibili (DeepSeek, MiMo, OpenRouter) au propriile reguli, iar modelele locale prin Ollama nu trimit nimic în afara PC-ului.")}
                 </p>
               </div>
+              <label className="card row ping-setting" style={{ marginBottom: 14, cursor: 'pointer' }}>
+                <input type="checkbox" checked={s.usagePing === true} onChange={async (e) => setS(await api.app.saveSettings({ usagePing: e.target.checked }))} />
+                <span>
+                  <b>{tr("Numărarea anonimă a utilizatorilor")}</b>
+                  <span className="muted small" style={{ display: 'block' }}>
+                    {tr("Oprită până o pornești tu. Dacă o pornești, Jolty trimite la joltarise.com cel mult o dată pe zi: un număr aleatoriu generat pe acest PC, versiunea Jolty, sistemul de operare, limba și data. Nimic despre conversații, fișiere, conturi sau modele, nimic legat de numele sau e-mailul tău. Cât e oprită nu se trimite nimic, iar numărul de pe PC se șterge.")}
+                  </span>
+                  {s.usagePing === true && s.pingId && (
+                    <span className="faint small mono" style={{ display: 'block', marginTop: 6, overflowWrap: 'anywhere' }}>
+                      {tr("Numărul de pe acest PC:")} {s.pingId}
+                    </span>
+                  )}
+                </span>
+              </label>
               <label className="card row" style={{ marginBottom: 14, cursor: 'pointer' }}>
                 <input
                   type="checkbox"
