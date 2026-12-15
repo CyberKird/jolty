@@ -52,7 +52,8 @@ try {
   // the time labels, relative then clock then day
   const time = async (id) => row(id).locator('.umsg-time').getAttribute('data-t')
   assert.equal(await time('u3'), process.env.LANG_UI === 'ro' ? '5 min' : '5 min')
-  assert.match(await time('u2'), /^\d{1,2}:\d{2}/)
+  // two hours ago is still today, except in the first two hours after midnight
+  assert.match(await time('u2'), new Date(now - 2 * 3600_000).getDate() === new Date(now).getDate() ? /^\d{1,2}:\d{2}/ : /, /)
   assert.match(await time('u1'), /, /)
   // each button has a hint
   for (const b of await row('u2').locator('.umsg-acts button').all()) assert.ok(await b.getAttribute('aria-label'), 'every button is labelled')
