@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { ChatItem } from '../src/shared/types'
-import { FOLD_AFTER, currentTool, stepRuns, toolLabel } from '../src/shared/steps'
+import { FOLD_AFTER, cardLive, currentTool, stepRuns, toolLabel } from '../src/shared/steps'
 import { findMatches } from '../src/shared/find'
 import { keepSameMarks, planAnchor, planMarks } from '../src/shared/plan-marks'
 
@@ -112,4 +112,31 @@ test('a list with no calls in the transcript hangs under the first item of its t
   assert.equal(planAnchor([...items, tool('t')], 'a2'), 'a2')
   assert.equal(planAnchor([...items, user('u2'), say('a3')], 'a2'), 'a3')
   assert.equal(planAnchor([], 'old'), 'old')
+})
+
+test('a card stays live (its arc turns) while the agent works on it, thinking after it included', () => {
+  // a tool runs: live
+  let items = [user('u'), tool('a'), tool('b', 'running')]
+  let run = stepRuns(items).runs[0]
+  assert.equal(cardLive(items, run, true), true)
+  // the model thinks after the card, the thinking line shows: still live (the arc does not hold still any more)
+  items = [user('u'), tool('a'), tool('b'), think('t')]
+  run = stepRuns(items).runs[0]
+  assert.equal(cardLive(items, run, true), true)
+  // thinking that has no text yet (a pending placeholder) is still thinking after the card
+  items = [user('u'), tool('a'), tool('b'), { kind: 'reasoning', id: 'p', text: '' }]
+  run = stepRuns(items).runs[0]
+  assert.equal(cardLive(items, run, true), true)
+  // an empty assistant item after the card while one of its calls still runs: live, the call is not finished
+  items = [user('u'), tool('a', 'running'), { kind: 'assistant', id: 'e', text: '' }]
+  run = stepRuns(items).runs[0]
+  assert.equal(cardLive(items, run, true), true)
+  // the answer started after the card and its calls are done: finished (the check)
+  items = [user('u'), tool('a'), tool('b'), say('done')]
+  run = stepRuns(items).runs[0]
+  assert.equal(cardLive(items, run, true), false)
+  // the turn ended: never live, whatever follows
+  items = [user('u'), tool('a', 'running'), think('t')]
+  run = stepRuns(items).runs[0]
+  assert.equal(cardLive(items, run, false), false)
 })

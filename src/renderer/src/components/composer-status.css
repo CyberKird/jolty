@@ -176,3 +176,25 @@ html.remote .work-tokens {
 .work-status.awaiting {
   color: var(--grey-1, var(--white));
 }
+
+/* the end beat: the line of a turn that ended with no footer to take its mark (a stop or a failure before any answer). Its dots turn
+   into the end mark, the words say how it ended, then it fades out (opacity only); with no motion it just leaves. */
+.work-status.ending {
+  animation: work-ending-out 0.35s cubic-bezier(0.4, 0, 1, 1) 1.6s both;
+}
+.work-status.ending[data-end='error'] .work-head {
+  color: var(--critical);
+}
+@keyframes work-ending-out {
+  to {
+    opacity: 0;
+  }
+}
+:is(html.reduce-motion, html.low-power) .work-status.ending {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .work-status.ending {
+    animation: none;
+  }
+}

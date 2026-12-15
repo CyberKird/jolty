@@ -25,6 +25,7 @@ import { addRef, dropRef, type MsgRef } from '@shared/msg-ref'
 import type { BackupEntry } from '@shared/backup'
 import { reduceCompaction, settleCompaction, type CompactState } from '@shared/compaction'
 import type { ClaudeResets, ClaudeWebInfo } from '@shared/claude-resets'
+import { noteStamp } from './turn-stamps'
 
 export const api = (window as unknown as { jolty: JoltyApi }).jolty
 
@@ -309,6 +310,7 @@ export const useStore = create<State>((set, get) => ({
   onEvent: (e) => {
     switch (e.type) {
       case 'item':
+        if (e.item.kind === 'assistant') noteStamp(e.item.turn)
         set((s) => ({ transcripts: { ...s.transcripts, [e.sessionId]: upsert(s.transcripts[e.sessionId] || [], e.item) } }))
         return
       case 'transcript':

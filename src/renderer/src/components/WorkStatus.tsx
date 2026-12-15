@@ -1,5 +1,5 @@
 import { dateLocale, tr } from '@shared/i18n'
-import { useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { activityText, LONG_STEP_MS, type Activity } from '@shared/activity'
 import type { ChatItem, PermissionRequest } from '@shared/types'
 import { workElapsed, workParts } from '@shared/work-status'
@@ -7,7 +7,7 @@ import { awaitingText } from '@shared/lead-wake'
 import { fmtTokens, useStore } from '../store'
 import { useNow } from './Tasks'
 import { activityFor, stepSince, useQuiet } from './useActivity'
-import { OrbitDots, useTurnEndMark } from './OrbitDots'
+import { endKindNow, offerEnd, OrbitDots, readMark, withdrawEnd, type EndKind } from './OrbitDots'
 import { useEffort } from './useEffort'
 import './composer-status.css'
 
@@ -21,7 +21,7 @@ const EMPTY: ChatItem[] = []
 const NONE: PermissionRequest[] = []
 
 /** What the turn does now, read from the store on the clock's tick (once a second), so streamed tokens re-render nothing here. */
-function useActivityNow(sessionId: string, now: number, turn: number | undefined): { act: Activity; text: string; step?: string; inFlow: boolean } {
+function useActivityNow(sessionId: string, now: number, turn: number | undefined): { act: Activity; text: string; step?: string } {
   const st = useStore.getState()
   const items = st.transcripts[sessionId] || EMPTY
   const quiet = useQuiet(items)
@@ -30,10 +30,7 @@ function useActivityNow(sessionId: string, now: number, turn: number | undefined
   const ran = act.step ? now - stepSince(act.step, now) : 0
   // a step that began with the turn has the turn's time already: its own would only repeat it
   const own = ran >= LONG_STEP_MS && now - (turn || now) - ran > 5000
-  // the chat shows its own moving mark now: the arc of the newest card (a call is the newest item) or the thinking sheen
-  const last = items[items.length - 1]
-  const inFlow = last?.kind === 'tool' || last?.kind === 'reasoning'
-  return { act, text: activityText(act), step: own ? workElapsed(ran) : undefined, inFlow }
+  return { act, text: activityText(act), step: own ? workElapsed(ran) : undefined }
 }
 
 /**
@@ -47,24 +44,92 @@ function useSaid(words: string): string {
   return said.current.words
 }
 
+/** What the end beat says: the turn's answer is done, the user stopped it, or it failed. */
+const END_WORDS: Record<EndKind, () => string> = {
+  done: () => tr("Gata"),
+  stopped: () => tr("S-a oprit"),
+  error: () => tr("S-a oprit cu o eroare")
+}
+
+/**
+ * The status mark of a turn that leaves without the line it sat in being drawn again (the task strip's clock): when the turn ended,
+ * it offers where it was and how it looked to the footer of that turn, which plays the end from there.
+ */
+function useOfferOnLeave(sessionId: string, row: React.RefObject<HTMLElement | null>, effort: { position: number; tier: number }): void {
+  const last = useRef({ effort })
+  last.current = { effort }
+  useLayoutEffect(
+    () => () => {
+      const status = useStore.getState().status[sessionId]
+      if (status === 'running') return
+      // read now, while it is still in the page (the cleanup runs before React takes it out)
+      const kind = endKindNow(sessionId, status)
+      const pose = readMark(row.current?.querySelector('.orbit-dots'), kind, last.current.effort)
+      if (pose) offerEnd(() => pose)
+    },
+    [sessionId, row]
+  )
+}
+
 /**
  * The quiet line above the composer while the model works: what it does, then the time: "Rulează comanda: npm test · 30 s · ↓2,7k
  * tokeni". A step that runs long shows its own time after its words ("Rulează comanda: npm run build · 7 min"); a turn that waits on a
  * command in the background or on the sessions it started says so. It ticks on its own clock, so the chat does not re-render each
- * second; the words fade in when they change. The tokens are the output the engine has reported so far.
+ * second; the words fade in when they change. The tokens are the output the engine has reported so far. Its dots move for as long as
+ * the turn runs, whatever else in the chat moves.
+ *
+ * `ending`: the turn just ended (the composer keeps this line a moment). The footer of the turn takes the mark over when there is one
+ * (the dots then turn into the end mark down there); else the dots turn into the end mark here, the words say how it ended, and the
+ * line leaves (`onEnded`).
  */
-export function WorkStatus({ sessionId }: { sessionId: string }) {
+export function WorkStatus({ sessionId, ending, onEnded }: { sessionId: string; ending?: EndKind; onEnded?: () => void }) {
   const turn = useStore((s) => s.clocks[sessionId]?.turn)
   const out = useStore((s) => s.clocks[sessionId]?.out)
-  const now = useNow(true)
+  const now = useNow(!ending)
   const effort = useEffort(sessionId)
-  useTurnEndMark(effort, () => useStore.getState().status[sessionId] === 'running')
-  const { act, text, step, inFlow } = useActivityNow(sessionId, now, turn)
-  const { time, tokens: down } = workParts(now - (turn || now), out, tokens)
-  const said = useSaid(text)
+  const row = useRef<HTMLDivElement>(null)
+  const { act, text, step } = useActivityNow(sessionId, now, turn)
+  const parts = workParts(now - (turn || now), out, tokens)
+  // the time stops where the turn ended
+  const held = useRef(parts)
+  if (!ending) held.current = parts
+  const { time, tokens: down } = ending ? held.current : parts
+  const said = useSaid(ending ? END_WORDS[ending]() : text)
+  const done = useRef(onEnded)
+  done.current = onEnded
+  useLayoutEffect(() => {
+    if (!ending) return
+    const leave = (): void => done.current?.()
+    const taken = offerEnd(() => readMark(row.current?.querySelector('.orbit-dots'), ending, effort), leave)
+    if (taken) return
+    const t = setTimeout(() => {
+      withdrawEnd()
+      leave()
+    }, 2000)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ending])
+  if (ending)
+    return (
+      <div className="work-status ending" data-end={ending} ref={row} title={END_WORDS[ending]()}>
+        <OrbitDots effort={effort} clock={`work:${sessionId}`} end={ending} />
+        <span className="work-status-text" aria-hidden="true">
+          <span className="work-act">
+            <span className="work-head">{END_WORDS[ending]()}</span>
+          </span>
+          <span className="work-meta">
+            {` · ${time}`}
+            {down && <span className="work-tokens">{` · ${down}`}</span>}
+          </span>
+        </span>
+        <span className="sr-only" role="status" aria-live="polite">
+          {said}
+        </span>
+      </div>
+    )
   return (
-    <div className="work-status" data-kind={act.kind} title={text}>
-      <OrbitDots rest={inFlow} effort={effort} />
+    <div className="work-status" data-kind={act.kind} title={text} ref={row}>
+      <OrbitDots effort={effort} clock={`work:${sessionId}`} />
       <span className="work-status-text" aria-hidden="true">
         <span className="work-act" key={text}>
           <span className="work-head">{act.head}</span>
@@ -93,13 +158,14 @@ export function StripClock({ sessionId }: { sessionId: string }) {
   const out = useStore((s) => s.clocks[sessionId]?.out)
   const now = useNow(true)
   const effort = useEffort(sessionId)
-  useTurnEndMark(effort, () => useStore.getState().status[sessionId] === 'running')
-  const { act, text, step, inFlow } = useActivityNow(sessionId, now, turn)
+  const row = useRef<HTMLSpanElement>(null)
+  useOfferOnLeave(sessionId, row, effort)
+  const { act, text, step } = useActivityNow(sessionId, now, turn)
   const { time, tokens: down } = workParts(now - (turn || now), out, tokens)
   const said = useSaid(text)
   return (
-    <span className="tasks-clock" data-kind={act.kind} title={text}>
-      <OrbitDots rest={inFlow} effort={effort} />
+    <span className="tasks-clock" data-kind={act.kind} title={text} ref={row}>
+      <OrbitDots effort={effort} clock={`work:${sessionId}`} />
       <span className="tasks-clock-act" key={act.head} aria-hidden="true">
         {act.head}
         {step ? ` · ${step}` : ''}

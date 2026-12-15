@@ -3605,12 +3605,6 @@ html:is([data-theme='glass'], [data-theme='frost']) .question-option kbd {
   align-items: center;
   gap: 8px;
 }
-.steps {
-  margin: 0 0 14px;
-  padding-inline-start: 18px;
-  display: grid;
-  gap: 8px;
-}
 
 /* ---------------------------------------------------------------------------
    The agent's task list above the composer
