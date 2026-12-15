@@ -48,6 +48,7 @@
     "test:usage-ping-ui": "electron-vite build && node test/usage-ping-ui.mjs",
     "test:msg-ref": "esbuild test/msg-ref-test.ts --bundle --platform=node --format=cjs --alias:@shared=./src/shared --outfile=out-test/msg-ref-test.cjs --log-level=warning && node --test out-test/msg-ref-test.cjs",
     "test:msg-menu-ui": "electron-vite build && node test/msg-menu-ui.mjs",
+    "test:ui-polish-ui": "electron-vite build && node test/ui-polish-ui.mjs",
     "test:branch": "esbuild test/branch-test.ts --bundle --platform=node --format=cjs --alias:@shared=./src/shared --outfile=out-test/branch-test.cjs --log-level=warning && node --test out-test/branch-test.cjs",
     "test:steps": "esbuild test/steps-test.ts --bundle --platform=node --format=cjs --alias:@shared=./src/shared --outfile=out-test/steps-test.cjs --log-level=warning && node --test out-test/steps-test.cjs",
     "test:ptt": "esbuild test/ptt-test.ts --bundle --platform=node --format=cjs --alias:@shared=./src/shared --outfile=out-test/ptt-test.cjs --log-level=warning && node --test out-test/ptt-test.cjs",
