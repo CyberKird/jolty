@@ -51,6 +51,21 @@ export function stepRuns(items: readonly ChatItem[]): { runs: StepRun[]; runOf: 
   return { runs, runOf }
 }
 
+/**
+ * Whether a card is live (its arc turns): the turn runs and the card is where the model works now, thinking after it included, or
+ * one of its own calls still runs. It does not hold still while the model thinks after it: the arc turns until the card is finished
+ * (then it shows the check), so a working agent never leaves a card that looks frozen.
+ */
+export function cardLive(items: readonly ChatItem[], run: StepRun, running: boolean): boolean {
+  if (!running) return false
+  if (run.last) return true
+  for (let k = run.from; k <= run.to; k++) {
+    const it = items[k]
+    if (it.kind === 'tool' && it.status === 'running') return true
+  }
+  return false
+}
+
 /** The tool a run is using now: the one still running, else the last one. */
 export function currentTool(items: readonly ChatItem[], run: StepRun): Extract<ChatItem, { kind: 'tool' }> | undefined {
   let last: Extract<ChatItem, { kind: 'tool' }> | undefined

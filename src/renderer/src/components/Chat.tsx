@@ -32,7 +32,7 @@ import { AwaitingStatus, useAwaiting, WorkStatus } from './WorkStatus'
 import { StepsGroup } from './Steps'
 import { PlanInline, usePlanSpots } from './PlanInline'
 import { isPlanTool } from '@shared/plan-marks'
-import { stepRuns } from '@shared/steps'
+import { cardLive, stepRuns } from '@shared/steps'
 import { usePttSetting } from '../dictation'
 import './composer-status.css'
 import { Trans } from './Trans'
@@ -1008,7 +1008,7 @@ export function ChatView({ session }: { session: SessionMeta }) {
                   </div>
                 )}
                 {runOf[i] ? (
-                  i === Math.max(runOf[i]!.from, start) && <StepsGroup items={items} run={runOf[i]!} first={start} live={running && runOf[i]!.last} />
+                  i === Math.max(runOf[i]!.from, start) && <StepsGroup items={items} run={runOf[i]!} first={start} live={cardLive(items, runOf[i]!, running)} />
                 ) : isPlanTool(it) ? null : (
                   <MessageItem item={it} live={running && it.id === lastReasoning && i === items.length - 1} streaming={running && i === items.length - 1} />
                 )}
