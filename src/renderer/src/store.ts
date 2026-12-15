@@ -21,6 +21,7 @@ import { DEFAULT_PLAN } from '@shared/power'
 import { preloadPage } from './pageLoaders'
 import { exitMs } from './usePresence'
 import { lastIndexWhere } from '@shared/last-index'
+import { addRef, dropRef, type MsgRef } from '@shared/msg-ref'
 import type { BackupEntry } from '@shared/backup'
 import { reduceCompaction, settleCompaction, type CompactState } from '@shared/compaction'
 import type { ClaudeResets, ClaudeWebInfo } from '@shared/claude-resets'
@@ -79,6 +80,11 @@ interface State {
   /** text the next message replies to, per conversation */
   quotes: Record<string, string>
   setQuote(sessionId: string, text: string | undefined): void
+  /** earlier messages the next message refers to (mentions), per conversation */
+  mentions: Record<string, MsgRef[]>
+  addMention(sessionId: string, ref: MsgRef): void
+  /** without an id: all of them (the message went out) */
+  dropMention(sessionId: string, id?: string): void
   limits: Record<string, RateLimitSnapshot>
   /** tokens and cost per profile over the last 24 h, kept live from usage events */
   spend: Record<string, { tokens: number; costUsd: number; turns: number }>
@@ -183,6 +189,9 @@ export const useStore = create<State>((set, get) => ({
   browserLive: {},
   quotes: {},
   setQuote: (sessionId, text) => set((s) => ({ quotes: { ...s.quotes, [sessionId]: text?.trim() || '' } })),
+  mentions: {},
+  addMention: (sessionId, ref) => set((s) => ({ mentions: { ...s.mentions, [sessionId]: addRef(s.mentions[sessionId], ref) } })),
+  dropMention: (sessionId, id) => set((s) => ({ mentions: { ...s.mentions, [sessionId]: id ? dropRef(s.mentions[sessionId], id) : [] } })),
   limits: {},
   spend: {},
   spend7d: {},

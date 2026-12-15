@@ -17,6 +17,8 @@ export interface MenuItem {
   /** shortcut shown on the right */
   hint?: string
   disabled?: boolean
+  /** hover hint (also on a disabled item: why it is off) */
+  title?: string
   run: () => void
 }
 export type Entry = MenuItem | 'sep'
@@ -24,14 +26,16 @@ export type Entry = MenuItem | 'sep'
 interface MenuState {
   at?: { x: number; y: number }
   items: Entry[]
-  show: (at: { x: number; y: number }, items: Entry[]) => void
+  /** opened from the keyboard (Menu key, Shift+F10): the first item starts highlighted */
+  kbd?: boolean
+  show: (at: { x: number; y: number }, items: Entry[], kbd?: boolean) => void
   hide: () => void
 }
 
 const useMenu = create<MenuState>((set) => ({
   items: [],
-  show: (at, items) => set({ at, items }),
-  hide: () => set({ at: undefined, items: [] })
+  show: (at, items, kbd) => set({ at, items, kbd }),
+  hide: () => set({ at: undefined, items: [], kbd: false })
 }))
 
 /** No separator first, last or twice in a row. */
@@ -42,10 +46,10 @@ function tidy(entries: Entry[]): Entry[] {
   return out
 }
 
-export function showMenu(e: { clientX: number; clientY: number; preventDefault(): void }, entries: Entry[]): void {
+export function showMenu(e: { clientX: number; clientY: number; preventDefault(): void }, entries: Entry[], kbd = false): void {
   e.preventDefault()
   const items = tidy(entries)
-  if (items.length) useMenu.getState().show({ x: e.clientX, y: e.clientY }, items)
+  if (items.length) useMenu.getState().show({ x: e.clientX, y: e.clientY }, items, kbd)
 }
 
 export const copyItem = (label: string, text: string, icon: LucideIcon = Copy): MenuItem => ({ label, icon, run: () => void api.app.copyText(text) })
@@ -140,7 +144,7 @@ export function itemsAt(el: Element | null): Entry[] {
 }
 
 export function ContextMenu() {
-  const { at, items, hide } = useMenu()
+  const { at, items, kbd, hide } = useMenu()
   const { shown, state } = usePresence(Boolean(at))
   // what to draw while the menu fades out
   const last = useRef({ at, items })
@@ -161,13 +165,13 @@ export function ContextMenu() {
 
   // placed after it is measured, so it never hangs off the window
   useLayoutEffect(() => {
-    setActive(-1)
+    setActive(kbd ? items.findIndex((it) => it !== 'sep' && !it.disabled) : -1)
     if (!at) return
     if (!ref.current) return setPos(undefined)
     // the layout size: the opening animation scales the menu (to 20% of its height on Glass), and a scaled rect let it hang off the window
     const { offsetWidth: width, offsetHeight: height } = ref.current
     setPos({ x: Math.max(8, Math.min(at.x, window.innerWidth - width - 8)), y: Math.max(8, Math.min(at.y, window.innerHeight - height - 8)) })
-  }, [at, items])
+  }, [at, items, kbd])
 
   useEffect(() => {
     if (!at) return
@@ -185,7 +189,7 @@ export function ContextMenu() {
       } else if (e.key === 'Enter' && active >= 0) {
         const it = items[active]
         hide()
-        if (it !== 'sep') it.run()
+        if (it !== 'sep' && !it.disabled) it.run()
       } else return
       e.preventDefault()
       e.stopPropagation()
@@ -226,9 +230,12 @@ export function ContextMenu() {
             key={i}
             role="menuitem"
             className={`ctx-item ${active === i ? 'on' : ''}`}
-            disabled={it.disabled}
+            // aria-disabled, not disabled: a disabled button shows no hover hint, and the hint says why it is off
+            aria-disabled={it.disabled || undefined}
+            title={it.title}
             onMouseEnter={() => setActive(it.disabled ? -1 : i)}
             onClick={() => {
+              if (it.disabled) return
               hide()
               it.run()
             }}

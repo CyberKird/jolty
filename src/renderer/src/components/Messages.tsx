@@ -3,6 +3,7 @@ import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { AskQuestion, ChatItem, PermissionDecision, PermissionRequest } from '@shared/types'
 import { splitQuote } from '@shared/quote'
+import { splitRefs } from '@shared/msg-ref'
 import { diffText, newContent } from '@shared/copy-values'
 import { CopyButton } from './CopyField'
 import { FileChips } from './FileChip'
@@ -10,7 +11,9 @@ import { changedPaths } from '@shared/file-size'
 import { MsgBar } from './MsgBar'
 import { TurnFooter } from './TurnFooter'
 import { UserMsg } from './UserMsgActions'
-import { DiffView, imageMenu, Markdown, messageMenu, plainDashes } from './Rich'
+import { DiffView, imageMenu, Markdown, plainDashes } from './Rich'
+import { msgMenuProps } from './MsgMenu'
+import { RefChips } from './MsgRefs'
 import { tr } from '@shared/i18n'
 import { Collapse } from './Collapse'
 import { toolKind, type ToolKind } from '@shared/steps'
@@ -311,11 +314,13 @@ export const MessageItem = memo(function MessageItem({ item, live, streaming = f
     case 'user': {
       // Jolty woke this chat because a session it started ended: a quiet note, not a message the user wrote
       if (item.auto) return <div className="msg-notice info msg-wake" data-item={item.id}>{plainDashes(item.text)}</div>
-      const { quote, body } = splitQuote(item.text)
+      const { refs, body: rest } = splitRefs(item.text)
+      const { quote, body } = splitQuote(rest)
       return (
-        <div className="msg-row umsg" data-item={item.id} onContextMenu={(e) => messageMenu(e)}>
+        <div className="msg-row umsg" data-item={item.id} {...msgMenuProps('user', item.id, body)}>
           <UserMsg item={item} text={body}>
           <div className="msg-user">
+          <RefChips refs={refs} />
           {quote && <div className="msg-quote">{quote}</div>}
           {body && <div className="message-text">{body}</div>}
           {(item.images?.length || item.files?.length) ? (
@@ -337,9 +342,9 @@ export const MessageItem = memo(function MessageItem({ item, live, streaming = f
     }
     case 'assistant':
       return item.text.trim() ? (
-        <div className="msg-assistant" data-item={item.id} onContextMenu={(e) => messageMenu(e, item.text)}>
+        <div className="msg-assistant" data-item={item.id} {...msgMenuProps('agent', item.id, item.text)}>
           <Markdown text={item.text} streaming={streaming} />
-          {!streaming && <MsgBar text={item.text} markdown={item.text} />}
+          {!streaming && <MsgBar id={item.id} text={item.text} markdown={item.text} />}
           {!streaming && item.turn && <TurnFooter turn={item.turn} />}
         </div>
       ) : null

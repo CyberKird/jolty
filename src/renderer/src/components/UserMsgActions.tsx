@@ -1,10 +1,13 @@
-import { ArrowUp, GitBranch, Pencil, Undo2 } from 'lucide-react'
+import { ArrowUp, AtSign, GitBranch, Pencil, Undo2 } from 'lucide-react'
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import type { Attachment, BranchPreview, ChatItem } from '@shared/types'
 import { msgTime, needsConfirm } from '@shared/branch'
 import { dateLocale, tr } from '@shared/i18n'
 import { api, errMsg, useStore } from '../store'
 import { CopyButton } from './CopyField'
+import { registerUserActs, runningHint as hintWhileRunning, type UserActs } from './MsgMenu'
+import { mentionActive } from './MsgRefs'
+import { quoteActive } from './Quote'
 import './user-msg-actions.css'
 
 /** What the open chat lends its own messages: without it (a side chat, a pending bubble) only the time and Copy show. */
@@ -78,7 +81,7 @@ export function UserMsg({ item, text, children }: { item: Extract<ChatItem, { ki
   const [busy, setBusy] = useState(false)
   const files = item.files?.length || 0
   const pics = (): Attachment[] => picturesOf(item)
-  const runningHint = tr("Disponibil după ce se termină răspunsul (sau după Stop).")
+  const runningHint = hintWhileRunning()
 
   const run = async (kind: Kind, withFiles: boolean, edited?: string): Promise<void> => {
     if (!ctx) return
@@ -142,6 +145,10 @@ export function UserMsg({ item, text, children }: { item: Extract<ChatItem, { ki
   }
 
   const locked = !ctx || ctx.running
+  // the message's menu (MsgMenu.tsx) offers the same fork, undo and edit as this row
+  const acts = useRef<UserActs | undefined>(undefined)
+  acts.current = ctx ? { fork: () => void fork(), undo: () => void start('undo'), edit: () => { if (!locked) setEditing(true) }, locked } : undefined
+  useEffect(() => registerUserActs(item.id, () => acts.current), [item.id])
   return (
     <>
       {editing && ctx ? (
@@ -158,6 +165,12 @@ export function UserMsg({ item, text, children }: { item: Extract<ChatItem, { ki
       )}
       <div className="umsg-acts" role="toolbar" aria-label={tr("Acțiuni pentru mesaj")} aria-busy={busy || undefined}>
         <MsgTime at={item.at} />
+        <button type="button" className="cp" title={tr("Răspunde la acest mesaj")} aria-label={tr("Răspunde la acest mesaj")} onClick={() => quoteActive(text)}>
+          <i className="ic ic-reply" aria-hidden />
+        </button>
+        <button type="button" className="cp cp-mention" title={tr("Menționează mesajul: următorul tău mesaj se va referi la acesta")} aria-label={tr("Menționează mesajul")} onClick={() => mentionActive(item.id)}>
+          <AtSign size={13} aria-hidden />
+        </button>
         {ctx && (
           <>
             <button type="button" className="cp" title={tr("Ramură nouă de aici: o conversație nouă cu tot ce a fost înainte de acest mesaj")} aria-label={tr("Ramură nouă de aici")} onClick={() => void fork()}>

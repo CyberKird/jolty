@@ -1949,5 +1949,12 @@
  "Folosește {tool}": "Using {tool}",
  "Așteaptă răspunsul tău": "Waiting for your answer",
  "Așteaptă o comandă în fundal": "Waiting on a background command",
- "Așteaptă sesiunile pornite ({n})": "Waiting on the sessions it started ({n})"
+ "Așteaptă sesiunile pornite ({n})": "Waiting on the sessions it started ({n})",
+ "Răspuns": "Answer",
+ "Menționează mesajul": "Mention this message",
+ "Menționează mesajul: următorul tău mesaj se va referi la acesta": "Mention this message: your next message will refer to it",
+ "Răspunde la selecție": "Reply to the selection",
+ "Mesaje menționate": "Mentioned messages",
+ "Scoate mențiunea": "Remove the mention",
+ "Arată mesajul menționat": "Show the mentioned message"
 }

@@ -1,0 +1,138 @@
+/* Mentions (MsgRefs.tsx): chips that point at an earlier message. A reply (the quote bar) shows text behind a bar;
+   a mention is a small @ tag, waiting above the composer or kept on the sent bubble. Theme tokens only. */
+
+.ref-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 12px 0;
+}
+.ref-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: min(100%, 380px);
+  height: 26px;
+  padding-inline: 8px 4px;
+  border: 1px solid var(--volt-line);
+  background: var(--volt-dim);
+  color: var(--grey);
+  font-size: 12.5px;
+  line-height: 1;
+  white-space: nowrap;
+  animation: ref-in 0.18s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.ref-chip > svg {
+  flex: none;
+  color: var(--volt);
+}
+.ref-who {
+  flex: none;
+  color: var(--white);
+  font-family: var(--label);
+  font-weight: 500;
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+}
+.ref-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ref-chip > button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--grey-2);
+  cursor: pointer;
+}
+.ref-chip > button:hover,
+.ref-chip > button:focus-visible {
+  color: var(--white);
+}
+
+/* on the sent bubble: the same tag, quieter, and a click brings the message it points at */
+.ref-sent {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+  white-space: normal;
+}
+.ref-chip.sent {
+  max-width: 100%;
+  padding-inline: 8px;
+  border-color: var(--line-2);
+  background: transparent;
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--grey);
+  cursor: pointer;
+  animation: none;
+}
+.ref-chip.sent:hover,
+.ref-chip.sent:focus-visible {
+  border-color: var(--volt-line);
+  color: var(--white);
+}
+
+/* the message a sent chip brought into view says so once */
+.ref-flash {
+  animation: ref-flash 1.3s ease-out;
+}
+@keyframes ref-flash {
+  0%, 35% { opacity: 0.55; }
+  100% { opacity: 1; }
+}
+@keyframes ref-in {
+  from { opacity: 0; transform: translateY(3px); }
+}
+
+/* a message row takes the focus for its menu (Menu key, Shift+F10): the ring sits around it, not on its text */
+:is(.msg-row.umsg, .msg-assistant):focus {
+  outline: none;
+}
+:is(.msg-row.umsg, .msg-assistant):focus-visible {
+  outline: 2px solid var(--volt-line);
+  outline-offset: 4px;
+}
+
+/* the chat's messages in the "@" list: after the files, apart, the text cut on one line */
+.mention[data-msg='first'] {
+  margin-top: 5px;
+  box-shadow: 0 -1px 0 var(--line);
+}
+.mention[data-msg] .mention-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: inherit;
+}
+.mention[data-msg] .mention-detail {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+/* a mention points at a message of the open chat: the side chat has none to offer */
+.side-chat .cp-mention {
+  display: none;
+}
+
+html.reduce-motion :is(.ref-chip, .ref-flash),
+html.low-power :is(.ref-chip, .ref-flash) {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.ref-chip, .ref-flash) {
+    animation: none;
+  }
+}

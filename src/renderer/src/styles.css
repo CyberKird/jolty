@@ -3996,16 +3996,17 @@ html:is([data-theme='glass'], [data-theme='frost']) .question-option kbd {
   flex: none;
   color: var(--grey-2);
 }
-.ctx-item:hover:not(:disabled),
+.ctx-item:hover:not(:disabled):not([aria-disabled='true']),
 .ctx-item.on {
   background: var(--volt-dim);
   color: var(--white);
 }
-.ctx-item:hover:not(:disabled) svg,
+.ctx-item:hover:not(:disabled):not([aria-disabled='true']) svg,
 .ctx-item.on svg {
   color: var(--volt);
 }
-.ctx-item:disabled {
+.ctx-item:disabled,
+.ctx-item[aria-disabled='true'] {
   opacity: 0.4;
   cursor: default;
 }
