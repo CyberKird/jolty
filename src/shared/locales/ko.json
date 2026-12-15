@@ -1976,5 +1976,9 @@
  "Deschide jurnalul": "로그 열기",
  "Diagnosticul e copiat. Îl poți lipi într-un raport sau un email.": "진단을 복사했습니다. 보고서나 이메일에 붙여 넣을 수 있습니다.",
  "Ștergi toate datele Jolty?": "Jolty 데이터를 모두 삭제할까요?",
- "Se șterg conversațiile, setările, conturile adăugate în Jolty cu cheile lor, programările și jurnalul. Jolty repornește apoi ca la prima instalare. Backup-urile din cloud și datele lui Claude Code și Codex din ~/.claude și ~/.codex rămân neatinse. Nu se poate anula.": "대화, 설정, Jolty에 추가한 계정과 키, 예약 작업, 로그가 삭제됩니다. 그런 다음 Jolty가 새로 설치한 것처럼 다시 시작됩니다. 클라우드 백업과 ~/.claude 및 ~/.codex에 있는 Claude Code와 Codex 데이터는 그대로 유지됩니다. 되돌릴 수 없습니다."
+ "Se șterg conversațiile, setările, conturile adăugate în Jolty cu cheile lor, programările și jurnalul. Jolty repornește apoi ca la prima instalare. Backup-urile din cloud și datele lui Claude Code și Codex din ~/.claude și ~/.codex rămân neatinse. Nu se poate anula.": "대화, 설정, Jolty에 추가한 계정과 키, 예약 작업, 로그가 삭제됩니다. 그런 다음 Jolty가 새로 설치한 것처럼 다시 시작됩니다. 클라우드 백업과 ~/.claude 및 ~/.codex에 있는 Claude Code와 Codex 데이터는 그대로 유지됩니다. 되돌릴 수 없습니다.",
+ "Șterge conversațiile, conturile și setările Jolty de pe acest PC. Windows te întreabă înainte.": "이 PC에서 Jolty의 대화, 계정, 설정을 삭제합니다. 삭제 전에 Windows가 먼저 확인합니다.",
+ "Copiază versiunile, datele de bază ale PC-ului și finalul jurnalului, fără conversații sau chei": "버전, 이 PC의 기본 정보, 로그의 마지막 부분을 복사합니다. 대화나 키는 포함하지 않습니다",
+ "Deschide folderul cu jurnalul local": "로컬 로그가 있는 폴더를 엽니다",
+ "Desenează din nou doar partea asta, restul ferestrei rămâne cum e": "이 부분만 다시 그립니다. 창의 나머지는 그대로 유지됩니다"
 }

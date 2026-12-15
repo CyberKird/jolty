@@ -452,7 +452,7 @@ export function SettingsPage() {
                   {tr("Deschide datele Jolty")}
                 </button>
                 {!onPhone() && (
-                  <button className="btn small danger" onClick={() => void api.app.wipeData().catch((e) => toast(errMsg(e), true))}>
+                  <button className="btn small danger" onClick={() => void api.app.wipeData().catch((e) => toast(errMsg(e), true))} title={tr("Șterge conversațiile, conturile și setările Jolty de pe acest PC. Windows te întreabă înainte.")}>
                     <Trash2 size={13} /> {tr("Șterge toate datele…")}
                   </button>
                 )}

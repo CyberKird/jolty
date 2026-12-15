@@ -1983,5 +1983,9 @@
  "Deschide jurnalul": "Ouvrir le journal",
  "Diagnosticul e copiat. Îl poți lipi într-un raport sau un email.": "Diagnostic copié. Vous pouvez le coller dans un rapport ou un e-mail.",
  "Ștergi toate datele Jolty?": "Supprimer toutes les données de Jolty ?",
- "Se șterg conversațiile, setările, conturile adăugate în Jolty cu cheile lor, programările și jurnalul. Jolty repornește apoi ca la prima instalare. Backup-urile din cloud și datele lui Claude Code și Codex din ~/.claude și ~/.codex rămân neatinse. Nu se poate anula.": "Les conversations, les réglages, les comptes ajoutés dans Jolty avec leurs clés, les tâches planifiées et le journal sont supprimés. Jolty redémarre ensuite comme après une nouvelle installation. Les sauvegardes dans le cloud et les données de Claude Code et Codex dans ~/.claude et ~/.codex restent intactes. Cette action est irréversible."
+ "Se șterg conversațiile, setările, conturile adăugate în Jolty cu cheile lor, programările și jurnalul. Jolty repornește apoi ca la prima instalare. Backup-urile din cloud și datele lui Claude Code și Codex din ~/.claude și ~/.codex rămân neatinse. Nu se poate anula.": "Les conversations, les réglages, les comptes ajoutés dans Jolty avec leurs clés, les tâches planifiées et le journal sont supprimés. Jolty redémarre ensuite comme après une nouvelle installation. Les sauvegardes dans le cloud et les données de Claude Code et Codex dans ~/.claude et ~/.codex restent intactes. Cette action est irréversible.",
+ "Șterge conversațiile, conturile și setările Jolty de pe acest PC. Windows te întreabă înainte.": "Supprime les conversations, les comptes et les réglages de Jolty sur ce PC. Windows vous le demande d'abord.",
+ "Copiază versiunile, datele de bază ale PC-ului și finalul jurnalului, fără conversații sau chei": "Copie les versions, les informations de base de ce PC et la fin du journal, sans conversations ni clés",
+ "Deschide folderul cu jurnalul local": "Ouvre le dossier du journal local",
+ "Desenează din nou doar partea asta, restul ferestrei rămâne cum e": "Redessine seulement cette partie, le reste de la fenêtre ne change pas"
 }

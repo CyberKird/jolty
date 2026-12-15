@@ -1984,5 +1984,9 @@
  "Deschide jurnalul": "Abrir o registro",
  "Diagnosticul e copiat. Îl poți lipi într-un raport sau un email.": "Diagnóstico copiado. Você pode colá-lo em um relatório ou e-mail.",
  "Ștergi toate datele Jolty?": "Apagar todos os dados do Jolty?",
- "Se șterg conversațiile, setările, conturile adăugate în Jolty cu cheile lor, programările și jurnalul. Jolty repornește apoi ca la prima instalare. Backup-urile din cloud și datele lui Claude Code și Codex din ~/.claude și ~/.codex rămân neatinse. Nu se poate anula.": "São apagados as conversas, as configurações, as contas adicionadas no Jolty com suas chaves, as tarefas agendadas e o registro. Depois o Jolty reinicia como numa instalação nova. Os backups na nuvem e os dados do Claude Code e do Codex em ~/.claude e ~/.codex ficam intactos. Não dá para desfazer."
+ "Se șterg conversațiile, setările, conturile adăugate în Jolty cu cheile lor, programările și jurnalul. Jolty repornește apoi ca la prima instalare. Backup-urile din cloud și datele lui Claude Code și Codex din ~/.claude și ~/.codex rămân neatinse. Nu se poate anula.": "São apagados as conversas, as configurações, as contas adicionadas no Jolty com suas chaves, as tarefas agendadas e o registro. Depois o Jolty reinicia como numa instalação nova. Os backups na nuvem e os dados do Claude Code e do Codex em ~/.claude e ~/.codex ficam intactos. Não dá para desfazer.",
+ "Șterge conversațiile, conturile și setările Jolty de pe acest PC. Windows te întreabă înainte.": "Apaga as conversas, as contas e as configurações do Jolty neste PC. O Windows pergunta antes.",
+ "Copiază versiunile, datele de bază ale PC-ului și finalul jurnalului, fără conversații sau chei": "Copia as versões, os dados básicos deste PC e o final do registro, sem conversas nem chaves",
+ "Deschide folderul cu jurnalul local": "Abre a pasta com o registro local",
+ "Desenează din nou doar partea asta, restul ferestrei rămâne cum e": "Desenha de novo só esta parte, o resto da janela fica como está"
 }

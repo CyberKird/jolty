@@ -1979,5 +1979,9 @@
  "Deschide jurnalul": "लॉग खोलें",
  "Diagnosticul e copiat. Îl poți lipi într-un raport sau un email.": "डायग्नोस्टिक कॉपी हो गया। आप इसे किसी रिपोर्ट या ईमेल में चिपका सकते हैं।",
  "Ștergi toate datele Jolty?": "Jolty का सारा डेटा मिटाएं?",
- "Se șterg conversațiile, setările, conturile adăugate în Jolty cu cheile lor, programările și jurnalul. Jolty repornește apoi ca la prima instalare. Backup-urile din cloud și datele lui Claude Code și Codex din ~/.claude și ~/.codex rămân neatinse. Nu se poate anula.": "बातचीत, सेटिंग्स, Jolty में जोड़े गए खाते और उनकी कुंजियां, शेड्यूल किए गए काम और लॉग मिटा दिए जाएंगे। इसके बाद Jolty नई इंस्टॉलेशन की तरह फिर से शुरू होगा। क्लाउड बैकअप और ~/.claude व ~/.codex में Claude Code और Codex का डेटा जैसा है वैसा रहेगा। इसे वापस नहीं किया जा सकता।"
+ "Se șterg conversațiile, setările, conturile adăugate în Jolty cu cheile lor, programările și jurnalul. Jolty repornește apoi ca la prima instalare. Backup-urile din cloud și datele lui Claude Code și Codex din ~/.claude și ~/.codex rămân neatinse. Nu se poate anula.": "बातचीत, सेटिंग्स, Jolty में जोड़े गए खाते और उनकी कुंजियां, शेड्यूल किए गए काम और लॉग मिटा दिए जाएंगे। इसके बाद Jolty नई इंस्टॉलेशन की तरह फिर से शुरू होगा। क्लाउड बैकअप और ~/.claude व ~/.codex में Claude Code और Codex का डेटा जैसा है वैसा रहेगा। इसे वापस नहीं किया जा सकता।",
+ "Șterge conversațiile, conturile și setările Jolty de pe acest PC. Windows te întreabă înainte.": "इस PC से Jolty की बातचीत, खाते और सेटिंग्स मिटाता है। Windows पहले आपसे पूछता है।",
+ "Copiază versiunile, datele de bază ale PC-ului și finalul jurnalului, fără conversații sau chei": "संस्करण, इस PC की बुनियादी जानकारी और लॉग का अंतिम हिस्सा कॉपी करता है, बिना बातचीत या कुंजियों के",
+ "Deschide folderul cu jurnalul local": "स्थानीय लॉग वाला फ़ोल्डर खोलता है",
+ "Desenează din nou doar partea asta, restul ferestrei rămâne cum e": "सिर्फ़ इस हिस्से को फिर से बनाता है, बाकी विंडो जैसी है वैसी ही रहती है"
 }

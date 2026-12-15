@@ -1983,5 +1983,9 @@
  "Deschide jurnalul": "Protokoll öffnen",
  "Diagnosticul e copiat. Îl poți lipi într-un raport sau un email.": "Diagnose kopiert. Du kannst sie in einen Bericht oder eine E-Mail einfügen.",
  "Ștergi toate datele Jolty?": "Alle Jolty-Daten löschen?",
- "Se șterg conversațiile, setările, conturile adăugate în Jolty cu cheile lor, programările și jurnalul. Jolty repornește apoi ca la prima instalare. Backup-urile din cloud și datele lui Claude Code și Codex din ~/.claude și ~/.codex rămân neatinse. Nu se poate anula.": "Gelöscht werden die Unterhaltungen, die Einstellungen, die in Jolty hinzugefügten Konten mit ihren Schlüsseln, die geplanten Aufgaben und das Protokoll. Jolty startet danach wie nach einer Neuinstallation. Cloud-Backups und die Daten von Claude Code und Codex in ~/.claude und ~/.codex bleiben unberührt. Das lässt sich nicht rückgängig machen."
+ "Se șterg conversațiile, setările, conturile adăugate în Jolty cu cheile lor, programările și jurnalul. Jolty repornește apoi ca la prima instalare. Backup-urile din cloud și datele lui Claude Code și Codex din ~/.claude și ~/.codex rămân neatinse. Nu se poate anula.": "Gelöscht werden die Unterhaltungen, die Einstellungen, die in Jolty hinzugefügten Konten mit ihren Schlüsseln, die geplanten Aufgaben und das Protokoll. Jolty startet danach wie nach einer Neuinstallation. Cloud-Backups und die Daten von Claude Code und Codex in ~/.claude und ~/.codex bleiben unberührt. Das lässt sich nicht rückgängig machen.",
+ "Șterge conversațiile, conturile și setările Jolty de pe acest PC. Windows te întreabă înainte.": "Löscht die Chats, Konten und Einstellungen von Jolty auf diesem PC. Windows fragt vorher nach.",
+ "Copiază versiunile, datele de bază ale PC-ului și finalul jurnalului, fără conversații sau chei": "Kopiert die Versionen, die Grunddaten dieses PCs und das Ende des Protokolls, ohne Chats oder Schlüssel",
+ "Deschide folderul cu jurnalul local": "Öffnet den Ordner mit dem lokalen Protokoll",
+ "Desenează din nou doar partea asta, restul ferestrei rămâne cum e": "Zeichnet nur diesen Teil neu, der Rest des Fensters bleibt, wie er ist"
 }

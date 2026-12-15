@@ -1984,5 +1984,9 @@
  "Deschide jurnalul": "Abrir el registro",
  "Diagnosticul e copiat. Îl poți lipi într-un raport sau un email.": "Diagnóstico copiado. Puedes pegarlo en un informe o en un correo.",
  "Ștergi toate datele Jolty?": "¿Borrar todos los datos de Jolty?",
- "Se șterg conversațiile, setările, conturile adăugate în Jolty cu cheile lor, programările și jurnalul. Jolty repornește apoi ca la prima instalare. Backup-urile din cloud și datele lui Claude Code și Codex din ~/.claude și ~/.codex rămân neatinse. Nu se poate anula.": "Se borran las conversaciones, los ajustes, las cuentas añadidas en Jolty con sus claves, las tareas programadas y el registro. Después Jolty se reinicia como en una instalación nueva. Las copias en la nube y los datos de Claude Code y Codex en ~/.claude y ~/.codex no se tocan. No se puede deshacer."
+ "Se șterg conversațiile, setările, conturile adăugate în Jolty cu cheile lor, programările și jurnalul. Jolty repornește apoi ca la prima instalare. Backup-urile din cloud și datele lui Claude Code și Codex din ~/.claude și ~/.codex rămân neatinse. Nu se poate anula.": "Se borran las conversaciones, los ajustes, las cuentas añadidas en Jolty con sus claves, las tareas programadas y el registro. Después Jolty se reinicia como en una instalación nueva. Las copias en la nube y los datos de Claude Code y Codex en ~/.claude y ~/.codex no se tocan. No se puede deshacer.",
+ "Șterge conversațiile, conturile și setările Jolty de pe acest PC. Windows te întreabă înainte.": "Borra los chats, las cuentas y los ajustes de Jolty de este PC. Windows te lo pregunta antes.",
+ "Copiază versiunile, datele de bază ale PC-ului și finalul jurnalului, fără conversații sau chei": "Copia las versiones, los datos básicos de este PC y el final del registro, sin chats ni claves",
+ "Deschide folderul cu jurnalul local": "Abre la carpeta con el registro local",
+ "Desenează din nou doar partea asta, restul ferestrei rămâne cum e": "Vuelve a dibujar solo esta parte, el resto de la ventana se queda como está"
 }

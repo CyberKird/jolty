@@ -1976,5 +1976,9 @@
  "Deschide jurnalul": "ログを開く",
  "Diagnosticul e copiat. Îl poți lipi într-un raport sau un email.": "診断をコピーしました。レポートやメールに貼り付けられます。",
  "Ștergi toate datele Jolty?": "Jolty のデータをすべて削除しますか？",
- "Se șterg conversațiile, setările, conturile adăugate în Jolty cu cheile lor, programările și jurnalul. Jolty repornește apoi ca la prima instalare. Backup-urile din cloud și datele lui Claude Code și Codex din ~/.claude și ~/.codex rămân neatinse. Nu se poate anula.": "会話、設定、Jolty に追加したアカウントとそのキー、スケジュール、ログが削除されます。その後 Jolty は新規インストール時と同じ状態で再起動します。クラウドのバックアップと、~/.claude と ~/.codex にある Claude Code と Codex のデータはそのまま残ります。元に戻すことはできません。"
+ "Se șterg conversațiile, setările, conturile adăugate în Jolty cu cheile lor, programările și jurnalul. Jolty repornește apoi ca la prima instalare. Backup-urile din cloud și datele lui Claude Code și Codex din ~/.claude și ~/.codex rămân neatinse. Nu se poate anula.": "会話、設定、Jolty に追加したアカウントとそのキー、スケジュール、ログが削除されます。その後 Jolty は新規インストール時と同じ状態で再起動します。クラウドのバックアップと、~/.claude と ~/.codex にある Claude Code と Codex のデータはそのまま残ります。元に戻すことはできません。",
+ "Șterge conversațiile, conturile și setările Jolty de pe acest PC. Windows te întreabă înainte.": "この PC から Jolty のチャット、アカウント、設定を削除します。実行前に Windows が確認します。",
+ "Copiază versiunile, datele de bază ale PC-ului și finalul jurnalului, fără conversații sau chei": "バージョン、この PC の基本情報、ログの末尾をコピーします。チャットやキーは含みません",
+ "Deschide folderul cu jurnalul local": "ローカルログのフォルダーを開きます",
+ "Desenează din nou doar partea asta, restul ferestrei rămâne cum e": "この部分だけを描き直します。ウィンドウのほかの部分はそのままです"
 }

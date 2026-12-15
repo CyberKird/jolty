@@ -1982,5 +1982,9 @@
  "Deschide jurnalul": "Apri il registro",
  "Diagnosticul e copiat. Îl poți lipi într-un raport sau un email.": "Diagnostica copiata. Puoi incollarla in una segnalazione o in un'email.",
  "Ștergi toate datele Jolty?": "Eliminare tutti i dati di Jolty?",
- "Se șterg conversațiile, setările, conturile adăugate în Jolty cu cheile lor, programările și jurnalul. Jolty repornește apoi ca la prima instalare. Backup-urile din cloud și datele lui Claude Code și Codex din ~/.claude și ~/.codex rămân neatinse. Nu se poate anula.": "Vengono eliminati le conversazioni, le impostazioni, gli account aggiunti in Jolty con le loro chiavi, le attività pianificate e il registro. Poi Jolty si riavvia come dopo una nuova installazione. I backup nel cloud e i dati di Claude Code e Codex in ~/.claude e ~/.codex restano intatti. Non si può annullare."
+ "Se șterg conversațiile, setările, conturile adăugate în Jolty cu cheile lor, programările și jurnalul. Jolty repornește apoi ca la prima instalare. Backup-urile din cloud și datele lui Claude Code și Codex din ~/.claude și ~/.codex rămân neatinse. Nu se poate anula.": "Vengono eliminati le conversazioni, le impostazioni, gli account aggiunti in Jolty con le loro chiavi, le attività pianificate e il registro. Poi Jolty si riavvia come dopo una nuova installazione. I backup nel cloud e i dati di Claude Code e Codex in ~/.claude e ~/.codex restano intatti. Non si può annullare.",
+ "Șterge conversațiile, conturile și setările Jolty de pe acest PC. Windows te întreabă înainte.": "Elimina le chat, gli account e le impostazioni di Jolty da questo PC. Windows te lo chiede prima.",
+ "Copiază versiunile, datele de bază ale PC-ului și finalul jurnalului, fără conversații sau chei": "Copia le versioni, i dati di base di questo PC e la fine del registro, senza chat né chiavi",
+ "Deschide folderul cu jurnalul local": "Apre la cartella con il registro locale",
+ "Desenează din nou doar partea asta, restul ferestrei rămâne cum e": "Ridisegna solo questa parte, il resto della finestra resta com'è"
 }

@@ -2001,5 +2001,9 @@
  "Deschide jurnalul": "Open the log",
  "Diagnosticul e copiat. Îl poți lipi într-un raport sau un email.": "Diagnostics copied. You can paste them into a report or an email.",
  "Ștergi toate datele Jolty?": "Delete all Jolty data?",
- "Se șterg conversațiile, setările, conturile adăugate în Jolty cu cheile lor, programările și jurnalul. Jolty repornește apoi ca la prima instalare. Backup-urile din cloud și datele lui Claude Code și Codex din ~/.claude și ~/.codex rămân neatinse. Nu se poate anula.": "Your conversations, settings, the accounts added in Jolty with their keys, schedules and the log are deleted. Jolty then restarts as on a fresh install. Cloud backups and the Claude Code and Codex data in ~/.claude and ~/.codex stay untouched. This cannot be undone."
+ "Se șterg conversațiile, setările, conturile adăugate în Jolty cu cheile lor, programările și jurnalul. Jolty repornește apoi ca la prima instalare. Backup-urile din cloud și datele lui Claude Code și Codex din ~/.claude și ~/.codex rămân neatinse. Nu se poate anula.": "Your conversations, settings, the accounts added in Jolty with their keys, schedules and the log are deleted. Jolty then restarts as on a fresh install. Cloud backups and the Claude Code and Codex data in ~/.claude and ~/.codex stay untouched. This cannot be undone.",
+ "Șterge conversațiile, conturile și setările Jolty de pe acest PC. Windows te întreabă înainte.": "Deletes Jolty's chats, accounts and settings from this PC. Windows asks you first.",
+ "Copiază versiunile, datele de bază ale PC-ului și finalul jurnalului, fără conversații sau chei": "Copies the versions, this PC's basics and the end of the log, without chats or keys",
+ "Deschide folderul cu jurnalul local": "Opens the folder with the local log",
+ "Desenează din nou doar partea asta, restul ferestrei rămâne cum e": "Draws only this part again, the rest of the window stays as it is"
 }

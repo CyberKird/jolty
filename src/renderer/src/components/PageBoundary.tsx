@@ -29,7 +29,7 @@ export class PageBoundary extends Component<{ children: ReactNode; compact?: boo
         <TriangleAlert size={20} aria-hidden="true" />
         <b>{tr("Partea asta s-a oprit dintr-o eroare.")}</b>
         <span className="muted small page-fault-detail">{error.message}</span>
-        <button className="btn" onClick={() => this.setState({ error: undefined })}>
+        <button className="btn" onClick={() => this.setState({ error: undefined })} title={tr("Desenează din nou doar partea asta, restul ferestrei rămâne cum e")}>
           <RotateCcw size={14} aria-hidden="true" />
           {tr("Încearcă din nou")}
         </button>

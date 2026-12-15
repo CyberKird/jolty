@@ -1976,5 +1976,9 @@
  "Deschide jurnalul": "Buka log",
  "Diagnosticul e copiat. Îl poți lipi într-un raport sau un email.": "Diagnostik disalin. Anda bisa menempelkannya ke laporan atau email.",
  "Ștergi toate datele Jolty?": "Hapus semua data Jolty?",
- "Se șterg conversațiile, setările, conturile adăugate în Jolty cu cheile lor, programările și jurnalul. Jolty repornește apoi ca la prima instalare. Backup-urile din cloud și datele lui Claude Code și Codex din ~/.claude și ~/.codex rămân neatinse. Nu se poate anula.": "Percakapan, pengaturan, akun yang ditambahkan di Jolty beserta kuncinya, jadwal, dan log akan dihapus. Setelah itu Jolty mulai ulang seperti baru dipasang. Cadangan di cloud serta data Claude Code dan Codex di ~/.claude dan ~/.codex tidak disentuh. Tindakan ini tidak bisa dibatalkan."
+ "Se șterg conversațiile, setările, conturile adăugate în Jolty cu cheile lor, programările și jurnalul. Jolty repornește apoi ca la prima instalare. Backup-urile din cloud și datele lui Claude Code și Codex din ~/.claude și ~/.codex rămân neatinse. Nu se poate anula.": "Percakapan, pengaturan, akun yang ditambahkan di Jolty beserta kuncinya, jadwal, dan log akan dihapus. Setelah itu Jolty mulai ulang seperti baru dipasang. Cadangan di cloud serta data Claude Code dan Codex di ~/.claude dan ~/.codex tidak disentuh. Tindakan ini tidak bisa dibatalkan.",
+ "Șterge conversațiile, conturile și setările Jolty de pe acest PC. Windows te întreabă înainte.": "Menghapus obrolan, akun, dan pengaturan Jolty dari PC ini. Windows akan bertanya dulu.",
+ "Copiază versiunile, datele de bază ale PC-ului și finalul jurnalului, fără conversații sau chei": "Menyalin versi, info dasar PC ini, dan bagian akhir log, tanpa obrolan atau kunci",
+ "Deschide folderul cu jurnalul local": "Membuka folder berisi log lokal",
+ "Desenează din nou doar partea asta, restul ferestrei rămâne cum e": "Menggambar ulang bagian ini saja, bagian jendela lainnya tetap seperti semula"
 }

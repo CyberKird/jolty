@@ -24,10 +24,10 @@ export function DiagnosticsCard() {
           {tr("Un jurnal local cu erorile din Jolty, fără conversații și fără chei. Rămâne pe PC-ul tău; îl trimiți doar tu, dacă vrei.")}
         </span>
       </span>
-      <button className="btn small" onClick={() => void copy()}>
+      <button className="btn small" onClick={() => void copy()} title={tr("Copiază versiunile, datele de bază ale PC-ului și finalul jurnalului, fără conversații sau chei")}>
         <ClipboardCopy size={13} /> {tr("Copiază diagnosticul")}
       </button>
-      <button className="btn small" onClick={() => void api.app.openLogs()}>
+      <button className="btn small" onClick={() => void api.app.openLogs()} title={tr("Deschide folderul cu jurnalul local")}>
         <FileText size={13} /> {tr("Deschide jurnalul")}
       </button>
     </div>

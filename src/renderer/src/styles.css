@@ -853,10 +853,6 @@ a {
 .pill-select:hover {
   border-color: var(--line-3);
 }
-/* the select inside draws no ring of its own: the pill shows where the keyboard is */
-.pill-select:has(select:focus-visible) {
-  border-color: var(--volt);
-}
 .pill-select select {
   appearance: none;
   border: 0;
@@ -2730,9 +2726,6 @@ html:is([data-theme='glass'], [data-theme='frost']) .question-option kbd {
   .wn-close:focus-visible {
     outline: 2px solid Highlight;
     outline-offset: -2px;
-  }
-  .pill-select:has(select:focus-visible) {
-    border-color: Highlight;
   }
   .session-item.active,
   .live-item.active,
