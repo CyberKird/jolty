@@ -433,7 +433,8 @@ class ClaudeSession implements EngineSession {
       // third-party endpoints only get what their provider documents (see thinking.ts)
       ...(this.profile.auth === 'endpoint' ? endpointThinking(this.meta.effort, this.profile) : this.meta.effort ? { effort: this.meta.effort as EffortLevel } : {}),
       // newer models omit thinking text by default; a summary lets the reasoning row open onto something
-      ...(this.profile.auth !== 'endpoint' ? { extraArgs: { 'thinking-display': 'summarized' } } : {}),
+      // Claude Code drops the thinking text of every provider unless it is asked for a summary (checked on NanoGPT 2026-12-18), so every engine profile gets it
+      extraArgs: { 'thinking-display': 'summarized' },
       permissionMode: this.sdkMode(this.meta.permissionMode),
       // Claude Code refuses this flag when run as root, so only pass it when it is actually needed.
       allowDangerouslySkipPermissions: this.meta.permissionMode === 'full',
