@@ -229,7 +229,7 @@ test('NanoGPT gets thinking levels from off to max, sent as thinking and effort 
   assert.deepEqual(endpointEfforts(nano).efforts, ['off', 'low', 'medium', 'high', 'xhigh', 'max'])
   for (const level of ['low', 'medium', 'high', 'xhigh', 'max']) assert.equal(endpointThinking(level, nano).effort, level, level)
   assert.deepEqual(endpointThinking('off', nano), { thinking: { type: 'disabled' } })
-  assert.deepEqual(endpointThinking('', nano), {}, 'auto adds nothing')
+  assert.deepEqual(endpointThinking('', nano), { thinking: { type: 'enabled', budgetTokens: 16000 } }, 'auto still asks for thinking, or NanoGPT sends none')
   // the other providers keep what they documented
   const ds = { ...nano, baseUrl: 'https://api.deepseek.com/anthropic' } as Profile
   assert.deepEqual(endpointEfforts(ds).efforts, ['off', 'low', 'high', 'max'])
