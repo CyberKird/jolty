@@ -128,7 +128,7 @@ await session(async (win) => {
   assert.ok(!(await titles(win, '.session-group:not(.archived)')).includes('Write the changelog'))
   await win.locator('.head-act').click()
   await win.waitForSelector('.ctx')
-  assert.ok(await win.locator('.ctx-item[disabled], .ctx-item.disabled', { hasText: 'Redeschide' }).count(), 'nothing to reopen after a restart')
+  assert.ok(await win.locator('.ctx-item[aria-disabled="true"]', { hasText: 'Redeschide' }).count(), 'nothing to reopen after a restart')
   await shot(win, '7-restart')
 })
 const trashDir = path.join(data, 'trash')

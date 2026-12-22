@@ -318,7 +318,7 @@ try {
     await pause(200)
 
     // the editor in place, Esc closes it (Edit is locked while running: end the hold by checking the hint instead)
-    const edit = u2.locator('.umsg-acts button').nth(2)
+    const edit = u2.locator('.umsg-acts button[aria-pressed]')
     check((await edit.getAttribute('aria-disabled')) === 'true', 'Edit is held while the turn runs')
 
     // find sees the messages and not the time labels
@@ -378,8 +378,15 @@ try {
   await shot('11-ended')
   // idle: Edit opens the editor in place, Esc closes it
   const u2 = win.locator('.msg-row[data-item="u2"]')
+  // scrolled up as a person does it, with the wheel: a chat still following its end would pull the message away from the mouse
+  await win.locator('.messages').evaluate((el) => {
+    el.dispatchEvent(new WheelEvent('wheel', { deltaY: -500, bubbles: true }))
+    el.querySelector('[data-item="u2"]').scrollIntoView({ block: 'center' })
+    el.dispatchEvent(new Event('scroll'))
+  })
+  await pause(300)
   await u2.locator('.msg-user').hover()
-  await u2.locator('.umsg-acts button').nth(2).click()
+  await u2.locator('.umsg-acts button[aria-pressed]').click()
   await u2.locator('.umsg-edit textarea').waitFor()
   await pause(400)
   await shot('12-edit')

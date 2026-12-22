@@ -37,7 +37,7 @@ try {
   await win.fill('.composer textarea', 'Planifică migrarea RUN_TODO')
   await win.keyboard.press('Enter')
   await win.waitForSelector('.tasks-bar')
-  await win.waitForFunction(() => document.querySelectorAll('.msg-assistant').length > 0 && !document.querySelector('.work-clock'))
+  await win.waitForFunction(() => document.querySelectorAll('.msg-assistant').length > 0 && !document.querySelector('.composer .send-btn.has-kbd'))
   await pause(800)
   const mainId = sessions()[0].id
   const before = sessions().length
@@ -61,14 +61,14 @@ try {
   // the main chat runs a long turn; the side chat answers meanwhile without stopping it
   await win.fill('.composer textarea', 'Scrie un raport lung RUN_STREAM=360')
   await win.keyboard.press('Enter')
-  await win.waitForSelector('.work-clock')
+  await win.waitForSelector('.composer .send-btn.has-kbd')
   await win.locator('.chat-header button[aria-pressed]').click()
   await win.waitForSelector(`${side} textarea`)
   check((await win.locator(`${side} .side-brief summary`).innerText()) === summary, 'reopened, it is the same side chat')
   await win.fill(`${side} textarea`, 'Ce am făcut până acum?')
   await win.keyboard.press('Enter')
   await win.waitForSelector(`${side} .msg-assistant`)
-  check((await win.locator('.work-clock').count()) === 1, 'the main turn is still running while the side chat answers')
+  check((await win.locator('.composer .send-btn.has-kbd').count()) === 1, 'the main turn is still running while the side chat answers')
   await shot(win, 'side-2-both-running.png')
   await win.waitForSelector(`${side} .side-actions`, { timeout: 90000 })
 
@@ -94,7 +94,7 @@ try {
   await shot(win, 'side-4-quoted.png')
 
   // the main transcript has only its own turns
-  await win.waitForFunction(() => !document.querySelector('.work-clock'), undefined, { timeout: 90000 })
+  await win.waitForFunction(() => !document.querySelector('.composer .send-btn.has-kbd'), undefined, { timeout: 90000 })
   await pause(2500)
   const main = JSON.parse(fs.readFileSync(path.join(data, 'transcripts', `${mainId}.json`), 'utf8'))
   const mainUsers = main.filter((i) => i.kind === 'user').map((i) => i.text)

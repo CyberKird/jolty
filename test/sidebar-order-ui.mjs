@@ -13,7 +13,7 @@ for (const [g, dir] of ['alpha', 'beta', 'gamma'].entries()) {
   for (let i = 0; i < 14; i++) sessions.push({ id: `s${g}-${i}`, profileId: 'p1', engine: 'claude', cwd: path.join(data, dir), title: `${dir} chat ${i}`, permissionMode: 'ask', createdAt: 1, updatedAt: 1000 - g * 100 - i })
 }
 fs.writeFileSync(path.join(data, 'sessions.json'), JSON.stringify(sessions))
-fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: 'en', lastCwd: data }))
+fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: 'en', lastCwd: data, localModels: true }))
 fs.mkdirSync(path.join(data, 'transcripts'))
 
 const env = { ...process.env, JOLTY_TEST: '1', JOLTY_DATA_DIR: data }
@@ -40,6 +40,8 @@ try {
   assert.ok(hit.onList, 'the scrollbar pixels belong to the list')
   assert.ok(!hit.overlap, 'the width handle does not overlap the scrollbar')
 
+  // the Local models page shows once Jolty knows whether this PC uses them
+  await win.waitForSelector('.nav-item:has-text("Local models")')
   // 2. pages: drag the last one (Settings) onto the first (Import sessions)
   const names = () => win.locator('.nav-item').allInnerTexts().then((t) => t.map((x) => x.replace(/\d+$/, '').trim())) // without the Skills badge
   const before = await names()

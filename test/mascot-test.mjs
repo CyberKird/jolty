@@ -19,8 +19,7 @@ fs.writeFileSync(path.join(data, 'secrets.json'), JSON.stringify({ mock: { enc: 
 fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ lastCwd: project, lastProfileId: 'mock' }))
 
 const app = await electron.launch({
-  executablePath: path.resolve('node_modules/.bin/electron'),
-  args: ['--no-sandbox', path.resolve('out/main/index.js')],
+  args: ['--no-sandbox', path.resolve('out/main/index.js'), '--user-data-dir=' + path.join(data, 'electron')],
   env: { ...process.env, JOLTY_DATA_DIR: data, JOLTY_TEST: '1' }
 })
 const failures = []

@@ -130,7 +130,8 @@ try {
   // Esc stops the answer (the engine is not real here: the click is the same function)
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.executeJavaScript("document.documentElement.setAttribute('data-theme','volt')"))
   await send({ type: 'status', sessionId: 's1', status: 'idle' })
-  await pause(500)
+  // no answer closed this turn, so no footer takes the mark: the line says how it ended for up to 2 s, then leaves
+  await pause(2600)
   const after = await geo()
   check((await win.locator('.work-status').count()) === 0, 'idle again: the line is gone')
   check(after.composer === idle.composer, 'and the composer is where it was')
