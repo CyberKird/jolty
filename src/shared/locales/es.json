@@ -1998,5 +1998,11 @@
  "Înapoi la agenți (Esc)": "Volver a los agentes (Esc)",
  "Fișierul acestui agent nu mai e pe disc.": "El archivo de este agente ya no está en el disco.",
  "Încarcă mesajele mai vechi ale agentului": "Cargar los mensajes anteriores del agente",
- "Mai vechi ({n})": "Anteriores ({n})"
+ "Mai vechi ({n})": "Anteriores ({n})",
+ "Pornește sesiunea": "Inicia la sesión",
+ "Mesaj către": "Mensaje para",
+ "Așteaptă": "Espera a",
+ "Citește conversația": "Lee la conversación",
+ "toate sesiunile pornite": "todas las sesiones iniciadas",
+ "o conversație ștearsă": "una conversación eliminada"
 }

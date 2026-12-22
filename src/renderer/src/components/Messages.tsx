@@ -17,6 +17,7 @@ import { msgMenuProps } from './MsgMenu'
 import { RefChips } from './MsgRefs'
 import { tr } from '@shared/i18n'
 import { Collapse } from './Collapse'
+import { useSessionStep } from './SessionStep'
 import { toolKind, type ToolKind } from '@shared/steps'
 import './chat-cards.css'
 import { exitMs, usePresence } from '../usePresence'
@@ -171,12 +172,14 @@ function Output({ text }: { text: string }) {
 }
 
 const ToolRow = memo(function ToolRow({ item }: { item: Tool }) {
-  const [open, setOpen] = useState(false)
-  const hasBody = Boolean(item.output || item.diffs?.length || item.images?.length)
+  // a message to another conversation: whom it went to and what it said, which is why one opens the steps
+  const session = useSessionStep(item)
+  const [open, setOpen] = useState(Boolean(session?.prompt))
+  const hasBody = Boolean(item.output || item.diffs?.length || item.images?.length || session?.prompt)
   const state = item.status === 'running' ? tr("rulează") : item.status === 'error' ? tr("eroare") : tr("gata")
   const kind = toolKind(item.name)
   const file = toolFile(item)
-  const target = toolTarget(item.name, item.title, item.input)
+  const target = session?.target ?? toolTarget(item.name, item.title, item.input)
   const input = (item.input || {}) as Record<string, unknown>
   const command = kind === 'run' ? (typeof input.command === 'string' && input.command) || target : ''
   const fresh = item.diffs?.length || kind === 'write' || kind === 'edit' ? newContent(item.input, item.diffs) : ''
@@ -191,14 +194,15 @@ const ToolRow = memo(function ToolRow({ item }: { item: Tool }) {
     <div className={`tool ${item.status}`} data-path={file} data-item={item.id}>
       <div className="tool-top">
         <button className="tool-head" onClick={() => hasBody && setOpen(!open)} aria-expanded={open}>
-          <span className="tool-verb">{toolVerb(item.name)}</span>
-          <span className="tool-target">{target}</span>
+          <span className="tool-verb">{session?.verb ?? toolVerb(item.name)}</span>
+          <span className="tool-target">{open && session ? session.names : target}</span>
           <span className="tool-state" style={{ color: item.status === 'running' ? 'var(--volt)' : err ? 'var(--critical)' : 'var(--grey-2)' }}>
             {state}
           </span>
           <span className="tool-state faint">{hasBody ? (open ? '−' : '+') : ''}</span>
         </button>
         <span className="tool-acts">
+          {session?.prompt ? <CopyButton label={tr("Copiază mesajul")} said={tr("Mesaj copiat")} get={() => session.prompt || ''} /> : null}
           {command ? <CopyButton label={tr("Copiază comanda")} said={tr("Comandă copiată")} get={() => command} /> : file ? <CopyButton label={tr("Copiază calea")} said={tr("Cale copiată")} get={() => file} /> : null}
           {item.output ? <CopyButton icon="file" label={err ? tr("Copiază eroarea") : tr("Copiază rezultatul")} said={err ? tr("Eroare copiată") : tr("Rezultat copiat")} get={() => item.output || ''} /> : null}
         </span>
@@ -225,7 +229,8 @@ const ToolRow = memo(function ToolRow({ item }: { item: Tool }) {
             </div>
           ) : null}
           {item.diffs?.length ? <DiffView diffs={item.diffs} /> : null}
-          {item.output ? <Output text={item.output} /> : null}
+          {session?.prompt ? <Output text={session.prompt} /> : null}
+          {item.output && !(session?.prompt && !err) ? <Output text={item.output} /> : null}
         </div>
       </Collapse>
     </div>

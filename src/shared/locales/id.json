@@ -1990,5 +1990,11 @@
  "Înapoi la agenți (Esc)": "Kembali ke agen (Esc)",
  "Fișierul acestui agent nu mai e pe disc.": "File agen ini sudah tidak ada di disk.",
  "Încarcă mesajele mai vechi ale agentului": "Muat pesan agen yang lebih lama",
- "Mai vechi ({n})": "Lebih lama ({n})"
+ "Mai vechi ({n})": "Lebih lama ({n})",
+ "Pornește sesiunea": "Memulai sesi",
+ "Mesaj către": "Pesan ke",
+ "Așteaptă": "Menunggu",
+ "Citește conversația": "Membaca percakapan",
+ "toate sesiunile pornite": "semua sesi yang dimulai",
+ "o conversație ștearsă": "percakapan yang dihapus"
 }

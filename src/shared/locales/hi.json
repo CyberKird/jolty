@@ -1993,5 +1993,11 @@
  "Înapoi la agenți (Esc)": "एजेंट सूची पर वापस (Esc)",
  "Fișierul acestui agent nu mai e pe disc.": "इस एजेंट की फ़ाइल अब डिस्क पर नहीं है।",
  "Încarcă mesajele mai vechi ale agentului": "एजेंट के पुराने संदेश लोड करें",
- "Mai vechi ({n})": "पुराने ({n})"
+ "Mai vechi ({n})": "पुराने ({n})",
+ "Pornește sesiunea": "सत्र शुरू करता है",
+ "Mesaj către": "संदेश, प्राप्तकर्ता:",
+ "Așteaptă": "प्रतीक्षा:",
+ "Citește conversația": "बातचीत पढ़ता है",
+ "toate sesiunile pornite": "शुरू किए गए सभी सत्र",
+ "o conversație ștearsă": "हटाई गई बातचीत"
 }

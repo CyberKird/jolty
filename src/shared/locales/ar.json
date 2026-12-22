@@ -1990,5 +1990,11 @@
  "Înapoi la agenți (Esc)": "العودة إلى الوكلاء (Esc)",
  "Fișierul acestui agent nu mai e pe disc.": "ملف هذا الوكيل لم يعد موجودًا على القرص.",
  "Încarcă mesajele mai vechi ale agentului": "تحميل الرسائل الأقدم للوكيل",
- "Mai vechi ({n})": "الأقدم ({n})"
+ "Mai vechi ({n})": "الأقدم ({n})",
+ "Pornește sesiunea": "بدء الجلسة",
+ "Mesaj către": "رسالة إلى",
+ "Așteaptă": "انتظار",
+ "Citește conversația": "قراءة المحادثة",
+ "toate sesiunile pornite": "كل الجلسات التي بدأها",
+ "o conversație ștearsă": "محادثة محذوفة"
 }
