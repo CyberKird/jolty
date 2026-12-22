@@ -1221,6 +1221,10 @@ a {
   font-size: 13px;
   cursor: default;
 }
+/* square on Glass and Frost too, whose rule rounds every box */
+.lightbox .lightbox-bar {
+  border-radius: 0;
+}
 .lightbox-bar .ellipsis {
   flex: 1;
   min-width: 0;
