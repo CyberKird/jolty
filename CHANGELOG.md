@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.42.0
+
+### New
+
+- Messages have their own menu: reply to one of your messages or mention an earlier message in the box, and see which messages a reply refers to.
+- Subagents are visible: when the model starts its own helpers, a bar in the chat shows them, and you can open one and read what it is doing.
+- One status mark for a turn. The three working dots move into the footer of the finished answer and turn into its end mark; stopped and failed turns have their own marks.
+- Diagnostics and clean-up in Settings: copy a local log of crashes and errors (keys, e-mails and your user path are removed from it), or delete all Jolty data after Windows asks you to confirm.
+- What you attached to a message you have not sent yet, the cursor and the scroll position stay with each conversation while you switch between them.
+
+### Improvements
+
+- Jolty uses much less processor and memory while agents work. Spinners and the activity board no longer redraw the whole window, the conversation list keeps only the rows near what you see, and conversations you are not looking at leave memory. In our test with four conversations writing at once it used about half the processor and about a quarter less memory.
+- Long conversations are written to disk less often while they stream.
+- A damaged settings file is set aside and the last good copy comes back, with a notice. A page that fails shows an error card with "Try again" instead of taking the window down.
+- Keyboard focus is visible everywhere, Windows high contrast is supported, and counts are worded correctly in each language.
+- The thinking of models behind any endpoint now shows in the chat.
+
+### Fixed
+
+- In Glass and Frost, "Report a problem" and the merge assistant are no longer cut off by the sidebar, and dialogs are no longer see-through.
+- In Frost, the quick entry box can be read again.
+- "Save" in Settings no longer undoes a theme you just picked.
+- Automatic updates that you turned off stay off after a restart.
+
 ## 0.41.0
 
 ### New
