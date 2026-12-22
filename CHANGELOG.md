@@ -22,8 +22,11 @@
 
 - In Glass and Frost, "Report a problem" and the merge assistant are no longer cut off by the sidebar, and dialogs are no longer see-through.
 - In Frost, the quick entry box can be read again.
+- In Glass and Frost, messages passing under the chat's header are blurred along its whole height, so its title stays readable, and the sidebar is no longer cut on its left in a narrow window.
+- In a short window the sidebar keeps a few conversations in sight, and the new chat's message box is no longer cut off.
 - "Save" in Settings no longer undoes a theme you just picked.
 - Automatic updates that you turned off stay off after a restart.
+- Quitting waits for the copy of your Obsidian vault to be written whole.
 
 ## 0.41.0
 
