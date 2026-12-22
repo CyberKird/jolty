@@ -766,10 +766,11 @@ app.on('before-quit', (e) => {
     : undefined
   // what changed since the last automatic backup goes up now (bounded in time)
   const backupDone = backup.finalRun().catch(() => undefined)
-  void Promise.all([nativeComputer.stop().catch(() => undefined), jolty.shutdown(), obsidianDone, backupDone]).then(() => nativeBrowser.stop()).finally(() => app.quit())
   quick.stop()
   background.destroy()
-  void Promise.all([nativeComputer.stop().catch(() => undefined), jolty.shutdown(), backupDone]).then(() => nativeBrowser.stop()).finally(() => app.quit())
+  // one wait for all of it: a second one used to quit while the vault's copy was still being written (a very large vault gets 10 s)
+  const vaultDone = Promise.race([obsidianDone, new Promise((r) => setTimeout(r, 10000))])
+  void Promise.all([nativeComputer.stop().catch(() => undefined), jolty.shutdown(), vaultDone, backupDone]).then(() => nativeBrowser.stop()).finally(() => app.quit())
 })
 
 app.on('window-all-closed', () => {

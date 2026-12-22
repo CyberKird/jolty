@@ -61,6 +61,9 @@ class H(BaseHTTPRequestHandler):
         # the user's turn = every message after the last assistant message
         idx = max([i for i, m in enumerate(msgs) if m.get("role") == "assistant"], default=-1)
         tail = "\n".join(flatten(m.get("content")) for m in msgs[idx + 1:])
+        # WAIT_FIRST: three seconds of silence before the first word, like a model that thinks
+        if "WAIT_FIRST" in tail and "TOOL_RESULT:" not in tail:
+            time.sleep(3)
         # RUN_MCP=<tool name> MCP_ARGS=<json>: call any tool (an MCP tool of the app) once
         want_mcp = re.search(r"RUN_MCP=(\S+)", tail) if "TOOL_RESULT:" not in tail and req.get("tools") else None
         want_tool = "RUN_TOOL" in tail and "TOOL_RESULT:" not in tail and req.get("tools")

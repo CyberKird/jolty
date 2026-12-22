@@ -20,8 +20,7 @@ fs.writeFileSync(path.join(data, 'secrets.json'), JSON.stringify({ mock: { enc: 
 fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ lastCwd: project, lastProfileId: 'mock' }))
 
 const app = await electron.launch({
-  executablePath: path.resolve('node_modules/.bin/electron'),
-  args: ['--no-sandbox', path.resolve('out/main/index.js')],
+  args: ['--no-sandbox', path.resolve('out/main/index.js'), '--user-data-dir=' + path.join(data, 'electron')],
   env: { ...process.env, JOLTY_DATA_DIR: data, HOME: process.env.HOME, JOLTY_TEST: '1' }
 })
 const win = await app.firstWindow()
@@ -99,7 +98,8 @@ await shot('live-2-two-waiting')
 await win.waitForSelector('.permission .btn.primary')
 await win.click('.permission .btn.primary')
 const left = await activeTitle()
-await win.locator('.live-item.waiting').first().click()
+// the approved row may still say it waits for a moment: the other one is the one not on screen
+await win.locator('.live-item.waiting:not(.active)').first().click()
 await win.waitForSelector('.live-item.done', { timeout: 30000 })
 check((await win.locator('.live-item.done .live-title').first().innerText()) === left, 'a chat finished out of sight is listed as done')
 check((await win.locator('.live-item.done .live-sub').first().innerText()).startsWith('Gata'), 'and says so')

@@ -115,7 +115,7 @@ export async function openPhone({ port, prefix = 'jolty-remote-phone-', lang = '
         await openChat()
         await drawer(false)
         await phone.locator('.composer-bar .picker > .picker-btn').first().click()
-        await phone.waitForSelector('.picker-foot .segmented')
+        await phone.waitForSelector('.picker-foot')
         await phone.locator('.picker-foot').scrollIntoViewIfNeeded()
         // a finger leaves no pointer resting on a row (a mouse there would open the row's tooltip over the list)
         await phone.mouse.move(1, 1)

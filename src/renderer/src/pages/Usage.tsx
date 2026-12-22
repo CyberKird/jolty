@@ -5,7 +5,7 @@ import { ProfileDot } from '../components/Chat'
 import { api, ENGINE_LABEL, errMsg, fmtTokens, fmtUsd, useStore } from '../store'
 import { LimitMeters } from './Accounts'
 import { LimitResets } from '../components/LimitResets'
-import { dateLocale, tr } from '@shared/i18n'
+import { dateLocale, tr, trn } from '@shared/i18n'
 import { useShallow } from 'zustand/shallow'
 
 function useWidth(): [React.RefObject<HTMLDivElement | null>, number] {
@@ -164,7 +164,7 @@ export function UsagePage() {
                       <div className="k">{k}</div>
                       <div className="v">{fmtTokens(w.tokens)}</div>
                       <div className="sub">
-                        {w.turns} {tr("răspunsuri")}{w.costUsd > 0 ? ` · ≈ ${fmtUsd(w.costUsd)}` : ''}
+                        {w.turns} {trn("răspunsuri", w.turns, undefined, { one: 'răspuns', many: 'de răspunsuri' })}{w.costUsd > 0 ? ` · ≈ ${fmtUsd(w.costUsd)}` : ''}
                       </div>
                     </div>
                   ))}

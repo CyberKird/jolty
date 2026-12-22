@@ -2184,8 +2184,9 @@ export class Jolty {
     this.scheduler.stop()
     this.claudeWeb.stop()
     for (const s of this.live.values()) await s.close().catch(() => undefined)
-    for (const [id, t] of this.saveTimers) {
-      clearTimeout(t)
+    // a save still being written counts too: the process ends before it does
+    for (const id of new Set([...this.saveTimers.keys(), ...this.saving])) {
+      clearTimeout(this.saveTimers.get(id))
       store.saveTranscript(id, this.transcript(id))
     }
     for (const id of [...this.temps.keys()]) await this.wipeTemp(id)

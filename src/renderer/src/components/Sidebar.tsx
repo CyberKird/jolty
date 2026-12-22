@@ -466,10 +466,15 @@ export function Sidebar() {
   }
 
   const [navIds, moveNav] = useOrder('jolty.navOrder', NAV.map((n) => n.id))
-  const [localOn, setLocalOn] = useState(false)
+  // the last answer is kept: asking Ollama takes a moment, and the page would push the list down at every start
+  const [localOn, setLocalOn] = useState(() => localStorage.getItem('jolty.localPage') === '1')
   useEffect(() => {
     // the Local models page is for people who use Ollama (or turned it on in Settings); everyone else never sees it
-    const look = (): void => void Promise.all([api.app.settings(), api.local.status().catch(() => undefined)]).then(([s, o]) => setLocalOn(Boolean(s.localModels || o?.installed || o?.running)))
+    const look = (): void => void Promise.all([api.app.settings(), api.local.status().catch(() => undefined)]).then(([s, o]) => {
+      const on = Boolean(s.localModels || o?.installed || o?.running)
+      localStorage.setItem('jolty.localPage', on ? '1' : '0')
+      setLocalOn(on)
+    })
     look()
     window.addEventListener('jolty-local-models', look)
     return () => window.removeEventListener('jolty-local-models', look)

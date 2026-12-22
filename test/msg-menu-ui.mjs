@@ -185,6 +185,13 @@ try {
   await pause(250)
 
   // 7. a selection inside the user's bubble: the pill shows, and the menu replies to and copies just the selection
+  // the chat follows its end: scrolled up with the wheel first, or the first message is above the window
+  await win.locator('.messages').evaluate((el) => {
+    el.dispatchEvent(new WheelEvent('wheel', { deltaY: -500, bubbles: true }))
+    el.scrollTop = 0
+    el.dispatchEvent(new Event('scroll'))
+  })
+  await pause(300)
   const box = await row('u1').locator('.message-text').boundingBox()
   await win.mouse.move(box.x + 4, box.y + box.height / 2)
   await win.mouse.down()

@@ -170,6 +170,11 @@ a {
 .resizing .app {
   transition: none;
 }
+/* the closed Live drawer waits past the right edge: clipped here, not only hidden by the body, or a text selection dragged to that edge
+   (anything that scrolls into view) slides the whole window sideways and leaves it there */
+html:not(.remote) .app {
+  overflow: clip;
+}
 .app.no-sidebar {
   grid-template-columns: 0 minmax(0, 1fr) auto;
 }
@@ -297,7 +302,9 @@ a {
 .search svg {
   position: absolute;
   inset-inline-start: 10px;
-  top: 9px;
+  /* the middle of the field, which is taller on a phone */
+  inset-block: 0;
+  margin-block: auto;
   color: var(--grey-2);
 }
 .search input {
@@ -314,7 +321,8 @@ a {
 }
 
 .session-list {
-  flex: 1 1 0;
+  /* on a short window the usage below gives up its room first: a few conversations stay in sight */
+  flex: 1 1 150px;
   overflow-y: auto;
   min-height: 56px;
   /* the scrollbar sits left of the width handle on the sidebar's edge (5px), so it can be grabbed */
@@ -3108,7 +3116,7 @@ html:is([data-theme='glass'], [data-theme='frost']) .question-option kbd {
 .meter {
   position: relative;
   /* --meter-h comes from dragging the line above it; it may shrink when the window gets short */
-  flex: 0 1 var(--meter-h, auto);
+  flex: 0 8 var(--meter-h, auto);
   min-height: 64px;
   max-height: max(40%, var(--meter-h, 0px));
   display: flex;
@@ -3695,6 +3703,37 @@ html:is([data-theme='glass'], [data-theme='frost']) .question-option kbd {
   }
   .counters {
     margin-top: 12px;
+  }
+}
+
+/* the numbered how-to of a settings card */
+.guide-steps {
+  margin: 0 0 14px;
+  padding-inline-start: 18px;
+  display: grid;
+  gap: 8px;
+}
+
+/* near the window's smallest height the sidebar's foot and the new chat's message box stay on screen (a phone has its own rules) */
+@media (max-height: 780px) and (min-width: 761px) {
+  html:not(.remote) .nav {
+    flex: 0 1 auto;
+    min-height: 116px;
+    overflow-y: auto;
+  }
+  html:not(.remote) .nav-item {
+    flex: none;
+    height: 28px;
+  }
+  html:not(.remote) .new-chat {
+    flex: none;
+    margin-top: 10px;
+  }
+  html:not(.remote) .welcome {
+    padding-top: 20px;
+  }
+  html:not(.remote) .welcome .headline {
+    font-size: clamp(48px, min(16cqi, 22vh - 78px), 128px);
   }
 }
 

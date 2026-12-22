@@ -29,7 +29,7 @@ fs.writeFileSync(
   ])
 )
 fs.writeFileSync(path.join(data, 'sessions.json'), JSON.stringify([{ id: 's1', profileId: 'p1', engine: 'claude', cwd: data, title: 'Cards', permissionMode: 'ask', createdAt: 2, updatedAt: 2, ...(effort ? { model: 'deepseek-chat', effort } : {}) }, { id: 's2', profileId: 'p1', engine: 'claude', cwd: data, title: 'Child', parentId: 's1', permissionMode: 'ask', createdAt: 1, updatedAt: 1 }]))
-fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: process.env.LANG_UI || 'en', lastCwd: data, theme, mascot: false, reduceMotion: Boolean(process.env.CALM) }))
+fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: process.env.LANG_UI || 'ro', lastCwd: data, theme, mascot: false, reduceMotion: Boolean(process.env.CALM) }))
 fs.mkdirSync(path.join(data, 'transcripts'))
 fs.writeFileSync(
   path.join(data, 'transcripts', 's1.json'),

@@ -46,8 +46,7 @@ for (let d = 13; d >= 0; d--) {
 fs.writeFileSync(path.join(data, 'usage.jsonl'), usage.map((u) => JSON.stringify(u)).join('\n') + '\n')
 
 const app = await electron.launch({
-  executablePath: path.resolve('node_modules/.bin/electron'),
-  args: ['--no-sandbox', path.resolve('out/main/index.js')],
+  args: ['--no-sandbox', path.resolve('out/main/index.js'), '--user-data-dir=' + path.join(data, 'electron')],
   env: { ...process.env, JOLTY_DATA_DIR: data, HOME: home, JOLTY_TEST: '1' }
 })
 const win = await app.firstWindow()
@@ -71,7 +70,7 @@ const fixedMeterHeader = await win.locator('.meter-list').evaluate((list) => {
   const meterStyle = meter.getAttribute('style')
   const top = header.getBoundingClientRect().top
   // keep the meter as tall as it is, make the list short enough to scroll
-  meter.style.height = `${meter.getBoundingClientRect().height}px`
+  meter.style.flex = `0 0 ${meter.getBoundingClientRect().height}px`
   list.style.height = '36px'
   list.style.flex = '0 0 36px'
   list.scrollTop = list.scrollHeight
@@ -88,13 +87,13 @@ await shot('01-welcome')
 // the complexity advice while typing, on a Claude profile (real model list with effort levels)
 // the model menu: every profile's models in one list, effort underneath, like the Claude app
 const pickModel = async (profileName, nth = 0) => {
-  await win.click('.composer .picker-btn >> nth=0')
+  await win.click('.composer .picker-model .picker-btn')
   const opt = win.locator(`.picker-group:has(.picker-group-head:has-text("${profileName}")) .picker-opt`).nth(nth)
   await opt.waitFor({ timeout: 30000 })
   await opt.click()
 }
 // the menu itself; subscription accounts are logged out on CI, so nothing here depends on a login
-await win.click('.composer .picker-btn >> nth=0')
+await win.click('.composer .picker-model .picker-btn')
 await win.waitForSelector('.picker-opt', { timeout: 30000 })
 await win.waitForTimeout(1500)
 await shot('01a-model-menu')
@@ -107,17 +106,20 @@ await win.locator('.composer textarea').click({ button: 'right' })
 await win.waitForSelector('.ctx .ctx-item:has-text("Lipește")')
 await shot('01f-context-field')
 await win.keyboard.press('Escape')
-if (await win.locator('.ctx').count()) errors.push('Meniul de click dreapta nu se închide cu Escape')
-// the browser button's own menu: how free the model is on a page, and how it attaches to a tab
-await win.click('.chrome-toggle.chevron')
-await win.waitForSelector('.picker-pop:has-text("Cât de liber lucrează modelul")')
-await shot('01g-browser-menu')
-await win.keyboard.press('Escape')
+// (it fades out first)
+if (!(await win.waitForSelector('.ctx', { state: 'detached', timeout: 3000 }).then(() => true, () => false))) errors.push('Meniul de click dreapta nu se închide cu Escape')
 // the composer's switches live behind one button
 await win.click('.composer-bar button[aria-label="Unelte"]')
 await win.waitForSelector('.picker-pop [role="menuitemcheckbox"]')
 await shot('01i-tools-menu')
+// with the browser on, its chip has its own menu: how free the model is on a page, and how it attaches to a tab
+await win.click('.picker-pop [role="menuitemcheckbox"]:has-text("Browser")')
 await win.keyboard.press('Escape')
+await win.click('.chrome-toggle.chevron')
+await win.waitForSelector('.picker-pop:has-text("Cât de liber lucrează modelul")')
+await shot('01g-browser-menu')
+await win.keyboard.press('Escape')
+await win.click('.tool-chip .chrome-toggle.on')
 // a key in the message: a hint under the box, nothing blocked
 await win.fill('.composer textarea', 'ține minte cheia sk-ant-api03-abcdefghijklmnopqrstu1234')
 await win.waitForSelector('.attachment-note:has-text("pare să conțină o cheie API")')
@@ -132,7 +134,7 @@ await win.fill('.composer textarea', 'Refactorizează tot proiectul să foloseas
 await win.waitForTimeout(800)
 await shot('01e-advice-weak')
 // the mode menu, Claude style; 2 = Manual so the write below asks for approval
-await win.click('.composer .picker-btn >> nth=1')
+await win.click('.composer .picker-btn[class*="mode-"]')
 await shot('01d-mode-menu')
 await win.keyboard.press('2')
 
@@ -150,11 +152,11 @@ await win.waitForSelector('.permission', { timeout: 60000 })
 await shot('03-permission')
 await win.fill('.composer textarea', 'Mesaj foarte lung pentru a verifica aspectul în așteptare. '.repeat(18))
 await win.keyboard.press('Enter')
-await win.waitForSelector('.queued')
-const queuedFits = await win.locator('.queued').evaluate((element) => element.scrollWidth <= element.clientWidth + 1)
+// it goes into the running answer: the bubble is in the chat at once
+await win.waitForSelector('.msg-user:has-text("Mesaj foarte lung")')
+const queuedFits = await win.locator('.msg-user').last().evaluate((element) => element.scrollWidth <= element.clientWidth + 1)
 if (!queuedFits) errors.push('Mesajul în așteptare iese din panou')
 await shot('03b-queued')
-await win.click('.queued button')
 await win.click('.permission .btn.primary')
 await win.waitForSelector('.msg-assistant', { timeout: 60000 })
 await win.waitForTimeout(1500)
@@ -227,8 +229,8 @@ await win.click('.modal .btn.ghost')
 await win.click('.session-item >> nth=0')
 await win.setViewportSize({ width: 1024, height: 700 })
 await shot('12-narrow')
-// the panel opened at full width now floats over the chat; its own close button hides it
-await win.click('.live-close')
+// a panel that floats over the chat has its own close button; a narrow window may have folded it already
+if (await win.locator('.live-close').isVisible()) await win.click('.live-close')
 await shot('12b-narrow-closed')
 await win.click('.titlebar-btn')
 await win.waitForTimeout(400)

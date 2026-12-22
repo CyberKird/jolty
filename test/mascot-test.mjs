@@ -19,8 +19,7 @@ fs.writeFileSync(path.join(data, 'secrets.json'), JSON.stringify({ mock: { enc: 
 fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ lastCwd: project, lastProfileId: 'mock' }))
 
 const app = await electron.launch({
-  executablePath: path.resolve('node_modules/.bin/electron'),
-  args: ['--no-sandbox', path.resolve('out/main/index.js')],
+  args: ['--no-sandbox', path.resolve('out/main/index.js'), '--user-data-dir=' + path.join(data, 'electron')],
   env: { ...process.env, JOLTY_DATA_DIR: data, JOLTY_TEST: '1' }
 })
 const failures = []
@@ -84,7 +83,7 @@ try {
   // Manual mode, so the write asks for approval
   await win.click('.composer .picker-btn[class*="mode-"]')
   await win.click('.picker-opt:has-text("Manual")')
-  await win.fill('.composer textarea', 'Rescrie clasa jucătorului. RUN_WRITE')
+  await win.fill('.composer textarea', 'Rescrie clasa jucătorului. RUN_WRITE WAIT_FIRST')
   await win.keyboard.press('Enter')
   // before the first step he thinks (hand on chin), then the laptop comes out as the file streams in
   check(await waitPose('think', 20000), 'thinks before the model does anything')

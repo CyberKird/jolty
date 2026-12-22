@@ -7,6 +7,8 @@ let recent: string[] = []
 
 export const isWhole = (id: string): boolean => whole.has(id)
 export const markWhole = (id: string): void => void whole.add(id)
+/** Events were missed (the phone was away): nothing held in the window counts as complete any more. */
+export const forgetWhole = (): void => whole.clear()
 
 /** `id` was opened: the newest of the recent ones. */
 export function noteOpened(id: string): void {
