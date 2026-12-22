@@ -83,7 +83,7 @@ import type { ScheduledTask } from '@shared/schedule'
 import { dateLocale, getLang, LANG_ENGLISH_NAME, tr } from '@shared/i18n'
 import { newExtras } from '@shared/limits'
 import { withDetectedAgents } from './first-run'
-import { saveTranscriptAsync } from './transcript-save'
+import { saveTranscriptAsync, transcriptSize } from './transcript-save'
 import { TranscriptCache } from './transcript-cache'
 import { lastIndexWhere } from '@shared/last-index'
 import { lastSnippet as lastSnippetOf } from '@shared/row-subtitle'
@@ -527,8 +527,9 @@ export class Jolty {
 
   private scheduleSave(sessionId: string): void {
     if (this.temps.has(sessionId) || this.saveTimers.has(sessionId)) return
-    // a long conversation takes longer to write: the next save waits in proportion, so streaming never keeps the disk busy
-    const delay = Math.min(15000, Math.max(800, (this.saveCost.get(sessionId) ?? 0) * 8))
+    // a long conversation takes longer to write: the next save waits in proportion (to the time it took and to its size), so streaming
+    // never keeps the disk busy: at most about 1 MB a second for each chat that works
+    const delay = Math.min(15000, Math.max(800, (this.saveCost.get(sessionId) ?? 0) * 8, transcriptSize(sessionId) / 1000))
     this.saveTimers.set(
       sessionId,
       setTimeout(() => {

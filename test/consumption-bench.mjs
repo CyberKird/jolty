@@ -4,7 +4,7 @@
 // Needs a build and a data template (sessions.json, transcripts/, settings.json, profiles.json): synthetic by default, or BENCH_TPL.
 // Env: BENCH_OUT_DIR (built app, default out), BENCH_LABEL, BENCH_STATES=idle,wait,turn, BENCH_SECS=12, BENCH_CSS (injected style),
 // BENCH_SETTINGS (json), BENCH_RANK (which transcript by size is opened), BENCH_SIZE=3840x2160 (px, default: maximized),
-// BENCH_SHOT=file.png, BENCH_PROFILE=file.json (renderer CPU profile of the last state), BENCH_SOAK=40 and BENCH_SOAK_MIN=5 (memory over use), BENCH_TRACE=file (4 s
+// BENCH_SHOT=file.png, BENCH_PROFILE=file.json (renderer CPU profile of the last state), BENCH_SOAK=40 and BENCH_SOAK_MIN=5 (memory over use), BENCH_MAIN_PROFILE=file, BENCH_TRACE=file (4 s
 // timeline trace of the last state), BENCH_JSON=file (append one line)
 import { _electron as electron } from 'playwright-core'
 import { execFile } from 'node:child_process'
@@ -157,6 +157,18 @@ try {
       await cdp.send('Tracing.end')
       await end
       fs.writeFileSync(E.BENCH_TRACE, JSON.stringify(got))
+    }
+    if (E.BENCH_MAIN_PROFILE && st === states[states.length - 1]) {
+      await app.evaluate(() => {
+        const { Session } = process.getBuiltinModule('node:inspector')
+        const x = (globalThis.__insp = new Session())
+        x.connect()
+        x.post('Profiler.enable')
+        x.post('Profiler.start')
+      })
+      await pause(secs * 1000)
+      const prof = await app.evaluate(() => new Promise((res) => globalThis.__insp.post('Profiler.stop', (_e, r) => res(r.profile))))
+      fs.writeFileSync(E.BENCH_MAIN_PROFILE, JSON.stringify(prof))
     }
     const a = await procs()
     const m0 = await metrics()
