@@ -1,6 +1,7 @@
 import { GitBranch, RefreshCw, X } from 'lucide-react'
 import { Spin } from './Spin'
 import { useCallback, useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { create } from 'zustand'
 import type { SessionMeta } from '@shared/types'
 import { conflictMessage, prDraft, type MergeAction, type MergeCheck, type MergeStatus } from '@shared/merge'
@@ -88,7 +89,8 @@ function MergePanel({ id, onClose }: { id: string; onClose: () => void }) {
   const n = s?.commits.length ?? 0
   const base = s?.base ?? ''
   const lose = s ? (!s.merged && Boolean(s.tip)) : false
-  return (
+  // in the page itself: the sidebar's blur (Glass, Frost) would hold a fixed box inside the sidebar and cut it off there
+  return createPortal(
     <div className="modal-back" data-state={state} onMouseDown={(e) => e.target === e.currentTarget && close()}>
       <div className="modal merge-modal" role="dialog" aria-label={tr("Asistent de merge")}>
         <div className="merge-top">
@@ -249,7 +251,8 @@ function MergePanel({ id, onClose }: { id: string; onClose: () => void }) {
           </>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }
 

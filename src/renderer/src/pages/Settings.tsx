@@ -30,6 +30,9 @@ const TABS = ['general', 'account', 'models', 'tools', 'privacy', 'about'] as co
 type Tab = (typeof TABS)[number]
 /** the tabs with fields that wait for Save (paths, the vision profile, the browser profile) */
 const NEEDS_SAVE: Tab[] = ['models', 'tools']
+/** those fields: Save writes only them. Everything else is saved when it changes, some of it by cards that keep their own copy (the theme),
+ *  so writing the whole page back would undo a choice made a moment ago. */
+const WAITING = ['claudePath', 'codexPath', 'hermesPath', 'opencodePath', 'visionProfileId', 'browserProfileDir'] as const
 /** A paired phone shows the PC's settings: what acts on the PC's own files (the log, deleting the data) stays at the PC. */
 const onPhone = (): boolean => document.documentElement.classList.contains('remote')
 
@@ -468,7 +471,7 @@ export function SettingsPage() {
             <button
               className="btn primary"
               onClick={async () => {
-                await api.app.saveSettings(s)
+                await api.app.saveSettings(Object.fromEntries(WAITING.map((k) => [k, s[k]])))
                 toast(tr("Setări salvate"))
               }}
             >

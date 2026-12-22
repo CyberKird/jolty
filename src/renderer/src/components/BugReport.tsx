@@ -1,5 +1,6 @@
 import { Bug } from 'lucide-react'
 import { useState } from 'react'
+import { createPortal } from 'react-dom'
 import { tr } from '@shared/i18n'
 import { bugReportUrl, CONTACT, reportCheck } from '@shared/links'
 import { api } from '../store'
@@ -61,7 +62,8 @@ function BugReport({ onClose }: { onClose: () => void }) {
     }
     setPhase('sent')
   }
-  return (
+  // in the page itself: the sidebar's blur (Glass, Frost) would hold a fixed box inside the sidebar and cut it off there
+  return createPortal(
     <div className="modal-back" data-state={state} onMouseDown={(e) => e.target === e.currentTarget && close()}>
       <div className="modal bug-modal">
         <h2 className="modal-title">{tr("Raportează o problemă")}</h2>
@@ -98,6 +100,7 @@ function BugReport({ onClose }: { onClose: () => void }) {
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }
