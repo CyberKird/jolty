@@ -31,7 +31,8 @@ function lensFilter(): void {
       <feImage href="${map('x', 0.06)}" x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="mx"/>
       <feDisplacementMap in="SourceGraphic" in2="mx" scale="46" xChannelSelector="R" yChannelSelector="G" result="dx"/>
       <feImage href="${map('y', 0.16)}" x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="my"/>
-      <feDisplacementMap in="dx" in2="my" scale="46" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap in="dx" in2="my" scale="46" xChannelSelector="R" yChannelSelector="G" result="bent"/>
+      <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="bent"/></feMerge>
     </filter></defs></svg>`
   document.body.prepend(holder)
 }

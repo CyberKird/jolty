@@ -286,6 +286,12 @@ html:is([data-theme='glass'], [data-theme='frost']) #root .app > .sidebar {
   width: calc(min(var(--side-w, 248px), 30vw) - 16px);
   margin-inline: 10px 6px;
 }
+/* the column is narrower here (styles.css), so the slab is too: the wider one lost its left edge outside the window */
+@media (max-width: 1080px) {
+  html:is([data-theme='glass'], [data-theme='frost']) #root .app > .sidebar {
+    width: calc(min(var(--side-w, 220px), 30vw) - 16px);
+  }
+}
 html:is([data-theme='glass'], [data-theme='frost']) #root .app > .live {
   margin-inline-end: 10px;
 }
