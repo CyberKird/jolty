@@ -4,7 +4,7 @@
 // Needs a build and a data template (sessions.json, transcripts/, settings.json, profiles.json): synthetic by default, or BENCH_TPL.
 // Env: BENCH_OUT_DIR (built app, default out), BENCH_LABEL, BENCH_STATES=idle,wait,turn, BENCH_SECS=12, BENCH_CSS (injected style),
 // BENCH_SETTINGS (json), BENCH_RANK (which transcript by size is opened), BENCH_SIZE=3840x2160 (px, default: maximized),
-// BENCH_SHOT=file.png, BENCH_PROFILE=file.json (renderer CPU profile of the last state), BENCH_TRACE=file (4 s
+// BENCH_SHOT=file.png, BENCH_PROFILE=file.json (renderer CPU profile of the last state), BENCH_SOAK=40 and BENCH_SOAK_MIN=5 (memory over use), BENCH_TRACE=file (4 s
 // timeline trace of the last state), BENCH_JSON=file (append one line)
 import { _electron as electron } from 'playwright-core'
 import { execFile } from 'node:child_process'
@@ -175,6 +175,45 @@ try {
     const d = (k) => m1[k] - m0[k]
     const anims = await win.evaluate(() => { const n = {}; for (const a of document.getAnimations()) if (a.playState === 'running') { const t = a.effect?.target; const k = `${a.animationName || a.transitionProperty || 'waapi'} ${typeof t?.className === 'string' ? '.' + t.className.trim().split(/\s+/).join('.') : t?.tagName}${a.effect?.pseudoElement || ''}`; n[k] = (n[k] || 0) + 1 } return n })
     out.states[st] = { anims, cpu, cpuAll: r1(Object.values(cpu).reduce((x, y) => x + y, 0)), gpu: g, privMB: priv, privAll: Object.values(priv).reduce((x, y) => x + y, 0), main: { taskPct: r1((d('TaskDuration') / dt) * 100), scriptPct: r1((d('ScriptDuration') / dt) * 100), stylePct: r1((d('RecalcStyleDuration') / dt) * 100), layoutPct: r1((d('LayoutDuration') / dt) * 100), stylesPerS: r1(d('RecalcStyleCount') / dt), layoutsPerS: r1(d('LayoutCount') / dt), heapMB: Math.round(m1.JSHeapUsedSize / 1048576), nodes: m1.Nodes } }
+  }
+  if (E.BENCH_SOAK) {
+    // memory over a long use: opens BENCH_SOAK chats one after the other, then goes back to the first; then BENCH_SOAK_MIN minutes of turns
+    out.soak = []
+    const sample = async (what) => {
+      await cdp.send('HeapProfiler.collectGarbage')
+      await pause(1500)
+      const p = await procs()
+      const m = await metrics()
+      const mainHeap = await app.evaluate(() => Math.round(process.memoryUsage().heapUsed / 1048576))
+      out.soak.push({ what, tab: Math.round(p.filter((x) => x.type === 'Tab').reduce((x, y) => x + y.priv, 0)), main: Math.round(p.find((x) => x.type === 'Browser').priv), gpu: Math.round(p.find((x) => x.type === 'GPU').priv), heap: Math.round(m.JSHeapUsedSize / 1048576), mainHeap, nodes: m.Nodes, listeners: m.JSEventListeners })
+      console.error(JSON.stringify(out.soak[out.soak.length - 1]))
+    }
+    const open = async (id) => {
+      await app.evaluate((_e, x) => globalThis.joltyTestEvent({ type: 'focus', open: x, sessionId: x }), id)
+      await pause(900)
+    }
+    await drive('stop')
+    await pause(3000)
+    await sample('start')
+    const list = bySize.slice(0, Number(E.BENCH_SOAK)).map(([, id]) => id)
+    for (const [i, id] of list.entries()) {
+      await open(id)
+      if ((i + 1) % 10 === 0) await sample(`opened ${i + 1}`)
+    }
+    await open(ids[0])
+    await pause(3000)
+    await sample('back')
+    const min = Number(E.BENCH_SOAK_MIN || 0)
+    if (min) {
+      await drive('turn')
+      for (let k = 1; k <= 5; k++) {
+        await pause((min * 60000) / 5)
+        await sample(`turns ${r1((min * k) / 5)} min`)
+      }
+      await drive('stop')
+      await pause(4000)
+      await sample('end')
+    }
   }
   if (E.BENCH_SHOT) await win.screenshot({ path: E.BENCH_SHOT })
   out.dom = await win.evaluate(() => ({ all: document.getElementsByTagName('*').length, rows: document.querySelectorAll('.session-item').length, msgs: document.querySelectorAll('.messages-inner *').length }))

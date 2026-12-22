@@ -84,6 +84,7 @@ import { dateLocale, getLang, LANG_ENGLISH_NAME, tr } from '@shared/i18n'
 import { newExtras } from '@shared/limits'
 import { withDetectedAgents } from './first-run'
 import { saveTranscriptAsync } from './transcript-save'
+import { TranscriptCache } from './transcript-cache'
 import { lastIndexWhere } from '@shared/last-index'
 import { lastSnippet as lastSnippetOf } from '@shared/row-subtitle'
 import { withParallelInstruction } from '@shared/parallel'
@@ -169,7 +170,7 @@ export class Jolty {
   /** callers waiting for a conversation's turn to end (see waitIdle, compactAndWait) */
   private idleWaiters = new Set<(sessionId: string) => void>()
   private compactFailWaiters = new Set<(sessionId: string) => void>()
-  private transcripts = new Map<string, ChatItem[]>()
+  private transcripts = new TranscriptCache((id) => this.busy.has(id) || this.live.has(id) || this.temps.has(id) || this.saveTimers.has(id) || this.saving.has(id))
   private saveTimers = new Map<string, NodeJS.Timeout>()
   private saving = new Set<string>()
   private saveCost = new Map<string, number>()
@@ -226,6 +227,7 @@ export class Jolty {
   constructor(private send: (e: ChatEvent) => void) {
     this.codex.onLimits = (s) => this.recordLimits(s)
     this.claudeWeb.start()
+    this.transcripts.start()
     setHelper({ ask: (prompt) => this.helperAsk(prompt), enabled: () => store.loadSettings().learningLoop !== false })
     bindJoltyTools({
       sessions: () => store.loadSessions(),
