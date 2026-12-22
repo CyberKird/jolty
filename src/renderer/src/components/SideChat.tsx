@@ -1,7 +1,8 @@
 // The side chat (like Claude Desktop's "New Side Chat"): a quick question in a panel beside the conversation,
 // in its own throwaway read-only session, so the main chat's context and running turn stay untouched.
 // Closing the panel keeps it for the session; it can be promoted to a normal chat or its answer quoted into the main composer.
-import { ArrowUp, ArrowUpRight, Loader2, MessagesSquare, Quote as QuoteIcon, Square, X } from 'lucide-react'
+import { ArrowUp, ArrowUpRight, MessagesSquare, Quote as QuoteIcon, Square, X } from 'lucide-react'
+import { Spin } from './Spin'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { create } from 'zustand'
 import type { ChatItem, SessionMeta } from '@shared/types'
@@ -224,7 +225,7 @@ export function SideChat({ session }: { session: SessionMeta }) {
         </details>
       )}
       <div className="side-list" ref={list}>
-        {busy && <div className="side-empty"><Loader2 size={14} className="spin" /> {tr("Pregătesc conversația laterală…")}</div>}
+        {busy && <div className="side-empty"><Spin size={14} /> {tr("Pregătesc conversația laterală…")}</div>}
         {error && (
           <div className="side-empty error">
             {error}
@@ -235,7 +236,7 @@ export function SideChat({ session }: { session: SessionMeta }) {
         {items.map((it) => (
           <MessageItem key={it.id} item={it} live={running} streaming={running && it === items[items.length - 1]} />
         ))}
-        {running && <div className="side-empty"><Loader2 size={14} className="spin" /></div>}
+        {running && <div className="side-empty"><Spin size={14} /></div>}
         {answer && (
           <div className="side-actions">
             <button className="btn small" onClick={insert} title={tr("Pune ultimul răspuns ca citat în mesajul conversației principale")}>

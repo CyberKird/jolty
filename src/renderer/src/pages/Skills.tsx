@@ -1,4 +1,5 @@
-import { AlertTriangle, Download, List, Loader2, RefreshCw, Upload } from 'lucide-react'
+import { AlertTriangle, Download, List, RefreshCw, Upload } from 'lucide-react'
+import { Spin } from '../components/Spin'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { needsAttention, type SkillInfo } from '@shared/skills'
 import { PageTabs, useSavedTab } from '../components/PageTabs'
@@ -69,7 +70,7 @@ export function SkillsPage() {
             <>
               {lastCheck > 0 && <span className="faint small">{tr("Ultima verificare: {when}", { when: new Date(lastCheck).toLocaleString() })}</span>}
               <button className="btn" onClick={() => void check()} disabled={checking || !list}>
-                {checking ? <Loader2 size={14} className="spin" /> : <RefreshCw size={14} />} {tr("Verifică actualizări")}
+                {checking ? <Spin size={14} /> : <RefreshCw size={14} />} {tr("Verifică actualizări")}
               </button>
             </>
           )}

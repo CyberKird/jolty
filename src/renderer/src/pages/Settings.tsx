@@ -1,4 +1,5 @@
-import { Coffee, Cpu, Trash2, Keyboard, ExternalLink, UserRound, Eye, FolderOpen, Gauge, Globe, Info, Languages, Loader2, RefreshCw, Save, ShieldCheck, Sparkles, SlidersHorizontal, ZoomIn } from 'lucide-react'
+import { Coffee, Cpu, Trash2, Keyboard, ExternalLink, UserRound, Eye, FolderOpen, Gauge, Globe, Info, Languages, RefreshCw, Save, ShieldCheck, Sparkles, SlidersHorizontal, ZoomIn } from 'lucide-react'
+import { Spin } from '../components/Spin'
 import { useEffect, useState } from 'react'
 import type { AppSettings } from '@shared/types'
 import { isAcp } from '@shared/types'
@@ -532,7 +533,7 @@ function UpdatesCard({ auto }: { auto: boolean }) {
       {update?.state === 'ready' || update?.state === 'available' ? (
         <div className="row" style={{ gap: 8 }}>
           <button className="btn small icon" disabled={busy} title={tr("Caută altă versiune")} aria-label={tr("Caută altă versiune")} onClick={() => void search()}>
-            {busy ? <Loader2 size={14} className="spin" /> : <RefreshCw size={14} />}
+            {busy ? <Spin size={14} /> : <RefreshCw size={14} />}
           </button>
           <button className="btn primary small" onClick={() => void api.updates.install()}>
             {update.state === 'ready' ? tr("Repornește și actualizează") : tr("Actualizează")}

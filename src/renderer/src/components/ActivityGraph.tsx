@@ -171,7 +171,7 @@ export function ActivityGraph({ items, phase, engine, model, context, iq, effort
   const speed = useThroughput(total)
   // the light runs to where the model works, but not while it waits for the user
   const target = waiting ? null : stats.target
-  const pulses = usePulses({ target, counts: stats.count, speed })
+  const pulses = usePulses({ target, on: [...stats.active].join(), counts: stats.count, speed })
   useLabelFit(pulses.box, [])
   useOrbTheme()
   const sprite = (st: OrbState, light: Light, size = 64): CSSProperties => {

@@ -1,4 +1,5 @@
-import { Loader2, Upload } from 'lucide-react'
+import { Upload } from 'lucide-react'
+import { Spin } from '../components/Spin'
 import { useEffect, useMemo, useState } from 'react'
 import type { PackItem, PackPart, PersonalKind } from '@shared/skills'
 import { api, errMsg, useStore } from '../store'
@@ -125,7 +126,7 @@ export function PackExport() {
         <span className="faint small">{trn("{n} selectate, {size}", picked.size, { size: fmtSize(size) }, { one: "{n} selectat, {size}", many: "{n} de selectate, {size}" })}</span>
         <div className="spacer" />
         <button className="btn primary" disabled={busy || picked.size === 0 || !name.trim()} onClick={() => void run()}>
-          {busy ? <Loader2 size={14} className="spin" /> : <Upload size={14} />} {tr("Exportă pachetul")}
+          {busy ? <Spin size={14} /> : <Upload size={14} />} {tr("Exportă pachetul")}
         </button>
       </div>
     </div>

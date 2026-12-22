@@ -1,4 +1,5 @@
-import { ArrowRightLeft, DownloadCloud, FolderOpen, Loader2, PlayCircle, RefreshCw } from 'lucide-react'
+import { ArrowRightLeft, DownloadCloud, FolderOpen, PlayCircle, RefreshCw } from 'lucide-react'
+import { Spin } from '../components/Spin'
 import { useEffect, useMemo, useState } from 'react'
 import type { ExternalSession } from '@shared/types'
 import { ProfileDot } from '../components/Chat'
@@ -31,7 +32,7 @@ function CodexImporter({ profileId }: { profileId: string }) {
         <b>{tr("Aduce în Codex ce ai configurat în Claude Code")}</b>
         <div className="spacer" />
         <button className="btn small" disabled={busy} onClick={() => void detect()}>
-          {busy ? <Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} /> : <RefreshCw size={14} />} {tr("Caută acum")}
+          {busy ? <Spin size={14} period="1s" /> : <RefreshCw size={14} />} {tr("Caută acum")}
         </button>
       </div>
       <div className="muted small" style={{ marginBottom: 10 }}>
@@ -144,7 +145,7 @@ export function ImportPage() {
             <b>{tr("Importă tot")}</b>
             <div className="spacer" />
             <button className="btn primary small" disabled={importing} onClick={() => void importAll()}>
-              {importing ? <Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} /> : <DownloadCloud size={14} />} {tr("Importă tot")}
+              {importing ? <Spin size={14} period="1s" /> : <DownloadCloud size={14} />} {tr("Importă tot")}
             </button>
           </div>
           <div className="muted small" style={{ marginTop: 8 }}>
@@ -171,7 +172,7 @@ export function ImportPage() {
         </div>
         {loading && (
           <div className="empty">
-            <Loader2 size={20} style={{ animation: 'spin 1s linear infinite' }} />
+            <Spin size={20} period="1s" />
           </div>
         )}
         {list && list.length === 0 && <div className="card empty">{tr("Nu am găsit sesiuni noi pentru acest profil.")}</div>}

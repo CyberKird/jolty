@@ -1,5 +1,6 @@
 import { Component, useEffect, useState, type ReactNode } from 'react'
-import { Loader2, RotateCcw, TriangleAlert } from 'lucide-react'
+import { RotateCcw, TriangleAlert } from 'lucide-react'
+import { Spin } from './Spin'
 import { tr } from '@shared/i18n'
 
 // One part of the window (a page, the chat, the live panel) that throws while drawing shows this card in its own place; the
@@ -48,7 +49,7 @@ export function PageLoading() {
   if (!late) return null
   return (
     <div className="page-loading" role="status">
-      <Loader2 size={18} className="spin" aria-hidden="true" />
+      <Spin size={18} />
       <span className="sr-only">{tr("Se încarcă…")}</span>
     </div>
   )

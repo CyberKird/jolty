@@ -67,8 +67,13 @@
 }
 .steps-spin {
   display: block;
+  width: 14px;
+  height: 14px;
   animation: steps-turn 1s linear infinite;
   will-change: transform;
+}
+.steps-spin > svg {
+  display: block;
 }
 .steps-spin-track,
 .steps-spin-arc {

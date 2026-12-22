@@ -1,6 +1,7 @@
 // The agent's own task list above the composer, like the Claude app: one quiet line with the
 // progress and the current step, opening into the full checklist.
-import { Check, ChevronUp, Loader2 } from 'lucide-react'
+import { Check, ChevronUp } from 'lucide-react'
+import { Spin } from './Spin'
 import { useEffect, useState } from 'react'
 import { capability } from '@shared/complexity'
 import { sameProvider } from '@shared/provider'
@@ -50,7 +51,7 @@ export function CompactStrip({ sessionId }: { sessionId: string }) {
           : tr("Conversația a fost compactată.")
   return (
     <div className={`compact-strip ${view}`} role="status" aria-live="polite">
-      {view === 'working' ? <Loader2 size={13} className="spin" /> : <Check size={13} />}
+      {view === 'working' ? <Spin size={13} /> : <Check size={13} />}
       <span>{text}</span>
     </div>
   )

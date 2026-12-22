@@ -1,4 +1,5 @@
-import { GitBranch, Loader2, RefreshCw, X } from 'lucide-react'
+import { GitBranch, RefreshCw, X } from 'lucide-react'
+import { Spin } from './Spin'
 import { useCallback, useEffect, useState } from 'react'
 import { create } from 'zustand'
 import type { SessionMeta } from '@shared/types'
@@ -100,7 +101,7 @@ function MergePanel({ id, onClose }: { id: string; onClose: () => void }) {
           </button>
         </div>
         {session && <p className="muted small merge-session">{session.title}</p>}
-        {!s && !error && <Loader2 size={16} className="spin" aria-label={tr("Se încarcă...")} />}
+        {!s && !error && <Spin size={16} label={tr("Se încarcă...")} />}
         {s && (
           <>
             <div className="merge-head mono">
@@ -131,7 +132,7 @@ function MergePanel({ id, onClose }: { id: string; onClose: () => void }) {
               <button className="btn small danger" disabled={busy || s.problem === 'same' || Boolean(s.dirty.length)} onClick={() => setPending({ kind: 'remove' })}>
                 {tr("Șterge worktree și branch")}
               </button>
-              {busy && <Loader2 size={14} className="spin" />}
+              {busy && <Spin size={14} />}
             </div>
             {pending && (pending.kind === 'merge' || pending.kind === 'rebase') && pending.check.conflicts.length > 0 && (
               <div className="merge-box warn" role="alert">

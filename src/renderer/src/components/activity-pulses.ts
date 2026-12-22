@@ -42,13 +42,13 @@ function at(r: Route, s: number): P {
   return r.pts[i]
 }
 
-export function usePulses(o: { target: Node | null; counts: Record<Node, number>; speed: number }): {
+export function usePulses(o: { target: Node | null; /** the places at work now, as one string */ on: string; counts: Record<Node, number>; speed: number }): {
   box: RefObject<HTMLDivElement | null>
   cv: RefObject<HTMLCanvasElement | null>
 } {
   const box = useRef<HTMLDivElement>(null)
   const cv = useRef<HTMLCanvasElement>(null)
-  const st = useRef({ raf: 0, last: 0, k: 1, packets: [] as Packet[], target: o.target, speed: o.speed, t0: performance.now(), seen: false, ink: '', head: '', glow: [] as HTMLElement[], g: 1 })
+  const st = useRef({ raf: 0, timer: 0, last: 0, k: 1, packets: [] as Packet[], target: o.target, speed: o.speed, t0: performance.now(), seen: false, ink: '', head: '', glow: [] as HTMLElement[], g: 1 })
   st.current.target = o.target
   st.current.speed = o.speed
 
@@ -118,7 +118,9 @@ export function usePulses(o: { target: Node | null; counts: Record<Node, number>
   const run = (): void => {
     const s = st.current
     cancelAnimationFrame(s.raf)
+    clearTimeout(s.timer)
     s.raf = 0
+    s.timer = 0
     rest()
     const c = cv.current
     if (!c || !s.seen || document.hidden) return
@@ -135,18 +137,24 @@ export function usePulses(o: { target: Node | null; counts: Record<Node, number>
     // the layers that breathe: the core's halo first, then the glow inside the working orbs
     const box0 = box.current
     if (box0 && s.target) s.glow = [box0.querySelector<HTMLElement>('.ag-core-halo'), ...box0.querySelectorAll<HTMLElement>('.ag-node.on .ag-orb-glow, .ag-core > .ag-orb-glow')].filter((e): e is HTMLElement => !!e)
+    // a frame is asked for only when it is due: asking on every frame of the screen makes the browser prepare the whole page each
+    // time (144 times a second on a fast monitor) even when nothing is painted
     const tick = (now: number): void => {
-      if (now - s.last < FRAME_MS - 2) {
-        s.raf = requestAnimationFrame(tick)
-        return
-      }
-      s.last = now
+      s.raf = 0
       if (still()) return run()
-      s.raf = paint(now) ? requestAnimationFrame(tick) : 0
-      if (!s.raf) rest()
+      // the frame that comes is a little late: the next one is planned from when this one was due, so the rate stays 30
+      const due = s.last + FRAME_MS
+      s.last = now - due > FRAME_MS ? now : due
+      if (!paint(now)) return rest()
+      s.timer = window.setTimeout(() => {
+        s.timer = 0
+        s.raf = requestAnimationFrame(tick)
+      }, Math.max(0, s.last + FRAME_MS - performance.now() - 4))
     }
     s.raf = requestAnimationFrame(tick)
   }
+
+  const busy = (): boolean => !!(st.current.raf || st.current.timer)
 
   // new calls: one packet each to the place that was used
   const prev = useRef<Record<Node, number> | null>(null)
@@ -164,14 +172,16 @@ export function usePulses(o: { target: Node | null; counts: Record<Node, number>
         added = true
       }
     }
-    if (added && !st.current.raf) run()
+    if (added && !busy()) run()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [o.counts])
 
   useEffect(() => {
-    if (!st.current.raf) run()
+    // always from the start: the orbs that glow are looked up there. A loop kept from the last place went on pulsing the orb that was
+    // done, whose fade then began again on every step and held the whole window at the screen's full rate
+    run()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [o.target])
+  }, [o.target, o.on])
 
   // size, visibility on screen, window hidden, low-power or theme switched
   useEffect(() => {
@@ -205,7 +215,9 @@ export function usePulses(o: { target: Node | null; counts: Record<Node, number>
       mo.disconnect()
       document.removeEventListener('visibilitychange', vis)
       cancelAnimationFrame(st.current.raf)
+      clearTimeout(st.current.timer)
       st.current.raf = 0
+      st.current.timer = 0
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])

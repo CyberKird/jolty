@@ -1,4 +1,5 @@
-import { AlertTriangle, CheckCircle2, Loader2, RefreshCw, XCircle } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, RefreshCw, XCircle } from 'lucide-react'
+import { Spin } from '../components/Spin'
 import { useCallback, useEffect, useState } from 'react'
 import type { SystemCheck } from '@shared/types'
 import { api, errMsg, useStore } from '../store'
@@ -33,7 +34,7 @@ export function SystemPage() {
         <div className="panel">
           {!checks && (
             <div className="empty">
-              <Loader2 size={20} style={{ animation: 'spin 1s linear infinite' }} />
+              <Spin size={20} period="1s" />
             </div>
           )}
           {checks && (
@@ -72,7 +73,7 @@ export function SystemPage() {
                     }
                   }}
                 >
-                  {busy === c.id ? <Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} /> : null} {c.fixLabel}
+                  {busy === c.id ? <Spin size={14} period="1s" /> : null} {c.fixLabel}
                 </button>
               )}
             </div>

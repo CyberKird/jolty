@@ -1,4 +1,5 @@
-import { FolderOpen, Link2, Loader2, RefreshCw } from 'lucide-react'
+import { FolderOpen, Link2, RefreshCw } from 'lucide-react'
+import { Spin } from '../components/Spin'
 import { useState } from 'react'
 import type { SkillHome, SkillInfo, SkillProblem, SkillStatus } from '@shared/skills'
 import { api, errMsg, useStore } from '../store'
@@ -136,7 +137,7 @@ function SourceModal({ s, onClose: closeNow, onSaved }: { s: SkillInfo; onClose:
             {tr("Renunță")}
           </button>
           <button type="submit" className="btn primary" disabled={busy}>
-            {busy && <Loader2 size={14} className="spin" />} {tr("Salvează sursa")}
+            {busy && <Spin size={14} />} {tr("Salvează sursa")}
           </button>
         </div>
       </form>
@@ -197,7 +198,7 @@ export function SkillActions({ s, onChanged }: { s: SkillInfo; onChanged: (s: Sk
       )}
       {canUpdate && (
         <button className={`btn small ${s.status === 'outdated' ? 'primary' : ''}`} disabled={busy} onClick={() => (s.status === 'modified' ? setConfirming(true) : void update())}>
-          {busy ? <Loader2 size={13} className="spin" /> : <RefreshCw size={13} />} {tr("Actualizează")}
+          {busy ? <Spin size={13} /> : <RefreshCw size={13} />} {tr("Actualizează")}
         </button>
       )}
       {canSource && (

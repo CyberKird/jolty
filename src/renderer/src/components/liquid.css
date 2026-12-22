@@ -42,13 +42,15 @@
   background: color-mix(in srgb, var(--lc) 82%, #fff);
   -webkit-mask: var(--wave) repeat-x 0 100% / 50% 100%;
   mask: var(--wave) repeat-x 0 100% / 50% 100%;
-  animation: liquid-slide 5.5s linear infinite;
+  /* 20 steps a second (a quarter of a pixel each): a smooth slide would have the whole window put together at the screen's full rate */
+  animation: liquid-slide 5.5s steps(110) infinite;
   will-change: transform;
 }
 .liquid-wave.b {
   opacity: 0.4;
   top: calc(var(--ls) * -0.22);
   animation-duration: 8s;
+  animation-timing-function: steps(160);
   animation-direction: reverse;
 }
 @keyframes liquid-slide {
