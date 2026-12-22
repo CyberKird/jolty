@@ -113,7 +113,7 @@ export function BrowserSettings({ s, setS }: { s: AppSettings; setS: (v: AppSett
             </p>
           ) : (
             <>
-              <ol className="muted small steps">
+              <ol className="muted small guide-steps">
                 <li>
                   {native?.signed
                     ? tr("Apasă Instalează: deschid în Firefox extensia semnată de Mozilla.")

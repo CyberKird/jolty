@@ -3,7 +3,7 @@ import { Spin } from '../components/Spin'
 import { useCallback, useEffect, useState } from 'react'
 import type { SystemCheck } from '@shared/types'
 import { api, errMsg, useStore } from '../store'
-import { tr } from '@shared/i18n'
+import { tr, trn } from '@shared/i18n'
 import { useShallow } from 'zustand/shallow'
 
 export function SystemPage() {
@@ -39,7 +39,7 @@ export function SystemPage() {
           )}
           {checks && (
             <div className="row" style={{ marginBottom: 6 }}>
-              {bad === 0 ? <span className="tag good">{tr("Totul e pregătit")}</span> : <span className="tag warn">{bad} {tr("lucruri de rezolvat")}</span>}
+              {bad === 0 ? <span className="tag good">{tr("Totul e pregătit")}</span> : <span className="tag warn">{bad} {trn("lucruri de rezolvat", bad, undefined, { one: 'lucru de rezolvat', many: 'de lucruri de rezolvat' })}</span>}
             </div>
           )}
           {checks?.map((c) => (

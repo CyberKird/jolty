@@ -3623,10 +3623,22 @@ html:is([data-theme='glass'], [data-theme='frost']) .question-option kbd {
   }
 }
 
+/* the numbered how-to of a settings card */
+.guide-steps {
+  margin: 0 0 14px;
+  padding-inline-start: 18px;
+  display: grid;
+  gap: 8px;
+}
+
 /* near the window's smallest height the sidebar's foot and the new chat's message box stay on screen (a phone has its own rules) */
 @media (max-height: 780px) and (min-width: 761px) {
+  .session-list {
+    min-height: 96px;
+  }
+  /* the last to give way: the usage and the list shrink first */
   .nav {
-    flex: 0 1 auto;
+    flex: 0 0.02 auto;
     min-height: 116px;
     overflow-y: auto;
   }

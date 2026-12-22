@@ -15,7 +15,7 @@
 - Jolty uses much less processor and memory while agents work. Spinners and the activity board no longer redraw the whole window, the conversation list keeps only the rows near what you see, and conversations you are not looking at leave memory. In our test with four conversations writing at once it used about half the processor and about a quarter less memory.
 - Long conversations are written to disk less often while they stream.
 - A damaged settings file is set aside and the last good copy comes back, with a notice. A page that fails shows an error card with "Try again" instead of taking the window down.
-- Keyboard focus is visible everywhere, Windows high contrast is supported, and counts are worded correctly in each language.
+- Keyboard focus is visible everywhere, Windows high contrast is supported, and more counts have the right wording for one ("1 reply", not "1 replies").
 - The thinking of models behind any endpoint now shows in the chat.
 
 ### Fixed
