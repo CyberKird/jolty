@@ -1,4 +1,5 @@
-import { ArrowUp, Loader2 } from 'lucide-react'
+import { ArrowUp } from 'lucide-react'
+import { Spin } from './Spin'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Profile } from '@shared/types'
 import { tr } from '@shared/i18n'
@@ -103,7 +104,7 @@ export function QuickEntry() {
           {error || toast?.text}
         </span>
         <button className="btn primary send-btn" onClick={() => void submit()} disabled={!text.trim() || sending} title={tr("Conversație nouă (Enter)")} aria-label={tr("Conversație nouă")}>
-          {sending ? <Loader2 size={15} className="spin" /> : <ArrowUp size={17} />}
+          {sending ? <Spin size={15} /> : <ArrowUp size={17} />}
         </button>
       </div>
     </div>

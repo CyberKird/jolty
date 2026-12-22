@@ -1,4 +1,5 @@
-import { LogIn, LogOut, RefreshCw, Loader2 } from 'lucide-react'
+import { LogIn, LogOut, RefreshCw } from 'lucide-react'
+import { Spin } from './Spin'
 import { useEffect, useState } from 'react'
 import { useShallow } from 'zustand/shallow'
 import type { Profile } from '@shared/types'
@@ -39,7 +40,7 @@ export function LimitResets({ profile, compact }: { profile: Profile; compact?: 
         {ok && (
           <span className="row" style={{ gap: 6 }}>
             <button className="btn small icon" title={tr("Actualizează resetările")} aria-label={tr("Actualizează resetările")} disabled={busy !== undefined} onClick={() => run('refresh', () => api.claudeWeb.refresh(profile.id))}>
-              {busy === 'refresh' ? <Loader2 size={13} className="spin" /> : <RefreshCw size={13} />}
+              {busy === 'refresh' ? <Spin size={13} /> : <RefreshCw size={13} />}
             </button>
             <button className="btn small" title={info?.email} onClick={() => void api.claudeWeb.disconnect(profile.id)}>
               <LogOut size={13} /> {tr("Deconectează claude.ai")}
@@ -73,7 +74,7 @@ export function LimitResets({ profile, compact }: { profile: Profile; compact?: 
           </div>
           <div style={{ marginTop: 8 }}>
             <button className="btn small" disabled={busy !== undefined} onClick={() => run('connect', () => api.claudeWeb.connect(profile.id))}>
-              {busy === 'connect' ? <Loader2 size={13} className="spin" /> : <LogIn size={13} />} {tr("Conectează claude.ai")}
+              {busy === 'connect' ? <Spin size={13} /> : <LogIn size={13} />} {tr("Conectează claude.ai")}
             </button>
           </div>
         </>

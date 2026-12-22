@@ -3,7 +3,8 @@
 // Markdown stay too. It shows once the selection settles, sits above it (below when there is no room, and on a touch screen,
 // where the phone's own handles and menu are above), stays inside the conversation and follows it while it scrolls.
 // Nothing here takes the focus or clears the selection: the pill holds back mousedown.
-import { Copy, FileText, Loader2, Mic, MessagesSquare, Quote as QuoteIcon, Square } from 'lucide-react'
+import { Copy, FileText, Mic, MessagesSquare, Quote as QuoteIcon, Square } from 'lucide-react'
+import { Spin } from './Spin'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { tr } from '@shared/i18n'
 import { copyText, fragmentMarkdown, isFormatted } from '../copy'
@@ -205,7 +206,7 @@ export function SelectionPopup({ root, sessionId }: { root: React.RefObject<HTML
         <QuoteIcon size={13} aria-hidden /> <span className="sel-label">{tr("Citează")}</span>
       </button>
       <button ref={dict.level} className={`sel-mic ${dict.state}`} onClick={() => (dict.state === 'rec' ? dict.stop(true) : void dict.start())} disabled={dict.state === 'busy'} title={mic} aria-label={mic}>
-        {dict.state === 'busy' ? <Loader2 size={13} className="spin" aria-hidden /> : dict.state === 'rec' ? <Square size={11} aria-hidden /> : <Mic size={13} aria-hidden />}
+        {dict.state === 'busy' ? <Spin size={13} /> : dict.state === 'rec' ? <Square size={11} aria-hidden /> : <Mic size={13} aria-hidden />}
         {dict.state === 'rec' && <span className="sel-time">{`${Math.floor(dict.secs / 60)}:${String(dict.secs % 60).padStart(2, '0')}`}</span>}
       </button>
       {!recording && (

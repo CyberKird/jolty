@@ -1,4 +1,5 @@
-import { Archive, AtSign, Check, FolderOpen, GitBranch, GitMerge, Link, Loader2, MessageSquare, MessageSquareDashed, Pencil, Pin, PinOff, Trash2 } from 'lucide-react'
+import { Archive, AtSign, Check, FolderOpen, GitBranch, GitMerge, Link, MessageSquare, MessageSquareDashed, Pencil, Pin, PinOff, Trash2 } from 'lucide-react'
+import { Spin } from './Spin'
 import { useState } from 'react'
 import { tr } from '@shared/i18n'
 import type { SessionMeta } from '@shared/types'
@@ -71,7 +72,7 @@ export function SessionRow({ s, onRemove }: { s: SessionMeta; onRemove: (id: str
       ) : (
         <span className={`dot ${running ? 'running' : ''} ${state === 'waiting' ? 'waiting' : ''} ${waitsKids ? 'awaiting' : ''}`} style={state === 'waiting' || waitsKids ? undefined : { background: color }} title={waitsKids ? awaitingText(awaiting) : undefined} />
       )}
-      {compacting && <Loader2 size={11} className="spin compact-dot" aria-label={tr("Compactez conversația...")} />}
+      {compacting && <Spin size={11} className="compact-dot" label={tr("Compactez conversația...")} />}
       <BranchButton s={s} />
       {renaming ? (
         <input

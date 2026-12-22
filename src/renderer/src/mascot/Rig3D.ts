@@ -671,6 +671,8 @@ export class Rig3D implements Puppet {
     // at rest: every frame while his eyes follow something, 30 fps when nothing moves (12 looked choppy)
     if (!busy && !this.fullRate && now - this.lookedAt > 1500 && now - this.drawn < 1000 / (this.low ? 12 : 30)) return
     if (this.low && !this.fullRate && now - this.drawn < 1000 / 24 - 2) return
+    // busy on a fast monitor: every frame costs twice as much and looks the same, so at most ~72 a second
+    if (!this.fullRate && now - this.drawn < 1000 / 72 - 1) return
     const dt = Math.min(0.1, (now - this.last) / 1000)
     this.last = now
     this.drawn = now

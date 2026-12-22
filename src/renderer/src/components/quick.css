@@ -15,6 +15,11 @@ html.quick #root {
   box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.04);
   animation: quick-in 0.18s var(--ease);
 }
+/* Frost's text is dark: the box is light there */
+html[data-theme='frost'] .quick-box {
+  background: rgba(240, 242, 250, 0.97);
+  box-shadow: 0 18px 48px rgba(30, 36, 70, 0.35), inset 0 1px 0 #fff;
+}
 .quick-box:focus-within {
   border-color: var(--line-3);
 }

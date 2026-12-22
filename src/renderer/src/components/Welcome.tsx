@@ -1,4 +1,5 @@
-import { ArrowRight, ExternalLink, KeyRound, Loader2 } from 'lucide-react'
+import { ArrowRight, ExternalLink, KeyRound } from 'lucide-react'
+import { Spin } from './Spin'
 import { useEffect, useRef, useState } from 'react'
 import type { ModelOption, Profile } from '@shared/types'
 import { CONNECT_PROVIDERS, wantsOwnKeyHint } from '@shared/setup'
@@ -6,7 +7,6 @@ import { api, errMsg, useStore } from '../store'
 import { tr } from '@shared/i18n'
 import { usePresence } from '../usePresence'
 
-const spin = { animation: 'spin 1s linear infinite' }
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
 
 /** The new profile becomes what the next chat opens on; loading the profiles also ends the welcome screen. */
@@ -96,7 +96,7 @@ export function ConnectKey({ onDone, onBack }: { onDone: (p: Profile) => void; o
       {error && <div className="hint" role="alert" style={{ color: 'var(--warning)', marginBottom: 10 }}>{error}</div>}
       <div className="row">
         <button className="btn primary" disabled={busy || !key.trim() || !model.trim()} onClick={() => void add()}>
-          {busy ? <Loader2 size={14} style={spin} /> : null} {tr("Testează și adaugă")}
+          {busy ? <Spin size={14} period="1s" /> : null} {tr("Testează și adaugă")}
         </button>
         <button className="btn ghost" onClick={() => useStore.getState().setPage('accounts')}>{tr("Alt furnizor: Conturi și chei")}</button>
         {onBack && <button className="btn ghost" onClick={onBack}>{tr("Înapoi")}</button>}
@@ -136,7 +136,7 @@ function FoundModels({ profile, model, models, onDone }: { profile: Profile; mod
       </div>
       <div className="row">
         <button className="btn primary" disabled={busy} onClick={() => void go()}>
-          {busy ? <Loader2 size={14} style={spin} /> : null} {tr("Continuă")}
+          {busy ? <Spin size={14} period="1s" /> : null} {tr("Continuă")}
         </button>
       </div>
     </div>
@@ -257,7 +257,7 @@ export function Welcome() {
       {error && <div className="hint" role="alert" style={{ color: 'var(--warning)', marginTop: 14 }}>{error}</div>}
       {step ? (
         <div className="row" style={{ marginTop: 30, gap: 10 }} role="status">
-          <Loader2 size={16} style={spin} /> <span>{step}</span>
+          <Spin size={16} period="1s" /> <span>{step}</span>
           {settingUp && <button className="btn small" onClick={() => { skipSetup.current = true }}>{tr("Sari peste")}</button>}
           {!settingUp && (way === 'claude' || way === 'codex' || way === 'gemini') && (
             <button className="btn small" onClick={() => { cancelled.current = true; setStep(undefined); setWay(undefined) }}>{tr("Renunță")}</button>

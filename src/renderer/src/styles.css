@@ -2662,8 +2662,12 @@ html:is([data-theme='glass'], [data-theme='frost']) .question-option kbd {
   border-bottom: 0;
 }
 
+/* the box around the icon turns (Spin.tsx), so it stays on the compositor */
 .spin {
+  display: inline-flex;
+  flex: none;
   animation: spin 0.9s linear infinite;
+  will-change: transform;
 }
 
 /* ------------------------------------------------------------------ motion */

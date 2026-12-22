@@ -26,6 +26,7 @@ import type { BackupEntry } from '@shared/backup'
 import { reduceCompaction, settleCompaction, type CompactState } from '@shared/compaction'
 import type { ClaudeResets, ClaudeWebInfo } from '@shared/claude-resets'
 import { noteStamp } from './turn-stamps'
+import { isWhole, keepTranscripts, markWhole, noteOpened } from './transcript-keep'
 
 export const api = (window as unknown as { jolty: JoltyApi }).jolty
 
@@ -173,6 +174,15 @@ function readHiddenSkills(): string[] {
   }
 }
 
+/** Lets go of conversations nobody looks at (transcript-keep.ts); side chats live only in their panel and stay with it. */
+function dropOldTranscripts(): void {
+  useStore.setState((s) => {
+    const listed = new Set(s.sessions.map((x) => x.id))
+    const transcripts = keepTranscripts(s.transcripts, (id) => s.activeId === id || s.status[id] === 'running' || Boolean(s.permissions[id]?.length) || !listed.has(id))
+    return transcripts === s.transcripts ? s : { transcripts }
+  })
+}
+
 export const useStore = create<State>((set, get) => ({
   page: 'chat',
   profiles: [],
@@ -280,20 +290,27 @@ export const useStore = create<State>((set, get) => ({
 
   openSession: async (id) => {
     // the history comes first (briefly), so the conversation fades in with its messages instead of filling in afterwards
-    const history = id && !get().transcripts[id] ? api.sessions.history(id) : undefined
+    // (a conversation known only from the events of a turn it ran in the background is read in full too)
+    const history = id && !(get().transcripts[id] && isWhole(id)) ? api.sessions.history(id) : undefined
     if (history) await Promise.race([history.then(() => undefined, () => undefined), new Promise((r) => setTimeout(r, 150))])
     if (get().activeId !== id || get().page !== 'chat') swapPage(() => set({ activeId: id, page: 'chat' }))
     if (id && get().unseen[id]) void api.sessions.seen(id).catch(() => undefined)
     if (id) get().dismissUnseen(id)
-    if (id && !get().transcripts[id]) {
-      const items = await (history ?? api.sessions.history(id))
+    if (id) noteOpened(id)
+    if (id && history) {
+      const items = await history
+      markWhole(id)
       // the task list of a conversation opened again (after a restart) comes from what it saved
       const steps = get().plans[id] ? undefined : new TaskBoard().replay(items).steps()
       set((s) => ({ transcripts: { ...s.transcripts, [id]: items }, plans: steps?.length ? { ...s.plans, [id]: steps } : s.plans }))
     }
+    dropOldTranscripts()
   },
 
   activateSession: (meta) => {
+    noteOpened(meta.id)
+    // a conversation just made has nothing older to read
+    if (Date.now() - meta.createdAt < 10_000) markWhole(meta.id)
     const apply = (): void =>
       set((s) => ({
         sessions: [meta, ...s.sessions.filter((session) => session.id !== meta.id)],
@@ -337,6 +354,7 @@ export const useStore = create<State>((set, get) => ({
           clocks: e.status === 'running' && s.status[e.sessionId] !== 'running' ? { ...s.clocks, [e.sessionId]: { turn: Date.now() - (e.ageMs ?? 0) } } : s.clocks
         }))
         if (e.status !== 'running') {
+          dropOldTranscripts()
           const settled = settleCompaction(get().compactions[e.sessionId])
           if (settled) set((s) => ({ compactions: { ...s.compactions, [e.sessionId]: settled } }))
           // a finished turn has no pending approvals left

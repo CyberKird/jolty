@@ -10,6 +10,8 @@ import { pathItems, showMenu } from './ContextMenu'
 import { MOVE_HINT, useProfileDrag } from '../pages/Accounts'
 import { LiveList } from './LiveList'
 import { SessionRow } from './SessionRow'
+import { CHUNK, LazyRows } from './LazyRows'
+import { useSubtitlesOn } from './useRowSub'
 import { ArchivedSection } from './ArchivedSection'
 import { OrganizeMenu } from './OrganizeMenu'
 import { reopenClosed } from '../organize'
@@ -390,17 +392,30 @@ const GROUP_CAP = 30
 /** conversations the phone's list shows until "show more" */
 const PHONE_RECENT = 15
 
-function GroupRows({ list, activeId, searching, onRemove }: { list: SessionMeta[]; activeId?: string; searching: boolean; onRemove: (id: string) => void }) {
+/** from this many conversations on, only the rows near the visible part of the list are in the page */
+const LAZY_FROM = 120
+
+function GroupRows({ list, activeId, searching, lazy, above, onRemove }: { list: SessionMeta[]; activeId?: string; searching: boolean; lazy: boolean; /** rows above this group */ above: number; onRemove: (id: string) => void }) {
   const [all, setAll] = useState(false)
+  const subtitles = useSubtitlesOn()
   const capped = !all && !searching && list.length > GROUP_CAP + 5
   // the open conversation is always drawn, even past the cap
   const shown = capped ? [...list.slice(0, GROUP_CAP), ...list.slice(GROUP_CAP).filter((s) => s.id === activeId)] : list
   const hidden = list.length - shown.length
   return (
     <>
-      {shown.map((s) => (
-        <SessionRow key={s.id} s={s} onRemove={onRemove} />
-      ))}
+      {lazy
+        ? Array.from({ length: Math.ceil(shown.length / CHUNK) }, (_, i) => {
+            const part = shown.slice(i * CHUNK, (i + 1) * CHUNK)
+            // a row is 32 px, 46 with its second line
+            const guess = part.reduce((h, s) => h + (subtitles && s.lastSnippet ? 46 : 32), 0)
+            return (
+              <LazyRows key={i} guess={guess} first={above + i * CHUNK < 40}>
+                {() => part.map((s) => <SessionRow key={s.id} s={s} onRemove={onRemove} />)}
+              </LazyRows>
+            )
+          })
+        : shown.map((s) => <SessionRow key={s.id} s={s} onRemove={onRemove} />)}
       {capped && hidden > 0 && (
         <button type="button" className="session-more" onClick={() => setAll(true)}>
           {tr("Arată încă {n}", { n: hidden })}
@@ -464,7 +479,10 @@ export function Sidebar() {
   const navDrag = useProfileDrag(navIds, moveNav)
   const [groupIds, moveGroup] = useOrder('jolty.groupOrder', groups.map(([cwd]) => cwd))
   const groupDrag = useProfileDrag(groupIds, moveGroup)
-  const orderedGroups = groupIds.map((cwd) => groups.find(([c]) => c === cwd)!)
+  const byCwd = new Map(groups)
+  const orderedGroups = groupIds.map((cwd): [string, SessionMeta[]] => [cwd, byCwd.get(cwd)!])
+  const lazy = !phone && saved.length - archived.length > LAZY_FROM
+  let above = pinned.length
   // on a phone the list is the latest 15 conversations, with a button for the rest: a long list pushes the usage meter and the account out of reach
   const [recentOnly, setRecentOnly] = useState(true)
   const everyone = useMemo(() => [...pinned, ...groups.flatMap(([, l]) => l)].sort((a, b) => b.updatedAt - a.updatedAt), [pinned, groups])
@@ -583,12 +601,14 @@ export function Sidebar() {
         )}
         {orderedGroups.filter(([, list]) => seen(list).length > 0).map(([cwd, listAll]) => {
           const list = seen(listAll)
+          const before = above
+          above += Math.min(list.length, GROUP_CAP)
           return (
           <div className="session-group" key={cwd}>
             <div className="session-group-title" title={`${cwd}\n${MOVE_HINT}`} tabIndex={0} onContextMenu={(e) => showMenu(e, pathItems(cwd))} {...groupDrag(cwd)}>
               {basename(cwd)}
             </div>
-            <GroupRows list={list} activeId={activeId} searching={Boolean(q)} onRemove={(id) => void removeSession(id)} />
+            <GroupRows list={list} activeId={activeId} searching={Boolean(q)} lazy={lazy} above={before} onRemove={(id) => void removeSession(id)} />
           </div>
           )
         })}

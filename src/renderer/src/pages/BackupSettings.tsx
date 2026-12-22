@@ -1,4 +1,5 @@
-import { ChevronDown, ChevronRight, CloudDownload, CloudUpload, Link2, Loader2, LogOut, Minimize2 } from 'lucide-react'
+import { ChevronDown, ChevronRight, CloudDownload, CloudUpload, Link2, LogOut, Minimize2 } from 'lucide-react'
+import { Spin } from '../components/Spin'
 import { useEffect, useState } from 'react'
 import type { BackupEntry, BackupStatus } from '@shared/backup'
 import type { ImportPreview } from '@shared/skills'
@@ -15,7 +16,7 @@ function StatusLine({ status }: { status: BackupStatus }) {
   if (status.running)
     return (
       <span className="backup-status small" role="status">
-        <Loader2 size={13} className="spin" /> {tr("Se actualizează backup-ul...")}
+        <Spin size={13} /> {tr("Se actualizează backup-ul...")}
       </span>
     )
   const used = status.usedBytes ? ` · ${tr("{size} folosiți", { size: fmtSize(status.usedBytes) })}` : ''
@@ -96,7 +97,7 @@ function ProviderCard({ entry, reload }: { entry: BackupEntry; reload: () => Pro
                     })
                   }
                 >
-                  {busy === 'connect' ? <Loader2 size={14} className="spin" /> : <Link2 size={14} />} {tr("Conectează")}
+                  {busy === 'connect' ? <Spin size={14} /> : <Link2 size={14} />} {tr("Conectează")}
                 </button>
                 {busy === 'connect' && info.kind === 'oauth' && <span className="faint small">{tr("Continuă în browser, apoi întoarce-te aici.")}</span>}
               </div>
@@ -202,7 +203,7 @@ function ProviderCard({ entry, reload }: { entry: BackupEntry; reload: () => Pro
                       })
                     }
                   >
-                    {busy === 'backup' ? <Loader2 size={14} className="spin" /> : <CloudUpload size={14} />} {tr("Fă backup acum")}
+                    {busy === 'backup' ? <Spin size={14} /> : <CloudUpload size={14} />} {tr("Fă backup acum")}
                   </button>
                   <button className="btn" disabled={!!busy || status.running} onClick={() => setRestoring(true)}>
                     <CloudDownload size={14} /> {tr("Restaurează pe acest PC")}
@@ -219,7 +220,7 @@ function ProviderCard({ entry, reload }: { entry: BackupEntry; reload: () => Pro
                         })
                       }
                     >
-                      {busy === 'compact' ? <Loader2 size={14} className="spin" /> : <Minimize2 size={14} />} {tr("Compactează")}
+                      {busy === 'compact' ? <Spin size={14} /> : <Minimize2 size={14} />} {tr("Compactează")}
                     </button>
                   )}
                 </div>

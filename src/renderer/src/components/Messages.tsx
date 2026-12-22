@@ -1,5 +1,6 @@
 import { ChevronRight, Paperclip } from 'lucide-react'
-import { memo, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useEffect, useMemo, useRef, useState, useLayoutEffect } from 'react'
+import { lockPhase } from './phase'
 import { createPortal } from 'react-dom'
 import type { AskQuestion, ChatItem, PermissionDecision, PermissionRequest } from '@shared/types'
 import { splitQuote } from '@shared/quote'
@@ -259,10 +260,12 @@ function LiveThought({ id, text }: { id: string; text: string }) {
     setOpen(!open)
   }
   const has = Boolean(text.trim())
+  const shimmer = useRef<HTMLSpanElement>(null)
+  useLayoutEffect(() => lockPhase(shimmer.current, 'think'), [])
   return (
     <div className={`reasoning reasoning-live ${open ? 'think-open' : ''}`}>
       <button type="button" className="think-head" aria-expanded={has ? open : undefined} disabled={!has} onClick={toggle} title={has ? (open ? tr("Ascunde raționamentul") : tr("Arată raționamentul")) : undefined}>
-        <span className="think-shimmer" role="status">
+        <span ref={shimmer} className="think-shimmer" role="status">
           {tr("Se gândește…")}
           <span className="think-sheen" aria-hidden="true">
             <span>{tr("Se gândește…")}</span>

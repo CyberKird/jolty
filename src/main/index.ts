@@ -690,13 +690,9 @@ if (!app.requestSingleInstanceLock()) {
     screen.on('display-metrics-changed', applyZoom)
     updater.init(
       (status) => send({ type: 'update', status }),
-      () => {
-        win?.show()
-        win?.focus()
-      },
+      background.reveal,
       store.loadSettings().autoUpdate !== false
     )
-    updater.init((status) => send({ type: 'update', status }), background.reveal)
     background.init({ window: () => win, focus: (sessionId) => send({ type: 'focus', open: sessionId }), quickEntry: quick.open, quickKeyBusy: quick.keyBusy }, icon)
     quick.init({
       start: async ({ profileId, cwd, text }) => {

@@ -1,4 +1,5 @@
-import { CloudDownload, Loader2, RotateCcw, X } from 'lucide-react'
+import { CloudDownload, RotateCcw, X } from 'lucide-react'
+import { Spin } from '../components/Spin'
 import { useEffect, useState } from 'react'
 import type { BackupEntry, RestoreInfo, RestoreProgress, RestoreReport } from '@shared/backup'
 import type { ImportPreview } from '@shared/skills'
@@ -122,13 +123,13 @@ export function RestorePanel({ entry, onClose, onLegacy }: { entry: BackupEntry;
             <div className="row">
               <input className="input" type="password" value={pass} autoFocus placeholder={tr("Parola backup-ului salvat")} onChange={(e) => setPass(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && pass && void look()} />
               <button className="btn" disabled={!pass || busy} onClick={() => void look()}>
-                {busy ? <Loader2 size={14} className="spin" /> : null} {tr("Deschide")}
+                {busy ? <Spin size={14} /> : null} {tr("Deschide")}
               </button>
             </div>
           )}
           {busy && !needPass && !data && (
             <span className="faint small row">
-              <Loader2 size={14} className="spin" /> {tr("Citesc ce e în {place}...", { place: info.name })}
+              <Spin size={14} /> {tr("Citesc ce e în {place}...", { place: info.name })}
             </span>
           )}
 

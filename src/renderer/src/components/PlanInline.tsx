@@ -1,7 +1,8 @@
 // The agent's task list inside the conversation, like the Codex app: under the reply that
 // published it, a bold line with the progress and one quiet row per step. The newest one follows
 // the store (the strip above the composer reads the same list); older turns keep how they ended.
-import { Check, Loader2 } from 'lucide-react'
+import { Check } from 'lucide-react'
+import { Spin } from './Spin'
 import { memo, useMemo, useRef } from 'react'
 import { tr } from '@shared/i18n'
 import { keepSameMarks, planMarks, type PlanMark } from '@shared/plan-marks'
@@ -50,7 +51,7 @@ export function StepIcon({ status, running }: { status: PlanStep['status']; runn
         <Check size={10} strokeWidth={3} />
       </span>
     )
-  if (status === 'active' && running) return <Loader2 size={15} className="pi-icon pi-spin spin" aria-hidden />
+  if (status === 'active' && running) return <Spin size={15} className="pi-icon pi-spin" />
   return <span className={`pi-icon ${status === 'active' ? 'pi-held' : 'pi-todo'}`} aria-hidden />
 }
 

@@ -9,6 +9,9 @@ const texts = new WeakMap<ChatItem, string>()
 /** how many items at the end are always serialised again: the ones a stream can still be changing in place */
 const LIVE_TAIL = 24
 const PIECE = 1 << 20
+/** characters each transcript had when it was last written */
+const sizes = new Map<string, number>()
+export const transcriptSize = (sessionId: string): number => sizes.get(sessionId) ?? 0
 
 export function serialize(items: ChatItem[]): string[] {
   const live = items.length - LIVE_TAIL
@@ -29,6 +32,7 @@ export async function saveTranscriptAsync(sessionId: string, items: ChatItem[]):
   const started = Date.now()
   const generation = transcriptGeneration(sessionId)
   const parts = serialize(items)
+  sizes.set(sessionId, parts.reduce((n, p) => n + p.length, 0))
   const target = transcriptFile(sessionId)
   const tmp = `${target}.${process.pid}.async.tmp`
   await fs.promises.mkdir(path.dirname(target), { recursive: true })

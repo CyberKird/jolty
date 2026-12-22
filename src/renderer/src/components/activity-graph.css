@@ -242,8 +242,9 @@
 .ag-node.on .ag-orb-glow,
 .actgraph.live-on .ag-core > .ag-orb-glow {
   opacity: 1;
-  /* set every frame while it breathes: a transition would keep the compositor busy at the screen's rate */
+  /* set every frame while it breathes: a transition would keep the compositor busy at the screen's rate; its own layer, so no repaint */
   transition: none;
+  will-change: opacity;
 }
 @media (hover: hover) {
   .ag-key:hover .ag-tile {
@@ -369,6 +370,7 @@
   opacity: 1;
   transform: scale(var(--ag-g, 1));
   transition: none;
+  will-change: transform, opacity;
 }
 .ag-core-ripple {
   animation: ag-ripple 0.9s var(--e-out, ease-out);

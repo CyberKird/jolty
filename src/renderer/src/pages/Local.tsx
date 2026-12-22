@@ -1,4 +1,5 @@
-import { Cpu, Download, Eye, Gauge, HardDrive, Loader2, MemoryStick, Plus, RefreshCw, Trash2, Wrench } from 'lucide-react'
+import { Cpu, Download, Eye, Gauge, HardDrive, MemoryStick, Plus, RefreshCw, Trash2, Wrench } from 'lucide-react'
+import { Spin } from '../components/Spin'
 import { useCallback, useEffect, useState } from 'react'
 import type { CatalogModel, HardwareInfo, OllamaStatus } from '@shared/types'
 import { api, errMsg, useStore } from '../store'
@@ -104,7 +105,7 @@ export function LocalPage() {
                 <span className="muted">{tr("Nicio placă video dedicată detectată")}</span>
               )
             ) : (
-              <Loader2 size={16} style={{ animation: 'spin 1s linear infinite' }} />
+              <Spin size={16} period="1s" />
             )}
           </div>
           <div className="card">
@@ -125,7 +126,7 @@ export function LocalPage() {
               <HardDrive size={14} /> Ollama
             </div>
             {!ollama ? (
-              <Loader2 size={16} style={{ animation: 'spin 1s linear infinite' }} />
+              <Spin size={16} period="1s" />
             ) : ollama.running ? (
               <>
                 <b>{tr("Pornit")}</b> <span className="muted">{tr("· versiunea {version}", { version: ollama.version })}</span>
@@ -201,7 +202,7 @@ export function LocalPage() {
                 <div className="row" style={{ marginTop: 12 }}>
                   {!m.installed ? (
                     <button className="btn small" disabled={!ollama?.running || busy === m.tag} onClick={() => void pull(m.tag)} title={ollama?.running ? '' : tr("Pornește întâi Ollama")}>
-                      {busy === m.tag ? <Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} /> : <Download size={14} />} {tr("Descarcă")}
+                      {busy === m.tag ? <Spin size={14} period="1s" /> : <Download size={14} />} {tr("Descarcă")}
                     </button>
                   ) : (
                     <button className="btn primary small" disabled={busy === m.tag} onClick={() => void makeProfile(installedTag?.tag || m.tag)}>

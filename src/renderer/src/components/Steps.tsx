@@ -41,17 +41,20 @@ function runFiles(items: readonly ChatItem[], run: StepRun): string[] {
 }
 
 /**
- * The arc of a card the agent works on: one stroke, a quarter of the ring, turned by a transform (compositor only). Every arc reads
+ * The arc of a card the agent works on: one stroke, a quarter of the ring, turned by a transform (compositor only: the
+ * turn is on the box around the drawing, an animated <svg> repaints the page every frame). Every arc reads
  * the shared clock (phase.ts), so one drawn again (the chat opened again, the card re-rendered) carries on without a jump.
  */
 function Spinner() {
-  const ref = useRef<SVGSVGElement>(null)
+  const ref = useRef<HTMLSpanElement>(null)
   useLayoutEffect(() => lockPhase(ref.current, 'steps-arc'), [])
   return (
-    <svg ref={ref} className="steps-spin" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-      <circle className="steps-spin-track" cx="8" cy="8" r="6" />
-      <circle className="steps-spin-arc" cx="8" cy="8" r="6" pathLength="100" />
-    </svg>
+    <span ref={ref} className="steps-spin" aria-hidden="true">
+      <svg viewBox="0 0 16 16" width="14" height="14">
+        <circle className="steps-spin-track" cx="8" cy="8" r="6" />
+        <circle className="steps-spin-arc" cx="8" cy="8" r="6" pathLength="100" />
+      </svg>
+    </span>
   )
 }
 

@@ -1,4 +1,5 @@
-import { Download, FileUp, Loader2, Undo2 } from 'lucide-react'
+import { Download, FileUp, Undo2 } from 'lucide-react'
+import { Spin } from '../components/Spin'
 import { useEffect, useState } from 'react'
 import type { ImportDecision, ImportPreview, ImportResult, ImportRisk, ImportState } from '@shared/skills'
 import { api, errMsg, timeAgo, useStore } from '../store'
@@ -103,7 +104,7 @@ export function PackImport({ onImported, initial, onClose }: { onImported: () =>
         <span className="faint small">{tr("Ce a fost înlocuit e păstrat ca backup, poți anula.")}</span>
         <div className="row">
           <button className="btn" disabled={busy} onClick={() => void undo()}>
-            {busy ? <Loader2 size={14} className="spin" /> : <Undo2 size={14} />} {tr("Anulează importul")}
+            {busy ? <Spin size={14} /> : <Undo2 size={14} />} {tr("Anulează importul")}
           </button>
           <button className="btn ghost" onClick={() => { setResult(undefined); onClose?.() }}>
             {tr("Gata")}
@@ -132,7 +133,7 @@ export function PackImport({ onImported, initial, onClose }: { onImported: () =>
         <b>{tr("Trage aici un fișier .joltypack")}</b>
         <span className="muted small">{tr("Vezi ce conține și alegi pentru fiecare element ce se întâmplă, înainte să se schimbe ceva.")}</span>
         <button className="btn primary" disabled={busy} onClick={() => void open()}>
-          {busy ? <Loader2 size={14} className="spin" /> : <Download size={14} />} {tr("Alege un pachet")}
+          {busy ? <Spin size={14} /> : <Download size={14} />} {tr("Alege un pachet")}
         </button>
       </div>
     )
@@ -203,7 +204,7 @@ export function PackImport({ onImported, initial, onClose }: { onImported: () =>
         </button>
         <div className="spacer" />
         <button className="btn primary" disabled={busy || active === 0} onClick={() => void apply()}>
-          {busy ? <Loader2 size={14} className="spin" /> : <Download size={14} />} {tr("Importă {n}", { n: active })}
+          {busy ? <Spin size={14} /> : <Download size={14} />} {tr("Importă {n}", { n: active })}
         </button>
       </div>
     </div>

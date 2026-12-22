@@ -1,4 +1,5 @@
-import { Coffee, Cpu, Trash2, Keyboard, ExternalLink, UserRound, Eye, FolderOpen, Gauge, Globe, Info, Languages, Loader2, RefreshCw, Save, ShieldCheck, Sparkles, SlidersHorizontal, ZoomIn } from 'lucide-react'
+import { Coffee, Cpu, Trash2, Keyboard, ExternalLink, UserRound, Eye, FolderOpen, Gauge, Globe, Info, Languages, RefreshCw, Save, ShieldCheck, Sparkles, SlidersHorizontal, ZoomIn } from 'lucide-react'
+import { Spin } from '../components/Spin'
 import { useEffect, useState } from 'react'
 import type { AppSettings } from '@shared/types'
 import { isAcp } from '@shared/types'
@@ -29,6 +30,9 @@ const TABS = ['general', 'account', 'models', 'tools', 'privacy', 'about'] as co
 type Tab = (typeof TABS)[number]
 /** the tabs with fields that wait for Save (paths, the vision profile, the browser profile) */
 const NEEDS_SAVE: Tab[] = ['models', 'tools']
+/** those fields: Save writes only them. Everything else is saved when it changes, some of it by cards that keep their own copy (the theme),
+ *  so writing the whole page back would undo a choice made a moment ago. */
+const WAITING = ['claudePath', 'codexPath', 'hermesPath', 'opencodePath', 'visionProfileId', 'browserProfileDir'] as const
 /** A paired phone shows the PC's settings: what acts on the PC's own files (the log, deleting the data) stays at the PC. */
 const onPhone = (): boolean => document.documentElement.classList.contains('remote')
 
@@ -467,7 +471,7 @@ export function SettingsPage() {
             <button
               className="btn primary"
               onClick={async () => {
-                await api.app.saveSettings(s)
+                await api.app.saveSettings(Object.fromEntries(WAITING.map((k) => [k, s[k]])))
                 toast(tr("Setări salvate"))
               }}
             >
@@ -532,7 +536,7 @@ function UpdatesCard({ auto }: { auto: boolean }) {
       {update?.state === 'ready' || update?.state === 'available' ? (
         <div className="row" style={{ gap: 8 }}>
           <button className="btn small icon" disabled={busy} title={tr("Caută altă versiune")} aria-label={tr("Caută altă versiune")} onClick={() => void search()}>
-            {busy ? <Loader2 size={14} className="spin" /> : <RefreshCw size={14} />}
+            {busy ? <Spin size={14} /> : <RefreshCw size={14} />}
           </button>
           <button className="btn primary small" onClick={() => void api.updates.install()}>
             {update.state === 'ready' ? tr("Repornește și actualizează") : tr("Actualizează")}

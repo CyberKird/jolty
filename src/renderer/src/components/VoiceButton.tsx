@@ -1,4 +1,5 @@
-import { Loader2, Mic, Square } from 'lucide-react'
+import { Mic, Square } from 'lucide-react'
+import { Spin } from './Spin'
 import { useEffect, useRef, type RefObject } from 'react'
 import { tr } from '@shared/i18n'
 import { PTT_HOLD_MS, pttStep, type PttEvent, type PttState } from '@shared/ptt'
@@ -67,7 +68,7 @@ export function VoiceButton({ onText, field, ptt }: { onText: (text: string) => 
       aria-label={tr("Dictează")}
       aria-keyshortcuts={key ? 'Alt' : undefined}
     >
-      {state === 'busy' || downloading ? <Loader2 size={15} className="spin" /> : state === 'rec' ? <Square size={13} /> : <Mic size={15} />}
+      {state === 'busy' || downloading ? <Spin size={15} /> : state === 'rec' ? <Square size={13} /> : <Mic size={15} />}
       {state === 'rec' && <span className="voice-time">{`${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`}</span>}
       {pct !== undefined && <span className="voice-time">{pct}%</span>}
       {key && state === 'idle' && !downloading && <kbd className="mic-kbd" aria-hidden="true">{PTT_KEY_LABEL}</kbd>}

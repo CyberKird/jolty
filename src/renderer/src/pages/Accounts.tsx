@@ -1,4 +1,5 @@
-import { GripVertical, KeyRound, ListChecks, Loader2, LogIn, LogOut, Pencil, Plus, RefreshCw, Search, Trash2 } from 'lucide-react'
+import { GripVertical, KeyRound, ListChecks, LogIn, LogOut, Pencil, Plus, RefreshCw, Search, Trash2 } from 'lucide-react'
+import { Spin } from '../components/Spin'
 import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from 'react'
 import type { AccountStatus, AuthKind, EngineKind, Profile, ProfileInput, ProviderModel } from '@shared/types'
 import { prettyModelName } from '@shared/model-names'
@@ -261,7 +262,7 @@ function ModelCatalog({ baseUrl, secret, profileId, models, onChange }: { baseUr
     return (
       <div className="catalog">
         <button className="btn small" disabled={busy || !baseUrl.startsWith('https://')} onClick={() => void load()}>
-          {busy ? <Loader2 size={14} className="spin" /> : <ListChecks size={14} />} {tr("Alege din catalog")}
+          {busy ? <Spin size={14} /> : <ListChecks size={14} />} {tr("Alege din catalog")}
         </button>
         {error && <div className="hint" role="alert" style={{ color: 'var(--warning)', marginTop: 6 }}>{error}</div>}
       </div>
@@ -525,7 +526,7 @@ export function AccountsPage() {
           <div className="spacer" />
           {!profiles.some((p) => p.engine === 'gemini') && (
             <button className="btn" disabled={addingGemini} onClick={() => void addGemini()} title={tr("Abonamentul tău Gemini din browserul Jolty")}>
-              {addingGemini ? <Loader2 size={14} className="spin" /> : <Plus size={16} />} {tr("Adaugă Gemini")}
+              {addingGemini ? <Spin size={14} /> : <Plus size={16} />} {tr("Adaugă Gemini")}
             </button>
           )}
           <button className="btn primary" onClick={() => setModal({})}>
