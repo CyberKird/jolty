@@ -2003,5 +2003,11 @@
  "Discul e plin, așa că Jolty nu poate salva. Conversațiile rămân în memorie și se salvează singure după ce eliberezi spațiu; până atunci nu închide Jolty.": "Der Datenträger ist voll, deshalb kann Jolty nicht speichern. Deine Unterhaltungen bleiben im Arbeitsspeicher und werden automatisch gespeichert, sobald du Platz schaffst; schließe Jolty bis dahin nicht.",
  "Jolty nu poate scrie în folderul lui de date. Conversațiile rămân în memorie și se salvează singure când folderul merge din nou; până atunci nu închide Jolty.": "Jolty kann nicht in seinen Datenordner schreiben. Deine Unterhaltungen bleiben im Arbeitsspeicher und werden automatisch gespeichert, sobald der Ordner wieder funktioniert; schließe Jolty bis dahin nicht.",
  "Ține apăsat pe imagine, apoi alege salvarea în Poze.": "Halte das Bild gedrückt und wähle dann, es in Fotos zu sichern.",
- "Imaginea s-a descărcat pe telefon.": "Das Bild wurde auf das Telefon heruntergeladen."
+ "Imaginea s-a descărcat pe telefon.": "Das Bild wurde auf das Telefon heruntergeladen.",
+ "Pornește sesiunea": "Startet Sitzung",
+ "Mesaj către": "Nachricht an",
+ "Așteaptă": "Wartet auf",
+ "Citește conversația": "Liest Unterhaltung",
+ "toate sesiunile pornite": "alle gestarteten Sitzungen",
+ "o conversație ștearsă": "eine gelöschte Unterhaltung"
 }

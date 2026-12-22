@@ -64,7 +64,7 @@ class H(BaseHTTPRequestHandler):
             sse(self, {"type": "response.output_item.done", "output_index": 0, "item": item})
             output = [item]
         else:
-            reply = "ok from mock responses" + (" (am rulat comanda)" if has_output else "")
+            reply = "ok from mock responses" + (" (am rulat comanda)" if has_output else "") + (" [steered]" if "STEER_ME" in text else "")
             mid = f"msg_{COUNTER[0]}"
             sse(self, {"type": "response.output_item.added", "output_index": 0, "item": {"type": "message", "id": mid, "role": "assistant", "status": "in_progress", "content": []}})
             sse(self, {"type": "response.content_part.added", "item_id": mid, "output_index": 0, "content_index": 0, "part": {"type": "output_text", "text": "", "annotations": []}})

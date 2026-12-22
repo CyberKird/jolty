@@ -1999,5 +1999,11 @@
  "Discul e plin, așa că Jolty nu poate salva. Conversațiile rămân în memorie și se salvează singure după ce eliberezi spațiu; până atunci nu închide Jolty.": "डिस्क भर गई है, इसलिए Jolty सेव नहीं कर पा रहा है। आपकी बातचीत मेमोरी में रहती है और जगह खाली करते ही अपने आप सेव हो जाएगी; तब तक Jolty बंद न करें।",
  "Jolty nu poate scrie în folderul lui de date. Conversațiile rămân în memorie și se salvează singure când folderul merge din nou; până atunci nu închide Jolty.": "Jolty अपने डेटा फ़ोल्डर में लिख नहीं पा रहा है। आपकी बातचीत मेमोरी में रहती है और फ़ोल्डर के फिर से काम करते ही अपने आप सेव हो जाएगी; तब तक Jolty बंद न करें।",
  "Ține apăsat pe imagine, apoi alege salvarea în Poze.": "तस्वीर को दबाकर रखें, फिर उसे Photos में सेव करना चुनें।",
- "Imaginea s-a descărcat pe telefon.": "तस्वीर फ़ोन पर डाउनलोड हो गई।"
+ "Imaginea s-a descărcat pe telefon.": "तस्वीर फ़ोन पर डाउनलोड हो गई।",
+ "Pornește sesiunea": "सत्र शुरू करता है",
+ "Mesaj către": "संदेश, प्राप्तकर्ता:",
+ "Așteaptă": "प्रतीक्षा:",
+ "Citește conversația": "बातचीत पढ़ता है",
+ "toate sesiunile pornite": "शुरू किए गए सभी सत्र",
+ "o conversație ștearsă": "हटाई गई बातचीत"
 }

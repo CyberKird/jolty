@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { PermissionMode } from '../src/shared/types'
 import { ComputerService, UserError, type AskInput } from '../src/main/computer/service'
+import { capComputerMode } from '../src/main/computer/policy'
 import type { WinInfo } from '../src/main/computer/helper'
 
 const win = (exe: string, title = 'x'): WinInfo => ({ hwnd: 1, title, cls: '', pid: 4242, exe, path: `C:\apps\${exe}`, x: 0, y: 0, w: 100, h: 100, minimized: false, maximized: false, focused: true, z: 0 })
@@ -56,4 +57,30 @@ test('auto mode asks once per application and then remembers', async () => {
   assert.equal(asked.length, 1)
   await svc.confirmEach(s, { title: 'Open notepad' })
   assert.equal(asked.length, 2)
+})
+
+test('a session that got the PC from its lead asks at least as much as the lead is asked', () => {
+  // the lead is asked per application: a session that asks nothing by itself is asked per application too
+  assert.deepEqual(capComputerMode('full', 'auto'), { mode: 'auto', askEach: false })
+  assert.deepEqual(capComputerMode('project', 'autoEdit'), { mode: 'auto', askEach: false })
+  // Manual: every call, asked by the session's engine when it is in Manual itself, by the computer server otherwise
+  assert.deepEqual(capComputerMode('full', 'ask'), { mode: 'ask', askEach: true })
+  assert.deepEqual(capComputerMode('auto', 'ask'), { mode: 'ask', askEach: true })
+  assert.deepEqual(capComputerMode('ask', 'ask'), { mode: 'ask', askEach: false })
+  // Plan only looks
+  assert.equal(capComputerMode('full', 'plan').mode, 'plan')
+  assert.equal(capComputerMode('plan', 'full').mode, 'plan')
+  // never looser than its own mode, and a lead that is gone allows nothing without a question
+  assert.deepEqual(capComputerMode('auto', 'full'), { mode: 'auto', askEach: false })
+  assert.deepEqual(capComputerMode('full', 'full'), { mode: 'full', askEach: false })
+  assert.deepEqual(capComputerMode('full', undefined), { mode: 'auto', askEach: false })
+})
+
+test('askEach: a refused call does not run', async () => {
+  const { svc, asked } = rig('ask')
+  svc.host.askEach = () => true
+  svc.host.ask = async (_sid, q) => (asked.push(q), 'deny')
+  const r = await svc.call('a', 'computer_displays', {})
+  assert.equal(r.isError, true)
+  assert.equal(asked[0].title, 'computer_displays')
 })

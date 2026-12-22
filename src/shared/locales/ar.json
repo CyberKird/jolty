@@ -1994,5 +1994,11 @@
  "Discul e plin, așa că Jolty nu poate salva. Conversațiile rămân în memorie și se salvează singure după ce eliberezi spațiu; până atunci nu închide Jolty.": "القرص ممتلئ، لذلك لا يستطيع Jolty الحفظ. تبقى محادثاتك في الذاكرة وتُحفظ تلقائيًا بعد أن توفّر مساحة؛ لا تغلق Jolty حتى ذلك الحين.",
  "Jolty nu poate scrie în folderul lui de date. Conversațiile rămân în memorie și se salvează singure când folderul merge din nou; până atunci nu închide Jolty.": "لا يستطيع Jolty الكتابة في مجلد بياناته. تبقى محادثاتك في الذاكرة وتُحفظ تلقائيًا عندما يعمل المجلد من جديد؛ لا تغلق Jolty حتى ذلك الحين.",
  "Ține apăsat pe imagine, apoi alege salvarea în Poze.": "اضغط مطولاً على الصورة، ثم اختر حفظها في الصور.",
- "Imaginea s-a descărcat pe telefon.": "تم تنزيل الصورة على الهاتف."
+ "Imaginea s-a descărcat pe telefon.": "تم تنزيل الصورة على الهاتف.",
+ "Pornește sesiunea": "بدء الجلسة",
+ "Mesaj către": "رسالة إلى",
+ "Așteaptă": "انتظار",
+ "Citește conversația": "قراءة المحادثة",
+ "toate sesiunile pornite": "كل الجلسات التي بدأها",
+ "o conversație ștearsă": "محادثة محذوفة"
 }

@@ -1,4 +1,6 @@
 // What the model may not touch, and what always needs a yes. Pure: the service feeds it window facts.
+import { noQuestions, type PermissionMode } from '@shared/types'
+
 export interface WinFacts {
   exe: string
   title: string
@@ -53,4 +55,17 @@ const SECRET_NAME = /(passw|parol|\bpin\b|\bcvv\b|\bcvc\b|card.?number|secret|to
 export function secretField(el: { password?: boolean; name?: string; id?: string } | null | undefined): boolean {
   if (!el) return false
   return el.password === true || SECRET_NAME.test(`${el.name || ''} ${el.id || ''}`)
+}
+
+/**
+ * The PC in a session that got it from its lead: whichever of the two permission modes asks more. In Manual mode the engine asks about
+ * every call; a session that asks nothing by itself then has each call asked about by the computer server (`askEach`).
+ */
+export function capComputerMode(own: PermissionMode, lead: PermissionMode | undefined): { mode: PermissionMode; askEach: boolean } {
+  if (own === 'plan' || lead === 'plan') return { mode: 'plan', askEach: false }
+  if (own === 'ask') return { mode: 'ask', askEach: false }
+  if (lead === 'ask') return { mode: 'ask', askEach: true }
+  // a lead that is gone allows nothing without a question
+  if (noQuestions(own) && !noQuestions(lead)) return { mode: 'auto', askEach: false }
+  return { mode: own, askEach: false }
 }

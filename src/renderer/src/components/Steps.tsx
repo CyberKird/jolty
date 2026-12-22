@@ -8,6 +8,7 @@ import type { ChatItem } from '@shared/types'
 import { FileChips } from './FileChip'
 import { lockPhase } from './phase'
 import { MessageItem, takeOpenedThought, toolTarget, toolVerb } from './Messages'
+import { SessionChips, useSessionStep } from './SessionStep'
 import './composer-status.css'
 import './chat-cards.css'
 
@@ -83,16 +84,18 @@ export const StepsGroup = memo(function StepsGroup({ items, run, first, live }: 
     if (open) window.dispatchEvent(new Event('jolty:steps'))
   }, [open])
 
+  const calls = useMemo(() => items.slice(run.from, run.to + 1).filter((it) => it.kind === 'tool'), [items, run])
   const files = useMemo(() => (live ? [] : runFiles(items, run)), [live, items, run])
   const tool = live && !open ? currentTool(items, run) : undefined
   // a card of one call reads as that call (a task list call beside it is drawn as the list, not counted)
   const one = run.tools === 1 ? currentTool(items, run) : undefined
+  const session = useSessionStep(one ?? tool)
   const label = one
-    ? `${toolVerb(one.name)} ${toolTarget(one.name, one.title, one.input)}`
+    ? session ? `${session.verb} ${session.target}` : `${toolVerb(one.name)} ${toolTarget(one.name, one.title, one.input)}`
     : live
       ? tr("{n} pași până acum", { n: run.tools })
       : tr("{n} pași", { n: run.tools })
-  const now = tool && !one ? tr("Folosește {tool} → {action}", { tool: toolLabel(tool.name), action: toolTarget(tool.name, tool.title, tool.input) }) : ''
+  const now = tool && !one ? session ? `${session.verb} ${session.target}` : tr("Folosește {tool} → {action}", { tool: toolLabel(tool.name), action: toolTarget(tool.name, tool.title, tool.input) }) : ''
   const hint = open ? tr("Ascunde pașii") : tr("Arată pașii")
   return (
     <div className={`steps ${live ? 'steps-running' : ''} ${open ? 'steps-open' : ''}`} data-item={run.id}>
@@ -115,6 +118,7 @@ export const StepsGroup = memo(function StepsGroup({ items, run, first, live }: 
           {items.slice(Math.max(run.from, first), run.to + 1).map((it) => (isPlanTool(it) ? null : <MessageItem key={it.id} item={it} live={false} />))}
         </div>
       )}
+      {!open && !one && <SessionChips items={calls} />}
       {files.length > 0 && <FileChips itemId={run.id} paths={files} />}
     </div>
   )

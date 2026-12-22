@@ -166,7 +166,6 @@ interface ComposerProps {
   /** false: nothing was sent (no project folder yet, the chat did not start), so the message goes back into the box */
   onSend: (text: string, attachments: Attachment[], parallel?: boolean) => Promise<void | boolean> | void | boolean
   /** while the model works: the message waits in the conversation, like the pending turn it becomes */
-  onQueue?: (text: string, attachments: Attachment[], parallel?: boolean) => void
   /** a queued message taken back for editing: the box gets its text and files again */
   restore?: { text: string; atts: Attachment[]; nonce: number }
   onStop?: () => void
@@ -374,11 +373,7 @@ function Composer(p: ComposerProps) {
     const a = atts
     setAtts([])
     clearDraft(draftKey)
-    // Claude Code takes a message in the middle of a turn and reads it at once (steer); the other engines refuse it, so it waits
-    if (p.running && p.onQueue && engine !== 'claude') {
-      p.onQueue(t, a, parallel || undefined)
-      return
-    }
+    // also while the model works: every engine takes the message into the turn, or sends it itself as soon as it can (EngineSession.send)
     if ((await p.onSend(t, a, parallel || undefined)) === false) {
       setText((cur) => cur || own)
       setAtts((cur) => (cur.length ? cur : a))
@@ -489,7 +484,7 @@ function Composer(p: ComposerProps) {
           value={text}
           readOnly={improving}
           style={improving ? { opacity: 0.55 } : undefined}
-          placeholder={p.running ? (engine === 'claude' ? tr("Scrie un mesaj: intră direct în răspunsul curent.") : tr("Scrie următorul mesaj: pleacă imediat ce termină.")) : tr("Descrie ce vrei să facă. / pentru skill-uri, @ pentru fișiere.")}
+          placeholder={p.running ? tr("Scrie un mesaj: intră direct în răspunsul curent.") : tr("Descrie ce vrei să facă. / pentru skill-uri, @ pentru fișiere.")}
           onChange={(e) => {
             setText(e.target.value)
             setCaret(e.target.selectionStart)
@@ -673,7 +668,7 @@ function Composer(p: ComposerProps) {
               className="btn primary send-btn"
               onClick={() => void submit()}
               disabled={!text.trim() && !atts.length}
-              title={p.running ? tr("Pune în așteptare (Enter)") : tr("Trimite (Enter)")}
+              title={tr("Trimite (Enter)")}
             >
               <ArrowUp size={17} />
             </button>
@@ -717,7 +712,7 @@ function PendingTurn({ text, mode, model, onBack, onStop }: { text: string; mode
   )
 }
 
-/** A message written while the model works: it keeps its place in the conversation, with the three things one wants to do to it. */
+/** A message an earlier version kept waiting and never sent: it keeps its place in the conversation, with the three things one wants to do to it. */
 function QueuedTurn({ item, mode, model, onSteer, onEdit, onRemove }: { item: QueuedMessage; mode: string; model: string; onSteer: () => void; onEdit: () => void; onRemove: () => void }) {
   const images = item.atts.filter((a) => a.mime.startsWith('image/') && a.data)
   const files = item.atts.filter((a) => !a.mime.startsWith('image/') || !a.data)
@@ -930,17 +925,19 @@ export function ChatView({ session }: { session: SessionMeta }) {
     async (text: string, atts: Attachment[], parallel?: boolean): Promise<void> => {
       // on the phone what was just sent is shown even when the reader had scrolled up (the desktop keeps its place)
       if (document.documentElement.classList.contains('remote')) stickNow()
-      useStore.getState().onEvent({ type: 'status', sessionId: session.id, status: 'running' })
+      // a message sent into a running turn does not change what the turn is doing, and one that fails does not end it
+      const mid = useStore.getState().status[session.id] === 'running'
+      if (!mid) useStore.getState().onEvent({ type: 'status', sessionId: session.id, status: 'running' })
       try {
         await api.sessions.send(session.id, text, atts, parallel)
       } catch (err) {
-        useStore.getState().onEvent({ type: 'status', sessionId: session.id, status: 'error', error: errMsg(err) })
+        if (!mid) useStore.getState().onEvent({ type: 'status', sessionId: session.id, status: 'error', error: errMsg(err) })
         toast(errMsg(err), true)
       }
     },
     [session.id, stickNow, toast]
   )
-  // what is written while the model works waits in the conversation itself, in order, and goes out when the turn ends
+  // messages an earlier version left waiting: the user sends, edits or removes them. What is written now goes to the model at once
   const queueStore = session.temporary ? sessionStorage : localStorage
   const [queue, setQueue] = useState<QueuedMessage[]>(() => {
     try {
@@ -950,17 +947,6 @@ export function ChatView({ session }: { session: SessionMeta }) {
         : []
     } catch { return [] }
   })
-  const [restoredQueue, setRestoredQueue] = useState(() => {
-    if (!queue.length) return false
-    const immediateKey = `jolty:queue:immediate:${session.id}`
-    const immediate = sessionStorage.getItem(immediateKey) === '1'
-    if (immediate) sessionStorage.removeItem(immediateKey)
-    return !immediate
-  })
-  // Stop is not a cue to go on with the next message: what waited stays in the conversation until the user sends or removes it
-  const [stoppedQueue, setStoppedQueue] = useState(false)
-  const queuedSent = useRef(false)
-  const wasRunning = useRef(running || (queue.length > 0 && !restoredQueue))
   const [restore, setRestore] = useState<{ text: string; atts: Attachment[]; nonce: number }>()
   useEffect(() => {
     try {
@@ -969,20 +955,6 @@ export function ChatView({ session }: { session: SessionMeta }) {
       else queueStore.removeItem(key)
     } catch { toast(tr("Nu am putut salva coada locală."), true) }
   }, [queue, queueStore, session.id, toast])
-  useEffect(() => {
-    if (!queue.length && restoredQueue) { setRestoredQueue(false); setStoppedQueue(false); return }
-    if (running) { wasRunning.current = true; queuedSent.current = false; return }
-    if (!wasRunning.current) return
-    if (!queue.length || restoredQueue || queuedSent.current) return
-    queuedSent.current = true
-    const [next, ...rest] = queue
-    setQueue(rest)
-    void send(next.text, next.atts, next.parallel)
-  }, [queue, restoredQueue, running, send])
-  const queueNow = (text: string, atts: Attachment[], parallel?: boolean): void => {
-    if (document.documentElement.classList.contains('remote')) stickNow()
-    setQueue((q) => [...q, { id: crypto.randomUUID(), text, atts, parallel }])
-  }
   const steer = (item: QueuedMessage): void => {
     setQueue((q) => q.filter((x) => x.id !== item.id))
     void send(item.text, item.atts, item.parallel)
@@ -997,16 +969,15 @@ export function ChatView({ session }: { session: SessionMeta }) {
   const modeLabel = modesFor(session.engine).find((m) => m.id === session.permissionMode)?.label || session.permissionMode
   const lastItem = items[items.length - 1]
   const pendingText = lastItem?.kind === 'user' ? lastItem.text : ''
-  const stopRun = (): void => {
-    if (queue.length) { setRestoredQueue(true); setStoppedQueue(true) }
+  const stopRun = (takeBack = false): void => {
     // the chat shows "stopped" now; the engine winds down in its own time and the main process drops what it still says
     markStopped(session.id)
     useStore.getState().onEvent({ type: 'status', sessionId: session.id, status: 'idle' })
-    void api.sessions.interrupt(session.id).catch((err) => toast(errMsg(err), true))
+    void api.sessions.interrupt(session.id, takeBack).catch((err) => toast(errMsg(err), true))
   }
   // the message the model has not answered yet goes back into the box to be changed; the run stops so it does not act on the old one
   const takeBack = (): void => {
-    stopRun()
+    stopRun(true)
     setRestore({ text: pendingText, atts: [], nonce: Date.now() })
   }
 
@@ -1071,7 +1042,7 @@ export function ChatView({ session }: { session: SessionMeta }) {
               mode={modeLabel}
               model={session.model || tr("model implicit")}
               onBack={takeBack}
-              onStop={stopRun}
+              onStop={() => stopRun()}
             />
           )}
           {queue.map((q) => (
@@ -1158,9 +1129,8 @@ export function ChatView({ session }: { session: SessionMeta }) {
         onComputer={(on) => void api.sessions.setComputer(session.id, on).then(loadSessions).catch((e) => toast(errMsg(e), true))}
         temporary={session.temporary}
         onBrowser={(on) => void api.sessions.setBrowser(session.id, on).then(loadSessions).catch((e) => toast(errMsg(e), true))}
-        onStop={stopRun}
+        onStop={() => stopRun()}
         onSend={send}
-        onQueue={queueNow}
         restore={restore}
       />
       <SideChat session={session} />
@@ -1392,17 +1362,12 @@ export function NewChat() {
               temporary: temporary || undefined
             })
             const queued = launchQueue.current.splice(0)
-            if (queued.length) {
-              try {
-                ;(temporary ? sessionStorage : localStorage).setItem(`jolty:queue:${meta.id}`, JSON.stringify(queued))
-                sessionStorage.setItem(`jolty:queue:immediate:${meta.id}`, '1')
-              } catch {
-                toast(tr("Nu am putut salva mesajele puse în așteptare."), true)
-              }
-            }
             useStore.getState().activateSession(meta)
             void loadSessions().catch((err) => toast(errMsg(err), true))
-            await api.sessions.send(meta.id, text, atts, parallel)
+            const first = api.sessions.send(meta.id, text, atts, parallel)
+            // written while the chat was starting: they follow the first message, in order
+            for (const q of queued) void api.sessions.send(meta.id, q.text, q.atts, q.parallel).catch((err) => toast(errMsg(err), true))
+            await first
           } catch (err) {
             if (meta) useStore.getState().onEvent({ type: 'status', sessionId: meta.id, status: 'error', error: errMsg(err) })
             toast(errMsg(err), true)

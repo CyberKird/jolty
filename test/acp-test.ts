@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import path from 'node:path'
 import { test } from 'node:test'
 import { AcpDriver } from '../src/main/engines/acp'
-import { OPENCODE } from '../src/main/engines/acp-agent'
+import { HERMES, OPENCODE, type AcpAgent } from '../src/main/engines/acp-agent'
 import { joltyRules, opencodeMajor, opencodePermissions } from '../src/main/engines/opencode-runtime'
 import { isSecretPath, touchesSecretFile } from '../src/main/engines/secret-files'
 import { JsonRpcProcess, type RpcRequest } from '../src/main/engines/jsonrpc'
@@ -26,7 +26,7 @@ async function until<T>(read: () => T | undefined, label: string, timeout = 3000
   }
   throw new Error(`Timed out: ${label}`)
 }
-function fixture(extraEnv: Record<string, string> = {}) {
+function fixture(extraEnv: Record<string, string> = {}, agent?: AcpAgent) {
   const processes: JsonRpcProcess[] = []
   const events: ChatEvent[] = []
   const usage: TurnUsage[] = []
@@ -34,7 +34,7 @@ function fixture(extraEnv: Record<string, string> = {}) {
     const rpc = new JsonRpcProcess(process.execPath, [mockPath], { ...env, ...extraEnv }, { jsonrpc: true, label: 'Hermes' })
     processes.push(rpc)
     return rpc
-  })
+  }, agent)
   const host: EngineHost = { emit: (event) => events.push(event), recordUsage: (value) => usage.push(value), recordLimits: () => {} }
   const meta: SessionMeta = {
     id: 'local-test', profileId: profile.id, engine: 'hermes', cwd: process.cwd(), title: 'Test',
@@ -293,4 +293,99 @@ test('secret files are recognised by path, the way the Claude rules list them', 
   assert.equal(touchesSecretFile({ filePath: 'a.ts', locations: [{ path: '/x/.env' }] }), true)
   assert.equal(touchesSecretFile({ command: 'cat .env' }), false)
   assert.equal(touchesSecretFile(undefined), false)
+})
+
+// ---------------------------------------------------------------- a message written while the agent works
+const statuses = (events: ChatEvent[]): string[] => events.filter((e) => e.type === 'status').map((e) => e.status)
+const prompts = (messages: WireMessage[]): string[] => messages.filter((m) => m.method === 'session/prompt').map((m) => (m.params?.prompt as { text: string }[])[0].text)
+const said = (events: ChatEvent[]): string => materialize(events).filter((i) => i.kind === 'assistant').map((i) => i.text).join('|')
+const live = (f: ReturnType<typeof fixture>): JsonRpcProcess => f.processes.find((p) => !p.exited)!
+
+/** OpenCode as far as a running turn goes: one that refuses a second prompt. The rest of the agent is the mock's. */
+const REFUSES: AcpAgent = { ...HERMES, steer: 'step' }
+
+test('an agent that refuses a second prompt gets the message between two steps, and the chat never leaves "running"', async () => {
+  const f = fixture({ MOCK_BUSY: 'refuse' }, REFUSES)
+  try {
+    const session = f.session()
+    const sending = session.send('long tool')
+    await until(() => f.events.find((e) => e.type === 'item' && e.item.kind === 'tool'), 'tool')
+    await session.send('use blue')
+    await session.send('and round')
+    assert.deepEqual(prompts(await f.messages()), ['long tool'], 'the running step is not disturbed')
+    await live(f).request('test/finish-tool')
+    await sending
+    const sent = prompts(await f.messages())
+    assert.equal(sent.length, 2)
+    assert.match(sent[1], /while you were working[\s\S]*use blue\n\nand round$/)
+    assert.equal(said(f.events), 'fresh answer', 'the old turn was ended at the step, not answered first')
+    assert.deepEqual(statuses(f.events), ['running', 'idle'])
+    assert.equal((await f.messages()).filter((m) => m.method === 'session/cancel').length, 1)
+  } finally { await f.close() }
+})
+
+test('an answer being written is not cut: the message goes out right after it, without a stop in between', async () => {
+  for (const agent of [REFUSES, HERMES]) {
+    const f = fixture({ MOCK_BUSY: 'refuse', MOCK_STEER: '1' }, agent)
+    try {
+      const session = f.session()
+      const sending = session.send('hold')
+      await until(() => f.events.find((e) => e.type === 'delta'), 'text')
+      await session.send('next')
+      await live(f).request('test/release')
+      await sending
+      assert.deepEqual(prompts(await f.messages()), ['hold', 'next'])
+      assert.deepEqual(statuses(f.events), ['running', 'idle'])
+      assert.equal((await f.messages()).some((m) => m.method === 'session/cancel'), false)
+    } finally { await f.close() }
+  }
+})
+
+test('Hermes takes the message into the tool that runs with /steer, and its terminal line is not shown', async () => {
+  const f = fixture({ MOCK_STEER: '1' })
+  try {
+    const session = f.session()
+    const sending = session.send('long tool')
+    await until(() => f.events.find((e) => e.type === 'item' && e.item.kind === 'tool'), 'tool')
+    await session.send('use blue')
+    await until(() => (f.events.length ? true : undefined), 'ack')
+    await live(f).request('test/finish-tool')
+    await sending
+    assert.deepEqual(prompts(await f.messages()), ['long tool', '/steer use blue'])
+    assert.equal(said(f.events), 'answer that knows: use blue')
+    assert.deepEqual(statuses(f.events), ['running', 'idle'])
+  } finally { await f.close() }
+})
+
+test('Stop still stops with a message waiting; it goes along with the next one, and a message taken back does not', async () => {
+  const f = fixture({ MOCK_BUSY: 'refuse' }, REFUSES)
+  try {
+    const session = f.session()
+    const sending = session.send('hold')
+    await until(() => f.events.find((e) => e.type === 'delta'), 'text')
+    await session.send('kept')
+    await session.send('taken back')
+    session.takeBack?.()
+    await session.interrupt()
+    await sending
+    assert.equal(statuses(f.events).at(-1), 'idle')
+    assert.deepEqual(prompts(await f.messages()), ['hold'], 'Stop is not a cue to go on')
+    await session.send('go on')
+    assert.deepEqual(prompts(await f.messages()), ['hold', 'kept\n\ngo on'])
+    assert.equal(statuses(f.events).at(-1), 'idle')
+  } finally { await f.close() }
+})
+
+test('a turn that fails does not swallow what was written meanwhile', async () => {
+  const f = fixture({ MOCK_BUSY: 'refuse' }, REFUSES)
+  try {
+    const session = f.session({ engineSessionId: 'history-one' })
+    const sending = session.send('hold')
+    await until(() => f.events.find((e) => e.type === 'delta'), 'text')
+    await session.send('still here')
+    live(f).kill()
+    await sending
+    assert.equal(statuses(f.events).at(-1), 'idle')
+    assert.ok(said(f.events).endsWith('fresh answer'))
+  } finally { await f.close() }
 })

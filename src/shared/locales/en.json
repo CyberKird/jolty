@@ -2003,5 +2003,11 @@
  "Discul e plin, așa că Jolty nu poate salva. Conversațiile rămân în memorie și se salvează singure după ce eliberezi spațiu; până atunci nu închide Jolty.": "The disk is full, so Jolty cannot save. Your conversations stay in memory and are saved by themselves once you free up space; do not close Jolty until then.",
  "Jolty nu poate scrie în folderul lui de date. Conversațiile rămân în memorie și se salvează singure când folderul merge din nou; până atunci nu închide Jolty.": "Jolty cannot write to its data folder. Your conversations stay in memory and are saved by themselves when the folder works again; do not close Jolty until then.",
  "Ține apăsat pe imagine, apoi alege salvarea în Poze.": "Press and hold the image, then choose to save it to Photos.",
- "Imaginea s-a descărcat pe telefon.": "The image was downloaded to the phone."
+ "Imaginea s-a descărcat pe telefon.": "The image was downloaded to the phone.",
+ "Pornește sesiunea": "Start session",
+ "Mesaj către": "Message to",
+ "Așteaptă": "Wait for",
+ "Citește conversația": "Read conversation",
+ "toate sesiunile pornite": "all started sessions",
+ "o conversație ștearsă": "a deleted conversation"
 }

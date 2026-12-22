@@ -13,6 +13,7 @@ import type { EngineDriver, EngineHost, EngineSession } from './types'
 import { claudeToolTitle, truncate } from './format'
 import { callTool, imageFiles, listTools, MAX_STEPS, resultMessage, splitReply, toolsPrompt, type ToolCall, type ToolDefLite, type ToolOutcome, type ToolSet } from './gemini-tools'
 import { geminiOnce } from './gemini-once'
+import { MID_RUN_NOTE } from './prompt'
 import { ACCOUNT_SCRIPT, ATTACHED_SCRIPT, CLOSE_MENU_SCRIPT, MENU_SCRIPT, PAGE_LIB, SEND_SCRIPT, STOP_SCRIPT, UPLOAD_SCRIPT, pickScript, typeScript } from './gemini-page'
 
 export const GEMINI_URL = 'https://gemini.google.com/app'
@@ -144,6 +145,10 @@ export class GeminiWebSession implements EngineSession {
   private busy = false
   private cancelled = false
   private closed = false
+  /** how often Stop was pressed: a message still waiting for the stopped turn to wind down does not go out after another Stop */
+  private stops = 0
+  /** what the user wrote while Gemini worked: it goes with the next tool result, or right after the answer being written */
+  private held: { text: string; images: Attachment[] }[] = []
   /** the model and level the page is on, so a message only touches the menu when the chat's choice changed */
   private applied: { model?: string; effort?: string } = {}
   /** tool groups the model has been told about, so the instructions go once */
@@ -253,8 +258,10 @@ export class GeminiWebSession implements EngineSession {
   }
 
   async send(text: string, images: Attachment[] = []): Promise<void> {
-    for (let i = 0; this.cancelled && this.busy && i < 80; i++) await sleep(100)
-    if (this.busy) throw new Error(tr("Gemini lucrează deja în această conversație."))
+    const stops = this.stops
+    while (this.cancelled && this.busy && !this.closed && stops === this.stops) await sleep(100)
+    this.held.push({ text, images })
+    if (this.busy || stops !== this.stops) return
     this.busy = true
     this.cancelled = false
     this.host.emit({ type: 'status', sessionId: this.meta.id, status: 'running' })
@@ -266,28 +273,46 @@ export class GeminiWebSession implements EngineSession {
       const sets = await this.activeSets()
       const owner = (name: string): ToolSet | undefined => sets.find(({ set, defs }) => set.expose(name) && defs.some((d) => d.name === name))?.set
       const fresh = sets.filter(({ set }) => !this.announced.has(set.server))
-      let message = fresh.length ? `${toolsPrompt(fresh)}\n\n${text}` : text
+      const first = this.takeHeld()!
+      let asked = first.text
+      let message = fresh.length ? `${toolsPrompt(fresh)}\n\n${asked}` : asked
       for (const { set } of fresh) this.announced.add(set.server)
-      let files = images
+      let files = first.images
       let said = ''
       for (let step = 0; ; step++) {
         const raw = await this.exchange(page, message, files, sets.length ? owner : undefined)
         said += raw
         if (this.cancelled) return
         const call = sets.length ? splitReply(raw, (n) => Boolean(owner(n))).call : undefined
-        if (!call) break
-        if (step >= (this.tools?.maxSteps ?? MAX_STEPS)) {
+        const limit = Boolean(call) && step >= (this.tools?.maxSteps ?? MAX_STEPS)
+        if (limit) {
           this.host.emit({ type: 'item', sessionId: this.meta.id, item: { kind: 'notice', id: randomUUID(), level: 'warn', text: tr("Gemini a folosit {n} unelte la rând. M-am oprit; scrie «continuă» dacă vrei să meargă mai departe.", { n: this.tools?.maxSteps ?? MAX_STEPS }) } })
-          break
+        }
+        if (!call || limit) {
+          // the answer is written: what the user wrote meanwhile is the next message, without the chat going quiet in between
+          const next = this.takeHeld()
+          if (!next) break
+          message = next.text
+          files = next.images
+          asked += next.text
+          step = -1
+          continue
         }
         const outcome = await this.runTool(owner(call.tool)!, call)
         if (this.cancelled) return
         message = resultMessage(call.tool, outcome)
         files = imageFiles(outcome.images, 'tool')
+        // the step is done: what the user wrote meanwhile goes along with its result
+        const more = this.takeHeld()
+        if (more) {
+          message += `\n\n${MID_RUN_NOTE}\n\n${more.text}`
+          files = [...files, ...more.images]
+          asked += more.text
+        }
       }
       this.host.recordUsage({
         profileId: this.profile.id, engine: 'gemini', model: this.meta.model || 'Gemini',
-        inputTokens: roughTokens(text), outputTokens: roughTokens(said), cacheReadTokens: 0, cacheWriteTokens: 0, ts: Date.now()
+        inputTokens: roughTokens(asked), outputTokens: roughTokens(said), cacheReadTokens: 0, cacheWriteTokens: 0, ts: Date.now()
       })
       this.host.emit({ type: 'status', sessionId: this.meta.id, status: 'idle' })
     } catch (err) {
@@ -299,6 +324,12 @@ export class GeminiWebSession implements EngineSession {
       this.busy = false
       if (this.cancelled && !this.closed) this.host.emit({ type: 'status', sessionId: this.meta.id, status: 'idle' })
     }
+  }
+
+  /** Everything the user has written and Gemini has not seen, as one message. */
+  private takeHeld(): { text: string; images: Attachment[] } | undefined {
+    const all = this.held.splice(0)
+    return all.length ? { text: all.map((h) => h.text).join('\n\n'), images: all.flatMap((h) => h.images) } : undefined
   }
 
   /** One message to the page and the answer to it (the raw markdown, tool block included). */
@@ -416,7 +447,12 @@ export class GeminiWebSession implements EngineSession {
     }
   }
 
+  takeBack(): void {
+    this.held.pop()
+  }
+
   async interrupt(): Promise<void> {
+    this.stops++
     this.cancelled = true
     this.denyAll()
     this.tools?.interrupt?.(this.meta.id)

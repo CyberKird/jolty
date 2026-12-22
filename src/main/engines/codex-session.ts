@@ -60,6 +60,15 @@ export class CodexSession implements EngineSession, ThreadListener {
   private operation = 0
   private pendingIdle = false
   private stopRequested = false
+  /** how often Stop was pressed: a message still waiting for the stopped turn to wind down does not go out after another Stop */
+  private stops = 0
+  /** messages the running turn has not taken yet, in order */
+  private held: Any[][] = []
+  /** a turn/steer request is under way */
+  private steering = false
+  /** the turn ended while a turn/steer was under way: how, for when the answer to it is in */
+  private ended?: { status: 'idle' | 'error'; error?: string }
+  private endTimer?: NodeJS.Timeout
   private interruptSent?: string
   private activityVersion = 0
   private status: 'idle' | 'running' | 'error' = 'idle'
@@ -116,13 +125,50 @@ export class CodexSession implements EngineSession, ThreadListener {
 
   private requestFailed(err: unknown, version: number, submitted: boolean): void {
     const message = err instanceof Error ? err.message : String(err)
-    if (submitted && this.pendingIdle) { this.finishTurn(); this.setStatus('idle') }
+    if (submitted && this.pendingIdle) { this.finishTurn(); this.endTurn('idle') }
     // A request timeout says nothing about a turn already observed on the event stream.
     if (this.activityVersion !== version && this.status !== 'error') this.notice(message, 'warn')
     else {
       this.notice(message, 'error')
       this.setStatus('error', message)
     }
+  }
+
+  private get busy(): boolean {
+    return Boolean(this.startPending) || this.status === 'running'
+  }
+
+  /** A turn is over: what the user wrote meanwhile and the turn did not take starts the next one, otherwise the chat shows how it ended. */
+  private endTurn(status: 'idle' | 'error', error?: string): void {
+    clearTimeout(this.endTimer)
+    this.endTimer = undefined
+    if (this.steering) {
+      this.ended = { status, error }
+      return
+    }
+    this.ended = undefined
+    if (!this.held.length || this.stopRequested) return this.setStatus(status, error)
+    void this.startTurn(this.held.splice(0).flat())
+  }
+
+  /** Hands the waiting messages to the running turn. Codex refuses while it compacts or reviews: then they start the next turn. */
+  private async steer(): Promise<void> {
+    if (this.steering || !this.held.length || !this.turnId || !this.threadId || this.stopRequested) return
+    const batch = [...this.held]
+    this.steering = true
+    let taken = false
+    try {
+      const rpc = await this.server.get()
+      await rpc.request('turn/steer', { threadId: this.threadId, expectedTurnId: this.turnId, input: batch.flat() })
+      taken = true
+    } catch {
+      // not a turn that can be steered, or it ended a moment ago: endTurn sends them
+    }
+    this.steering = false
+    if (taken) this.held = this.held.filter((h) => !batch.includes(h))
+    if (this.ended) this.endTurn(this.ended.status, this.ended.error)
+    else if (!this.busy && this.status === 'idle') this.endTurn('idle')
+    else if (taken) void this.steer()
   }
 
   private async ensureThread(): Promise<JsonRpcProcess> {
@@ -182,9 +228,23 @@ export class CodexSession implements EngineSession, ThreadListener {
   }
 
   async send(text: string, images: Attachment[] = []): Promise<void> {
+    const input = [...saveImages(images).map((p) => ({ type: 'localImage', path: p })), { type: 'text', text, text_elements: [] }]
     // Stop shows "idle" at once, the turn ends a moment later: a message sent in between waits for it
-    for (let i = 0; this.stopRequested && (this.startPending || this.status === 'running') && i < 50; i++) await new Promise((r) => setTimeout(r, 100))
-    if (this.startPending || this.status === 'running') throw new Error(tr("Conversația lucrează deja. Pune mesajul în așteptare."))
+    const stops = this.stops
+    for (let i = 0; this.stopRequested && this.busy && i < 100; i++) await new Promise((r) => setTimeout(r, 100))
+    if (stops !== this.stops) return void this.held.push(input)
+    // a turn that never said it ended does not hold the chat for ever: what it still sends is dropped by its id
+    if (this.stopRequested && this.busy) {
+      this.finishTurn()
+      this.setStatus('idle')
+    } else if (this.busy) {
+      this.held.push(input)
+      return this.steer()
+    }
+    await this.startTurn([...this.held.splice(0).flat(), ...input])
+  }
+
+  private async startTurn(input: Any[]): Promise<void> {
     const operation = ++this.operation
     this.startPending = operation
     this.stopRequested = false
@@ -195,7 +255,6 @@ export class CodexSession implements EngineSession, ThreadListener {
     try {
       const rpc = await this.ensureThread()
       if (this.stopRequested) { this.setStatus('idle'); return }
-      const input = [...saveImages(images).map((p) => ({ type: 'localImage', path: p })), { type: 'text', text, text_elements: [] }]
       if (this.meta.effort && !this.effortSent) {
         this.overrides.effort = this.meta.effort
         this.effortSent = true
@@ -211,8 +270,9 @@ export class CodexSession implements EngineSession, ThreadListener {
         this.turnId = turn.id
         if (turn.status && turn.status !== 'inProgress') this.onNotification('turn/completed', { turn })
       }
-      if (this.pendingIdle) { this.finishTurn(); this.setStatus('idle') }
-      if (this.stopRequested) await this.interrupt()
+      if (this.pendingIdle) { this.finishTurn(); this.endTurn('idle') }
+      if (this.stopRequested) await this.interruptTurn()
+      else void this.steer()
     } catch (err) {
       if (this.operation === operation) this.requestFailed(err, version, submitted)
     } finally { if (this.startPending === operation) this.startPending = 0 }
@@ -226,7 +286,7 @@ export class CodexSession implements EngineSession, ThreadListener {
       this.turnId = p.turnId
       this.activityVersion++
       this.setStatus('running')
-      if (this.stopRequested) void this.interrupt().catch((err) => this.notice(String(err), 'warn'))
+      if (this.stopRequested) void this.interruptTurn().catch((err) => this.notice(String(err), 'warn'))
     }
     switch (method) {
       case 'thread/status/changed':
@@ -236,11 +296,23 @@ export class CodexSession implements EngineSession, ThreadListener {
           this.setStatus('running')
         } else if (p.status?.type === 'idle' || p.status?.type === 'notLoaded') {
           if (this.startPending && !this.turnId) { this.pendingIdle = true; return }
+          // with a message waiting, the turn's own end (its usage is in it) comes first; if it never comes, the message goes anyway
+          if (this.turnId && this.held.length && !this.stopRequested) {
+            const turnId = this.turnId
+            clearTimeout(this.endTimer)
+            this.endTimer = setTimeout(() => {
+              if (this.turnId !== turnId) return
+              this.finishTurn()
+              this.endTurn('idle')
+            }, 1500)
+            return
+          }
           this.finishTurn()
-          this.setStatus('idle')
+          this.endTurn('idle')
         } else if (p.status?.type === 'systemError') {
           this.finishTurn()
-          this.setStatus('error', tr("Conversația Codex s-a oprit cu o eroare."))
+          if (this.held.length) this.notice(tr("Conversația Codex s-a oprit cu o eroare."), 'error')
+          this.endTurn('error', tr("Conversația Codex s-a oprit cu o eroare."))
         }
         return
       case 'turn/started':
@@ -252,7 +324,8 @@ export class CodexSession implements EngineSession, ThreadListener {
         this.hasStructuredPlan = false
         this.turnUsage = { totalTokens: 0, inputTokens: 0, cachedInputTokens: 0, cacheWriteInputTokens: 0, outputTokens: 0 }
         this.setStatus('running')
-        if (this.stopRequested) void this.interrupt().catch((err) => this.notice(String(err), 'warn'))
+        if (this.stopRequested) void this.interruptTurn().catch((err) => this.notice(String(err), 'warn'))
+        else void this.steer()
         return
       case 'turn/completed': {
         const t = p.turn
@@ -276,7 +349,7 @@ export class CodexSession implements EngineSession, ThreadListener {
         }
         this.turnUsage = { totalTokens: 0, inputTokens: 0, cachedInputTokens: 0, cacheWriteInputTokens: 0, outputTokens: 0 }
         this.finishTurn(t?.id, t?.status === 'completed' ? 'completed' : 'failed')
-        this.setStatus(t?.status === 'failed' ? 'error' : 'idle', t?.status === 'failed' ? t.error?.message : undefined)
+        this.endTurn(t?.status === 'failed' ? 'error' : 'idle', t?.status === 'failed' ? t.error?.message : undefined)
         return
       }
       case 'item/started':
@@ -442,7 +515,7 @@ export class CodexSession implements EngineSession, ThreadListener {
   }
 
   async compact(): Promise<void> {
-    if (this.startPending || this.status === 'running') throw new Error(tr("Conversația lucrează deja."))
+    if (this.busy) throw new Error(tr("Conversația lucrează deja."))
     const operation = ++this.operation
     this.startPending = operation
     this.stopRequested = false
@@ -456,13 +529,22 @@ export class CodexSession implements EngineSession, ThreadListener {
       this.pendingIdle = false
       submitted = true
       await rpc.request('thread/compact/start', { threadId: this.threadId })
-      if (this.operation === operation && this.pendingIdle) { this.finishTurn(); this.setStatus('idle') }
+      if (this.operation === operation && this.pendingIdle) { this.finishTurn(); this.endTurn('idle') }
     } catch (err) {
       if (this.operation === operation) this.requestFailed(err, version, submitted)
     } finally { if (this.startPending === operation) this.startPending = 0 }
   }
 
+  takeBack(): void {
+    this.held.pop()
+  }
+
   async interrupt(): Promise<void> {
+    this.stops++
+    await this.interruptTurn()
+  }
+
+  private async interruptTurn(): Promise<void> {
     this.stopRequested = true
     // a question waiting for the user would hold the turn: answer it no, now
     for (const id of [...this.pending.keys()]) this.respond(id, 'deny')
@@ -521,6 +603,7 @@ export class CodexSession implements EngineSession, ThreadListener {
   onServerExit(reason: string): void {
     this.effortSent = false
     this.threadId = undefined
+    clearTimeout(this.endTimer)
     this.finishTurn()
     this.notice(reason, 'error')
     this.setStatus('error', reason)
@@ -528,6 +611,7 @@ export class CodexSession implements EngineSession, ThreadListener {
 
   async close(): Promise<void> {
     if (this.flushTimer) clearTimeout(this.flushTimer)
+    clearTimeout(this.endTimer)
     for (const [id, rpcId] of this.pending) {
       this.server.rpc?.respond(rpcId, { decision: 'cancel' })
       this.pending.delete(id)

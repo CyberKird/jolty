@@ -29,6 +29,9 @@
 - "Save" in Settings no longer undoes a theme you just picked.
 - Automatic updates that you turned off stay off after a restart.
 - Quitting waits for the copy of your Obsidian vault to be written whole.
+- Every model takes a message while it works, like Claude: you no longer need Send now, the chat stays live, and it no longer stops with an error. Where a model cannot take it mid turn, it goes out by itself right after.
+- Sessions started by a chat that has Computer switched on can use the PC too, with at least the same questions as the chat that started them.
+- Steps that start or write to other sessions now show the name of the chat and the message that was sent, folded or open. Click the name to open that chat.
 - Phone: the empty band under the message box in the home screen app is gone, and the box is no longer cut off at its bottom edge.
 - Phone: pictures open full screen with pinch to zoom, pan and double tap, in full resolution. Save sends them to the phone, and Back closes the preview.
 - Tables: on touch screens and in narrow places the MD, TSV and CSV buttons sit above the table instead of covering its titles.

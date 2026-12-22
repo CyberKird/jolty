@@ -6,6 +6,7 @@ import type { EngineHost, EngineSession } from './types'
 import { JsonRpcProcess, type RpcRequest } from './jsonrpc'
 import { count, AcpEvents, list, object, str, toolDiffs, type AcpObject } from './acp-events'
 import { HERMES, type AcpAgent } from './acp-agent'
+import { MID_RUN_NOTE } from './prompt'
 import { acpBrowserServers, acpComputerServers, acpJoltyServers, acpSharedServers } from '../browser-mcp'
 import { tr } from '@shared/i18n'
 
@@ -17,6 +18,7 @@ export async function initializeAcp(rpc: JsonRpcProcess): Promise<AcpObject> {
   }))
 }
 
+type Said = { text: string; images: Attachment[] }
 type Pending = { rpcId: number | string; options: AcpObject[]; timer: NodeJS.Timeout }
 
 export class AcpSession implements EngineSession {
@@ -27,6 +29,14 @@ export class AcpSession implements EngineSession {
   private busy = false
   private closed = false
   private cancelled = false
+  /** how often Stop was pressed: a message still waiting for the stopped turn to wind down does not go out after another Stop */
+  private stops = 0
+  /** messages the running turn has not taken yet, in order */
+  private held: Said[] = []
+  /** the turn was ended between two steps to go on with what the user wrote: not a stop */
+  private handover = false
+  /** /steer requests under way */
+  private steers = new Set<Promise<void>>()
   /** the process was started with other approvals or browser than the chat has now: the next message restarts it */
   private stale = false
   private pending = new Map<string, Pending>()
@@ -66,7 +76,9 @@ export class AcpSession implements EngineSession {
     rpc.on('request', (r: RpcRequest) => this.onRequest(r))
     rpc.on('notification', (n) => {
       const p = object(n.params)
-      if (n.method === 'session/update' && p.sessionId === this.sessionId && !this.loading) this.events.update(p.update)
+      // the list of commands may arrive together with the answer that names the session
+      if (n.method === 'session/update' && object(p.update).sessionUpdate === 'available_commands_update') this.events.update(p.update)
+      else if (n.method === 'session/update' && p.sessionId === this.sessionId && !this.loading) this.onUpdate(p.update)
     })
     rpc.on('exit', () => {
       if (this.rpc !== rpc) return
@@ -100,19 +112,84 @@ export class AcpSession implements EngineSession {
     }
   }
 
+  private onUpdate(update: unknown): void {
+    const u = object(update)
+    const how = this.agent.steer
+    if (how !== 'step' && u.sessionUpdate === 'agent_message_chunk' && how.ack.test(str(object(u.content).text))) return
+    this.events.update(update)
+    if (this.held.length && /^tool_call/.test(str(u.sessionUpdate))) this.steer(true)
+  }
+
+  /** Gives the running turn what the user wrote meanwhile, if this is a moment the agent can take it; the end of the turn sends the rest. `tool`: a tool call has just changed. */
+  private steer(tool = false): void {
+    const rpc = this.rpc
+    if (!this.held.length || !this.busy || this.cancelled || this.closed || this.handover || this.loading || !rpc || rpc.exited || !this.sessionId) return
+    const how = this.agent.steer
+    if (how === 'step') {
+      // a tool call changed and none is left running: the step is done. An answer being written is never cut
+      if (!tool || this.events.running()) return
+      this.handover = true
+      rpc.notify('session/cancel', { sessionId: this.sessionId })
+      return
+    }
+    // only while a tool runs: its result carries the message. Said while the model writes its last words, Hermes would drop it
+    if (!this.events.running() || !this.events.commands.has(how.command) || this.held.some((h) => h.images.length)) return
+    const batch = this.held.splice(0)
+    const request = rpc
+      .request('session/prompt', { sessionId: this.sessionId, prompt: [{ type: 'text', text: `/${how.command} ${batch.map((h) => h.text).join('\n\n')}` }] }, 60 * 60 * 1000)
+      .then(() => undefined, () => void this.held.unshift(...batch))
+    this.steers.add(request)
+    void request.finally(() => this.steers.delete(request))
+  }
+
   async send(text: string, images: Attachment[] = []): Promise<void> {
-    // Stop shows "idle" at once, the turn ends a moment later: a message sent in between waits for it
-    for (let i = 0; this.cancelled && this.busy && i < 80; i++) await new Promise((r) => setTimeout(r, 100))
-    if (this.busy) throw new Error(tr("{agent} lucrează deja în această conversație.", { agent: this.agent.name }))
+    // Stop shows "idle" at once, the turn ends a moment later (see interrupt): a message sent in between waits for it
+    const stops = this.stops
+    while (this.cancelled && this.busy && !this.closed && stops === this.stops) await new Promise((r) => setTimeout(r, 100))
+    this.held.push({ text, images })
+    if (stops !== this.stops) return
+    if (this.busy) return this.steer()
     this.busy = true
     this.cancelled = false
-    this.events.reset()
     this.host.emit({ type: 'status', sessionId: this.meta.id, status: 'running' })
+    try {
+      while (this.held.length) {
+        const mid = this.handover
+        this.handover = false
+        try {
+          await this.turn(this.held.splice(0), mid)
+        } catch (err) {
+          // the turn failed, but the user wrote again meanwhile: that message still gets its turn
+          if (this.cancelled || this.closed || !this.held.length) throw err
+          this.host.emit({ type: 'item', sessionId: this.meta.id, item: { kind: 'notice', id: randomUUID(), level: 'error', text: err instanceof Error ? err.message : String(err) } })
+        }
+        if (this.cancelled || this.closed) return
+      }
+      this.host.emit({ type: 'status', sessionId: this.meta.id, status: 'idle' })
+    } catch (err) {
+      // a turn Stop had to end by killing the agent is a stop, not an error
+      if (this.cancelled) return
+      const error = err instanceof Error ? err.message : String(err)
+      if (!this.closed) this.host.emit({ type: 'status', sessionId: this.meta.id, status: 'error', error })
+      throw err
+    } finally {
+      this.busy = false
+      this.handover = false
+      this.resolvePending()
+      if (this.cancelled && !this.closed) this.host.emit({ type: 'status', sessionId: this.meta.id, status: 'idle' })
+    }
+  }
+
+  /** One prompt to the agent and everything it does for it. `mid`: it goes on from a turn ended between two steps. */
+  private async turn(said: Said[], mid: boolean): Promise<void> {
+    this.events.reset()
     try {
       const rpc = await this.ensure()
       if (this.cancelled || this.closed) return
-      const prompt = [{ type: 'text', text }, ...images.map((i) => ({ type: 'image', mimeType: i.mime, data: i.data || '' }))]
+      const text = said.map((s) => s.text).join('\n\n')
+      const prompt = [{ type: 'text', text: mid ? `${MID_RUN_NOTE}\n\n${text}` : text }, ...said.flatMap((s) => s.images).map((i) => ({ type: 'image', mimeType: i.mime, data: i.data || '' }))]
       const result = object(await rpc.request('session/prompt', { sessionId: this.sessionId, prompt }, 60 * 60 * 1000))
+      await Promise.all(this.steers)
       if (result.usage) {
         const usage = object(result.usage)
         const cacheRead = Math.min(count(usage.inputTokens), count(usage.cachedReadTokens))
@@ -122,18 +199,11 @@ export class AcpSession implements EngineSession {
           cacheReadTokens: cacheRead, cacheWriteTokens: 0, ts: Date.now()
         })
       }
-      this.host.emit({ type: 'status', sessionId: this.meta.id, status: 'idle' })
     } catch (err) {
-      // a turn Stop had to end by killing the agent is a stop, not an error
-      if (this.cancelled) return
-      const error = err instanceof Error ? err.message : String(err)
-      if (!this.closed) this.host.emit({ type: 'status', sessionId: this.meta.id, status: 'error', error })
-      if (/session\/prompt: fără răspuns/.test(error)) { this.rpc?.kill(); this.ready = undefined }
+      if (/session\/prompt: fără răspuns/.test(err instanceof Error ? err.message : String(err))) { this.rpc?.kill(); this.ready = undefined }
       throw err
     } finally {
-      this.busy = false
       this.resolvePending()
-      if (this.cancelled && !this.closed) this.host.emit({ type: 'status', sessionId: this.meta.id, status: 'idle' })
     }
   }
 
@@ -189,7 +259,12 @@ export class AcpSession implements EngineSession {
     this.pending.clear()
   }
 
+  takeBack(): void {
+    this.held.pop()
+  }
+
   async interrupt(): Promise<void> {
+    this.stops++
     this.cancelled = true
     this.resolvePending()
     if (this.rpc && !this.rpc.exited && this.sessionId) this.rpc.notify('session/cancel', { sessionId: this.sessionId })
@@ -260,6 +335,7 @@ export class AcpSession implements EngineSession {
 
   async compact(): Promise<void> {
     if (!this.agent.compactCommand) throw new Error(tr("{agent} își comprimă singur conversația.", { agent: this.agent.name }))
+    if (this.busy) throw new Error(tr("{agent} lucrează deja în această conversație.", { agent: this.agent.name }))
     const sessionId = this.meta.id
     this.host.emit({ type: 'compacting', sessionId, active: true })
     try {
