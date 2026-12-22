@@ -95,6 +95,8 @@ export interface AccountStatus {
   plan?: string
   detail?: string
   error?: string
+  /** a status kept from the last look (Gemini: looking opens a tab, so only the user's click does it): when that was; 0: never looked */
+  checkedAt?: number
 }
 
 /** Jolty's permission modes, mapped onto each engine's own settings. */
@@ -683,7 +685,10 @@ export interface JoltyApi {
     remove(id: string): Promise<void>
     /** saves the list order (accounts page, live usage, model picker) */
     reorder(ids: string[]): Promise<void>
+    /** safe to ask from any page: it never opens a tab or a window */
     status(id: string): Promise<AccountStatus>
+    /** the user asked to look now: for Gemini this opens its page in the Jolty browser */
+    check(id: string): Promise<AccountStatus>
     login(id: string): Promise<AccountStatus>
     logout(id: string): Promise<AccountStatus>
     models(id: string): Promise<ModelOption[]>

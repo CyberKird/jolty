@@ -283,7 +283,7 @@ export class Jolty {
       // the subscription lives in the browser: one profile, and the sign-in happens on Google's page there
       const existing = all.find((p) => p.engine === 'gemini')
       const profile = existing ?? this.createProfile({ name: 'Gemini', engine: 'gemini', auth: 'existing' })
-      return { profile, loggedIn: existing ? (await this.gemini.status(existing)).loggedIn : false }
+      return { profile, loggedIn: existing ? (await this.gemini.check(existing)).loggedIn : false }
     }
     const id = `${engine}-main`
     if (!all.some((p) => p.id === id)) {
@@ -420,6 +420,12 @@ export class Jolty {
       if (warn) return { ...s, error: warn }
     }
     return s
+  }
+
+  /** The user pressed "Check": the engine may open its page to look. */
+  async checkAccount(id: string): Promise<AccountStatus> {
+    const p = this.profile(id)
+    return (await this.driver(p.engine).check?.(p)) ?? this.status(id)
   }
 
   login(id: string): Promise<AccountStatus> {

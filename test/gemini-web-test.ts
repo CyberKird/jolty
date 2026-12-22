@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { ChatEvent, Profile, SessionMeta, TurnUsage } from '../src/shared/types'
-import { effortIds, GeminiWebDriver, GeminiWebSession, parseMenu, type Catalog, type GeminiBrowser, type GeminiPage, type GeminiTools } from '../src/main/engines/gemini-web'
+import { effortIds, GeminiWebDriver, GeminiWebSession, parseMenu, type Catalog, type SeenAccount, type GeminiBrowser, type GeminiPage, type GeminiTools } from '../src/main/engines/gemini-web'
 import { splitReply, type ToolSet } from '../src/main/engines/gemini-tools'
 import { ACCOUNT_SCRIPT, ATTACHED_SCRIPT, MENU_SCRIPT, PAGE_LIB, SEND_SCRIPT, STOP_SCRIPT, pickScript, typeScript } from '../src/main/engines/gemini-page'
 
@@ -281,8 +281,8 @@ test('a model that keeps asking for tools is stopped, and Manual mode asks even 
 /** A browser that counts its tabs and keeps the model list the way gemini-browser.ts does. */
 function counted(kept?: Catalog) {
   const fake = fakePage({ states: [], auto: true })
-  const at = { opened: 0, kept }
-  const browser: GeminiBrowser = { open: async () => (at.opened++, fake.page), catalog: { read: () => at.kept, write: (c) => void (at.kept = c) } }
+  const at: { opened: number; kept?: Catalog; seen?: SeenAccount } = { opened: 0, kept }
+  const browser: GeminiBrowser = { open: async () => (at.opened++, fake.page), catalog: { read: () => at.kept, write: (c) => void (at.kept = c) }, account: { read: () => at.seen, write: (a) => void (at.seen = a) } }
   return { at, browser }
 }
 const OLD: Catalog = { at: Date.now() - 30 * 24 * 3600_000, models: [{ id: 'Old', label: 'Old' }] }
@@ -299,7 +299,7 @@ test('the list is read again from a page that is open anyway: checking the accou
   const names = parseMenu(MENU).map((m) => m.id)
   const check = counted(OLD)
   const driver = new GeminiWebDriver(check.browser)
-  assert.equal((await driver.status(profile)).loggedIn, true)
+  assert.equal((await driver.check(profile)).loggedIn, true)
   assert.deepEqual((await driver.models()).map((m) => m.id), names)
   assert.equal(check.at.opened, 1)
 
@@ -308,4 +308,23 @@ test('the list is read again from a page that is open anyway: checking the accou
   await talk.createSession(profile, meta(), { emit: () => undefined, recordUsage: () => undefined, recordLimits: () => undefined } as never).send('hi')
   assert.deepEqual((await talk.models()).map((m) => m.id), names)
   assert.equal(chat.at.opened, 1)
+})
+
+test('the status a page shows is the last one known and opens nothing; the check, or a message, is what looks', async () => {
+  const c = counted(OLD)
+  const driver = new GeminiWebDriver(c.browser)
+  assert.deepEqual(await driver.status(profile), { profileId: 'p1', loggedIn: false, checkedAt: 0 }, 'never looked: no error, no guess')
+  assert.equal(c.at.opened, 0)
+  await driver.check(profile)
+  const after = await driver.status(profile)
+  assert.equal(after.loggedIn, true)
+  assert.equal(after.email, 'me@example.com')
+  assert.ok(after.checkedAt! > 0)
+  assert.equal(c.at.opened, 1, 'only the check opened a tab')
+  assert.equal((await driver.status({ ...profile, id: 'other' })).checkedAt, 0, 'a new profile does not inherit it')
+
+  const chat = counted(OLD)
+  const talk = new GeminiWebDriver(chat.browser)
+  await talk.createSession(profile, meta(), { emit: () => undefined, recordUsage: () => undefined, recordLimits: () => undefined } as never).send('hi')
+  assert.equal((await talk.status(profile)).loggedIn, true, 'a chat that worked says the account is signed in')
 })

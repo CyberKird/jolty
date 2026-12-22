@@ -6,9 +6,10 @@ import fs from 'fs'
 import path from 'path'
 import { writeAtomic } from '../disk'
 import { dataDir } from '../store'
-import { sleep, type Catalog, type GeminiBrowser } from './gemini-web'
+import { sleep, type Catalog, type GeminiBrowser, type SeenAccount } from './gemini-web'
 
 const catalogFile = (): string => path.join(dataDir(), 'gemini-models.json')
+const accountFile = (): string => path.join(dataDir(), 'gemini-account.json')
 
 /** The real thing: a tab in the window Jolty keeps for its browser work, through the extension. */
 export const realBrowser: GeminiBrowser = {
@@ -25,6 +26,22 @@ export const realBrowser: GeminiBrowser = {
         writeAtomic(catalogFile(), JSON.stringify(c))
       } catch {
         // a list that cannot be kept is just read again next time
+      }
+    }
+  },
+  account: {
+    read() {
+      try {
+        return JSON.parse(fs.readFileSync(accountFile(), 'utf8')) as SeenAccount
+      } catch {
+        return undefined
+      }
+    },
+    write(a) {
+      try {
+        writeAtomic(accountFile(), JSON.stringify(a))
+      } catch {
+        // not kept: the accounts page offers the check again
       }
     }
   },
