@@ -302,7 +302,9 @@ html:not(.remote) .app {
 .search svg {
   position: absolute;
   inset-inline-start: 10px;
-  top: 9px;
+  /* the middle of the field, which is taller on a phone */
+  inset-block: 0;
+  margin-block: auto;
   color: var(--grey-2);
 }
 .search input {
