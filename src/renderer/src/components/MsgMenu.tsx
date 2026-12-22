@@ -46,6 +46,8 @@ const bodyOf = (row: Element, kind: Kind): HTMLElement | null => row.querySelect
 /** The entries for message `id`: `text` is what the message says (the user's own words, or the agent's Markdown). */
 export function messageEntries(row: HTMLElement, target: Element, kind: Kind, id: string, text: string): Entry[] {
   const selected = selectionIn(row)
+  // an agent's own conversation is read-only and has no message box: nothing to reply or mention from
+  const agent = Boolean(row.closest('.agent-view'))
   const main = !row.closest('.side-chat')
   const activeId = useStore.getState().activeId
   const quoted = selected || text
@@ -56,11 +58,11 @@ export function messageEntries(row: HTMLElement, target: Element, kind: Kind, id
   const locked = acts?.locked ?? true
   const out: Entry[] = [
     ...itemsAt(target),
-    'sep',
-    { label: selected ? tr("Răspunde la selecție") : tr("Răspunde la acest mesaj"), icon: Reply, run: () => quoteActive(quoted) }
+    'sep'
   ]
+  if (!agent) out.push({ label: selected ? tr("Răspunde la selecție") : tr("Răspunde la acest mesaj"), icon: Reply, run: () => quoteActive(quoted) })
   if (main) {
-    out.push({ label: tr("Menționează mesajul"), title: tr("Menționează mesajul: următorul tău mesaj se va referi la acesta"), icon: AtSign, run: () => mentionActive(id) })
+    if (!agent) out.push({ label: tr("Menționează mesajul"), title: tr("Menționează mesajul: următorul tău mesaj se va referi la acesta"), icon: AtSign, run: () => mentionActive(id) })
     if (activeId) out.push({ label: tr("Întreabă în conversația laterală"), icon: MessagesSquare, run: () => askInSide(activeId, quoted) })
   }
   out.push('sep')

@@ -20,11 +20,11 @@ export function MsgBar({ id, text, markdown }: { id?: string; text: string; mark
       <CopyButton label={tr("Copiază mesajul")} said={tr("Mesaj copiat")} get={(el) => shownText(el.closest('.msg-assistant, .msg-row')?.querySelector('.md, .message-text')) || text} />
       {shown && <CopyButton icon="file" label={tr("Copiază ca Markdown")} said={tr("Markdown copiat")} get={() => shown} />}
       {code && <CopyButton icon="block" label={tr("Copiază ultimul bloc de cod")} said={tr("Cod copiat")} get={() => code} />}
-      <button type="button" className="cp" aria-label={tr("Răspunde la acest mesaj")} title={tr("Răspunde la acest mesaj")} onClick={() => quoteActive(text)}>
+      <button type="button" className="cp cp-reply" aria-label={tr("Răspunde la acest mesaj")} title={tr("Răspunde la acest mesaj")} onClick={() => quoteActive(text)}>
         <i className="ic ic-reply" aria-hidden />
       </button>
       {id && (
-        // a mention points at a message of the open chat: msg-refs.css hides it in the side chat
+        // a mention points at a message of the open chat: msg-refs.css hides it in the side chat and in an agent's own conversation
         <button type="button" className="cp cp-mention" aria-label={tr("Menționează mesajul")} title={tr("Menționează mesajul: următorul tău mesaj se va referi la acesta")} onClick={() => mentionActive(id)}>
           <AtSign size={13} aria-hidden />
         </button>

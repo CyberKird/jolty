@@ -166,7 +166,7 @@ export function UserMsg({ item, text, children }: { item: Extract<ChatItem, { ki
       )}
       <div className="umsg-acts" role="toolbar" aria-label={tr("Acțiuni pentru mesaj")} aria-busy={busy || undefined}>
         <MsgTime at={item.at} />
-        <button type="button" className="cp" title={tr("Răspunde la acest mesaj")} aria-label={tr("Răspunde la acest mesaj")} onClick={() => quoteActive(text)}>
+        <button type="button" className="cp cp-reply" title={tr("Răspunde la acest mesaj")} aria-label={tr("Răspunde la acest mesaj")} onClick={() => quoteActive(text)}>
           <i className="ic ic-reply" aria-hidden />
         </button>
         <button type="button" className="cp cp-mention" title={tr("Menționează mesajul: următorul tău mesaj se va referi la acesta")} aria-label={tr("Menționează mesajul")} onClick={() => mentionActive(item.id)}>

@@ -128,7 +128,9 @@ html:is([data-theme='glass'], [data-theme='frost']) :is(.ref-chip, .ref-chip > b
 }
 
 /* a mention points at a message of the open chat: the side chat has none to offer */
-.side-chat .cp-mention {
+.side-chat .cp-mention,
+/* an agent's own conversation is read-only: no message box there to reply or mention from */
+.agent-view :is(.cp-mention, .cp-reply) {
   display: none;
 }
 
