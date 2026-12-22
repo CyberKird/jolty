@@ -1990,5 +1990,9 @@
  "Înapoi la agenți (Esc)": "エージェント一覧に戻る (Esc)",
  "Fișierul acestui agent nu mai e pe disc.": "このエージェントのファイルはディスク上にありません。",
  "Încarcă mesajele mai vechi ale agentului": "エージェントの以前のメッセージを読み込む",
- "Mai vechi ({n})": "以前 ({n})"
+ "Mai vechi ({n})": "以前 ({n})",
+ "Discul e plin, așa că Jolty nu poate salva. Conversațiile rămân în memorie și se salvează singure după ce eliberezi spațiu; până atunci nu închide Jolty.": "ディスクがいっぱいのため、Jolty は保存できません。会話はメモリに残り、空き容量ができると自動で保存されます。それまで Jolty を閉じないでください。",
+ "Jolty nu poate scrie în folderul lui de date. Conversațiile rămân în memorie și se salvează singure când folderul merge din nou; până atunci nu închide Jolty.": "Jolty はデータフォルダーに書き込めません。会話はメモリに残り、フォルダーが再び使えるようになると自動で保存されます。それまで Jolty を閉じないでください。",
+ "Ține apăsat pe imagine, apoi alege salvarea în Poze.": "画像を長押しして、「写真」に保存を選んでください。",
+ "Imaginea s-a descărcat pe telefon.": "画像をスマートフォンにダウンロードしました。"
 }

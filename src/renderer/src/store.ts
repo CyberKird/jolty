@@ -383,6 +383,14 @@ export const useStore = create<State>((set, get) => ({
         void get().loadSessions()
         return
       // a preference changed on the PC or on a phone: App.tsx reads the settings again
+      case 'diskProblem':
+        get().toast(
+          e.full
+            ? tr("Discul e plin, așa că Jolty nu poate salva. Conversațiile rămân în memorie și se salvează singure după ce eliberezi spațiu; până atunci nu închide Jolty.")
+            : tr("Jolty nu poate scrie în folderul lui de date. Conversațiile rămân în memorie și se salvează singure când folderul merge din nou; până atunci nu închide Jolty."),
+          true
+        )
+        return
       case 'settingsChanged':
         window.dispatchEvent(new Event('jolty:settings'))
         return

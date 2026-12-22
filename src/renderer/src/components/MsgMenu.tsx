@@ -7,7 +7,7 @@ import type { KeyboardEvent, MouseEvent, PointerEvent } from 'react'
 import { tr } from '@shared/i18n'
 import { lastCodeBlock, shownText } from '../copy'
 import { useStore } from '../store'
-import { copyItem, itemsAt, showMenu, type Entry } from './ContextMenu'
+import { copyItem, itemsAt, ownImageMenu, showMenu, type Entry } from './ContextMenu'
 import { mentionActive } from './MsgRefs'
 import { quoteActive } from './Quote'
 import { plainDashes } from './Rich'
@@ -104,8 +104,8 @@ const cancelPress = (): void => {
   press = undefined
 }
 
-/** text fields keep their own menu (the editor of a message lives inside its row) */
-const ownMenu = (el: Element): boolean => Boolean(el.closest('textarea, input, select, .umsg-confirm'))
+/** text fields keep their own menu (the editor of a message lives inside its row); so do images on the phone and the big preview, whose events reach the row */
+const ownMenu = (el: Element): boolean => ownImageMenu(el) || Boolean(el.closest('textarea, input, select, .umsg-confirm, .lightbox'))
 
 /** The handlers a message row needs for its menu. */
 export function msgMenuProps(kind: Kind, id: string, text: string) {

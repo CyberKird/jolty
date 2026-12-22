@@ -6,6 +6,7 @@ import path from 'path'
 import type { TurnUsage } from '@shared/types'
 import type { UseStats } from '@shared/backup'
 import { dataDir, loadSessions, loadUsage } from './store'
+import { writeAtomic } from './disk'
 
 const FILE = 'use-time.json'
 const TICK = 15_000
@@ -43,23 +44,7 @@ function read(): Counted {
   }
 }
 
-function write(c: Counted): void {
-  fs.mkdirSync(dataDir(), { recursive: true })
-  const tmp = `${file()}.${process.pid}.tmp`
-  const json = JSON.stringify(c)
-  fs.writeFileSync(tmp, json)
-  try {
-    fs.renameSync(tmp, file())
-  } catch {
-    // On Windows the file can be held open for a moment (antivirus, backup, indexer): rename then fails with EPERM.
-    // Write in place instead; the next tick tries the atomic way again.
-    try {
-      fs.writeFileSync(file(), json)
-    } finally {
-      fs.rmSync(tmp, { force: true })
-    }
-  }
-}
+const write = (c: Counted): void => writeAtomic(file(), JSON.stringify(c))
 
 const TIME_MAGIC = Buffer.from('JTIME1' + String.fromCharCode(10))
 const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v < 1e13 ? v : 0)

@@ -32,7 +32,7 @@ test('following: a position the chat set itself is not the reader scrolling', ()
   assert.equal(nextStick(at({ top: 2000, lastTop: 2400, byUser: true, ours: 2400 })), false)
 })
 
-const vp = (o: Partial<ViewportRead>): ViewportRead => ({ typing: false, vvHeight: 844, vvTop: 0, full: 844, iphoneApp: false, screenW: 390, screenH: 844, landscape: false, ...o })
+const vp = (o: Partial<ViewportRead>): ViewportRead => ({ typing: false, vvHeight: 844, vvTop: 0, full: 844, iphoneApp: false, underBar: true, screenW: 390, screenH: 844, landscape: false, ...o })
 
 test('viewport: with no field in use the page fills the screen itself, whatever the visible area says', () => {
   // the keyboard went down but iOS still reports its height
@@ -46,4 +46,14 @@ test('viewport: a field in use follows the visible area, a keyboard is a drop of
   assert.deepEqual(fitViewport(vp({ typing: true, vvHeight: 470, vvTop: 120 })), { follow: true, height: 470, top: 120, keyboard: true })
   // a hardware keyboard's bar: followed (it covers the box) but not a keyboard
   assert.deepEqual(fitViewport(vp({ typing: true, vvHeight: 800 })), { follow: true, height: 800, top: 0, keyboard: false })
+})
+
+test('viewport: a field with focus and nothing over the page changes nothing', () => {
+  // a home screen app reports 797 of 844 with or without focus: followed, the box would stand 47 px too high
+  assert.deepEqual(fitViewport(vp({ typing: true, vvHeight: 797, full: 797, iphoneApp: true })), { follow: false, keyboard: false, floor: 844 })
+  assert.deepEqual(fitViewport(vp({ typing: true, vvHeight: 440, full: 797, iphoneApp: true })), { follow: true, height: 440, top: 0, keyboard: true })
+})
+
+test('viewport: an app that starts below the status bar already has its right height', () => {
+  assert.equal(fitViewport(vp({ vvHeight: 797, iphoneApp: true, underBar: false })).floor, undefined)
 })

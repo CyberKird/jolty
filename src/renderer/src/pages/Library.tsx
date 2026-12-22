@@ -1,9 +1,9 @@
-import { File as FileIcon, Image as ImageIcon, Link as LinkIcon, Music, Search, Video, X } from 'lucide-react'
+import { File as FileIcon, Image as ImageIcon, Link as LinkIcon, Music, Search, Video } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
 import type { Library, LibraryImage } from '@shared/library'
 import { tr } from '@shared/i18n'
 import { api, useStore } from '../store'
+import { ImageViewer } from '../components/ImageViewer'
 import './library.css'
 
 type Filter = 'images' | 'video' | 'links' | 'files' | 'audio'
@@ -45,37 +45,41 @@ function Thumb({ img, onOpen }: { img: LibraryImage; onOpen: () => void }) {
   )
 }
 
-function Lightbox({ img, onClose }: { img: LibraryImage; onClose: () => void }) {
+function Lightbox({ img, onClose }: { img?: LibraryImage; onClose: () => void }) {
   const open = useStore((s) => s.openSession)
-  const [src, setSrc] = useState<string | null>()
+  const [full, setFull] = useState<{ of: LibraryImage; src: string }>()
+  // what the preview shows while it fades out
+  const last = useRef(img)
+  if (img) last.current = img
   useEffect(() => {
-    void api.library.image(img.sessionId, img.itemId, img.index).then(setSrc, () => setSrc(null))
-    const key = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', key)
-    return () => window.removeEventListener('keydown', key)
-  }, [img, onClose])
-  return createPortal(
-    <div className="lib-lightbox" role="dialog" aria-label={img.name} onClick={onClose}>
-      <div className="lib-lightbox-bar" onClick={(e) => e.stopPropagation()}>
-        <span className="ellipsis">{img.name}</span>
+    if (!img) return
+    let gone = false
+    void api.library.image(img.sessionId, img.itemId, img.index).then(
+      (src) => !gone && (src ? setFull({ of: img, src }) : onClose()),
+      () => !gone && onClose()
+    )
+    return () => void (gone = true)
+  }, [img])
+  const it = last.current
+  if (!it) return null
+  return (
+    <ImageViewer
+      open={Boolean(img)}
+      src={full?.of === it ? full.src : ''}
+      name={it.name}
+      onClose={onClose}
+      extra={
         <button
-          className="btn small"
+          className="lightbox-btn"
           onClick={() => {
             onClose()
-            void open(img.sessionId)
+            void open(it.sessionId)
           }}
         >
           {tr("Deschide conversația")}
         </button>
-        <button className="icon-btn" onClick={onClose} aria-label={tr("Închide")}>
-          <X size={16} />
-        </button>
-      </div>
-      {src ? <img src={src} alt={img.name} onClick={(e) => e.stopPropagation()} /> : <div className="lib-lightbox-wait">{src === null ? '' : tr("Se încarcă…")}</div>}
-    </div>,
-    document.body
+      }
+    />
   )
 }
 
@@ -185,7 +189,7 @@ export function LibraryPage() {
           </div>
         )}
       </div>
-      {shown && <Lightbox img={shown} onClose={() => setShown(undefined)} />}
+      <Lightbox img={shown} onClose={() => setShown(undefined)} />
     </div>
   )
 }

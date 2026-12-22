@@ -2000,5 +2000,9 @@
  "Înapoi la agenți (Esc)": "Volver a los agentes (Esc)",
  "Fișierul acestui agent nu mai e pe disc.": "El archivo de este agente ya no está en el disco.",
  "Încarcă mesajele mai vechi ale agentului": "Cargar los mensajes anteriores del agente",
- "Mai vechi ({n})": "Anteriores ({n})"
+ "Mai vechi ({n})": "Anteriores ({n})",
+ "Discul e plin, așa că Jolty nu poate salva. Conversațiile rămân în memorie și se salvează singure după ce eliberezi spațiu; până atunci nu închide Jolty.": "El disco está lleno, así que Jolty no puede guardar. Tus conversaciones se quedan en memoria y se guardan solas cuando liberes espacio; hasta entonces no cierres Jolty.",
+ "Jolty nu poate scrie în folderul lui de date. Conversațiile rămân în memorie și se salvează singure când folderul merge din nou; până atunci nu închide Jolty.": "Jolty no puede escribir en su carpeta de datos. Tus conversaciones se quedan en memoria y se guardan solas cuando la carpeta vuelva a funcionar; hasta entonces no cierres Jolty.",
+ "Ține apăsat pe imagine, apoi alege salvarea în Poze.": "Mantén pulsada la imagen y elige guardarla en Fotos.",
+ "Imaginea s-a descărcat pe telefon.": "La imagen se ha descargado en el teléfono."
 }

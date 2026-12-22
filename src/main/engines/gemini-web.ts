@@ -44,12 +44,20 @@ export interface Catalog {
   models: ModelOption[]
 }
 
+/** What the last look at the page said about the sign-in. */
+export interface SeenAccount {
+  profileId: string
+  at: number
+  loggedIn: boolean
+  email?: string
+}
+
 export interface GeminiBrowser {
   open(key: string, url: string): Promise<GeminiPage>
-  /** whether the browser is connected right now; listing models never starts the browser by itself */
-  connected(): boolean
-  /** the last model list, kept between runs so the picker does not open a Gemini tab every time */
+  /** the last model list read from the page, kept between runs: the only thing listing models looks at */
   catalog?: { read(): Catalog | undefined; write(c: Catalog): void }
+  /** the last known sign-in, kept between runs: what a page shows without opening Gemini */
+  account?: { read(): SeenAccount | undefined; write(a: SeenAccount): void }
 }
 
 interface PageState {
@@ -117,6 +125,16 @@ function writeFiles(items: Attachment[]): { dir: string; files: string[] } {
   }
 }
 
+/** a list older than this is read again the next time a Gemini page is open for something else */
+const CATALOG_MS = 12 * 3600_000
+
+const catalogStale = (browser: GeminiBrowser): boolean => Boolean(browser.catalog) && Date.now() - (browser.catalog?.read()?.at ?? 0) >= CATALOG_MS
+
+function keepCatalog(browser: GeminiBrowser, menu: MenuRead): void {
+  const models = parseMenu(menu)
+  if (models.length) browser.catalog?.write({ at: Date.now(), models })
+}
+
 const LOGIN_MESSAGE = (): string => tr("Nu ești conectat la Google în browserul Jolty. Deschide gemini.google.com acolo, conectează-te cu abonamentul tău și încearcă din nou.")
 
 export class GeminiWebSession implements EngineSession {
@@ -157,9 +175,15 @@ export class GeminiWebSession implements EngineSession {
   private async ready(page: GeminiPage): Promise<void> {
     await page.eval(PAGE_LIB)
     for (let i = 0; i < 50; i++) {
-      const a = await page.eval<{ composer: boolean; signIn: boolean }>(ACCOUNT_SCRIPT)
-      if (a.composer) return
-      if (a.signIn && i > 4) break
+      const a = await page.eval<{ composer: boolean; signIn: boolean; email?: string }>(ACCOUNT_SCRIPT)
+      if (a.composer) {
+        this.browser.account?.write({ profileId: this.profile.id, at: Date.now(), loggedIn: true, email: a.email || undefined })
+        return
+      }
+      if (a.signIn && i > 4) {
+        this.browser.account?.write({ profileId: this.profile.id, at: Date.now(), loggedIn: false })
+        break
+      }
       await sleep(200)
     }
     throw new Error(LOGIN_MESSAGE())
@@ -168,9 +192,15 @@ export class GeminiWebSession implements EngineSession {
   /** Model and thinking level of the chat, put on the page before the message. */
   private async choose(page: GeminiPage): Promise<void> {
     const { model, effort } = this.meta
-    if (!model && !effort) return
-    if (model === this.applied.model && effort === this.applied.effort) return
+    const same = (!model && !effort) || (model === this.applied.model && effort === this.applied.effort)
+    const stale = catalogStale(this.browser)
+    if (same && !stale) return
     const menu = await page.eval<MenuRead>(MENU_SCRIPT)
+    if (stale) keepCatalog(this.browser, menu)
+    if (same) {
+      await page.eval(CLOSE_MENU_SCRIPT)
+      return
+    }
     if (menu.ok) {
       if (model && model !== this.applied.model) {
         const row = menu.models?.find((m) => m.title === model && !m.locked)
@@ -442,7 +472,6 @@ export class GeminiWebSession implements EngineSession {
 
 export class GeminiWebDriver implements EngineDriver {
   private sessions = new Set<EngineSession>()
-  private catalog?: Catalog
   constructor(private browser: GeminiBrowser, private tools?: GeminiTools) {}
 
   createSession(profile: Profile, meta: SessionMeta, host: EngineHost): EngineSession {
@@ -467,13 +496,30 @@ export class GeminiWebDriver implements EngineDriver {
     }
   }
 
+  /** What the last look found (a check, a sign-in, a message in a chat). Pages ask this on their own, so it never opens a tab. */
   async status(profile: Profile): Promise<AccountStatus> {
+    const seen = this.browser.account?.read()
+    if (seen?.profileId !== profile.id) return { profileId: profile.id, loggedIn: false, checkedAt: 0 }
+    return { ...this.told(profile, seen.loggedIn, seen.email), checkedAt: seen.at }
+  }
+
+  private told(profile: Profile, loggedIn: boolean, email?: string): AccountStatus {
+    return loggedIn
+      ? { profileId: profile.id, loggedIn, email: email || undefined, detail: tr("Abonamentul tău Gemini din browserul Jolty") }
+      : { profileId: profile.id, loggedIn, error: LOGIN_MESSAGE() }
+  }
+
+  /** Looks at the page itself, in a tab that opens for a moment: only when the user asked for it. */
+  async check(profile: Profile): Promise<AccountStatus> {
     try {
       return await this.look(async (page) => {
         const a = await page.eval<{ composer: boolean; email: string }>(ACCOUNT_SCRIPT)
-        return a.composer
-          ? { profileId: profile.id, loggedIn: true, email: a.email || undefined, detail: tr("Abonamentul tău Gemini din browserul Jolty") }
-          : { profileId: profile.id, loggedIn: false, error: LOGIN_MESSAGE() }
+        if (a.composer && catalogStale(this.browser)) {
+          const menu = await page.eval<MenuRead>(MENU_SCRIPT).catch(() => undefined)
+          if (menu) keepCatalog(this.browser, menu)
+        }
+        this.browser.account?.write({ profileId: profile.id, at: Date.now(), loggedIn: a.composer, email: a.email || undefined })
+        return this.told(profile, a.composer, a.email)
       })
     } catch (e) {
       return { profileId: profile.id, loggedIn: false, error: e instanceof Error ? e.message : String(e) }
@@ -487,7 +533,7 @@ export class GeminiWebDriver implements EngineDriver {
       const end = Date.now() + 5 * 60_000
       while (Date.now() < end) {
         const a = await page.eval<{ composer: boolean }>(ACCOUNT_SCRIPT).catch(() => ({ composer: false }))
-        if (a.composer) return this.status(profile)
+        if (a.composer) return this.check(profile)
         await sleep(2000)
       }
     } finally {
@@ -500,25 +546,10 @@ export class GeminiWebDriver implements EngineDriver {
     throw new Error(tr("Deconectarea se face din contul tău Google, în browser."))
   }
 
+  /** The list as it was last read from a page that was open anyway (keepCatalog). Asking for it never opens a tab: list_models, the
+   *  model picker and the checks in the background all come here, and a Gemini window jumping up for them is nothing the user asked for. */
   async models(): Promise<ModelOption[]> {
-    const cached = this.catalog ?? this.browser.catalog?.read()
-    if (cached && Date.now() - cached.at < 12 * 3600_000) return cached.models
-    // the picker asks for every account when it opens: that must not wake the browser up, so without it the old list (or none) is the answer
-    if (!this.browser.connected()) return cached?.models ?? []
-    try {
-      const models = await this.look(async (page) => {
-        const menu = await page.eval<MenuRead>(MENU_SCRIPT)
-        await page.eval(CLOSE_MENU_SCRIPT)
-        return parseMenu(menu)
-      })
-      if (!models.length) throw new Error(LOGIN_MESSAGE())
-      this.catalog = { at: Date.now(), models }
-      this.browser.catalog?.write(this.catalog)
-      return models
-    } catch (e) {
-      if (cached) return cached.models
-      throw e
-    }
+    return this.browser.catalog?.read()?.models ?? []
   }
 
   async externalSessions(): Promise<ExternalSession[]> {
@@ -541,6 +572,5 @@ export class GeminiWebDriver implements EngineDriver {
   async shutdown(): Promise<void> {
     await Promise.all([...this.sessions].map((s) => s.close().catch(() => undefined)))
     this.sessions.clear()
-    this.catalog = undefined
   }
 }

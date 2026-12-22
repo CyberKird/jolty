@@ -14,16 +14,27 @@
   html.remote body {
     position: fixed;
     inset: 0;
-    min-height: var(--fill-h, 0px);
     overscroll-behavior: none;
     -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
+  }
+  /* a home screen app on an iPhone runs under the status bar, but iOS lays it out that much shorter than the screen and cuts off
+     whatever is painted past the end of the document. A fixed body adds nothing to the document's length, so a taller one was cut
+     through the message box with an empty band under it. Here the document itself is as tall as the screen (--fill-h), the body is
+     in it, and its transform makes it the box that fixed panes (drawer, sheets, previews) fill. */
+  html.remote.fill {
+    height: var(--fill-h);
+  }
+  html.remote.fill body {
+    position: absolute;
+    inset: 0 0 auto;
+    height: var(--fill-h);
+    transform: translateY(0);
   }
   /* a field has focus: the page is the visible area, moved with it (iOS scrolls the page up to show the field) */
   html.remote.vv body {
     bottom: auto;
     height: var(--vvh, 100%);
-    min-height: 0;
     transform: translateY(var(--vvt, 0px));
   }
   html.remote button,
@@ -114,7 +125,7 @@
     padding: 20px max(16px, env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   }
   html.remote .composer-wrap {
-    padding: 0 max(10px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+    padding: 0 max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
   }
 
   html.remote .welcome {
@@ -189,7 +200,7 @@
 html.remote .pair {
   display: flex;
   flex-direction: column;
-  min-height: var(--vvh, 100dvh);
+  min-height: var(--vvh, var(--fill-h, 100dvh));
   background: var(--black);
 }
 html.remote .pair .titlebar {
@@ -774,4 +785,34 @@ html.remote .sidebar {
 html.remote .sidebar :where(.session-item, .live-item) {
   -webkit-user-select: none;
   user-select: none;
+}
+
+/* the big preview on the phone (components/ImageViewer.tsx): the image takes the whole screen, the bar keeps clear of the notch */
+html.remote .lightbox {
+  padding: 0;
+  border-radius: 0;
+  background: rgba(0, 0, 0, 0.96);
+}
+html.remote .lightbox img {
+  max-width: 100vw;
+  max-height: var(--fill-h, 100dvh);
+  border-radius: 0;
+  -webkit-touch-callout: default;
+}
+/* its own layer only while fingers move it: kept as a layer, iOS shows a zoomed image blurred */
+html.remote .lightbox-zoom {
+  will-change: auto;
+}
+html.remote .lightbox[data-moving] .lightbox-zoom {
+  will-change: transform;
+}
+html.remote .lightbox-bar {
+  padding: calc(8px + env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 20px max(16px, env(safe-area-inset-left));
+}
+html.remote .lightbox-bar .lightbox-btn {
+  min-width: 44px;
+  height: 44px;
+}
+html.remote .lightbox-hint {
+  bottom: calc(20px + env(safe-area-inset-bottom));
 }

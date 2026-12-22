@@ -4,7 +4,7 @@
 
 ### New
 
-- Messages have their own menu: reply to one of your messages or mention an earlier message in the box, and see which messages a reply refers to.
+- Messages have their own menu: reply to a message or mention an earlier one in the box, and see which messages a reply refers to.
 - Subagents are visible: when the model starts its own helpers, a bar in the chat shows them, and you can open one and read what it is doing.
 - One status mark for a turn. The three working dots move into the footer of the finished answer and turn into its end mark; stopped and failed turns have their own marks.
 - Diagnostics and clean-up in Settings: copy a local log of crashes and errors (keys, e-mails and your user path are removed from it), or delete all Jolty data after Windows asks you to confirm.
@@ -24,11 +24,17 @@
 - In Frost, the quick entry box can be read again.
 - In Glass and Frost, messages passing under the chat's header are blurred along its whole height, so its title stays readable, and the sidebar is no longer cut on its left in a narrow window.
 - In Glass and Frost, the Live panel that opens over the chat in a narrow window is solid, so the messages behind it no longer run through its text.
-- In a narrow window, the whole interface can no longer slide sideways when you select text up to the edge.
+- In a narrow window, the whole interface can no longer slide sideways and stay there.
 - In a short window the sidebar keeps a few conversations in sight, and the new chat's message box is no longer cut off.
 - "Save" in Settings no longer undoes a theme you just picked.
 - Automatic updates that you turned off stay off after a restart.
 - Quitting waits for the copy of your Obsidian vault to be written whole.
+- Phone: the empty band under the message box in the home screen app is gone, and the box is no longer cut off at its bottom edge.
+- Phone: pictures open full screen with pinch to zoom, pan and double tap, in full resolution. Save sends them to the phone, and Back closes the preview.
+- Tables: on touch screens and in narrow places the MD, TSV and CSV buttons sit above the table instead of covering its titles.
+- A full disk no longer crashes Jolty. What could not be saved waits in memory and is written when there is room, and you are told.
+- Listing models or opening Accounts no longer opens Gemini in the browser: the page shows the last known status, and Gemini opens only when you press Check.
+- Conversations are named after what you asked, not after the project folder; a plain greeting gets its title from your first real request.
 
 ## 0.41.0
 

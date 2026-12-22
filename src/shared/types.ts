@@ -95,6 +95,8 @@ export interface AccountStatus {
   plan?: string
   detail?: string
   error?: string
+  /** a status kept from the last look (Gemini: looking opens a tab, so only the user's click does it): when that was; 0: never looked */
+  checkedAt?: number
 }
 
 /** Jolty's permission modes, mapped onto each engine's own settings. */
@@ -373,6 +375,8 @@ export type ChatEvent =
   | { type: 'seen'; sessionId: string }
   /** a preference was saved: every window and phone reads the settings again */
   | { type: 'settingsChanged' }
+  /** Jolty's files cannot be saved (once per outage): the disk is full, or the data folder cannot be written */
+  | { type: 'diskProblem'; full: boolean }
   /** Jolty is about to restart to install an update: the phones say so and reconnect */
   | { type: 'restarting' }
 
@@ -681,7 +685,10 @@ export interface JoltyApi {
     remove(id: string): Promise<void>
     /** saves the list order (accounts page, live usage, model picker) */
     reorder(ids: string[]): Promise<void>
+    /** safe to ask from any page: it never opens a tab or a window */
     status(id: string): Promise<AccountStatus>
+    /** the user asked to look now: for Gemini this opens its page in the Jolty browser */
+    check(id: string): Promise<AccountStatus>
     login(id: string): Promise<AccountStatus>
     logout(id: string): Promise<AccountStatus>
     models(id: string): Promise<ModelOption[]>
@@ -921,6 +928,8 @@ export interface JoltyApi {
     notificationsBlocked(): Promise<boolean>
     /** Jolty files found damaged since the last call; `restored` = the previous good copy was put back */
     damagedFiles(): Promise<Array<{ name: string; restored: boolean }>>
+    /** Jolty's files cannot be saved right now; undefined when all is well */
+    diskProblem(): Promise<{ full: boolean } | undefined>
     /** versions, this PC's basics and the end of the local log (cleaned of keys, e-mails and the user's name), for a bug report */
     diagnostics(extra?: Record<string, string>): Promise<string>
     /** opens the folder with Jolty's local log */

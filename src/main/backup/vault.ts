@@ -7,6 +7,7 @@ import path from 'path'
 import { createHash } from 'crypto'
 import { app } from 'electron'
 import { dataDir, loadProfiles, loadSessions } from '../store'
+import { writeAtomic } from '../disk'
 import { buildPack } from '../share-pack'
 import { localItems } from '../share-pack-local'
 import type { Config, Provider } from './types'
@@ -42,10 +43,7 @@ export function loadCache(id: string): LocalCache {
 }
 
 function saveCache(id: string, c: LocalCache): void {
-  const f = stateFile(id)
-  fs.mkdirSync(path.dirname(f), { recursive: true })
-  fs.writeFileSync(`${f}.tmp`, JSON.stringify(c))
-  fs.renameSync(`${f}.tmp`, f)
+  writeAtomic(stateFile(id), JSON.stringify(c))
 }
 
 export const forgetCache = (id: string): void => fs.rmSync(stateFile(id), { force: true })

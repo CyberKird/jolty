@@ -87,7 +87,7 @@ export function setupGestures(): void {
     const t = e.touches[0]
     const target = e.target instanceof Element ? e.target : null
     // the screen of the PC and its sheets keep their own touches
-    if (target?.closest('.pcscreen, .sheet, .sheet-scrim, .picker-pop, .ctx')) return
+    if (target?.closest('.pcscreen, .sheet, .sheet-scrim, .picker-pop, .ctx, .lightbox')) return
     const open = useStore.getState().sidebarOpen
     if (open) pending = { mode: 'close', x0: t.clientX, y0: t.clientY }
     // from the left strip the swipe is certain; anywhere else it has to be clearly sideways (decided in onMove). A selection, a finger that rests, a code

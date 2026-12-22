@@ -176,52 +176,6 @@
   color: var(--volt);
 }
 
-.lib-lightbox {
-  position: fixed;
-  inset: 0;
-  z-index: 150;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 64px 24px 24px;
-  background: rgba(2, 2, 4, 0.86);
-  animation: lib-fade var(--t-base) var(--e-out) both;
-}
-.lib-lightbox img {
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
-  animation: lib-zoom var(--t-slow) var(--e-out) both;
-}
-.lib-lightbox-bar {
-  position: absolute;
-  top: 0;
-  inset-inline: 0;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 20px;
-  color: var(--white);
-  font-size: 13px;
-}
-.lib-lightbox-bar .ellipsis {
-  flex: 1;
-  min-width: 0;
-}
-.lib-lightbox-wait {
-  color: var(--grey);
-}
-@keyframes lib-fade {
-  from {
-    opacity: 0;
-  }
-}
-@keyframes lib-zoom {
-  from {
-    opacity: 0;
-    transform: scale(0.96);
-  }
-}
 
 @media (max-width: 760px) {
   .lib-grid {
