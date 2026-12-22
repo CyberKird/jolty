@@ -299,6 +299,15 @@ html:is([data-theme='glass'], [data-theme='frost']) #root :is(.app > .live.close
   margin: 0;
   box-shadow: none;
 }
+/* in a narrow window the panel is a drawer over the chat: solid, or the messages and the dimmed page run through its text */
+@media (max-width: 1180px) {
+  html[data-theme='glass'] #root .app:not(.no-sidebar) > .live {
+    background: var(--glass-sheen), #14131f;
+  }
+  html[data-theme='frost'] #root .app:not(.no-sidebar) > .live {
+    background: var(--glass-sheen), #f0f2fa;
+  }
+}
 /* the one place glass has real content to bend: the chat scrolls under the header and the box, so what passes beneath them is
    refracted at their edge. They float over the messages (the messages keep room for them, --composer-h comes from the box). */
 html:is([data-theme='glass'], [data-theme='frost']) .main:has(> .messages) {

@@ -23,6 +23,8 @@
 - In Glass and Frost, "Report a problem" and the merge assistant are no longer cut off by the sidebar, and dialogs are no longer see-through.
 - In Frost, the quick entry box can be read again.
 - In Glass and Frost, messages passing under the chat's header are blurred along its whole height, so its title stays readable, and the sidebar is no longer cut on its left in a narrow window.
+- In Glass and Frost, the Live panel that opens over the chat in a narrow window is solid, so the messages behind it no longer run through its text.
+- In a narrow window, the whole interface can no longer slide sideways when you select text up to the edge.
 - In a short window the sidebar keeps a few conversations in sight, and the new chat's message box is no longer cut off.
 - "Save" in Settings no longer undoes a theme you just picked.
 - Automatic updates that you turned off stay off after a restart.

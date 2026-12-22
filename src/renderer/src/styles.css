@@ -170,6 +170,11 @@ a {
 .resizing .app {
   transition: none;
 }
+/* the closed Live drawer waits past the right edge: clipped here, not only hidden by the body, or a text selection dragged to that edge
+   (anything that scrolls into view) slides the whole window sideways and leaves it there */
+html:not(.remote) .app {
+  overflow: clip;
+}
 .app.no-sidebar {
   grid-template-columns: 0 minmax(0, 1fr) auto;
 }
@@ -3633,12 +3638,8 @@ html:is([data-theme='glass'], [data-theme='frost']) .question-option kbd {
 
 /* near the window's smallest height the sidebar's foot and the new chat's message box stay on screen (a phone has its own rules) */
 @media (max-height: 780px) and (min-width: 761px) {
-  .session-list {
-    min-height: 96px;
-  }
-  /* the last to give way: the usage and the list shrink first */
   .nav {
-    flex: 0 0.02 auto;
+    flex: 0 1 auto;
     min-height: 116px;
     overflow-y: auto;
   }
