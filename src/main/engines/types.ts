@@ -47,7 +47,10 @@ export interface EngineSession {
 /** Everything Jolty does with one engine for one profile. */
 export interface EngineDriver {
   createSession(profile: Profile, meta: SessionMeta, host: EngineHost): EngineSession
+  /** asked by pages and background checks on their own: must not open a tab or a window */
   status(profile: Profile): Promise<AccountStatus>
+  /** the same, on the user's click, when a real look has to open something */
+  check?(profile: Profile): Promise<AccountStatus>
   login(profile: Profile): Promise<AccountStatus>
   logout(profile: Profile): Promise<AccountStatus>
   models(profile: Profile): Promise<ModelOption[]>

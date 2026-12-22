@@ -21,6 +21,7 @@
     "test:disk-full": "esbuild test/disk-full-test.ts --bundle --platform=node --format=esm --alias:electron=./test/electron-stub.ts --alias:@shared=./src/shared --outfile=out-test/disk-full-test.mjs --log-level=warning && node --test out-test/disk-full-test.mjs",
     "test:disk-full-ui": "electron-vite build && node test/disk-full-ui.mjs",
     "test:auto-title": "esbuild test/auto-title-test.ts --bundle --platform=node --format=cjs --outfile=out-test/auto-title-test.cjs --log-level=warning && node --test out-test/auto-title-test.cjs",
+    "test:pages-quiet-ui": "electron-vite build && node test/pages-quiet-ui.mjs",
     "test:plural": "esbuild test/plural-test.ts --bundle --platform=node --format=cjs --outfile=out-test/plural-test.cjs --log-level=warning && node --test out-test/plural-test.cjs",
     "test:phone-scroll": "esbuild test/phone-scroll-test.ts --bundle --platform=node --format=cjs --outfile=out-test/phone-scroll-test.cjs --log-level=warning && node --test out-test/phone-scroll-test.cjs",
     "test:store": "esbuild test/store-test.ts --bundle --platform=node --format=esm --alias:electron=./test/electron-stub.ts --alias:@shared=./src/shared --outfile=out-test/store-test.mjs --log-level=warning && node --test out-test/store-test.mjs",

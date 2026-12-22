@@ -309,6 +309,7 @@ function registerIpc(): void {
   handle('profiles:remove', (id: string) => jolty.removeProfile(id))
   handle('profiles:reorder', (ids: unknown) => void store.reorderProfiles(ids))
   handle('profiles:status', (id: string) => jolty.status(id))
+  handle('profiles:check', (id: string) => jolty.checkAccount(id))
   handle('profiles:login', (id: string) => jolty.login(id))
   handle('profiles:logout', (id: string) => jolty.logout(id))
   handle('profiles:models', (id: string) => jolty.models(id))

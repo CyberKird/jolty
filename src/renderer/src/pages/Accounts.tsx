@@ -8,7 +8,7 @@ import { CONNECT_PROVIDERS } from '@shared/setup'
 import { ProfileDot } from '../components/Chat'
 import { UncensoredMark } from '../components/ModelPicker'
 import { LimitResets } from '../components/LimitResets'
-import { api, ENGINE_LABEL, errMsg, levelColor, resetAt, resetIn, useStore } from '../store'
+import { api, ENGINE_LABEL, errMsg, levelColor, resetAt, resetIn, timeAgo, useStore } from '../store'
 import { tr, trn } from '@shared/i18n'
 import { useExitClose } from '../usePresence'
 import { useShallow } from 'zustand/shallow'
@@ -110,6 +110,17 @@ function ProfileCard({ profile, onEdit, dragProps }: { profile: Profile; onEdit:
     setStatus(s)
     return s
   }
+  /** the button: this one may open the engine's page to look (Gemini), opening Accounts never does */
+  const check = async (): Promise<void> => {
+    setBusy(true)
+    try {
+      setStatus(await api.profiles.check(profile.id))
+    } catch (err) {
+      toast(errMsg(err), true)
+    } finally {
+      setBusy(false)
+    }
+  }
   useEffect(() => {
     polling.current = true
     void refresh()
@@ -163,6 +174,8 @@ function ProfileCard({ profile, onEdit, dragProps }: { profile: Profile; onEdit:
           <span className="tag">{tr("se verifică...")}</span>
         ) : status.loggedIn ? (
           <span className="tag good">{tr("conectat")}</span>
+        ) : status.checkedAt === 0 ? (
+          <span className="tag">{tr("Neverificat")}</span>
         ) : (
           <span className="tag warn">{tr("neconectat")}</span>
         )}
@@ -177,10 +190,15 @@ function ProfileCard({ profile, onEdit, dragProps }: { profile: Profile; onEdit:
           {status.error}
         </div>
       )}
+      {Boolean(status?.checkedAt) && (
+        <div className="faint small" style={{ marginBottom: 10 }}>
+          {tr("Ultima verificare: {when}", { when: timeAgo(status!.checkedAt!) })}
+        </div>
+      )}
       {profile.auth === 'subscription' && <LimitMeters profileId={profile.id} />}
       {profile.auth === 'subscription' && profile.engine === 'claude' && <LimitResets profile={profile} />}
       <div className="row wrap" style={{ marginTop: 12 }}>
-        {profile.auth === 'existing' && <button className="btn small" onClick={() => void refresh()}><RefreshCw size={14} /> {tr("Verifică {agent}", { agent: ENGINE_LABEL[profile.engine] })}</button>}
+        {profile.auth === 'existing' && <button className="btn small" disabled={busy} onClick={() => void check()}><RefreshCw size={14} /> {tr("Verifică {agent}", { agent: ENGINE_LABEL[profile.engine] })}</button>}
         {!status?.loggedIn && ((profile.auth !== 'endpoint' && profile.auth !== 'existing') || profile.engine === 'gemini') && (
           <button className="btn primary small" disabled={busy} onClick={() => void login()}>
             <LogIn size={14} /> {profile.auth === 'subscription' ? tr("Conectează contul") : tr("Conectează cheia")}
