@@ -25,7 +25,7 @@
 - "Save" in Settings no longer undoes a theme you just picked.
 - Automatic updates that you turned off stay off after a restart.
 - A full disk no longer crashes Jolty. What could not be saved waits in memory and is written when there is room, and you are told.
-- Listing models no longer opens Gemini in the browser.
+- Listing models or opening Accounts no longer opens Gemini in the browser: the page shows the last known status, and Gemini opens only when you press Check.
 - Conversations are named after what you asked, not after the project folder; a plain greeting gets its title from your first real request.
 
 ## 0.41.0
