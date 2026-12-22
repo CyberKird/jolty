@@ -83,17 +83,18 @@ export class PhoneMedia {
     return channel === 'sessions:history' && Array.isArray(value) ? value.map((x) => this.item(x)) : value
   }
 
-  /** Serves a linked picture, smaller; undefined when the link is not (or no longer) known. */
-  serve(pathname: string): { data: Buffer; mime: string } | undefined {
+  /** Serves a linked picture, smaller, or as the PC keeps it (`full`: the preview zooms into it and saves it); undefined when the link is not (or no longer) known. */
+  serve(pathname: string, full = false): { data: Buffer; mime: string } | undefined {
     if (!pathname.startsWith(PREFIX)) return undefined
     const id = pathname.slice(PREFIX.length)
     const url = this.byId.get(id)
     if (!url) return undefined
-    const hit = this.small.get(id)
+    const hit = full ? undefined : this.small.get(id)
     if (hit) return hit
     const m = /^data:(image\/[\w+.-]+);base64,/.exec(url)
     if (!m) return undefined
     const raw = Buffer.from(url.slice(m[0].length), 'base64')
+    if (full) return { data: raw, mime: m[1] }
     let out: { data: Buffer; mime: string } = { data: raw, mime: m[1] }
     try {
       const s = this.shrink?.(raw, m[1])

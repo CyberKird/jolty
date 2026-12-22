@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { ChatView, NewChat } from './components/Chat'
 import wordmark from './assets/joltarise-wordmark-volt.svg'
 import { ContextMenu } from './components/ContextMenu'
+import { ViewerHost } from './components/ImageViewer'
 import { LivePanel } from './components/LivePanel'
 import { WhatsNewHost } from './components/WhatsNew'
 import { ShortcutsHost } from './components/Shortcuts'
@@ -240,6 +241,7 @@ export function App() {
       {/* shown only while the live panel is a drawer (CSS): dims the chat, a click closes the drawer */}
       {isChat && <div className="live-scrim" data-state={liveOpen ? 'open' : 'closed'} onClick={() => setLiveOpen(false)} aria-hidden />}
       <ContextMenu />
+      <ViewerHost />
       <PowerBar />
       <ScreenBar />
       {document.documentElement.classList.contains('remote') && (

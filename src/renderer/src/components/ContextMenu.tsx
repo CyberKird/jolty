@@ -1,7 +1,7 @@
 // The right-click menu, drawn in Jolty's theme (not the Windows one). Every place that wants a menu builds a list of
 // entries; whatever nobody claimed falls to the document-level listener, which reads links, paths, code and selections.
 import { ClipboardPaste, Copy, Download, ExternalLink, FileCode, FolderOpen, Image as ImageIcon, Link, Redo2, Scissors, Table2, TextSelect, Undo2, type LucideIcon } from 'lucide-react'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { create } from 'zustand'
 import { quotePath, resolvePath, shellCommand, tableText } from '@shared/copy-values'
@@ -10,6 +10,7 @@ import { chipText } from '../copy'
 import { api, errMsg, useStore } from '../store'
 import { tr } from '@shared/i18n'
 import { usePresence } from '../usePresence'
+import { onPhone } from '../remote/save-image'
 
 export interface MenuItem {
   label: string
@@ -71,6 +72,14 @@ export function imageItems(image: string, name: string): Entry[] {
     { label: tr("Salvează imaginea..."), icon: Download, run: () => void api.app.image('save', image, name) },
     { label: tr("Deschide imaginea"), icon: ImageIcon, run: () => void api.app.image('open', image, name) }
   ]
+}
+
+/** An image on the phone keeps the system's own menu under a held finger (Save to Photos, Copy, Share): Jolty's items act on the PC. */
+export const ownImageMenu = (el: Element | null): boolean => onPhone() && Boolean(el?.matches('img'))
+
+export function imageMenu(e: ReactMouseEvent<HTMLElement>, image: string, imageName: string): void {
+  e.stopPropagation()
+  if (!onPhone()) showMenu(e, imageItems(image, imageName))
 }
 
 /** A copy chip: its value, and for a path or a link what can be done with it. */
@@ -156,7 +165,7 @@ export function ContextMenu() {
   // anything nobody built a menu for: what the click landed on decides
   useEffect(() => {
     const onMenu = (e: MouseEvent): void => {
-      if (e.defaultPrevented) return
+      if (e.defaultPrevented || ownImageMenu(e.target as Element)) return
       showMenu(e, itemsAt(e.target as Element))
     }
     document.addEventListener('contextmenu', onMenu)

@@ -1993,5 +1993,7 @@
  "Înapoi la agenți (Esc)": "एजेंट सूची पर वापस (Esc)",
  "Fișierul acestui agent nu mai e pe disc.": "इस एजेंट की फ़ाइल अब डिस्क पर नहीं है।",
  "Încarcă mesajele mai vechi ale agentului": "एजेंट के पुराने संदेश लोड करें",
- "Mai vechi ({n})": "पुराने ({n})"
+ "Mai vechi ({n})": "पुराने ({n})",
+ "Ține apăsat pe imagine, apoi alege salvarea în Poze.": "तस्वीर को दबाकर रखें, फिर उसे Photos में सेव करना चुनें।",
+ "Imaginea s-a descărcat pe telefon.": "तस्वीर फ़ोन पर डाउनलोड हो गई।"
 }

@@ -1990,5 +1990,7 @@
  "Înapoi la agenți (Esc)": "에이전트로 돌아가기 (Esc)",
  "Fișierul acestui agent nu mai e pe disc.": "이 에이전트의 파일이 더 이상 디스크에 없습니다.",
  "Încarcă mesajele mai vechi ale agentului": "에이전트의 이전 메시지 불러오기",
- "Mai vechi ({n})": "이전 ({n})"
+ "Mai vechi ({n})": "이전 ({n})",
+ "Ține apăsat pe imagine, apoi alege salvarea în Poze.": "이미지를 길게 누른 다음 사진 앱에 저장을 선택하세요.",
+ "Imaginea s-a descărcat pe telefon.": "이미지를 휴대폰에 다운로드했습니다."
 }

@@ -1990,5 +1990,7 @@
  "Înapoi la agenți (Esc)": "العودة إلى الوكلاء (Esc)",
  "Fișierul acestui agent nu mai e pe disc.": "ملف هذا الوكيل لم يعد موجودًا على القرص.",
  "Încarcă mesajele mai vechi ale agentului": "تحميل الرسائل الأقدم للوكيل",
- "Mai vechi ({n})": "الأقدم ({n})"
+ "Mai vechi ({n})": "الأقدم ({n})",
+ "Ține apăsat pe imagine, apoi alege salvarea în Poze.": "اضغط مطولاً على الصورة، ثم اختر حفظها في الصور.",
+ "Imaginea s-a descărcat pe telefon.": "تم تنزيل الصورة على الهاتف."
 }

@@ -8,7 +8,8 @@ import { lineNumbers, markOf, type ReviewComment } from '@shared/review'
 import type { FileDiff } from '@shared/types'
 import { api, errMsg, useStore } from '../store'
 import { chipText, copyText, runAct } from '../copy'
-import { imageItems, showMenu } from './ContextMenu'
+import { onPhone } from '../remote/save-image'
+import { openViewer } from './ImageViewer'
 import { tr } from '@shared/i18n'
 import { markMentionSizes } from './mention-sizes'
 import { embeddable, needsClick } from '@shared/chat-image'
@@ -207,11 +208,6 @@ function onLinkClick(e: MouseEvent<HTMLDivElement>): void {
   void opened.catch((err) => useStore.getState().toast(errMsg(err), true))
 }
 
-export function imageMenu(e: MouseEvent<HTMLElement>, image: string, imageName: string): void {
-  e.stopPropagation()
-  showMenu(e, imageItems(image, imageName))
-}
-
 /** One click handler for everything inside a message: copy buttons, copy chips and links. */
 function onMdClick(e: MouseEvent<HTMLDivElement>): void {
   const t = e.target as HTMLElement
@@ -226,8 +222,9 @@ function onMdClick(e: MouseEvent<HTMLDivElement>): void {
     return loadImages(box.parentElement)
   }
   if (act) return runAct(act)
-  // a shown image opens full size in the PC's image viewer
+  // a shown image opens full size: in the PC's image viewer, or on the phone in Jolty's own preview
   const img = t.closest<HTMLImageElement>('.md-img img')
+  if (img && img.src.startsWith('data:image/') && onPhone()) return openViewer(img.src, img.alt || tr("imagine"))
   if (img && img.src.startsWith('data:image/')) return void api.app.image('open', img.src, img.alt || 'imagine')
   const chip = t.closest<HTMLElement>('code.cv')
   // dragging over a chip to select it is not a click to copy; a chip inside a link follows the link

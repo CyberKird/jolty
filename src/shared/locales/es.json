@@ -1998,5 +1998,7 @@
  "Înapoi la agenți (Esc)": "Volver a los agentes (Esc)",
  "Fișierul acestui agent nu mai e pe disc.": "El archivo de este agente ya no está en el disco.",
  "Încarcă mesajele mai vechi ale agentului": "Cargar los mensajes anteriores del agente",
- "Mai vechi ({n})": "Anteriores ({n})"
+ "Mai vechi ({n})": "Anteriores ({n})",
+ "Ține apăsat pe imagine, apoi alege salvarea în Poze.": "Mantén pulsada la imagen y elige guardarla en Fotos.",
+ "Imaginea s-a descărcat pe telefon.": "La imagen se ha descargado en el teléfono."
 }
