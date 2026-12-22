@@ -12,12 +12,14 @@ function fixture() {
   const calls: { method: string; params: any }[] = []
   let start: (() => Promise<any>) | undefined
   let compact: (() => Promise<any>) | undefined
+  let steer: ((params: any) => Promise<any>) | undefined
   const rpc = {
     request: async (method: string, params: any) => {
       calls.push({ method, params })
       if (method === 'thread/start') return { thread: { id: 'thread' }, model: 'test' }
       if (method === 'turn/start') return start ? start() : { turn: { id: 'turn', status: 'inProgress' } }
       if (method === 'thread/compact/start' && compact) return compact()
+      if (method === 'turn/steer') return steer ? steer(params) : { turnId: params.expectedTurnId }
       return {}
     },
     respond: () => {}
@@ -37,6 +39,10 @@ function fixture() {
     session, events, calls,
     start: (fn: () => Promise<any>) => { start = fn },
     compact: (fn: () => Promise<any>) => { compact = fn },
+    steer: (fn: (params: any) => Promise<any>) => { steer = fn },
+    /** what each request of this kind said, in order */
+    said: (method: string) => calls.filter((c) => c.method === method).map((c) => c.params.input.map((i: any) => i.text).join('+')),
+    statuses: () => events.filter((e) => e.type === 'status').map((e) => e.status),
     status: () => events.filter((e) => e.type === 'status').at(-1),
     notify: (method: string, params: any = {}) => session.onNotification(method, { threadId: 'thread', ...params })
   }
@@ -132,10 +138,12 @@ test('duplicate completion cannot clear a newer pending start', async () => {
   await new Promise((resolve) => setImmediate(resolve))
   f.notify('turn/completed', { turn: { id: 'turn', status: 'completed' } })
   assert.equal(f.status()?.status, 'running')
-  await assert.rejects(f.session.send('third'), /lucrează deja/)
+  await f.session.send('third')
   release()
   await sending
   assert.equal(f.calls.filter((c) => c.method === 'turn/start').length, 2)
+  // written before the turn had an id: it goes in as soon as it has one
+  assert.deepEqual(f.said('turn/steer'), ['third'])
 })
 
 test('terminal notification permits the next queued message before the old acknowledgement', async () => {
@@ -199,4 +207,95 @@ test('stop is honored when an item supplies the turn ID before a start timeout',
   release()
   await sending
   assert.equal(f.calls.filter((c) => c.method === 'turn/interrupt').length, 1)
+})
+
+// ---------------------------------------------------------------- a message written while Codex works
+const tick = () => new Promise((resolve) => setTimeout(resolve, 5))
+
+test('a message sent during a turn is steered into it and the chat stays running', async () => {
+  const f = fixture()
+  await f.session.send('first')
+  await f.session.send('second')
+  assert.deepEqual(f.said('turn/start'), ['first'])
+  assert.deepEqual(f.said('turn/steer'), ['second'])
+  assert.equal(f.calls.find((c) => c.method === 'turn/steer')?.params.expectedTurnId, 'turn')
+  f.notify('turn/completed', { turn: { id: 'turn', status: 'completed' } })
+  await tick()
+  assert.deepEqual(f.statuses(), ['running', 'idle'])
+  assert.deepEqual(f.said('turn/start'), ['first'], 'a message the turn took is not sent twice')
+})
+
+test('a turn that cannot be steered is followed by the message on its own, still running in between', async () => {
+  const f = fixture()
+  f.steer(async () => { throw new Error('turn/steer: cannot steer a compact turn') })
+  await f.session.send('first')
+  await f.session.send('second')
+  await f.session.send('third')
+  assert.equal(f.status()?.status, 'running')
+  f.start(async () => ({ turn: { id: 'turn-2', status: 'inProgress' } }))
+  // Codex reports the idle thread before the end of the turn
+  f.notify('thread/status/changed', { status: { type: 'idle' } })
+  f.notify('turn/completed', { turn: { id: 'turn', status: 'completed' } })
+  await tick()
+  assert.deepEqual(f.said('turn/start'), ['first', 'second+third'])
+  assert.deepEqual(f.statuses(), ['running'])
+  f.notify('turn/completed', { turn: { id: 'turn-2', status: 'completed' } })
+  assert.deepEqual(f.statuses(), ['running', 'idle'])
+})
+
+test('a turn that ends while the message is on its way to it does not lose the message', async () => {
+  const f = fixture()
+  let refuse!: () => void
+  f.steer(() => new Promise((_, reject) => { refuse = () => reject(new Error('turn/steer: no active turn')) }))
+  await f.session.send('first')
+  const second = f.session.send('second')
+  await tick()
+  f.notify('turn/completed', { turn: { id: 'turn', status: 'completed' } })
+  assert.equal(f.status()?.status, 'running')
+  f.start(async () => ({ turn: { id: 'turn-2', status: 'inProgress' } }))
+  refuse()
+  await second
+  await tick()
+  assert.deepEqual(f.said('turn/start'), ['first', 'second'])
+  assert.deepEqual(f.statuses(), ['running'])
+})
+
+test('a message written during a compaction starts the next turn', async () => {
+  const f = fixture()
+  await f.session.compact()
+  await f.session.send('after')
+  f.notify('thread/status/changed', { status: { type: 'idle' } })
+  await tick()
+  assert.deepEqual(f.said('turn/start'), ['after'])
+  assert.equal(f.status()?.status, 'running')
+})
+
+test('Stop holds what the turn had not taken; the next message brings it along', async () => {
+  const f = fixture()
+  f.steer(async () => { throw new Error('no') })
+  await f.session.send('first')
+  await f.session.send('waiting')
+  await f.session.send('taken back')
+  f.session.takeBack()
+  await f.session.interrupt()
+  f.notify('turn/completed', { turn: { id: 'turn', status: 'interrupted' } })
+  await tick()
+  assert.equal(f.status()?.status, 'idle')
+  assert.deepEqual(f.said('turn/start'), ['first'])
+  f.start(async () => ({ turn: { id: 'turn-2', status: 'inProgress' } }))
+  await f.session.send('go on')
+  assert.deepEqual(f.said('turn/start'), ['first', 'waiting+go on'])
+})
+
+test('a failed turn shows its error and still goes on with what was written meanwhile', async () => {
+  const f = fixture()
+  f.steer(async () => { throw new Error('no') })
+  await f.session.send('first')
+  await f.session.send('second')
+  f.start(async () => ({ turn: { id: 'turn-2', status: 'inProgress' } }))
+  f.notify('turn/completed', { turn: { id: 'turn', status: 'failed', error: { message: 'boom' } } })
+  await tick()
+  assert.deepEqual(f.said('turn/start'), ['first', 'second'])
+  assert.equal(f.status()?.status, 'running')
+  assert.ok(f.events.some((e) => e.type === 'item' && e.item.kind === 'notice' && e.item.text === 'boom'))
 })

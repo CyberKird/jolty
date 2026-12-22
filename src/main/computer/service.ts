@@ -35,6 +35,8 @@ export interface ComputerHost {
   trust(key: string): void
   mode(sid: string): PermissionMode | undefined
   enabled(sid: string): boolean
+  /** every call of this chat is asked about here (a session whose lead is in Manual mode, while its own engine asks nothing) */
+  askEach?(sid: string): boolean
   ask(sid: string, q: AskInput): Promise<PermissionDecision>
   notice(sid: string, text: string, level: 'info' | 'warn' | 'error'): void
   clipboard: { readText(): Promise<string>; writeText(t: string): Promise<void>; hasImage(): Promise<boolean> }
@@ -340,6 +342,10 @@ export class ComputerService {
     if (!def) return fail(`Unknown tool ${name}`)
     if (!this.host.enabled(s.sid) || this.killed.has(s.sid)) return fail('Computer control is off for this chat. Do not try again; tell the user.')
     try {
+      if (this.host.askEach?.(s.sid)) {
+        const detail = Object.keys(args).length ? JSON.stringify(args, null, 2).slice(0, 4000) : undefined
+        if ((await this.host.ask(s.sid, { title: name, detail })) === 'deny') throw new UserError('The user declined this action. Do not retry it; ask what they want instead.')
+      }
       return await Promise.race([
         def.run(this, s, args),
         this.sleep(110000).then(() => {

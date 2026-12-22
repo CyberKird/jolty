@@ -1,3 +1,4 @@
+import { sessionStep } from '../src/shared/session-steps'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { ChatItem } from '../src/shared/types'
@@ -139,4 +140,20 @@ test('a card stays live (its arc turns) while the agent works on it, thinking af
   items = [user('u'), tool('a', 'running'), think('t')]
   run = stepRuns(items).runs[0]
   assert.equal(cardLive(items, run, false), false)
+})
+
+test('session tools say which conversation and what was sent, whatever the engine calls them', () => {
+  const call = (name: string, input: unknown, more: object = {}) => sessionStep({ kind: 'tool', id: 't', name, title: name, status: 'done', input, ...more } as never)
+  const id = '0f3a2c44-1111-2222-3333-444455556666'
+  const sent = { tool: 'send_to_session', ids: [id], prompt: 'Run the tests' }
+  assert.deepEqual(call('mcp__jolty__send_to_session', { id, message: ' Run the tests ' }), sent)
+  assert.deepEqual(call('jolty/send_to_session', { id, message: 'Run the tests' }), sent)
+  // OpenCode and Hermes put the name in the title, the name is only the kind of tool
+  assert.deepEqual(call('other', { id, message: 'Run the tests' }, { title: 'jolty_send_to_session' }), sent)
+  assert.deepEqual(call('mcp__jolty__start_session', { title: 'Docs', brief: 'Write them' }, { output: `Started "Docs" (id: ${id}). Its own worktree.` }), { tool: 'start_session', ids: [id], title: 'Docs', prompt: 'Write them' })
+  assert.deepEqual(call('mcp__jolty__start_session', { title: 'Docs', brief: 'Write them' }), { tool: 'start_session', ids: [], title: 'Docs', prompt: 'Write them' })
+  assert.deepEqual(call('mcp__jolty__wait_for_sessions', {}), { tool: 'wait_for_sessions', ids: [] })
+  assert.equal(call('mcp__jolty__ledger_read', {}), undefined)
+  assert.equal(call('mcp__other__send_to_session', { id }), undefined)
+  assert.equal(call('Bash', { command: 'jolty send_to_session' }), undefined)
 })

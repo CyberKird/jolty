@@ -30,6 +30,12 @@ export interface AcpAgent {
   setEffort?(rpc: JsonRpcProcess, sessionId: string, effort: string): Promise<unknown>
   /** adds what the session response does not list, such as each model's thinking levels */
   enrich?(models: ModelOption[]): Promise<ModelOption[]>
+  /**
+   * How a message reaches a turn that runs. `command`: a slash command of the agent takes it into the result of the tool that
+   * runs. `step`: the agent refuses a second prompt, so when the tool that runs is done the turn is ended there and the same
+   * conversation goes on with the message (nothing done is lost). Either way it waits for the end of the turn when no tool runs.
+   */
+  steer: { command: string; ack: RegExp } | 'step'
   /** the project's own compaction command, if it has one */
   compactCommand?: string
 }
@@ -55,6 +61,8 @@ export const HERMES: AcpAgent = {
   },
   setModel: (rpc, sessionId, modelId) => rpc.request('session/set_model', { sessionId, modelId }),
   setMode: (rpc, sessionId, modeId) => rpc.request('session/set_mode', { sessionId, modeId }),
+  // its answer to /steer is a line for a terminal, not part of the reply
+  steer: { command: 'steer', ack: /^\s*(⏩ Steer queued for the active turn|No active turn . queued for the next turn)/ },
   compactCommand: '/compact'
 }
 
@@ -91,6 +99,7 @@ export const OPENCODE: AcpAgent = {
   setModel: (rpc, sessionId, value) => rpc.request('session/set_config_option', { sessionId, configId: 'model', value }),
   setMode: (rpc, sessionId, value) => rpc.request('session/set_config_option', { sessionId, configId: 'mode', value }),
   // the level list is per model and only exists once the model is selected; "default" is opencode's own choice
+  steer: 'step',
   setEffort: (rpc, sessionId, effort) => rpc.request('session/set_config_option', { sessionId, configId: 'effort', value: effort || 'default' }),
   async enrich(models) {
     const levels = await opencodeVariants().catch(() => new Map<string, string[]>())

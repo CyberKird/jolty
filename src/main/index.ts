@@ -324,7 +324,7 @@ function registerIpc(): void {
   handle('sessions:agentView', (req) => agentsReader().view(agentViewRequest(req)))
   handle('sessions:importAll', () => jolty.importAll())
   handle('sessions:send', (id: string, text: string, attachments, parallel) => jolty.sendMessage(id, text, (attachments as never) || [], undefined, parallel === true))
-  handle('sessions:interrupt', (id: string) => jolty.interrupt(id))
+  handle('sessions:interrupt', (id: string, takeBack?: boolean) => jolty.interrupt(id, takeBack === true))
   handle('sessions:setModel', (id: string, model: string) => jolty.setModel(id, model))
   handle('sessions:setEffort', (id: string, effort: string) => jolty.setEffort(id, effort))
   handle('sessions:setPermissionMode', (id: string, mode) => jolty.setPermissionMode(id, mode as never))

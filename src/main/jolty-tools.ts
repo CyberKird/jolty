@@ -123,7 +123,7 @@ const TOOLS = [
   {
     name: 'start_session',
     description:
-      'Starts a new session for one job and returns at once; the session works on its own, with the same account, model and effort as this chat unless you name another profile, model or effort (any usable one from list_models), with the permission mode chosen in the Jolty settings (no permissions unless the user changed it) and the Jolty browser. In a git repository it gets its own worktree and branch cut from the last commit (your uncommitted changes and untracked files such as node_modules are not in it), so sessions never write the same files; it commits its work on that branch. The session does not see this conversation: the brief must hold everything it needs (goal, the files and decisions that matter, what done looks like). Up to 8 sessions work at once. Then use wait_for_sessions, and merge the branches yourself.',
+      'Starts a new session for one job and returns at once; the session works on its own, with the same account, model and effort as this chat unless you name another profile, model or effort (any usable one from list_models), with the permission mode chosen in the Jolty settings (no permissions unless the user changed it), the Jolty browser, and the computer tools when this chat has them. In a git repository it gets its own worktree and branch cut from the last commit (your uncommitted changes and untracked files such as node_modules are not in it), so sessions never write the same files; it commits its work on that branch. The session does not see this conversation: the brief must hold everything it needs (goal, the files and decisions that matter, what done looks like). Up to 8 sessions work at once. Then use wait_for_sessions, and merge the branches yourself.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -153,7 +153,7 @@ const TOOLS = [
   },
   {
     name: 'send_to_session',
-    description: 'Sends a follow-up message to a session you started (a correction, the next step). It is queued if the session is still working.',
+    description: 'Sends a follow-up message to a session you started (a correction, the next step). A session that is still working takes it in at its next step.',
     inputSchema: { type: 'object', properties: { id: { type: 'string' }, message: { type: 'string' } }, required: ['id', 'message'] }
   },
   {

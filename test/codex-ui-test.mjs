@@ -30,28 +30,45 @@ try {
   const errors = []
   win.on('pageerror', (err) => errors.push(String(err)))
   await win.locator('.session-item').first().click()
-  const input = win.locator('textarea')
-  const stop = win.getByRole('button', { name: 'Oprește (Esc)', exact: true })
+  await win.locator('.chat-title', { hasText: 'Compaction regression' }).waitFor()
+  await win.waitForTimeout(500)
+  const input = win.locator('.composer textarea')
+  const stop = win.locator('.composer .stop-kbd')
+  // whether the chat ever stopped looking live, or an error showed, between two messages
+  await win.evaluate(() => {
+    window.__gaps = 0
+    window.__errors = 0
+    let live = false
+    new MutationObserver(() => {
+      const now = Boolean(document.querySelector('.composer .stop-kbd'))
+      if (live && !now) window.__gaps++
+      live = now
+      if (document.querySelector('.pending-msg, .toast.error')) window.__errors++
+    }).observe(document.body, { subtree: true, childList: true })
+  })
   await input.fill('First message')
   await win.getByRole('button', { name: 'Trimite (Enter)', exact: true }).click()
   await stop.waitFor({ state: 'visible' })
-  await input.fill('Queued during startup')
-  await win.getByRole('button', { name: 'Pune în așteptare (Enter)', exact: true }).click()
-  await win.waitForFunction(() => document.querySelectorAll('.msg-assistant').length >= 2, null, { timeout: 45000 })
+  await input.fill('Sent during startup STEER_ME')
+  await win.getByRole('button', { name: 'Trimite (Enter)', exact: true }).click()
+  // Codex may answer both in one go: what counts is that an answer knows the second message
+  await win.locator('.msg-assistant', { hasText: '[steered]' }).first().waitFor({ timeout: 45000 })
   await stop.waitFor({ state: 'hidden', timeout: 45000 })
   assert.equal(await input.inputValue(), '')
-  console.log('PASS startup queue reaches two completed answers')
+  assert.deepEqual(await win.evaluate(() => [window.__gaps, window.__errors]), [1, 0], 'live from the first message to the last answer, no error, nothing waiting for a button')
+  console.log('PASS a message sent during startup is read and answered')
 
   await win.locator('.context-meter').click()
   await stop.waitFor({ state: 'visible' })
-  await input.fill('Queued during compaction')
-  await win.getByRole('button', { name: 'Pune în așteptare (Enter)', exact: true }).click()
+  await input.fill('Sent during compaction')
+  const before = await win.locator('.msg-assistant').count()
+  await win.getByRole('button', { name: 'Trimite (Enter)', exact: true }).click()
   await win.getByText('Conversația a fost compactată ca să încapă în context.', { exact: true }).waitFor({ timeout: 45000 })
-  await win.waitForFunction(() => document.querySelectorAll('.msg-assistant').length >= 3, null, { timeout: 45000 })
+  await win.waitForFunction((n) => document.querySelectorAll('.msg-assistant').length > n, before, { timeout: 45000 })
   await stop.waitFor({ state: 'hidden', timeout: 45000 })
   assert.equal(await input.inputValue(), '')
   assert.deepEqual(errors, [])
-  console.log('PASS compaction completes, queued message resumes, running indicator clears')
+  console.log('PASS compaction completes, the message sent meanwhile is answered, running indicator clears')
 } finally {
   await app.close()
 }
