@@ -4,6 +4,7 @@ import { nativeBrowser } from '../jbrowser/native'
 import type { Tab } from '../jbrowser/tab'
 import fs from 'fs'
 import path from 'path'
+import { writeAtomic } from '../disk'
 import { dataDir } from '../store'
 import { sleep, type Catalog, type GeminiBrowser } from './gemini-web'
 
@@ -11,7 +12,6 @@ const catalogFile = (): string => path.join(dataDir(), 'gemini-models.json')
 
 /** The real thing: a tab in the window Jolty keeps for its browser work, through the extension. */
 export const realBrowser: GeminiBrowser = {
-  connected: () => nativeBrowser.service.hub.connected,
   catalog: {
     read() {
       try {
@@ -22,7 +22,7 @@ export const realBrowser: GeminiBrowser = {
     },
     write(c) {
       try {
-        fs.writeFileSync(catalogFile(), JSON.stringify(c))
+        writeAtomic(catalogFile(), JSON.stringify(c))
       } catch {
         // a list that cannot be kept is just read again next time
       }

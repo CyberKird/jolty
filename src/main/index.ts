@@ -31,6 +31,7 @@ import * as connect from './connect'
 import * as backup from './backup'
 import { sendBugReport } from './bug-report'
 import * as diag from './diag'
+import { absorbDiskFull, diskProblem, onDiskProblem } from './disk'
 import { clearBrowserData, confirmWipe, wipeIfRequested } from './wipe'
 import * as useTime from './use-time'
 import * as obsidian from './obsidian'
@@ -567,6 +568,8 @@ function registerIpc(): void {
   handle('app:openExternal', (url: string) => openWeb(url))
   // files found damaged at start: the window says so once (store.ts moved them aside, restored the last good copy when it had one)
   handle('app:damagedFiles', () => store.damagedFiles())
+  // a disk that was already full when the window opened (disk.ts); later on the window gets the `diskProblem` event
+  handle('app:diskProblem', () => diskProblem())
   // diagnostics for a bug report (diag.ts) and "Delete all Jolty data", asked at the PC only (wipe.ts, not in remote-policy.ts)
   handle('app:diagnostics', (extra: unknown) => diag.reportFor(extra))
   handle('app:openLogs', async () => {
@@ -651,7 +654,8 @@ if (!app.requestSingleInstanceLock()) {
   app.setAppUserModelId(APP_ID)
   // "Delete all Jolty data" restarts with WIPE_ARG: the files go before anything reads them
   const wiped = wipeIfRequested()
-  diag.watch()
+  diag.watch(absorbDiskFull)
+  onDiskProblem((p) => send({ type: 'diskProblem', full: p.full }))
   if (wiped.wiped) diag.log('data', wiped.left.length ? `all data deleted, could not remove: ${wiped.left.join(', ')}` : 'all data deleted')
   // a window behind other windows (or without focus) keeps painting: the Live panel's browser picture and the
   // preview must follow the model while the user works in another app, not only when Jolty is on top

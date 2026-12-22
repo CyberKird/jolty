@@ -373,6 +373,8 @@ export type ChatEvent =
   | { type: 'seen'; sessionId: string }
   /** a preference was saved: every window and phone reads the settings again */
   | { type: 'settingsChanged' }
+  /** Jolty's files cannot be saved (once per outage): the disk is full, or the data folder cannot be written */
+  | { type: 'diskProblem'; full: boolean }
   /** Jolty is about to restart to install an update: the phones say so and reconnect */
   | { type: 'restarting' }
 
@@ -921,6 +923,8 @@ export interface JoltyApi {
     notificationsBlocked(): Promise<boolean>
     /** Jolty files found damaged since the last call; `restored` = the previous good copy was put back */
     damagedFiles(): Promise<Array<{ name: string; restored: boolean }>>
+    /** Jolty's files cannot be saved right now; undefined when all is well */
+    diskProblem(): Promise<{ full: boolean } | undefined>
     /** versions, this PC's basics and the end of the local log (cleaned of keys, e-mails and the user's name), for a bug report */
     diagnostics(extra?: Record<string, string>): Promise<string>
     /** opens the folder with Jolty's local log */

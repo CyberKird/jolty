@@ -169,6 +169,7 @@ export function App() {
         })
       })
       .catch(() => undefined)
+    void api.app.diskProblem().then((p) => p && onEvent({ type: 'diskProblem', full: p.full })).catch(() => undefined)
     void api.updates.status().then((status) => onEvent({ type: 'update', status }))
     void api.power.state().then((p) => onEvent({ type: 'power', ...p }))
     return () => {

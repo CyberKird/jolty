@@ -46,9 +46,7 @@ export interface Catalog {
 
 export interface GeminiBrowser {
   open(key: string, url: string): Promise<GeminiPage>
-  /** whether the browser is connected right now; listing models never starts the browser by itself */
-  connected(): boolean
-  /** the last model list, kept between runs so the picker does not open a Gemini tab every time */
+  /** the last model list read from the page, kept between runs: the only thing listing models looks at */
   catalog?: { read(): Catalog | undefined; write(c: Catalog): void }
 }
 
@@ -117,6 +115,16 @@ function writeFiles(items: Attachment[]): { dir: string; files: string[] } {
   }
 }
 
+/** a list older than this is read again the next time a Gemini page is open for something else */
+const CATALOG_MS = 12 * 3600_000
+
+const catalogStale = (browser: GeminiBrowser): boolean => Boolean(browser.catalog) && Date.now() - (browser.catalog?.read()?.at ?? 0) >= CATALOG_MS
+
+function keepCatalog(browser: GeminiBrowser, menu: MenuRead): void {
+  const models = parseMenu(menu)
+  if (models.length) browser.catalog?.write({ at: Date.now(), models })
+}
+
 const LOGIN_MESSAGE = (): string => tr("Nu ești conectat la Google în browserul Jolty. Deschide gemini.google.com acolo, conectează-te cu abonamentul tău și încearcă din nou.")
 
 export class GeminiWebSession implements EngineSession {
@@ -168,9 +176,15 @@ export class GeminiWebSession implements EngineSession {
   /** Model and thinking level of the chat, put on the page before the message. */
   private async choose(page: GeminiPage): Promise<void> {
     const { model, effort } = this.meta
-    if (!model && !effort) return
-    if (model === this.applied.model && effort === this.applied.effort) return
+    const same = (!model && !effort) || (model === this.applied.model && effort === this.applied.effort)
+    const stale = catalogStale(this.browser)
+    if (same && !stale) return
     const menu = await page.eval<MenuRead>(MENU_SCRIPT)
+    if (stale) keepCatalog(this.browser, menu)
+    if (same) {
+      await page.eval(CLOSE_MENU_SCRIPT)
+      return
+    }
     if (menu.ok) {
       if (model && model !== this.applied.model) {
         const row = menu.models?.find((m) => m.title === model && !m.locked)
@@ -442,7 +456,6 @@ export class GeminiWebSession implements EngineSession {
 
 export class GeminiWebDriver implements EngineDriver {
   private sessions = new Set<EngineSession>()
-  private catalog?: Catalog
   constructor(private browser: GeminiBrowser, private tools?: GeminiTools) {}
 
   createSession(profile: Profile, meta: SessionMeta, host: EngineHost): EngineSession {
@@ -471,6 +484,10 @@ export class GeminiWebDriver implements EngineDriver {
     try {
       return await this.look(async (page) => {
         const a = await page.eval<{ composer: boolean; email: string }>(ACCOUNT_SCRIPT)
+        if (a.composer && catalogStale(this.browser)) {
+          const menu = await page.eval<MenuRead>(MENU_SCRIPT).catch(() => undefined)
+          if (menu) keepCatalog(this.browser, menu)
+        }
         return a.composer
           ? { profileId: profile.id, loggedIn: true, email: a.email || undefined, detail: tr("Abonamentul tău Gemini din browserul Jolty") }
           : { profileId: profile.id, loggedIn: false, error: LOGIN_MESSAGE() }
@@ -500,25 +517,10 @@ export class GeminiWebDriver implements EngineDriver {
     throw new Error(tr("Deconectarea se face din contul tău Google, în browser."))
   }
 
+  /** The list as it was last read from a page that was open anyway (keepCatalog). Asking for it never opens a tab: list_models, the
+   *  model picker and the checks in the background all come here, and a Gemini window jumping up for them is nothing the user asked for. */
   async models(): Promise<ModelOption[]> {
-    const cached = this.catalog ?? this.browser.catalog?.read()
-    if (cached && Date.now() - cached.at < 12 * 3600_000) return cached.models
-    // the picker asks for every account when it opens: that must not wake the browser up, so without it the old list (or none) is the answer
-    if (!this.browser.connected()) return cached?.models ?? []
-    try {
-      const models = await this.look(async (page) => {
-        const menu = await page.eval<MenuRead>(MENU_SCRIPT)
-        await page.eval(CLOSE_MENU_SCRIPT)
-        return parseMenu(menu)
-      })
-      if (!models.length) throw new Error(LOGIN_MESSAGE())
-      this.catalog = { at: Date.now(), models }
-      this.browser.catalog?.write(this.catalog)
-      return models
-    } catch (e) {
-      if (cached) return cached.models
-      throw e
-    }
+    return this.browser.catalog?.read()?.models ?? []
   }
 
   async externalSessions(): Promise<ExternalSession[]> {
@@ -541,6 +543,5 @@ export class GeminiWebDriver implements EngineDriver {
   async shutdown(): Promise<void> {
     await Promise.all([...this.sessions].map((s) => s.close().catch(() => undefined)))
     this.sessions.clear()
-    this.catalog = undefined
   }
 }

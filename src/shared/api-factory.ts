@@ -181,6 +181,7 @@ export function createApi(call: Call, listen: Listen, filePath: (file: File) => 
       sendBugReport: (message, facts) => call('app:sendBugReport', message, facts),
       notificationsBlocked: () => call('app:notificationsBlocked'),
       damagedFiles: () => call('app:damagedFiles'),
+      diskProblem: () => call('app:diskProblem'),
       diagnostics: (extra) => call('app:diagnostics', extra),
       openLogs: () => call('app:openLogs'),
       wipeData: () => call('app:wipeData'),

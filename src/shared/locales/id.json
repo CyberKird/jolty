@@ -1990,5 +1990,7 @@
  "Înapoi la agenți (Esc)": "Kembali ke agen (Esc)",
  "Fișierul acestui agent nu mai e pe disc.": "File agen ini sudah tidak ada di disk.",
  "Încarcă mesajele mai vechi ale agentului": "Muat pesan agen yang lebih lama",
- "Mai vechi ({n})": "Lebih lama ({n})"
+ "Mai vechi ({n})": "Lebih lama ({n})",
+ "Discul e plin, așa că Jolty nu poate salva. Conversațiile rămân în memorie și se salvează singure după ce eliberezi spațiu; până atunci nu închide Jolty.": "Disk penuh, jadi Jolty tidak bisa menyimpan. Percakapanmu tetap ada di memori dan tersimpan sendiri setelah kamu mengosongkan ruang; jangan tutup Jolty sebelum itu.",
+ "Jolty nu poate scrie în folderul lui de date. Conversațiile rămân în memorie și se salvează singure când folderul merge din nou; până atunci nu închide Jolty.": "Jolty tidak bisa menulis ke folder datanya. Percakapanmu tetap ada di memori dan tersimpan sendiri saat folder itu berfungsi lagi; jangan tutup Jolty sebelum itu."
 }
