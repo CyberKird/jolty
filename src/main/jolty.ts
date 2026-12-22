@@ -33,6 +33,7 @@ import { hasEffort, hasJoltyBrowser, hasJoltyComputer, hasJoltyTools, isAcp } fr
 import { activeBrowser, BROWSER_EXTENSION_URL, BROWSER_TOKEN_KEY, browserMode, browsers } from './browser'
 import { nativeBrowser } from './jbrowser/native'
 import { nativeComputer } from './computer/native'
+import { capComputerMode } from './computer/policy'
 import { afterStop } from './stop-gate'
 import { drop, rewind as rewindFolder, snapshot } from './checkpoints'
 import { cutBefore, dropSummary, type BranchCut } from '@shared/branch'
@@ -253,8 +254,9 @@ export class Jolty {
     // the Computer switch stays as the user left it, across restarts and updates: it only says the model may ask for the PC, each action still goes through the
     // chat's permission mode, and Ctrl+Alt+Esc (or the switch itself) turns it off for good
     nativeComputer.bind({
-      mode: (sid) => (this.live.get(sid)?.meta ?? this.findMeta(sid))?.permissionMode,
+      mode: (sid) => this.computerCap(sid)?.mode ?? (this.live.get(sid)?.meta ?? this.findMeta(sid))?.permissionMode,
       enabled: (sid) => Boolean((this.live.get(sid)?.meta ?? this.findMeta(sid))?.computer),
+      askEach: (sid) => this.computerCap(sid)?.askEach === true,
       ask: (sid, q) => this.askComputer(sid, q),
       notice: (sid, text, level) => this.onEngineEvent({ type: 'item', sessionId: sid, item: { kind: 'notice', id: randomUUID(), text, level } }),
       killed: () => this.computerKilled()
@@ -575,6 +577,7 @@ export class Jolty {
       if (e.type === 'status') this.stopped.delete(e.sessionId)
     }
     if (e.type === 'status') {
+      this.announced.delete(e.sessionId)
       if (e.status === 'running') {
         if (!this.busy.has(e.sessionId)) this.turnClock.set(e.sessionId, { start: Date.now() - (e.ageMs ?? 0) })
         this.busy.add(e.sessionId)
@@ -864,7 +867,40 @@ export class Jolty {
       : `[${images.length} attached images (${images.map((i) => i.name).join(', ')}). Their description, by ${who}:]\n${text}\n[End of description]`
   }
 
+  /** chats shown as working from the moment of a message on (the promise of that message), whose engine has not said anything yet */
+  private announced = new Map<string, Promise<void>>()
+  /** how often Stop was pressed in a chat: a message still being prepared then does not go out */
+  private stopCount = new Map<string, number>()
+
+  /** per chat, the message being prepared (files copied, images described): the next one is handed to the engine after it */
+  private handing = new Map<string, Promise<void>>()
+
+  /** A message to a chat, at any moment: every engine takes it into the turn that runs or sends it itself as soon as it can (EngineSession.send). */
   async sendMessage(sessionId: string, text: string, attachments: Attachment[] = [], display?: string, parallel = false, auto = false): Promise<void> {
+    const earlier = this.handing.get(sessionId)
+    let handedOver!: () => void
+    const mine = new Promise<void>((r) => (handedOver = r))
+    this.handing.set(sessionId, mine)
+    // from the first moment, also for a message written as the last turn ended: the chat has no gap in which it looks idle
+    if (!this.busy.has(sessionId) && this.findMeta(sessionId)) {
+      this.announced.set(sessionId, mine)
+      this.send({ type: 'status', sessionId, status: 'running' })
+    }
+    const silent = (): boolean => this.announced.get(sessionId) === mine && this.announced.delete(sessionId)
+    try {
+      await this.deliver(earlier, handedOver, sessionId, text, attachments, display, parallel, auto)
+      if (silent()) this.send({ type: 'status', sessionId, status: 'idle' })
+    } catch (err) {
+      // an engine that failed has said so itself
+      if (silent()) this.send({ type: 'status', sessionId, status: 'error', error: err instanceof Error ? err.message : String(err) })
+      throw err
+    } finally {
+      handedOver()
+      if (this.handing.get(sessionId) === mine) this.handing.delete(sessionId)
+    }
+  }
+
+  private async deliver(earlier: Promise<void> | undefined, handedOver: () => void, sessionId: string, text: string, attachments: Attachment[], display: string | undefined, parallel: boolean, auto: boolean): Promise<void> {
     const s = this.liveSession(sessionId)
     // the user writes again after a Stop: their started sessions may wake this chat again
     if (!auto) this.leadWake.resume(sessionId)
@@ -889,6 +925,7 @@ export class Jolty {
       this.sideBriefs.delete(sessionId)
     }
     for (const wake of [...(this.steerWaiters.get(sessionId) ?? [])]) wake()
+    const stops = this.stopCount.get(sessionId)
     const prepared = prepareAttachments(attachments)
     if (s.meta.title === tr('Conversație nouă') || s.meta.title === 'Conversație nouă') {
       s.meta.title = text.replace(/\s+/g, ' ').trim().slice(0, 60) || attachments[0]?.name || s.meta.title
@@ -923,7 +960,11 @@ export class Jolty {
     }
     // Claude Code keeps its own file copies per message; for the other engines the folder is saved here, so the message can be undone
     if (!s.meta.temporary && s.meta.engine !== 'claude' && s.meta.engine !== 'gemini') await snapshot(store.dataDir(), sessionId, s.meta.cwd, userId)
-    await s.send(prompt || 'Look at the attached image.', images, userId)
+    await earlier
+    if (this.stopCount.get(sessionId) !== stops) return
+    const sent = s.send(prompt || 'Look at the attached image.', images, userId)
+    handedOver()
+    await sent
     this.saveMeta(s.meta)
   }
 
@@ -1243,6 +1284,11 @@ export class Jolty {
     meta.worktree = tree?.info
     meta.titled = true
     this.saveMeta(meta)
+    if (lead.computer && hasJoltyComputer(engine)) {
+      await this.setComputer(meta.id, true, true).catch((err) => this.onEngineEvent({ type: 'item', sessionId: meta.id, item: { kind: 'notice', id: randomUUID(), level: 'error', text: err instanceof Error ? err.message : String(err) } }))
+      Object.assign(meta, this.findMeta(meta.id))
+      if (meta.computer) note += ' It can use the PC (computer tools) like you.'
+    }
     this.send({ type: 'meta', sessionId: meta.id, meta })
     // for the model only: the chat shows the brief as written
     const where = tree
@@ -1392,12 +1438,13 @@ export class Jolty {
    * server waits on is answered no, and the tools in flight lose their footing: the tabs are let go and the
    * computer tools refuse until the next message. Only then is the engine asked to abort the turn.
    */
-  async interrupt(sessionId: string): Promise<void> {
+  async interrupt(sessionId: string, takeBack = false): Promise<void> {
     const s = this.live.get(sessionId)
     const working = this.busy.has(sessionId)
     // a lead the user stopped stays stopped: its sessions do not wake it until the user writes
     this.leadWake.pause(sessionId)
     this.denyComputerAsks(sessionId)
+    if (this.announced.delete(sessionId) && !working) this.send({ type: 'status', sessionId, status: 'idle' })
     if (working) {
       for (const it of this.transcript(sessionId)) {
         if (it.kind === 'tool' && it.status === 'running') this.onEngineEvent({ type: 'item', sessionId, item: { ...it, status: 'error' } })
@@ -1412,6 +1459,8 @@ export class Jolty {
       void nativeBrowser.release(sessionId)
       nativeComputer.interrupt(sessionId)
     }
+    this.stopCount.set(sessionId, (this.stopCount.get(sessionId) ?? 0) + 1)
+    if (takeBack) s?.takeBack?.()
     await s?.interrupt()
   }
 
@@ -1492,7 +1541,16 @@ export class Jolty {
     this.saveMeta(meta)
   }
 
-  async setComputer(sessionId: string, on: boolean): Promise<void> {
+  /** The PC in a session that got it from its lead: never with fewer questions than the lead itself is asked. */
+  private computerCap(sessionId: string): { mode: PermissionMode; askEach: boolean } | undefined {
+    const own = this.live.get(sessionId)?.meta ?? this.findMeta(sessionId)
+    if (!own?.computerFromLead) return undefined
+    const lead = own.parentId ? (this.live.get(own.parentId)?.meta ?? this.findMeta(own.parentId)) : undefined
+    return capComputerMode(own.permissionMode, lead?.permissionMode)
+  }
+
+  /** `fromLead`: a started session takes over its lead's switch; that says nothing about what the user wants in new chats */
+  async setComputer(sessionId: string, on: boolean, fromLead = false): Promise<void> {
     const engine = this.meta(sessionId).engine
     if (on && !hasJoltyComputer(engine)) throw new Error(tr("Controlul PC-ului nu este disponibil pentru {agent}.", { agent: ENGINE_NAMES[engine] }))
     if (on && process.platform !== 'win32') throw new Error(tr("Controlul PC-ului funcționează doar pe Windows."))
@@ -1505,9 +1563,10 @@ export class Jolty {
     if (s) await s.setComputer(on)
     const meta = s?.meta || this.meta(sessionId)
     meta.computer = on || undefined
+    meta.computerFromLead = (on && fromLead) || undefined
     this.saveMeta(meta)
     // the kill key also lands here with off, so new chats do not start with the PC under control again
-    this.rememberComposer({ computer: on })
+    if (!fromLead) this.rememberComposer({ computer: on })
     if (!on) {
       this.denyComputerAsks(sessionId)
       nativeComputer.release(sessionId)

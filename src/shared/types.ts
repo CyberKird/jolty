@@ -165,6 +165,8 @@ export interface SessionMeta {
   handoffFrom?: string
   /** moved here but not sent yet: the history goes out with the user's first message */
   handoffPending?: boolean
+  /** `computer` was taken over from the lead session: its questions follow the lead's permission mode when that one is stricter */
+  computerFromLead?: boolean
   /** the lead session that started this one with start_session */
   parentId?: string
   /** a git worktree of the project made for this session: `root` is the repository, `base` the commit it was cut from */
@@ -697,7 +699,8 @@ export interface JoltyApi {
     importAll(): Promise<{ imported: number; failed: string[] }>
     /** parallel: the model also gets the instruction to split the job into sessions (shared/parallel.ts) */
     send(sessionId: string, text: string, attachments?: Attachment[], parallel?: boolean): Promise<void>
-    interrupt(sessionId: string): Promise<void>
+    /** `takeBack`: the last message goes back into the box, so it is not sent if the turn has not taken it yet */
+    interrupt(sessionId: string, takeBack?: boolean): Promise<void>
     setModel(sessionId: string, model: string): Promise<void>
     setEffort(sessionId: string, effort: string): Promise<void>
     setPermissionMode(sessionId: string, mode: PermissionMode): Promise<void>

@@ -25,12 +25,19 @@ export interface EngineHost {
 
 export interface EngineSession {
   readonly meta: SessionMeta
+  /**
+   * A message of the user, at any moment. While a turn runs it is taken into that turn (steer), or, where the engine cannot
+   * take one mid-turn, it goes out by itself at the first step or turn end: never refused because the engine is busy, and the
+   * chat stays "running" in between. After a Stop what had not gone out yet goes along with the next message.
+   */
   send(text: string, images?: Attachment[], clientId?: string): Promise<void>
   /** puts the project's files back as they were before the user message `clientId` */
   rewind(clientId: string, dryRun?: boolean): Promise<{ files: string[]; insertions: number; deletions: number }>
   /** the saved conversation of a chat that is resumed: engines that keep a task list pick it up again */
   restorePlan?(items: ChatItem[]): void
   interrupt(): Promise<void>
+  /** the user took the last message back to change it: it is dropped if the turn has not taken it yet */
+  takeBack?(): void
   compact(): Promise<void>
   setModel(model: string): Promise<void>
   setEffort(effort: string): Promise<void>

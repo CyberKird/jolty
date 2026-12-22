@@ -1,5 +1,5 @@
-// A message sent while Claude Code works goes into the running turn at once (steer), like any other message. The waiting
-// bubble (send now, edit, remove) is for the engines that refuse a message mid-turn. Opens one window.
+// A message sent while Claude Code works goes into the running turn at once (steer), like any other message: nothing waits in a
+// bubble for a button. The other engines: codex-ui-test.mjs, steer-engines-test.ts. Opens one window.
 // Needs: python test/mocks/mock_anthropic.py <port>, MOCK_ANTHROPIC=http://127.0.0.1:<port>.
 import { _electron as electron } from 'playwright-core'
 import fs from 'fs'

@@ -277,3 +277,48 @@ test('a model that keeps asking for tools is stopped, and Manual mode asks even 
   stop()
   assert.equal(manual.events.filter((e) => e.type === 'permission').length, 1)
 })
+
+// ---------------------------------------------------------------- a message written while Gemini works
+const states = (events: ChatEvent[]): string[] => events.filter((e) => e.type === 'status').map((e) => (e as { status: string }).status)
+
+test('a message written while Gemini answers goes out right after the answer, and the chat stays running', async () => {
+  const { session, events, fake } = run({ states: [], auto: true, answers: ['first answer', 'second answer'] })
+  const sending = session.send('one')
+  await new Promise((r) => setTimeout(r, 100))
+  await session.send('two')
+  await session.send('three')
+  await sending
+  assert.deepEqual(texts(fake.calls), ['one', 'two\n\nthree'])
+  assert.deepEqual(states(events), ['running', 'idle'])
+})
+
+test('a message written while a tool runs goes along with its result', async () => {
+  const t = fakeTools()
+  const r = run({ states: [], auto: true, answers: [CALL('browser_snapshot', {}), 'done'] }, meta({ browser: true, permissionMode: 'ask' }), t.tools)
+  const sending = r.session.send('look')
+  while (!r.events.some((e) => e.type === 'permission')) await new Promise((ok) => setTimeout(ok, 20))
+  await r.session.send('only the title')
+  const stop = answering(r, 'allow')
+  await sending
+  stop()
+  const sent = texts(r.fake.calls)
+  assert.equal(sent.length, 2)
+  assert.match(sent[1], /^jolty-result browser_snapshot[\s\S]*while you were working[\s\S]*only the title$/)
+  assert.deepEqual(states(r.events), ['running', 'idle'])
+})
+
+test('Stop with a message waiting stops; the next message brings it along', async () => {
+  const { session, events, fake } = run({ states: [st(1, '', false), st(2, 'long', true), st(2, 'long', true), st(2, 'long', true), st(2, 'long', true)] })
+  const sending = session.send('one')
+  await new Promise((r) => setTimeout(r, 700))
+  await session.send('two')
+  await session.interrupt()
+  await sending
+  assert.deepEqual(texts(fake.calls), ['one'])
+  assert.deepEqual(states(events).at(-1), 'idle')
+  const next = session.send('three')
+  await new Promise((r) => setTimeout(r, 700))
+  await session.interrupt()
+  await next
+  assert.deepEqual(texts(fake.calls), ['one', 'two\n\nthree'])
+})

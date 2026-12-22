@@ -24,13 +24,24 @@ function contentText(value: unknown): string {
 export class AcpEvents {
   private tools = new Map<string, AcpObject>()
   private chunk?: { id: string; kind: string; text: string }
+  /** the agent's own slash commands, without the slash */
+  commands = new Set<string>()
   constructor(private sessionId: string, private emit: (event: ChatEvent) => void, private agent = 'Hermes') {}
 
   reset(): void { this.chunk = undefined; this.tools.clear() }
 
+  /** tool calls the agent has started and not finished */
+  running(): number {
+    return [...this.tools.values()].filter((t) => t.status !== 'completed' && t.status !== 'failed').length
+  }
+
   update(update: unknown): void {
     const u = object(update)
     const type = str(u.sessionUpdate)
+    if (type === 'available_commands_update') {
+      this.commands = new Set(list(u.availableCommands).map((c) => str(c.name).replace(/^\//, '')).filter(Boolean))
+      return
+    }
     if (['agent_message_chunk', 'agent_thought_chunk', 'user_message_chunk'].includes(type)) {
       const text = str(object(u.content).text)
       if (!text) return

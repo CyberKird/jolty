@@ -40,6 +40,21 @@ async function prompt(message) {
   if (!sessions.has(sessionId)) return fail(message.id, 'Session not found')
   const command = parts.filter((part) => part.type === 'text').map((part) => part.text).join('\n')
   if (command === 'crash') return process.exit(23)
+  // a second prompt while one runs: OpenCode refuses it, Hermes takes /steer into the result of the running tool
+  const active = pending.get(sessionId)
+  if (active && process.env.MOCK_BUSY === 'refuse') return fail(message.id, `Internal error: Session already has an active ACP prompt: ${sessionId}`)
+  if (active && command.startsWith('/steer ')) {
+    active.guidance = command.slice(7)
+    await text(sessionId, `⏩ Steer queued for the active turn: ${active.guidance}`)
+    return reply(message.id, { stopReason: 'end_turn' })
+  }
+  // a tool that runs until test/finish-tool, then a moment of thinking, then the answer
+  if (command.startsWith('long tool')) {
+    pending.set(sessionId, { id: message.id, tool: 'long-1' })
+    const own = /long tool (\d+)ms/.exec(command)
+    if (own) setTimeout(() => void finishTool(), Number(own[1]))
+    return update(sessionId, { sessionUpdate: 'tool_call', toolCallId: 'long-1', title: 'shell', kind: 'execute', status: 'in_progress', rawInput: { command: 'sleep' } })
+  }
   if (command === 'hold') {
     pending.set(sessionId, { id: message.id })
     return text(sessionId, 'waiting')
@@ -80,9 +95,19 @@ async function prompt(message) {
     await text(sessionId, ' lume!')
     await new Promise((resolve) => setTimeout(resolve, 35))
   } else {
-    await text(sessionId, command === '/compact' ? 'Compacted' : 'fresh answer')
+    await text(sessionId, command === '/compact' ? 'Compacted' : `fresh answer${command.includes('STEER_ME') ? ' [steered]' : ''}`)
   }
   await complete(message.id, sessionId)
+}
+async function finishTool(done) {
+  const [sessionId, turn] = [...pending.entries()][0] || []
+  if (!turn) return
+  await update(sessionId, { sessionUpdate: 'tool_call_update', toolCallId: turn.tool, status: 'completed', rawOutput: 'done' })
+  await done?.()
+  await new Promise((resolve) => setTimeout(resolve, 150))
+  if (pending.get(sessionId) !== turn) return
+  await text(sessionId, turn.guidance ? `answer that knows: ${turn.guidance}` : 'answer without it')
+  await complete(turn.id, sessionId)
 }
 async function handle(message) {
   received.push(message)
@@ -110,7 +135,9 @@ async function handle(message) {
       if (typeof p.cwd !== 'string' || !Array.isArray(p.mcpServers)) return fail(message.id, 'Missing session fields')
       const sessionId = `session-test-${++nextSession}`
       sessions.add(sessionId)
-      return reply(message.id, { sessionId, models, modes })
+      await reply(message.id, { sessionId, models, modes })
+      if (process.env.MOCK_STEER) await update(sessionId, { sessionUpdate: 'available_commands_update', availableCommands: [{ name: 'steer', description: 'Inject guidance' }] })
+      return
     }
     case 'session/load':
       if (!sessions.has(p.sessionId)) return fail(message.id, 'Session not found')
@@ -122,6 +149,7 @@ async function handle(message) {
     } : {
       sessions: [{ sessionId: 'history-one', title: 'First history', cwd: p.cwd || '/test', updatedAt: '2026-01-01T00:00:00Z' }], nextCursor: 'history-one'
     })
+    case 'session/set_config_option':
     case 'session/set_model':
     case 'session/set_mode':
       if (!sessions.has(p.sessionId)) return fail(message.id, 'Session not found')
@@ -131,6 +159,13 @@ async function handle(message) {
       const turn = pending.get(p.sessionId)
       if (turn) await complete(turn.id, p.sessionId, 'cancelled')
       return
+    }
+    case 'test/finish-tool': return finishTool(() => reply(message.id, {}))
+    case 'test/release': {
+      const [sessionId, turn] = [...pending.entries()][0]
+      await text(sessionId, ' end')
+      await complete(turn.id, sessionId)
+      return reply(message.id, {})
     }
     case 'test/inspect': return reply(message.id, received)
     case 'test/fragment': return reply(message.id, { text: 'Încearcă 🧩' }, true)

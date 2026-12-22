@@ -16,6 +16,7 @@ const KILL = { vk: 0x1b, mods: 3, accelerator: 'Control+Alt+Escape', label: 'Ctr
 export interface ComputerChats {
   mode(sid: string): PermissionMode | undefined
   enabled(sid: string): boolean
+  askEach(sid: string): boolean
   ask(sid: string, q: AskInput): Promise<PermissionDecision>
   notice(sid: string, text: string, level: 'info' | 'warn' | 'error'): void
   /** the kill key was pressed: the toggle goes off in every chat that had it on */
@@ -67,6 +68,7 @@ class NativeComputer {
         },
         mode: (sid) => chats().mode(sid),
         enabled: (sid) => chats().enabled(sid),
+        askEach: (sid) => chats().askEach(sid),
         ask: (sid, q) => chats().ask(sid, q),
         notice: (sid, text, level) => chats().notice(sid, text, level),
         clipboard: { readText: () => clipboard.readText(), writeText: (t) => clipboard.writeText(t), hasImage: () => clipboard.has('image/png') },

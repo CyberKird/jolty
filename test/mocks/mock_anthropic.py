@@ -141,7 +141,7 @@ class H(BaseHTTPRequestHandler):
             sse(self, "content_block_stop", {"type": "content_block_stop", "index": 1})
             sse(self, "message_delta", {"type": "message_delta", "delta": {"stop_reason": "tool_use", "stop_sequence": None}, "usage": {"output_tokens": 20}})
         else:
-            reply = "Gata: " + ("am vazut rezultatul " + tail.split("TOOL_RESULT:")[1][:60] if "TOOL_RESULT:" in tail else "salut din mock")
+            reply = "Gata: " + ("am vazut rezultatul " + tail.split("TOOL_RESULT:")[1][:60] if "TOOL_RESULT:" in tail else "salut din mock") + (" [steered]" if "STEER_ME" in tail else "")
             sse(self, "content_block_start", {"type": "content_block_start", "index": 0, "content_block": {"type": "text", "text": ""}})
             for chunk in [reply[: len(reply) // 2], reply[len(reply) // 2:]]:
                 sse(self, "content_block_delta", {"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": chunk}})

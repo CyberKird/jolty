@@ -12,6 +12,9 @@ export const LANGUAGE_RULE =
 export const STEER_RULE =
   'When the user sends a message while you are still working, do not drop the step you are on: finish it, then read the new message, decide what matters most for the whole workflow and do that first (the new message does not automatically come first), and say in one line what you do first and why.'
 
+/** Goes before a message an engine without steering gets between two steps: the engine sees a new request, the model has to know the work goes on. */
+export const MID_RUN_NOTE = '[The user sent this while you were working, and the step you were on has just finished. Weigh it against the work that is left, say in one line what you do first, then carry on until everything is done.]'
+
 export const PLAN_RULES =
   'When a task needs several meaningful steps, publish a concise plan through the available plan or task tool and update it as each step finishes. Skip plans for simple requests.'
 
