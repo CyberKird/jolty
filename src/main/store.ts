@@ -7,6 +7,7 @@ import { pickReading } from '@shared/limits'
 import type { ScheduledTask } from '@shared/schedule'
 import type { ClaudeResets } from '@shared/claude-resets'
 import type { SeenFile } from './model-watch-core'
+import { appendLines, forgetUnsaved, saveFile, unsavedTail, unsavedText } from './disk'
 
 /** Root folder for Jolty's own data. JOLTY_DATA_DIR overrides it (used by tests). */
 export function dataDir(): string {
@@ -41,6 +42,9 @@ function parseFile<T>(at: string): T {
  */
 function readJson<T>(name: string, fallback: T): T {
   const at = file(name)
+  // the last save is still waiting for room on the disk: it is newer than the file
+  const waiting = unsavedText(at)
+  if (waiting !== undefined) return JSON.parse(waiting) as T
   try {
     return parseFile<T>(at)
   } catch (err) {
@@ -70,30 +74,9 @@ function readJson<T>(name: string, fallback: T): T {
   }
 }
 
+/** Never throws for the disk's sake: what does not fit waits in memory and is saved when there is room (disk.ts). */
 function writeJson(name: string, value: unknown, pretty = true): void {
-  const target = file(name)
-  fs.mkdirSync(path.dirname(target), { recursive: true })
-  const tmp = `${target}.${process.pid}.tmp`
-  const json = pretty ? JSON.stringify(value, null, 2) : JSON.stringify(value)
-  fs.writeFileSync(tmp, json)
-  if (KEEP_BACKUP.has(name)) {
-    try {
-      fs.copyFileSync(target, `${target}.bak`)
-    } catch {
-      // first save: nothing to keep yet
-    }
-  }
-  try {
-    fs.renameSync(tmp, target)
-  } catch {
-    // On Windows the target can be held open for a moment (antivirus, backup, indexer): rename then fails with EPERM.
-    // Write in place instead of throwing into a timer or handler.
-    try {
-      fs.writeFileSync(target, json)
-    } finally {
-      fs.rmSync(tmp, { force: true })
-    }
-  }
+  saveFile(file(name), pretty ? JSON.stringify(value, null, 2) : JSON.stringify(value), KEEP_BACKUP.has(name))
 }
 
 // ---------------------------------------------------------------------------
@@ -217,6 +200,9 @@ export function slimTranscript(items: ChatItem[]): ChatItem[] {
   })
 }
 
+/** The transcript was written by transcript-save.ts: an older copy still waiting for room must not replace it. */
+export const transcriptWritten = (sessionId: string): void => forgetUnsaved(transcriptFile(sessionId))
+
 export function transcriptFile(sessionId: string): string {
   return file(path.join('transcripts', `${sessionId}.json`))
 }
@@ -273,10 +259,14 @@ export function loadTempLeftovers(): TempLeftover[] {
 
 export function saveTempLeftovers(list: TempLeftover[]): void {
   if (list.length) writeJson('temp-leftovers.json', list)
-  else fs.rmSync(file('temp-leftovers.json'), { force: true })
+  else {
+    forgetUnsaved(file('temp-leftovers.json'))
+    fs.rmSync(file('temp-leftovers.json'), { force: true })
+  }
 }
 
 export function removeTranscript(sessionId: string): void {
+  forgetUnsaved(transcriptFile(sessionId))
   fs.rmSync(file(path.join('transcripts', `${sessionId}.json`)), { force: true })
 }
 
@@ -284,8 +274,7 @@ export function removeTranscript(sessionId: string): void {
 // Usage and limits
 // ---------------------------------------------------------------------------
 export function appendUsage(u: TurnUsage): void {
-  fs.mkdirSync(dataDir(), { recursive: true })
-  fs.appendFileSync(file('usage.jsonl'), JSON.stringify(u) + '\n')
+  appendLines(file('usage.jsonl'), JSON.stringify(u) + '\n')
 }
 
 export function loadUsage(sinceMs: number): TurnUsage[] {
@@ -293,8 +282,9 @@ export function loadUsage(sinceMs: number): TurnUsage[] {
   try {
     text = fs.readFileSync(file('usage.jsonl'), 'utf8')
   } catch {
-    return []
+    // no turn saved yet
   }
+  text += unsavedTail(file('usage.jsonl'))
   const out: TurnUsage[] = []
   for (const line of text.split('\n')) {
     if (!line.trim()) continue

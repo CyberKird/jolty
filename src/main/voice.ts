@@ -32,14 +32,22 @@ export function download(progress: (done: number, total: number) => void): Promi
     if (!res.ok || !res.body) throw new Error(`download failed: ${res.status}`)
     const total = Number(res.headers.get('content-length')) || 0
     const out = fs.createWriteStream(part)
+    // a disk that fills up ends the download with an error the page shows, not a crash or a wait without end
+    let broken: Error | undefined
+    out.on('error', (e) => (broken = e))
     let done = 0
     let told = 0
     for await (const chunk of res.body as unknown as AsyncIterable<Uint8Array>) {
       done += chunk.length
-      if (!out.write(chunk)) await new Promise((r) => out.once('drain', r))
+      if (!broken && !out.write(chunk)) await new Promise((r) => out.once('drain', r).once('close', r))
+      if (broken) break
       if (done - told > 4e6) progress((told = done), total)
     }
-    await new Promise<void>((ok, fail) => out.end((e?: Error | null) => (e ? fail(e) : ok())))
+    if (!broken) await new Promise<void>((ok) => out.once('close', ok).end())
+    if (broken) {
+      fs.rmSync(part, { force: true })
+      throw broken
+    }
     // a ggml model starts with the magic "lmgg" and is hundreds of MB
     const head = Buffer.alloc(4)
     const fd = fs.openSync(part, 'r')

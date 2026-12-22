@@ -6,6 +6,7 @@ import os from 'os'
 import path from 'path'
 import type { SkillHome, SkillSource } from '@shared/skills'
 import { dataDir } from './store'
+import { writeAtomic } from './disk'
 
 export function skillRoot(home: SkillHome): string {
   return path.join(os.homedir(), home === 'claude' ? '.claude' : home === 'codex' ? '.codex' : '.agents', 'skills')
@@ -50,8 +51,7 @@ export function writeSource(id: string, source: SkillSource | undefined): void {
   const all = readSources()
   if (source) all[id] = source
   else delete all[id]
-  fs.mkdirSync(dataDir(), { recursive: true })
-  fs.writeFileSync(path.join(dataDir(), SOURCES), JSON.stringify(all, null, 2))
+  writeAtomic(path.join(dataDir(), SOURCES), JSON.stringify(all, null, 2))
 }
 
 /** The names skillFiles and hashSkillDir leave out, for walks that must see the same files. */

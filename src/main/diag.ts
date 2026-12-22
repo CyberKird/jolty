@@ -1,7 +1,7 @@
 // A small local log of what went wrong (crashes, failed updates, engine errors), for support. Never the conversations,
 // never keys: every line is cleaned first. Lines are kept in memory and written together at most every 2 seconds, so a
 // burst of errors costs one disk write; the file stops at 1 MB and the one before it is kept (2 MB at most).
-import { app } from 'electron'
+import { app, dialog } from 'electron'
 import fs from 'fs'
 import os from 'os'
 import path from 'path'
@@ -101,11 +101,17 @@ export function report(extra: Record<string, string> = {}): string {
   return [...head, '', lines.length ? 'Log (last lines):' : 'Log: empty, nothing went wrong yet.', ...lines].join('\n')
 }
 
-/** Catches what goes wrong in the background without changing how the app reacts to it. */
-export function watch(): void {
+/** Catches what goes wrong in the background without changing how the app reacts to it; `absorb` takes the errors that need no dialog. */
+export function watch(absorb: (err: unknown) => boolean = () => false): void {
   log('start', `Jolty ${app.getVersion()} on Windows ${os.release()}`)
   // the monitor sees uncaught errors (and unhandled rejections, which end up there) without swallowing them
   process.on('uncaughtExceptionMonitor', (err) => log('main', err))
+  process.on('uncaughtException', (err) => {
+    if (absorb(err)) return
+    // with a handler of ours Electron no longer shows its own message, so the same one is shown here
+    dialog.showErrorBox('A JavaScript error occurred in the main process', `Uncaught Exception:
+${err instanceof Error ? err.stack || `${err.name}: ${err.message}` : String(err)}`)
+  })
   app.on('render-process-gone', (_e, _wc, d) => log('window', `renderer gone: ${d.reason} (${d.exitCode})`))
   app.on('child-process-gone', (_e, d) => d.reason !== 'clean-exit' && log('process', `${d.type}${d.name ? ` ${d.name}` : ''} gone: ${d.reason} (${d.exitCode})`))
   app.on('will-quit', flushNow)

@@ -8,6 +8,7 @@ import { hashSkillDir, readSources, skillRoot, skippedNames } from './skill-fs'
 import { clearRepoCache, isDirty, localRepo, type LocalRepo } from './skills-git'
 import { parseFrontmatter, validGitUrl, validSubdir } from './skills-parse'
 import { dataDir } from './store'
+import { saveFile } from './disk'
 
 export const HOMES: SkillHome[] = ['claude', 'codex', 'agents']
 /** Which homes one agent loads together: a name clash only matters inside one of these. */
@@ -52,8 +53,7 @@ const json = <T>(name: string, fallback: T): T => {
   }
 }
 const save = (name: string, v: unknown): void => {
-  fs.mkdirSync(dataDir(), { recursive: true })
-  fs.writeFileSync(path.join(dataDir(), name), JSON.stringify(v))
+  saveFile(path.join(dataDir(), name), JSON.stringify(v))
 }
 export const readState = (): Record<string, CheckState> => json('skill-status.json', {})
 export const writeState = (s: Record<string, CheckState>): void => save('skill-status.json', s)

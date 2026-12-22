@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { ChatEvent, Profile, SessionMeta, TurnUsage } from '../src/shared/types'
-import { effortIds, GeminiWebSession, parseMenu, type GeminiBrowser, type GeminiPage, type GeminiTools } from '../src/main/engines/gemini-web'
+import { effortIds, GeminiWebDriver, GeminiWebSession, parseMenu, type Catalog, type GeminiBrowser, type GeminiPage, type GeminiTools } from '../src/main/engines/gemini-web'
 import { splitReply, type ToolSet } from '../src/main/engines/gemini-tools'
 import { ACCOUNT_SCRIPT, ATTACHED_SCRIPT, MENU_SCRIPT, PAGE_LIB, SEND_SCRIPT, STOP_SCRIPT, pickScript, typeScript } from '../src/main/engines/gemini-page'
 
@@ -96,7 +96,7 @@ function run(opts: Parameters<typeof fakePage>[0], m: SessionMeta = meta(), tool
   const fake = fakePage(opts)
   const events: ChatEvent[] = []
   const usage: TurnUsage[] = []
-  const browser: GeminiBrowser = { open: async () => fake.page, connected: () => true }
+  const browser: GeminiBrowser = { open: async () => fake.page }
   const session = new GeminiWebSession(m, profile, { emit: (e) => events.push(e), recordUsage: (u) => usage.push(u), recordLimits: () => undefined }, browser, tools)
   return { session, events, usage, fake }
 }
@@ -276,4 +276,36 @@ test('a model that keeps asking for tools is stopped, and Manual mode asks even 
   await manual.session.send('look')
   stop()
   assert.equal(manual.events.filter((e) => e.type === 'permission').length, 1)
+})
+
+/** A browser that counts its tabs and keeps the model list the way gemini-browser.ts does. */
+function counted(kept?: Catalog) {
+  const fake = fakePage({ states: [], auto: true })
+  const at = { opened: 0, kept }
+  const browser: GeminiBrowser = { open: async () => (at.opened++, fake.page), catalog: { read: () => at.kept, write: (c) => void (at.kept = c) } }
+  return { at, browser }
+}
+const OLD: Catalog = { at: Date.now() - 30 * 24 * 3600_000, models: [{ id: 'Old', label: 'Old' }] }
+
+test('listing the models never opens a tab, however old the list is or when there is none', async () => {
+  const old = counted(OLD)
+  assert.deepEqual(await new GeminiWebDriver(old.browser).models(), OLD.models)
+  const none = counted()
+  assert.deepEqual(await new GeminiWebDriver(none.browser).models(), [])
+  assert.equal(old.at.opened + none.at.opened, 0)
+})
+
+test('the list is read again from a page that is open anyway: checking the account, or a message in a chat', async () => {
+  const names = parseMenu(MENU).map((m) => m.id)
+  const check = counted(OLD)
+  const driver = new GeminiWebDriver(check.browser)
+  assert.equal((await driver.status(profile)).loggedIn, true)
+  assert.deepEqual((await driver.models()).map((m) => m.id), names)
+  assert.equal(check.at.opened, 1)
+
+  const chat = counted(OLD)
+  const talk = new GeminiWebDriver(chat.browser)
+  await talk.createSession(profile, meta(), { emit: () => undefined, recordUsage: () => undefined, recordLimits: () => undefined } as never).send('hi')
+  assert.deepEqual((await talk.models()).map((m) => m.id), names)
+  assert.equal(chat.at.opened, 1)
 })

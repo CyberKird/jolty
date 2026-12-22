@@ -59,6 +59,8 @@ import { prepareAttachments, filePrompt } from './attachments'
 import { handoffPrompt, roughTokens, sameProvider } from './handoff'
 import { gitDiff, reviewerFor, reviewPrompt, transcriptDiff } from './review'
 import * as store from './store'
+import { retryUnsaved } from './disk'
+import { isGreeting, readTitle, titlePrompt } from './auto-title'
 import { writeReference } from './reference'
 import { removeProfileFiles } from './profile-files'
 import { turnFooterIndex } from '@shared/work-status'
@@ -890,11 +892,13 @@ export class Jolty {
     }
     for (const wake of [...(this.steerWaiters.get(sessionId) ?? [])]) wake()
     const prepared = prepareAttachments(attachments)
-    if (s.meta.title === tr('Conversație nouă') || s.meta.title === 'Conversație nouă') {
-      s.meta.title = text.replace(/\s+/g, ' ').trim().slice(0, 60) || attachments[0]?.name || s.meta.title
+    // the user's own words, not the history a moved chat carries; a greeting alone leaves the neutral name for the next message to replace
+    const said = display ?? text
+    if ((s.meta.title === tr('Conversație nouă') || s.meta.title === 'Conversație nouă') && (attachments.length || !isGreeting(said))) {
+      s.meta.title = said.replace(/\s+/g, ' ').trim().slice(0, 60) || attachments[0]?.name || s.meta.title
       this.saveMeta(s.meta)
       this.send({ type: 'meta', sessionId, meta: s.meta })
-      void this.autoTitle(sessionId, text)
+      void this.autoTitle(sessionId, said)
     }
     const userId = randomUUID()
     this.onEngineEvent({
@@ -1795,11 +1799,8 @@ export class Jolty {
   private async autoTitle(sessionId: string, text: string): Promise<void> {
     const meta = this.live.get(sessionId)?.meta
     if (!meta || meta.temporary || process.env.JOLTY_TEST) return
-    const prompt = `Name this conversation so the user can find it later in a list. Reply with the title only: 3 to 7 words, in the language of the message, naming the concrete subject (project, feature, bug, topic), no quotes, no final punctuation.
-
-Project folder: ${path.basename(meta.cwd)}
-First message:
-${text.slice(0, 1500)}`
+    const first = meta.title
+    const prompt = titlePrompt(text, path.basename(meta.cwd))
     // fastest model first; one out of usage hands over to the next
     const runners = await this.helperRunners()
     for (const { key, run } of runners.slice(0, 4)) {
@@ -1808,7 +1809,17 @@ ${text.slice(0, 1500)}`
       const late = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('timeout')), 60000) })
       try {
         const out = await Promise.race([asked, late])
-        const title = (out.split('\n').find((l) => l.trim()) || '').replace(/^[\s"'„“`*#-]+|[\s"'”“`*.]+$/g, '').slice(0, 60)
+        const title = readTitle(out)
+        if (title === undefined) {
+          // nothing asked yet: back to the neutral name, so the next message names the conversation
+          const now = this.live.get(sessionId)?.meta
+          if (now && !now.titled && now.title === first) {
+            now.title = tr("Conversație nouă")
+            this.saveMeta(now)
+            this.send({ type: 'meta', sessionId, meta: now })
+          }
+          return
+        }
         // a helper that is not logged in or is out of usage answers with its error text, which is no title
         const failed = HELPER_ERROR.test(out)
         if (!title || failed) {
@@ -2114,6 +2125,8 @@ ${text.slice(0, 1500)}`
     }
     for (const id of [...this.temps.keys()]) await this.wipeTemp(id)
     trash.purge(true)
+    // the last chance for what a full disk kept in memory
+    retryUnsaved()
     await this.claude.shutdown()
     await this.codex.shutdown()
     await this.hermes.shutdown()

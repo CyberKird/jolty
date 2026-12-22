@@ -1993,5 +1993,7 @@
  "Înapoi la agenți (Esc)": "एजेंट सूची पर वापस (Esc)",
  "Fișierul acestui agent nu mai e pe disc.": "इस एजेंट की फ़ाइल अब डिस्क पर नहीं है।",
  "Încarcă mesajele mai vechi ale agentului": "एजेंट के पुराने संदेश लोड करें",
- "Mai vechi ({n})": "पुराने ({n})"
+ "Mai vechi ({n})": "पुराने ({n})",
+ "Discul e plin, așa că Jolty nu poate salva. Conversațiile rămân în memorie și se salvează singure după ce eliberezi spațiu; până atunci nu închide Jolty.": "डिस्क भर गई है, इसलिए Jolty सेव नहीं कर पा रहा है। आपकी बातचीत मेमोरी में रहती है और जगह खाली करते ही अपने आप सेव हो जाएगी; तब तक Jolty बंद न करें।",
+ "Jolty nu poate scrie în folderul lui de date. Conversațiile rămân în memorie și se salvează singure când folderul merge din nou; până atunci nu închide Jolty.": "Jolty अपने डेटा फ़ोल्डर में लिख नहीं पा रहा है। आपकी बातचीत मेमोरी में रहती है और फ़ोल्डर के फिर से काम करते ही अपने आप सेव हो जाएगी; तब तक Jolty बंद न करें।"
 }

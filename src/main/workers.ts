@@ -7,6 +7,7 @@ import fs from 'fs'
 import path from 'path'
 import type { SessionMeta } from '@shared/types'
 import { dataDir } from './store'
+import { writeAtomic } from './disk'
 
 type Worktree = NonNullable<SessionMeta['worktree']>
 
@@ -97,7 +98,6 @@ export function writeLedger(project: string, text: string, mode: 'append' | 'rep
   const stamp = new Date().toISOString().slice(0, 16).replace('T', ' ')
   const next = mode === 'replace' ? text.trim() : `${readLedger(project).trimEnd()}\n\n## ${stamp} · ${author}\n${text.trim()}`.trim()
   if (next.length > LEDGER_MAX) throw new Error(`The ledger would be ${next.length} characters, over the ${LEDGER_MAX} limit. Read it, then rewrite it shorter with mode "replace" (keep decisions, state and open work; drop history).`)
-  fs.mkdirSync(path.dirname(file), { recursive: true })
-  fs.writeFileSync(file, `${next}\n`)
+  writeAtomic(file, `${next}\n`)
   return file
 }

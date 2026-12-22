@@ -1990,5 +1990,7 @@
  "Înapoi la agenți (Esc)": "에이전트로 돌아가기 (Esc)",
  "Fișierul acestui agent nu mai e pe disc.": "이 에이전트의 파일이 더 이상 디스크에 없습니다.",
  "Încarcă mesajele mai vechi ale agentului": "에이전트의 이전 메시지 불러오기",
- "Mai vechi ({n})": "이전 ({n})"
+ "Mai vechi ({n})": "이전 ({n})",
+ "Discul e plin, așa că Jolty nu poate salva. Conversațiile rămân în memorie și se salvează singure după ce eliberezi spațiu; până atunci nu închide Jolty.": "디스크가 가득 차서 Jolty가 저장할 수 없습니다. 대화는 메모리에 남아 있고 공간을 확보하면 자동으로 저장됩니다. 그때까지 Jolty를 닫지 마세요.",
+ "Jolty nu poate scrie în folderul lui de date. Conversațiile rămân în memorie și se salvează singure când folderul merge din nou; până atunci nu închide Jolty.": "Jolty가 데이터 폴더에 쓸 수 없습니다. 대화는 메모리에 남아 있고 폴더가 다시 작동하면 자동으로 저장됩니다. 그때까지 Jolty를 닫지 마세요."
 }

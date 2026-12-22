@@ -1998,5 +1998,7 @@
  "Înapoi la agenți (Esc)": "Voltar aos agentes (Esc)",
  "Fișierul acestui agent nu mai e pe disc.": "O arquivo deste agente não está mais no disco.",
  "Încarcă mesajele mai vechi ale agentului": "Carregar as mensagens anteriores do agente",
- "Mai vechi ({n})": "Anteriores ({n})"
+ "Mai vechi ({n})": "Anteriores ({n})",
+ "Discul e plin, așa că Jolty nu poate salva. Conversațiile rămân în memorie și se salvează singure după ce eliberezi spațiu; până atunci nu închide Jolty.": "O disco está cheio, por isso o Jolty não consegue salvar. Suas conversas ficam na memória e são salvas sozinhas quando você liberar espaço; até lá, não feche o Jolty.",
+ "Jolty nu poate scrie în folderul lui de date. Conversațiile rămân în memorie și se salvează singure când folderul merge din nou; până atunci nu închide Jolty.": "O Jolty não consegue gravar na pasta de dados dele. Suas conversas ficam na memória e são salvas sozinhas quando a pasta voltar a funcionar; até lá, não feche o Jolty."
 }

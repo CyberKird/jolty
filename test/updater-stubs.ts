@@ -35,3 +35,4 @@ class Updater extends EventEmitter {
 }
 export const autoUpdater = new Updater()
 export default { autoUpdater }
+export const dialog = {}

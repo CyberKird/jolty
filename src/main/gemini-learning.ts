@@ -5,6 +5,7 @@
 import fs from 'fs'
 import path from 'path'
 import type { ChatItem } from '@shared/types'
+import { writeAtomic } from './disk'
 import { digest } from './handoff'
 import { MEMORY_EVERY, sharedMemoryDir } from './learning'
 
@@ -147,7 +148,7 @@ function writeOne(dir: string, m: LearnedMemory): boolean {
   else if (norm(old).includes(norm(m.body))) return false
   else out = `${old.replace(/\s+$/, '')}\n\n${m.body}\n`
   if (out === old) return false
-  fs.writeFileSync(file, out, 'utf8')
+  writeAtomic(file, out)
   return true
 }
 
@@ -163,7 +164,7 @@ function pointTo(dir: string, memories: LearnedMemory[]): void {
   const add = memories.filter((m) => !cur.includes(`(${m.name}.md)`)).map((m) => `- [${humanize(m.name)}](${m.name}.md) - ${m.description.slice(0, 110)}`)
   const head = cur.replace(/\s+$/, '')
   // a blank line after a lone heading, as in the user's index
-  if (add.length) fs.writeFileSync(index, `${head}${/^#[^\n]*$/.test(head) ? '\n\n' : '\n'}${add.join('\n')}\n`, 'utf8')
+  if (add.length) writeAtomic(index, `${head}${/^#[^\n]*$/.test(head) ? '\n\n' : '\n'}${add.join('\n')}\n`)
 }
 
 /** Writes the memories into `dir` and returns the names that were saved. */
@@ -235,8 +236,7 @@ export async function reviewChat(sessionId: string, items: ChatItem[], markFile:
     running.add(sessionId)
     try {
       const saved = await learnFromTranscript([...items], opts)
-      fs.mkdirSync(path.dirname(markFile), { recursive: true })
-      fs.writeFileSync(markFile, JSON.stringify({ ...loadMarks(markFile), [sessionId]: users }), 'utf8')
+      writeAtomic(markFile, JSON.stringify({ ...loadMarks(markFile), [sessionId]: users }))
       return saved
     } finally {
       running.delete(sessionId)

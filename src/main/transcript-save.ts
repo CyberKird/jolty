@@ -3,7 +3,7 @@
 import fs from 'fs'
 import path from 'path'
 import type { ChatItem } from '@shared/types'
-import { slimTranscript, transcriptFile, transcriptGeneration } from './store'
+import { slimTranscript, transcriptFile, transcriptGeneration, transcriptWritten } from './store'
 
 const texts = new WeakMap<ChatItem, string>()
 /** how many items at the end are always serialised again: the ones a stream can still be changing in place */
@@ -26,7 +26,8 @@ export function serialize(items: ChatItem[]): string[] {
 
 /**
  * Writes `items` to the transcript file (temp file, then rename). Returns how long it took in ms, or -1 when a
- * synchronous save of the same session came in meanwhile: that one is newer, so this one is dropped.
+ * synchronous save of the same session came in meanwhile: that one is newer, so this one is dropped. When it cannot be written
+ * (full disk) it throws with the old file whole; the caller saves through the store, which keeps it until there is room.
  */
 export async function saveTranscriptAsync(sessionId: string, items: ChatItem[]): Promise<number> {
   const started = Date.now()
@@ -36,24 +37,31 @@ export async function saveTranscriptAsync(sessionId: string, items: ChatItem[]):
   const target = transcriptFile(sessionId)
   const tmp = `${target}.${process.pid}.async.tmp`
   await fs.promises.mkdir(path.dirname(target), { recursive: true })
-  const fh = await fs.promises.open(tmp, 'w')
   try {
-    let chunk = '['
-    for (let i = 0; i < parts.length; i++) {
-      chunk += (i ? ',' : '') + parts[i]
-      if (chunk.length >= PIECE) {
-        await fh.write(chunk)
-        chunk = ''
+    const fh = await fs.promises.open(tmp, 'w')
+    try {
+      let chunk = '['
+      for (let i = 0; i < parts.length; i++) {
+        chunk += (i ? ',' : '') + parts[i]
+        if (chunk.length >= PIECE) {
+          await fh.write(chunk)
+          chunk = ''
+        }
       }
+      await fh.write(chunk + ']')
+    } finally {
+      await fh.close()
     }
-    await fh.write(chunk + ']')
-  } finally {
-    await fh.close()
+    if (generation !== transcriptGeneration(sessionId)) {
+      await fs.promises.rm(tmp, { force: true })
+      return -1
+    }
+    fs.renameSync(tmp, target)
+  } catch (err) {
+    // half a file must not take the little room that is left
+    await fs.promises.rm(tmp, { force: true }).catch(() => undefined)
+    throw err
   }
-  if (generation !== transcriptGeneration(sessionId)) {
-    await fs.promises.rm(tmp, { force: true })
-    return -1
-  }
-  fs.renameSync(tmp, target)
+  transcriptWritten(sessionId)
   return Date.now() - started
 }

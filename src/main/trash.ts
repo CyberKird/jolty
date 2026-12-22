@@ -3,6 +3,7 @@
 import fs from 'fs'
 import path from 'path'
 import type { ChatItem, ClosedSession, SessionMeta } from '@shared/types'
+import { writeAtomic } from './disk'
 import { dataDir, loadSessions, saveSessions, saveTranscript, slimTranscript } from './store'
 
 /** how many removed conversations stay restorable; older ones are gone for good */
@@ -41,9 +42,8 @@ function entries(): { file: string; entry: Entry }[] {
 
 /** Keeps a removed conversation; returns the ones that fell out of the limit, for the caller to finish (their worktree). */
 export function stash(meta: SessionMeta, transcript: ChatItem[]): SessionMeta[] {
-  fs.mkdirSync(dir(), { recursive: true })
   // the same slimming as the saved transcript: tool images are not kept
-  fs.writeFileSync(fileOf(meta.id), JSON.stringify({ meta, deletedAt: Date.now(), transcript: slimTranscript(transcript) } satisfies Entry))
+  writeAtomic(fileOf(meta.id), JSON.stringify({ meta, deletedAt: Date.now(), transcript: slimTranscript(transcript) } satisfies Entry))
   return entries()
     .sort((a, b) => b.entry.deletedAt - a.entry.deletedAt)
     .slice(KEEP)
@@ -78,8 +78,13 @@ export function restore(id?: string): SessionMeta {
  */
 export function purge(keepWorktrees = false): SessionMeta[] {
   return entries().map(({ file, entry }) => {
-    if (keepWorktrees && entry.meta.worktree) fs.writeFileSync(file, JSON.stringify({ ...entry, transcript: [] }))
-    else fs.rmSync(file, { force: true })
+    if (keepWorktrees && entry.meta.worktree) {
+      try {
+        writeAtomic(file, JSON.stringify({ ...entry, transcript: [] }))
+      } catch {
+        // full disk: the whole entry stays, the next start wipes it (this runs while Jolty closes)
+      }
+    } else fs.rmSync(file, { force: true })
     return entry.meta
   })
 }

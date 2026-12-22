@@ -6,6 +6,7 @@ import fs from 'fs'
 import path from 'path'
 import type { NativeBrowserStatus } from '@shared/types'
 import { activeBrowser, browsers } from '../browser'
+import { writeAtomic } from '../disk'
 import { dataDir, getSecret, loadSettings, setSecret } from '../store'
 import { tr } from '@shared/i18n'
 import { handleJoltyTools } from '../jolty-tools'
@@ -108,7 +109,10 @@ class NativeBrowser {
 
   /** Port and token in the extension folder: the extension reads them each time it connects. */
   private writeConfig(dir: string): void {
-    fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify({ token: token(), ports: [this.hub.port] }))
+    const file = path.join(dir, 'config.json')
+    const text = JSON.stringify({ token: token(), ports: [this.hub.port] })
+    if (fs.existsSync(file) && fs.readFileSync(file, 'utf8') === text) return
+    writeAtomic(file, text)
   }
 
   /** What the user installed once stays current: files copied again when the app ships a newer extension. */
@@ -116,10 +120,15 @@ class NativeBrowser {
     for (const kind of KINDS) {
       const dir = installedDir(kind)
       if (!fs.existsSync(dir)) continue
-      const stale = versionOf(dir) !== versionOf(bundledDir(kind))
-      if (stale) this.copyFiles(kind, dir)
-      else this.writeConfig(dir)
-      if (stale) this.hub.reloadExtension()
+      try {
+        const stale = versionOf(dir) !== versionOf(bundledDir(kind))
+        if (stale) this.copyFiles(kind, dir)
+        else this.writeConfig(dir)
+        if (stale) this.hub.reloadExtension()
+      } catch (e) {
+        // no room for the newer files: the bridge itself works, the next start tries again
+        console.error('browser extension files:', e)
+      }
     }
   }
 
