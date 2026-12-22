@@ -84,6 +84,8 @@ try {
   await win.click('.composer .picker-btn[class*="mode-"]')
   await win.click('.picker-opt:has-text("Manual")')
   await win.fill('.composer textarea', 'Rescrie clasa jucătorului. RUN_WRITE')
+  // the mock answers at once: a jump under way would hide the short moment he thinks
+  await win.waitForFunction(() => document.querySelector('.mascot').dataset.pose === 'idle', undefined, { timeout: 20000 }).catch(() => undefined)
   await win.keyboard.press('Enter')
   // before the first step he thinks (hand on chin), then the laptop comes out as the file streams in
   check(await waitPose('think', 20000), 'thinks before the model does anything')

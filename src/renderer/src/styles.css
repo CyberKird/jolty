@@ -3714,23 +3714,23 @@ html:is([data-theme='glass'], [data-theme='frost']) .question-option kbd {
 
 /* near the window's smallest height the sidebar's foot and the new chat's message box stay on screen (a phone has its own rules) */
 @media (max-height: 780px) and (min-width: 761px) {
-  .nav {
+  html:not(.remote) .nav {
     flex: 0 1 auto;
     min-height: 116px;
     overflow-y: auto;
   }
-  .nav-item {
+  html:not(.remote) .nav-item {
     flex: none;
     height: 28px;
   }
-  .new-chat {
+  html:not(.remote) .new-chat {
     flex: none;
     margin-top: 10px;
   }
-  .welcome {
+  html:not(.remote) .welcome {
     padding-top: 20px;
   }
-  .welcome .headline {
+  html:not(.remote) .welcome .headline {
     font-size: clamp(48px, min(16cqi, 22vh - 78px), 128px);
   }
 }
