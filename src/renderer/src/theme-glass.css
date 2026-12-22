@@ -163,6 +163,13 @@ html:is([data-theme='glass'], [data-theme='frost']) :is(.picker-pop, .picker-tip
   box-shadow: var(--glass-rim-hi), 0 22px 60px -14px rgba(0, 0, 0, 0.7);
   border-color: transparent;
 }
+/* a dialog is solid: the page showing through it ran into its text */
+html[data-theme='glass'] .modal {
+  background: #14131f;
+}
+html[data-theme='frost'] .modal {
+  background: #f0f2fa;
+}
 html:is([data-theme='glass'], [data-theme='frost']) :is(.power-bar, .live-tab-bar, .page-tab-bar) {
   background: var(--glass-sheen), var(--glass-pop);
   box-shadow: var(--glass-rim-hi);
