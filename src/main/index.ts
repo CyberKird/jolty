@@ -33,7 +33,6 @@ import { sendBugReport } from './bug-report'
 import * as diag from './diag'
 import { clearBrowserData, confirmWipe, wipeIfRequested } from './wipe'
 import * as useTime from './use-time'
-import * as usagePing from './usage-ping'
 import * as obsidian from './obsidian'
 import * as gitMerge from './git-merge'
 import * as background from './background'
@@ -550,12 +549,7 @@ function registerIpc(): void {
   // read synchronously by the preload, before the interface builds any text
   ipcMain.on('app:lang', (e) => (e.returnValue = getLang()))
   handle('app:saveSettings', async (patch) => {
-    // the count's id and last day belong to the main process: a Settings page that saves a stale copy must not write them back
-    if (patch && typeof patch === 'object') for (const k of ['pingId', 'lastPing']) delete (patch as Record<string, unknown>)[k]
-    const counted = store.loadSettings().usagePing
-    let saved = store.saveSettings(patch as never)
-    if (saved.usagePing === false && counted !== false) saved = usagePing.forget()
-    else if (saved.usagePing === true && counted !== true) saved = usagePing.turnedOn()
+    const saved = store.saveSettings(patch as never)
     if (patch && typeof patch === 'object' && 'language' in patch) setLang(saved.language)
     if (patch && typeof patch === 'object' && 'remoteScreen' in patch && saved.remoteScreen !== true) remote.stopScreen()
     if (patch && typeof patch === 'object' && 'autoUpdate' in patch) updater.setAuto(saved.autoUpdate !== false)
@@ -742,9 +736,6 @@ if (!app.requestSingleInstanceLock()) {
     if (!process.env.JOLTY_TEST) useTime.startUseTime(() => jolty.anyBusy(), () => BrowserWindow.getAllWindows().some((w) => w.isFocused()))
     // automated runs start with What's new already seen, unless the run sets an older seenVersion itself
     if (process.env.JOLTY_TEST && !store.loadSettings().seenVersion) store.saveSettings({ seenVersion: __JOLTY_VERSION__ })
-    // and with the usage count already answered, so its question never shows up in a test, unless the run seeds null itself
-    if (process.env.JOLTY_TEST && !('usagePing' in store.loadSettings())) store.saveSettings({ usagePing: false })
-    usagePing.start()
     if (!process.env.JOLTY_TEST) {
       setTimeout(() => void store.shrinkTranscripts(), 10000)
     }
