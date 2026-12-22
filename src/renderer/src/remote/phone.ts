@@ -1,5 +1,6 @@
 import { tr } from '@shared/i18n'
 import { api, useStore } from '../store'
+import { forgetWhole, markWhole } from '../transcript-keep'
 import { play, soundsOn, unlockAudio } from '../mascot/sfx'
 import { setupGestures } from './gestures'
 import { setupPullRefresh } from './pull'
@@ -111,7 +112,16 @@ function resync(): void {
   const id = s.activeId
   const keep = Object.fromEntries(Object.keys(s.transcripts).filter((k) => k === id).map((k) => [k, s.transcripts[k]]))
   useStore.setState({ transcripts: keep })
-  if (id) void api.sessions.history(id).then((items) => useStore.setState((st) => ({ transcripts: { ...st.transcripts, [id]: items } })), () => undefined)
+  // a dropped conversation can gather new events before it is opened again: without this those few would pass for its whole history
+  forgetWhole()
+  if (id)
+    void api.sessions.history(id).then(
+      (items) => {
+        markWhole(id)
+        useStore.setState((st) => ({ transcripts: { ...st.transcripts, [id]: items } }))
+      },
+      () => undefined
+    )
 }
 
 /** The mascot is not on a phone, so its sounds are not either: the same soft ones tell when a turn ends, fails or needs a yes. */

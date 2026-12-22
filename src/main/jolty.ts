@@ -542,14 +542,23 @@ export class Jolty {
   private async saveNow(sessionId: string): Promise<void> {
     if (this.saving.has(sessionId)) return this.scheduleSave(sessionId)
     this.saving.add(sessionId)
+    let failed = false
     try {
       const ms = await saveTranscriptAsync(sessionId, this.transcript(sessionId))
       if (ms >= 0) this.saveCost.set(sessionId, ms)
     } catch {
-      store.saveTranscript(sessionId, this.transcript(sessionId))
+      try {
+        store.saveTranscript(sessionId, this.transcript(sessionId))
+      } catch {
+        failed = true
+      }
     } finally {
       this.saving.delete(sessionId)
     }
+    if (!failed) return
+    // the disk refused it (full, locked): tried again in 15 s, and while a save waits the conversation is not dropped from memory
+    this.saveCost.set(sessionId, 15000)
+    this.scheduleSave(sessionId)
   }
 
   /** A turn ended: its time and output tokens go on the answer it ended with (saved with the chat, shown as a quiet footer), and how it
@@ -2108,8 +2117,9 @@ ${text.slice(0, 1500)}`
     this.scheduler.stop()
     this.claudeWeb.stop()
     for (const s of this.live.values()) await s.close().catch(() => undefined)
-    for (const [id, t] of this.saveTimers) {
-      clearTimeout(t)
+    // a save still being written counts too: the process ends before it does
+    for (const id of new Set([...this.saveTimers.keys(), ...this.saving])) {
+      clearTimeout(this.saveTimers.get(id))
       store.saveTranscript(id, this.transcript(id))
     }
     for (const id of [...this.temps.keys()]) await this.wipeTemp(id)
