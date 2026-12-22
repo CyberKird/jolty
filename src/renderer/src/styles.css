@@ -1202,6 +1202,80 @@ a {
 .lightbox img[data-zoomed]:active {
   cursor: grabbing;
 }
+/* fingers on the preview are its own: no page zoom, no scroll behind it */
+.lightbox,
+.lightbox * {
+  touch-action: none;
+}
+.lightbox-bar {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  /* over a dark backdrop in every theme, so its colors do not follow the theme */
+  background: linear-gradient(rgba(0, 0, 0, 0.72), transparent);
+  color: #fff;
+  font-size: 13px;
+  cursor: default;
+}
+/* square on Glass and Frost too, whose rule rounds every box */
+.lightbox .lightbox-bar {
+  border-radius: 0;
+}
+.lightbox-bar .ellipsis {
+  flex: 1;
+  min-width: 0;
+}
+.lightbox-bar .lightbox-btn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 10px;
+  background: rgba(24, 24, 28, 0.82);
+  color: #fff;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+.lightbox-bar .lightbox-btn:hover {
+  background: rgba(64, 64, 70, 0.9);
+}
+.lightbox-bar .lightbox-close {
+  padding: 0;
+}
+.lightbox[data-bar] img {
+  max-height: calc(100vh - 128px);
+}
+.lightbox-wait {
+  color: rgba(255, 255, 255, 0.72);
+}
+.lightbox-hint {
+  position: absolute;
+  inset-inline: 16px;
+  bottom: 24px;
+  z-index: 1;
+  width: fit-content;
+  max-width: 420px;
+  margin-inline: auto;
+  padding: 12px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 12px;
+  background: rgba(24, 24, 28, 0.94);
+  color: #fff;
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: center;
+  pointer-events: none;
+}
 /* reply: a button on the message, the quote above the composer and inside the sent bubble */
 .msg-user,
 .msg-assistant {

@@ -31,12 +31,16 @@ export function setupPhone(): void {
       return a instanceof HTMLTextAreaElement || a instanceof HTMLInputElement || (a instanceof HTMLElement && a.isContentEditable)
     }
     const iphoneApp = /iPhone/.test(navigator.userAgent) && ((navigator as unknown as { standalone?: boolean }).standalone === true || window.matchMedia('(display-mode: standalone)').matches)
+    // the top safe area in px: more than 0 when the page runs under the status bar (CSS alone knows it, so an element measures it)
+    const probe = document.createElement('div')
+    probe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none'
+    document.body.append(probe)
     const apply = (): void => {
       frame = 0
       const root = document.documentElement
       const writing = typing()
       if (!writing) full = Math.max(full, vv.height)
-      const fit = fitViewport({ typing: writing, vvHeight: vv.height, vvTop: vv.offsetTop, full, iphoneApp, screenW: screen.width, screenH: screen.height, landscape: window.matchMedia('(orientation: landscape)').matches })
+      const fit = fitViewport({ typing: writing, vvHeight: vv.height, vvTop: vv.offsetTop, full, iphoneApp, underBar: iphoneApp && probe.offsetHeight > 0, screenW: screen.width, screenH: screen.height, landscape: window.matchMedia('(orientation: landscape)').matches })
       const messages = document.querySelector<HTMLElement>('.messages')
       // at the bottom of the conversation the newest message stays in view when the keyboard comes up
       const atEnd = !!messages && messages.scrollHeight - messages.scrollTop - messages.clientHeight < 90
@@ -54,6 +58,7 @@ export function setupPhone(): void {
       }
       if (fit.floor) root.style.setProperty('--fill-h', `${fit.floor}px`)
       else root.style.removeProperty('--fill-h')
+      root.classList.toggle('fill', Boolean(fit.floor))
       root.classList.toggle('kb', fit.keyboard)
       if (fit.keyboard !== was && atEnd && messages) requestAnimationFrame(() => (messages.scrollTop = messages.scrollHeight))
     }
@@ -63,6 +68,8 @@ export function setupPhone(): void {
     }
     vv.addEventListener('resize', fit)
     vv.addEventListener('scroll', fit)
+    // the page itself never scrolls: moved by a drag or by iOS, it is put back
+    window.addEventListener('scroll', fit, { passive: true })
     document.addEventListener('focusin', () => {
       fit()
       // iOS scrolls the whole page to the field; the page is fixed, so it is put back

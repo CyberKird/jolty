@@ -1999,5 +1999,7 @@
  "Încarcă mesajele mai vechi ale agentului": "Charger les messages précédents de l'agent",
  "Mai vechi ({n})": "Plus anciens ({n})",
  "Discul e plin, așa că Jolty nu poate salva. Conversațiile rămân în memorie și se salvează singure după ce eliberezi spațiu; până atunci nu închide Jolty.": "Le disque est plein, Jolty ne peut donc pas enregistrer. Vos conversations restent en mémoire et s'enregistrent toutes seules dès que vous libérez de l'espace ; ne fermez pas Jolty d'ici là.",
- "Jolty nu poate scrie în folderul lui de date. Conversațiile rămân în memorie și se salvează singure când folderul merge din nou; până atunci nu închide Jolty.": "Jolty ne peut pas écrire dans son dossier de données. Vos conversations restent en mémoire et s'enregistrent toutes seules dès que le dossier fonctionne à nouveau ; ne fermez pas Jolty d'ici là."
+ "Jolty nu poate scrie în folderul lui de date. Conversațiile rămân în memorie și se salvează singure când folderul merge din nou; până atunci nu închide Jolty.": "Jolty ne peut pas écrire dans son dossier de données. Vos conversations restent en mémoire et s'enregistrent toutes seules dès que le dossier fonctionne à nouveau ; ne fermez pas Jolty d'ici là.",
+ "Ține apăsat pe imagine, apoi alege salvarea în Poze.": "Appuyez longuement sur l'image, puis choisissez de l'enregistrer dans Photos.",
+ "Imaginea s-a descărcat pe telefon.": "L'image a été téléchargée sur le téléphone."
 }

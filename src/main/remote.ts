@@ -456,7 +456,7 @@ export class Remote {
     // the version tells the page it is an old copy kept on the phone (after an update of Jolty): it then loads the new one
     // a picture of a conversation, made smaller for the phone (remote-media.ts): the link itself is the permission
     if (url.pathname.startsWith('/api/img/') && req.method === 'GET') {
-      const img = this.media.serve(url.pathname)
+      const img = this.media.serve(url.pathname, url.searchParams.has('full'))
       return img ? end(200, img.data, img.mime, { 'Cache-Control': 'private, max-age=31536000, immutable' }) : end(404, 'Not found')
     }
     if (url.pathname === '/lang.js') return end(200, `window.joltyLang=${JSON.stringify(getLang())};window.joltyVersion=${JSON.stringify(typeof __JOLTY_VERSION__ === 'string' ? __JOLTY_VERSION__ : 'dev')};`, 'text/javascript; charset=utf-8')
