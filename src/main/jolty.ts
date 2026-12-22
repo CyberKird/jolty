@@ -82,7 +82,7 @@ import { candidates, FULL_PERCENT, pickAuto, rankHelpers, worthRouting, type Can
 import type { ScheduledTask } from '@shared/schedule'
 import { dateLocale, getLang, LANG_ENGLISH_NAME, tr } from '@shared/i18n'
 import { newExtras } from '@shared/limits'
-import { withDetectedAgents } from './first-run'
+import { childModeFor, withDetectedAgents } from './first-run'
 import { saveTranscriptAsync } from './transcript-save'
 import { lastIndexWhere } from '@shared/last-index'
 import { lastSnippet as lastSnippetOf } from '@shared/row-subtitle'
@@ -1184,7 +1184,7 @@ export class Jolty {
   /**
    * One job of a lead session, in a session of its own that starts working at once. In a git repository it gets
    * a worktree and a branch, so the sessions never write the same files. Same account, model and effort as the
-   * lead; nobody approves its steps one by one, so it starts in the mode from Settings (no permissions unless changed), with the browser.
+   * lead; nobody approves its steps one by one, so it starts in the mode from Settings (new installs: Auto; unset: no permissions), with the browser.
    */
   private async startChild(leadId: string, input: { title: string; brief: string; isolate: boolean; complexity?: string; pick?: ChildPickInput }): Promise<{ meta: SessionMeta; note: string }> {
     const lead = this.meta(leadId)
@@ -1228,7 +1228,7 @@ export class Jolty {
       cwd,
       model: own ? own.model : lead.model,
       effort: own ? own.effort : lead.effort,
-      permissionMode: st.childMode ?? 'full',
+      permissionMode: childModeFor(st.childMode, engine),
       browser: st.childBrowser !== false && hasJoltyBrowser(engine),
       title: input.title
     }).catch((err) => {

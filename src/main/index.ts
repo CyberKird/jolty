@@ -34,6 +34,7 @@ import * as diag from './diag'
 import { clearBrowserData, confirmWipe, wipeIfRequested } from './wipe'
 import * as useTime from './use-time'
 import * as usagePing from './usage-ping'
+import { seedFreshSettings } from './first-run'
 import * as obsidian from './obsidian'
 import * as gitMerge from './git-merge'
 import * as background from './background'
@@ -677,6 +678,8 @@ if (!app.requestSingleInstanceLock()) {
     // Chromium holds its own folders while it starts, so the wipe could not remove them: its sessions are emptied instead
     // (the main window's storage and every saved sign-in partition, such as a profile's claude.ai login)
     if (wiped.wiped) void clearBrowserData(app.getPath('userData')).then((n) => diag.log('data', `browser storage cleared in ${n} sessions`))
+    // before anything writes to the data folder: that is how a new install is told apart
+    seedFreshSettings()
     jolty = new Jolty(send)
     // tests stream fake engine events through the real path (transcript, desktop window, phones); never in a normal run
     if (process.env.JOLTY_TEST) (globalThis as { joltyTestEvent?: (e: ChatEvent) => void }).joltyTestEvent = (e) => (jolty as unknown as { onEngineEvent(e: ChatEvent): void }).onEngineEvent(e)

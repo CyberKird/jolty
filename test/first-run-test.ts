@@ -2,7 +2,11 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { Profile } from '../src/shared/types'
 import { CONNECT_PROVIDERS, explainKeyFailure, keyTestRequest, modelListUrls, wantsOwnKeyHint } from '../src/shared/setup'
-import { withDetectedAgents } from '../src/main/first-run'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { childModeFor, FRESH_SETTINGS, seedFreshSettings, withDetectedAgents } from '../src/main/first-run'
+import { loadSettings } from '../src/main/store'
 
 const claude: Profile = { id: 'claude-main', name: 'Claude', engine: 'claude', auth: 'subscription', isDefaultDir: true, color: '#d97757' }
 const codex: Profile = { id: 'codex-main', name: 'Codex', engine: 'codex', auth: 'subscription', isDefaultDir: true, color: '#10a37f' }
@@ -58,4 +62,52 @@ test('a failed key test says what is wrong', () => {
   assert.match(explainKeyFailure(402, '', 'm'), /sold|balance/i)
   assert.match(explainKeyFailure(404, 'nope', 'my-model'), /my-model/)
   assert.match(explainKeyFailure(500, 'boom', 'm'), /500/)
+})
+
+/** Runs `body` on an empty data folder that holds only `files`. */
+function withData(files: Record<string, string>, body: (dir: string) => void): void {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'jolty-fresh-'))
+  const before = process.env.JOLTY_DATA_DIR
+  process.env.JOLTY_DATA_DIR = dir
+  try {
+    for (const [name, text] of Object.entries(files)) fs.writeFileSync(path.join(dir, name), text)
+    body(dir)
+  } finally {
+    if (before === undefined) delete process.env.JOLTY_DATA_DIR
+    else process.env.JOLTY_DATA_DIR = before
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+}
+
+test('a new install starts with its own settings, once, and with nothing risky switched on', () => {
+  withData({}, (dir) => {
+    assert.equal(seedFreshSettings(), true)
+    const s = loadSettings()
+    assert.equal(s.childMode, 'auto')
+    assert.equal(s.childOpusEffort, 'medium')
+    assert.equal(s.mascotSize, 'normal')
+    for (const key of ['mascot', 'mascotSounds', 'protectSecretFiles', 'siteTrust', 'remoteScreen', 'startWithWindows', 'usagePing', 'lastComposer'] as const) assert.equal(key in s, false, `${key} stays unset`)
+    fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ childMode: 'full' }))
+    assert.equal(seedFreshSettings(), false)
+    assert.equal(loadSettings().childMode, 'full')
+  })
+  assert.notEqual(FRESH_SETTINGS.childMode, 'full')
+})
+
+test('an install that was used keeps what it had, also when only a backup copy is left', () => {
+  for (const name of ['settings.json', 'profiles.json', 'sessions.json', 'settings.json.bak']) {
+    withData({ [name]: name.startsWith('settings') ? '{}' : '[]' }, () => {
+      assert.equal(seedFreshSettings(), false, name)
+      assert.equal(loadSettings().childMode, undefined)
+    })
+  }
+})
+
+test('started sessions: unset stays as it was, and agents without an auto mode ask', () => {
+  assert.equal(childModeFor(undefined, 'claude'), 'full')
+  assert.equal(childModeFor('auto', 'claude'), 'auto')
+  assert.equal(childModeFor('auto', 'codex'), 'auto')
+  assert.equal(childModeFor('auto', 'opencode'), 'ask')
+  assert.equal(childModeFor('auto', 'gemini'), 'ask')
+  assert.equal(childModeFor('full', 'hermes'), 'full')
 })

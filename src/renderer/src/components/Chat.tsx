@@ -1221,7 +1221,12 @@ export function NewChat() {
     restored.current = profileId
     const last = lastModels[profileId]
     const m = last && g.models.find((x) => x.id === last.model || x.alias === last.model)
-    if (!m) return
+    if (!m) {
+      // never used before: the middle level, unless the model names its own default (more effort mostly spends the limit faster)
+      const first = g.models.find((x) => x.isDefault)
+      if (!last && !first?.defaultEffort && first?.efforts?.includes('medium')) setEffort('medium')
+      return
+    }
     setModel(m.id)
     setEffort(last.effort && m.efforts?.includes(last.effort) ? last.effort : undefined)
   }, [groups, profileId, lastModels])
