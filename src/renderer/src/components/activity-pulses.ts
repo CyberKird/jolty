@@ -42,13 +42,24 @@ function at(r: Route, s: number): P {
   return r.pts[i]
 }
 
+/** The core's light breathes and the working orbs glow: a sine of 2.4 s in 30 steps a second, on the compositor (no page work at all). */
+function breathe(els: HTMLElement[], g: number): Animation[] {
+  return els.map((el, i) => {
+    const frames: Keyframe[] = i === 0 ? [{ opacity: 0.55, transform: `scale(${g * 0.9})` }, { opacity: 1, transform: `scale(${g * 1.06})` }] : [{ opacity: 0.35 }, { opacity: 1 }]
+    const a = el.animate(frames.map((k) => ({ ...k, easing: 'cubic-bezier(0.37, 0, 0.63, 1)' })), { duration: 1200, direction: 'alternate', iterations: Infinity, easing: 'steps(36, end)' })
+    // one clock for all of them, so they breathe together and carry on where they were when the work moves to another place
+    a.startTime = 0
+    return a
+  })
+}
+
 export function usePulses(o: { target: Node | null; /** the places at work now, as one string */ on: string; counts: Record<Node, number>; speed: number }): {
   box: RefObject<HTMLDivElement | null>
   cv: RefObject<HTMLCanvasElement | null>
 } {
   const box = useRef<HTMLDivElement>(null)
   const cv = useRef<HTMLCanvasElement>(null)
-  const st = useRef({ raf: 0, timer: 0, last: 0, k: 1, packets: [] as Packet[], target: o.target, speed: o.speed, t0: performance.now(), seen: false, ink: '', head: '', glow: [] as HTMLElement[], g: 1 })
+  const st = useRef({ raf: 0, timer: 0, last: 0, k: 1, packets: [] as Packet[], target: o.target, speed: o.speed, t0: performance.now(), seen: false, ink: '', head: '', glow: [] as Animation[], g: 1 })
   st.current.target = o.target
   st.current.speed = o.speed
 
@@ -97,21 +108,10 @@ export function usePulses(o: { target: Node | null; /** the places at work now, 
       }
     }
     ctx.globalAlpha = 1
-    // the core's light breathes and the working orb glows in the same frames (30 a second), not at the screen's rate
-    if (s.target) {
-      const b = 0.5 + 0.5 * Math.sin(((now - s.t0) / 2400) * Math.PI * 2)
-      s.glow.forEach((el, i) => {
-        el.style.opacity = (i === 0 ? 0.55 + 0.45 * b : 0.35 + 0.65 * b).toFixed(3)
-        if (i === 0) el.style.transform = `scale(${(s.g * (0.9 + 0.16 * b)).toFixed(3)})`
-      })
-    }
     return s.packets.length > 0 || !!s.target
   }
   const rest = (): void => {
-    for (const el of st.current.glow) {
-      el.style.opacity = ''
-      el.style.transform = ''
-    }
+    for (const a of st.current.glow) a.cancel()
     st.current.glow = []
   }
 
@@ -136,7 +136,7 @@ export function usePulses(o: { target: Node | null; /** the places at work now, 
     s.g = Number(cs.getPropertyValue('--ag-g')) || 1
     // the layers that breathe: the core's halo first, then the glow inside the working orbs
     const box0 = box.current
-    if (box0 && s.target) s.glow = [box0.querySelector<HTMLElement>('.ag-core-halo'), ...box0.querySelectorAll<HTMLElement>('.ag-node.on .ag-orb-glow, .ag-core > .ag-orb-glow')].filter((e): e is HTMLElement => !!e)
+    if (box0 && s.target) s.glow = breathe([box0.querySelector<HTMLElement>('.ag-core-halo'), ...box0.querySelectorAll<HTMLElement>('.ag-node.on .ag-orb-glow, .ag-core > .ag-orb-glow')].filter((e): e is HTMLElement => !!e), s.g)
     // a frame is asked for only when it is due: asking on every frame of the screen makes the browser prepare the whole page each
     // time (144 times a second on a fast monitor) even when nothing is painted
     const tick = (now: number): void => {

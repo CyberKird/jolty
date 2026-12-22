@@ -4,7 +4,8 @@
 // Needs a build and a data template (sessions.json, transcripts/, settings.json, profiles.json): synthetic by default, or BENCH_TPL.
 // Env: BENCH_OUT_DIR (built app, default out), BENCH_LABEL, BENCH_STATES=idle,wait,turn, BENCH_SECS=12, BENCH_CSS (injected style),
 // BENCH_SETTINGS (json), BENCH_RANK (which transcript by size is opened), BENCH_SIZE=3840x2160 (px, default: maximized),
-// BENCH_SHOT=file.png, BENCH_PROFILE=file.json (renderer CPU profile of the last state), BENCH_JSON=file (append one line)
+// BENCH_SHOT=file.png, BENCH_PROFILE=file.json (renderer CPU profile of the last state), BENCH_TRACE=file (4 s
+// timeline trace of the last state), BENCH_JSON=file (append one line)
 import { _electron as electron } from 'playwright-core'
 import { execFile } from 'node:child_process'
 import fs from 'node:fs'
@@ -146,6 +147,16 @@ try {
       await cdp.send('Profiler.start')
       await pause(secs * 1000)
       fs.writeFileSync(E.BENCH_PROFILE, JSON.stringify((await cdp.send('Profiler.stop')).profile))
+    }
+    if (E.BENCH_TRACE && st === states[states.length - 1]) {
+      const got = []
+      cdp.on('Tracing.dataCollected', (d) => got.push(...d.value))
+      await cdp.send('Tracing.start', { transferMode: 'ReportEvents', traceConfig: { includedCategories: ['devtools.timeline', 'blink', 'cc', 'toplevel'] } })
+      await pause(4000)
+      const end = new Promise((r) => cdp.once('Tracing.tracingComplete', r))
+      await cdp.send('Tracing.end')
+      await end
+      fs.writeFileSync(E.BENCH_TRACE, JSON.stringify(got))
     }
     const a = await procs()
     const m0 = await metrics()
