@@ -78,6 +78,7 @@ import { acpConnectors, allKnownConnectors, claudeConnectors, rememberSeen, shar
 import { alwaysFor, JOLTY_OWN_SERVERS, offFor } from './connector-off'
 import { hermesHome } from './engines/hermes-runtime'
 import { cleanAnswers } from './ask-user'
+import { CouncilDesk, type CouncilTarget } from './council'
 import { accepts, fileKindsOf, readAskFiles, type AskInput, type AskProfile } from './ask-model'
 import { resolveChildPick, wantsOwnModel, type ChildPickInput } from './child-pick'
 import { addWorktree, removeWorktree } from './workers'
@@ -227,6 +228,27 @@ export class Jolty {
   private wiped = new Set<string>()
   /** side chats not sent to yet: their first message carries this brief of the main chat */
   private sideBriefs = new Map<string, string>()
+  /** "Ask another model" on an answer (council.ts) */
+  readonly council = new CouncilDesk({
+    items: (id) => this.transcript(id),
+    cwd: (id) => this.meta(id).cwd,
+    resolve: (pick) => this.councilTarget(pick),
+    ask: (t, prompt, images, opts) => (t.profile.engine === 'opencode' ? opencodeOnce(prompt, t.model!.id, opts) : this.driver(t.profile.engine).describe(t.profile, images, prompt, t.model?.id, opts)),
+    record: (u) => this.recordUsage(u),
+    put: (sessionId, item) => {
+      const t = this.transcript(sessionId)
+      const i = lastIndexWhere(t, (x) => x.id === item.id)
+      if (i < 0) return
+      t[i] = item
+      this.scheduleSave(sessionId)
+      this.send({ type: 'item', sessionId, item })
+    },
+    settings: () => store.loadSettings(),
+    save: (patch) => {
+      store.saveSettings(patch)
+      this.send({ type: 'settingsChanged' })
+    }
+  })
   /** leads that ended their turn while their sessions still work: woken by the next session that ends, never by polling */
   private leadWake = new LeadWake()
   private wakeTimers = new Map<string, NodeJS.Timeout>()
@@ -558,11 +580,12 @@ export class Jolty {
     }
   }
 
-  private recordUsage(u: TurnUsage): void {
+  private recordUsage(u: TurnUsage): TurnUsage {
     const p = store.loadProfiles().find((x) => x.id === u.profileId)
     if (p?.auth === 'endpoint') u = { ...u, costUsd: endpointCost(u, p, nanoModelNow(p, u.model)?.price) }
     store.appendUsage(u)
     this.send({ type: 'usage', usage: u })
+    return u
   }
 
   private recordLimits(s: RateLimitSnapshot): RateLimitSnapshot {
@@ -756,6 +779,9 @@ export class Jolty {
       this.noteConnectors(e.sessionId, e.item)
       const t = this.transcript(e.sessionId)
       const i = lastIndexWhere(t, (x) => x.id === e.item.id)
+      const old = t[i]
+      // the engine knows nothing of the other models' answers: they stay when it sends its own again
+      if (old?.kind === 'assistant' && old.council && e.item.kind === 'assistant') e.item.council ??= old.council
       if (i >= 0) t[i] = { ...e.item }
       else t.push({ ...e.item })
       this.scheduleSave(e.sessionId)
@@ -873,11 +899,11 @@ export class Jolty {
 
   /** The transcript; a bulk-imported session reads its history from the engine the first time it opens. */
   history(sessionId: string): ChatItem[] {
-    return this.transcript(sessionId)
+    return this.council.settle(sessionId, this.transcript(sessionId))
   }
 
   async loadHistory(sessionId: string): Promise<ChatItem[]> {
-    const t = this.transcript(sessionId)
+    const t = this.council.settle(sessionId, this.transcript(sessionId))
     const meta = this.findMeta(sessionId)
     if (meta) void this.refreshCtx(meta)
     if (t.length || !meta?.engineSessionId || meta.temporary || this.live.has(sessionId)) return t
@@ -1095,6 +1121,9 @@ export class Jolty {
     const queued = this.busy.has(sessionId) || this.compacting.has(sessionId)
     // only a moved chat's first message reads the history as it was before it
     const before = s.meta.handoffPending ? [...this.transcript(sessionId)] : []
+    // an answer of another model the user chose to go on from: this chat's own model hears of it now
+    // (a slash command must stay the first thing in its message: the choice waits for the next one)
+    const chosen = /^\/\w/.test(text) ? undefined : this.council.carry(sessionId, Boolean(s.meta.handoffPending))
     this.stopped.delete(sessionId)
     this.limits.sent(s.meta, { id: userId, ...(display !== undefined && display !== text ? { text } : {}), ...(prepared.files.length ? { files: prepared.files } : {}) })
     this.onEngineEvent({
@@ -1150,7 +1179,7 @@ export class Jolty {
     const web = s.meta.engine === 'gemini'
     // the engine's conversation starts with this message: it hears where its project goes, or which one it has
     const place = s.meta.engineCwd && !s.meta.engineSessionId && !web ? projectInstruction(s.meta.engineCwd, listProjects(s.meta.engineCwd), s.meta.cwd) : ''
-    let prompt = [text, web ? '' : filePrompt(prepared.files), nudge, place].filter(Boolean).join('\n\n')
+    let prompt = [chosen?.note, text, web ? '' : filePrompt(prepared.files), nudge, place].filter(Boolean).join('\n\n')
     // for the model only: the chat and the title keep the user's words (Hermes has no Jolty tools)
     if (parallel && hasJoltyTools(s.meta.engine)) prompt = withParallelInstruction(prompt)
     let images = web ? [...prepared.images, ...prepared.files.map((f, i): Attachment => ({ id: `file-${i}`, name: f.name, mime: f.mime, path: f.path }))] : prepared.images
@@ -1168,6 +1197,7 @@ export class Jolty {
     if (!s.meta.temporary && s.meta.engine !== 'claude' && s.meta.engine !== 'gemini' && !awaitsProject(s.meta)) await snapshot(store.dataDir(), sessionId, s.meta.cwd, userId)
     await earlier
     if (this.stopCount.get(sessionId) !== stops) return void this.briefed.delete(sessionId)
+    if (chosen?.note) chosen.sent(userId)
     const sent = s.send(prompt || 'Look at the attached image.', images, userId)
     handedOver()
     await sent
@@ -1694,6 +1724,18 @@ export class Jolty {
         return { id: m.id, label: m.label, isDefault: m.isDefault, vision: m.vision, iq: s?.iq, tps: s?.tps, speed: s?.speed }
       })
     }))
+  }
+
+  /** The model the user picked for "Ask another model", when it can answer now. Never another one in its place. */
+  private async councilTarget(pick: { profileId: string; model?: string }): Promise<CouncilTarget> {
+    const p = store.loadProfiles().find((x) => x.id === pick.profileId)
+    if (!p) throw new Error(tr("Contul ales nu mai există. Alege alt model."))
+    const hit = (await this.askProfiles()).find((x) => x.profile.id === p.id)
+    if (!hit) throw new Error(tr("{name} nu poate răspunde acum: nu e conectat sau și-a atins limita.", { name: p.name }))
+    const model = hit.models.find((m) => m.id === pick.model) ?? hit.models.find((m) => pick.model && m.alias === pick.model)
+    // Gemini has no list until its page was read once: the page then answers with the model it is on
+    if (!model && !(p.engine === 'gemini' && !hit.models.length)) throw new Error(tr("{name} nu mai are modelul {model}. Alege altul.", { name: p.name, model: pick.model || '?' }))
+    return { profile: hit.profile, model }
   }
 
   /** One question to one model of a profile the caller named: no tools, no chat of ours, the answer as text. */
@@ -2616,6 +2658,7 @@ export class Jolty {
   }
 
   async removeSession(sessionId: string): Promise<void> {
+    this.council.drop(sessionId)
     this.leadWake.forget(sessionId)
     this.scheduler.dropResume(sessionId)
     clearTimeout(this.wakeTimers.get(sessionId))

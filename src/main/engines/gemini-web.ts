@@ -9,7 +9,7 @@ import os from 'os'
 import path from 'path'
 import { tr } from '@shared/i18n'
 import type { AccountStatus, Attachment, ChatItem, ExternalSession, ModelOption, PermissionDecision, PermissionMode, Profile, RateLimitSnapshot, SessionMeta } from '@shared/types'
-import type { EngineDriver, EngineHost, EngineSession } from './types'
+import type { EngineDriver, EngineHost, EngineSession, OneShotOpts } from './types'
 import { claudeToolTitle, truncate } from './format'
 import { callTool, imageFiles, listTools, MAX_STEPS, resultMessage, splitReply, toolsPrompt, type ToolCall, type ToolDefLite, type ToolOutcome, type ToolSet } from './gemini-tools'
 import { geminiOnce } from './gemini-once'
@@ -729,8 +729,8 @@ export class GeminiWebDriver implements EngineDriver {
   }
 
   /** One question and one answer in a tab of its own (ask_model); `files` may be anything the Gemini page takes. */
-  async describe(_profile: Profile, files: Attachment[], prompt: string, model?: string): Promise<string> {
-    return geminiOnce(this.browser, prompt, files, model)
+  async describe(_profile: Profile, files: Attachment[], prompt: string, model?: string, opts: OneShotOpts = {}): Promise<string> {
+    return geminiOnce(this.browser, prompt, files, model, opts.timeoutMs ? { cap: opts.timeoutMs } : {}, opts.signal)
   }
 
   async history(): Promise<ChatItem[]> {

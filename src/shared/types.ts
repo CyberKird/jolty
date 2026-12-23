@@ -8,6 +8,7 @@ import type { PicData, PicInfo } from './image-paths'
 import type { ModelScore } from './scores'
 import type { PrivacySummary } from './nanogpt'
 import type { ClaudeResets, ClaudeWebInfo } from './claude-resets'
+import type { Council, CouncilDraft, CouncilPick } from './council'
 import type { LineTest, PushState, RemoteProblem, RemoteStatus, WakeConfig, WakeStatus, WakeTest } from './remote'
 
 import type { ChatConnectors } from './connectors'
@@ -272,7 +273,7 @@ export type GithubOverview =
 
 export type ChatItem =
   | { kind: 'user'; id: string; text: string; images?: { name: string; dataUrl: string }[]; files?: { name: string; mime: string }[]; /** written by Jolty, not the user (a lead woken by its sessions) */ auto?: boolean; /** when it was sent (ms); older messages have none */ at?: number }
-  | { kind: 'assistant'; id: string; text: string; /** how long the turn that ended with this answer took, and the output tokens its engine reported (absent in older chats); `end` when it did not simply finish: the user stopped it, or it failed */ turn?: { ms: number; out?: number; end?: 'stopped' | 'error' } }
+  | { kind: 'assistant'; id: string; text: string; /** how long the turn that ended with this answer took, and the output tokens its engine reported (absent in older chats); `end` when it did not simply finish: the user stopped it, or it failed */ turn?: { ms: number; out?: number; end?: 'stopped' | 'error' }; /** what other models answered to the same question (shared/council.ts); the chat's own model does not see it */ council?: Council }
   | { kind: 'reasoning'; id: string; text: string }
   | {
       kind: 'tool'
@@ -535,6 +536,10 @@ export interface AppSettings {
   lastModels?: Record<string, { model: string; effort?: string }>
   /** the thinking level the user chose for each model (shared/effort-choice.ts): '' is the model's own; a model that is not here was never asked about */
   modelEfforts?: Record<string, string>
+  /** the one or two models "Ask another model" was last used with; Jolty never fills this in by itself */
+  councilPicks?: CouncilPick[]
+  /** the companies the user agreed to send a question to through "Ask another model" */
+  councilTold?: string[]
   /** the first message to a model asks for its thinking level; on unless false */
   askEffort?: boolean
   /** before a message to a big chat whose cache has expired, the box offers a new chat that points at it; on unless false */
@@ -865,6 +870,16 @@ export interface JoltyApi {
     restore(sessionId?: string): Promise<SessionMeta>
     /** a throwaway read-only chat beside this one, primed with a short brief of it (shown to the user as `brief`) */
     side(mainId: string, profileId?: string, model?: string, effort?: string): Promise<{ meta: SessionMeta; brief: string; tokens: number }>
+    /** "Ask another model" on an answer: what would go out, before anything does */
+    councilDraft(sessionId: string, itemId: string): Promise<CouncilDraft>
+    /** asks them; the answers arrive with the message (ChatItem.council). `without`: files left out by name; `agreed`: companies the user has just been told about */
+    councilAsk(sessionId: string, itemId: string, input: { picks: CouncilPick[]; without?: string[]; agreed?: string[] }): Promise<void>
+    /** stops one answer, or all of them and the comparison */
+    councilStop(sessionId: string, itemId: string, answerId?: string): Promise<void>
+    /** the comparison once more (it failed) */
+    councilCompare(sessionId: string, itemId: string): Promise<void>
+    /** the chat goes on from this answer; none: from the original again */
+    councilPick(sessionId: string, itemId: string, answerId?: string): Promise<void>
     /** the Workflow runs and Agent tool subagents the chat started (Claude only), read from Claude Code's files */
     agents(sessionId: string): Promise<import('./agents').AgentsSnapshot>
     /** a window of one agent's conversation, only what changed since the caller last looked */

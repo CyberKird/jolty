@@ -53,7 +53,7 @@ import { claudeConnectors, fromStatus, type RawStatus } from '../connectors'
 import { alwaysFor, offFor } from '../connector-off'
 import { SECRET_FILE_RULES, touchesSecretFile } from './secret-files'
 import { ProfileProcesses } from './profile-processes'
-import type { EngineDriver, EngineHost, EngineSession } from './types'
+import type { EngineDriver, EngineHost, EngineSession, OneShotOpts } from './types'
 import { tr } from '@shared/i18n'
 import { extraWindows, withIdleSession } from '@shared/limits'
 import type { LimitHint } from '@shared/limit-stop'
@@ -1415,18 +1415,27 @@ export class ClaudeDriver implements EngineDriver {
   }
 
   /** Asks a Claude model to describe images for a model that cannot see them. */
-  async describe(profile: Profile, images: Attachment[], prompt = DESCRIBE_PROMPT, pick?: string): Promise<string> {
+  async describe(profile: Profile, images: Attachment[], prompt = DESCRIBE_PROMPT, pick?: string, opts: OneShotOpts = {}): Promise<string> {
     const sdk = await loadSdk()
     prepareProfileDir(profile)
     const model = pick || (profile.auth === 'endpoint' ? profile.models?.[0] : 'haiku')
     async function* one(): AsyncGenerator<SDKUserMessage> {
       yield userMessage(prompt, images)
     }
-    const q = sdk.query({ prompt: one(), options: { ...baseOptions(profile, os.homedir(), model), model, settingSources: [], tools: [], maxTurns: 1 } })
-    const timer = setTimeout(() => q.close(), 180000)
+    // sealed: also no MCP server the account brings along, and no conversation file left in the user's Claude Code
+    const sealed = opts.sealed ? { persistSession: false, extraArgs: { 'strict-mcp-config': null } } : {}
+    const q = sdk.query({ prompt: one(), options: { ...baseOptions(profile, opts.sealed ? os.tmpdir() : os.homedir(), model), model, settingSources: [], tools: [], maxTurns: 1, ...sealed } })
+    const timer = setTimeout(() => q.close(), opts.timeoutMs ?? 180000)
+    const stop = (): void => q.close()
+    opts.signal?.addEventListener('abort', stop, { once: true })
     try {
+      if (opts.signal?.aborted) q.close()
       for await (const m of q) {
         if (m.type === 'result') {
+          const u = m.usage as { input_tokens?: number; output_tokens?: number; cache_read_input_tokens?: number; cache_creation_input_tokens?: number } | undefined
+          if (u?.input_tokens || u?.output_tokens) opts.usage?.({ inputTokens: u.input_tokens ?? 0, outputTokens: u.output_tokens ?? 0, cacheReadTokens: u.cache_read_input_tokens ?? 0, cacheWriteTokens: u.cache_creation_input_tokens ?? 0, costUsd: m.total_cost_usd })
+          // an API error comes back as if it were the answer: here it would be shown as the model's own words
+          if (opts.sealed && m.is_error && m.subtype === 'success') throw new Error(m.result.trim() || tr("descrierea a eșuat ({subtype})", { subtype: 'error' }))
           if (m.subtype === 'success' && m.result.trim()) return m.result.trim()
           throw new Error(tr("descrierea a eșuat ({subtype})", { subtype: m.subtype }))
         }
@@ -1434,6 +1443,7 @@ export class ClaudeDriver implements EngineDriver {
       throw new Error(tr("descrierea nu a primit răspuns"))
     } finally {
       clearTimeout(timer)
+      opts.signal?.removeEventListener('abort', stop)
       q.close()
     }
   }

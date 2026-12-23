@@ -538,6 +538,11 @@ function registerIpc(): void {
   handle('sessions:side', (id: string, profileId?: string, model?: string, effort?: string) =>
     jolty.sideChat(String(id), { profileId: typeof profileId === 'string' ? profileId : undefined, model: typeof model === 'string' ? model : undefined, effort: typeof effort === 'string' ? effort : undefined })
   )
+  handle('sessions:councilDraft', (id: string, itemId: string) => jolty.council.draft(String(id), String(itemId)))
+  handle('sessions:councilAsk', (id: string, itemId: string, input: unknown) => jolty.council.ask(String(id), String(itemId), input))
+  handle('sessions:councilStop', (id: string, itemId: string, answerId?: string) => jolty.council.stop(String(id), String(itemId), typeof answerId === 'string' ? answerId : undefined))
+  handle('sessions:councilCompare', (id: string, itemId: string) => jolty.council.compareAgain(String(id), String(itemId)))
+  handle('sessions:councilPick', (id: string, itemId: string, answerId?: string) => jolty.council.pick(String(id), String(itemId), typeof answerId === 'string' ? answerId : undefined))
   handle('sessions:promoteSide', (id: string) => jolty.promoteSide(String(id)))
   handle('skills:list', () => skills.list())
   handle('skills:check', (ids?: string[]) => skills.check(ids))

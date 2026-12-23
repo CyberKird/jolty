@@ -93,13 +93,17 @@ async function attach(page: GeminiPage, items: Attachment[], timing: OnceTiming)
 }
 
 /** The answer, as markdown, once the page has stopped writing it. */
-async function answer(page: GeminiPage, before: PageState, timing: OnceTiming): Promise<string> {
+async function answer(page: GeminiPage, before: PageState, timing: OnceTiming, signal?: AbortSignal): Promise<string> {
   const started = Date.now()
   let seen = ''
   let changed = Date.now()
   let version = -1
   let wait = timing.poll
   for (;;) {
+    if (signal?.aborted) {
+      await page.eval(STOP_SCRIPT).catch(() => undefined)
+      throw new Error('stopped')
+    }
     // answers as soon as the page changes
     const st = await page.eval<PageState | null>(nextScript(version, wait))
     version = st?.version ?? -1
@@ -127,13 +131,14 @@ async function answer(page: GeminiPage, before: PageState, timing: OnceTiming): 
   }
 }
 
-export async function geminiOnce(browser: GeminiBrowser, prompt: string, files: Attachment[], model?: string, timing: Partial<OnceTiming> = {}): Promise<string> {
+export async function geminiOnce(browser: GeminiBrowser, prompt: string, files: Attachment[], model?: string, timing: Partial<OnceTiming> = {}, signal?: AbortSignal): Promise<string> {
   const t = { ...TIMING, ...timing }
   const page = await browser.open(`gemini-once-${randomUUID().slice(0, 8)}`, GEMINI_APP)
   try {
     await ready(page)
     if (model) await choose(page, model, t)
     if (files.length) await attach(page, files, t)
+    if (signal?.aborted) throw new Error('stopped')
     const before = await page.eval<PageState>(STATE_SCRIPT)
     const typed = await page.eval<{ ok: boolean; why?: string; quick?: boolean }>(typeScript(prompt))
     if (!typed.ok) throw new Error(typed.why || 'no message box')
@@ -145,7 +150,7 @@ export async function geminiOnce(browser: GeminiBrowser, prompt: string, files: 
       sent = (await page.eval<{ ok: boolean }>(SEND_SCRIPT)).ok
     }
     if (!sent) throw new Error('Gemini did not take the question (the send button stayed off)')
-    return await answer(page, before, t)
+    return await answer(page, before, t, signal)
   } finally {
     await page.dispose().catch(() => undefined)
   }

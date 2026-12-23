@@ -1,0 +1,541 @@
+/* "Ask another model": the card under an answer (Council.tsx), the choice of models (CouncilPicker.tsx) and the strip above the
+   message box. Colours are the theme's own; only opacity and transform move, once, as something arrives. */
+.side-chat .cp-council,
+.agent-view .cp-council {
+  display: none;
+}
+.council {
+  min-width: 0;
+  margin: 6px 0 14px;
+  border: 1px solid var(--line-2);
+  background: var(--s1);
+  animation: council-in 0.28s var(--ease) backwards;
+}
+html:is([data-theme='glass'], [data-theme='frost']) .council {
+  border-radius: 16px;
+  background: var(--glass-sheen), var(--s1);
+  box-shadow: var(--glass-rim);
+  border-color: transparent;
+  overflow: hidden;
+}
+/* the parts inside keep square corners: the pane radius these themes give every box belongs to the card */
+html:is([data-theme='glass'], [data-theme='frost']) .council :is(.council-head, .council-note, .council-tabs, .council-answers, .council-answer, .council-who, .council-text, .council-acts, .council-wait, .council-use, .council-total) {
+  border-radius: 0;
+}
+.council-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding-block: 5px;
+  padding-inline: 14px 6px;
+  border-bottom: 1px solid var(--line);
+}
+.council-head > svg {
+  flex: none;
+  color: var(--volt-ink, var(--volt));
+}
+.council-title {
+  min-width: 0;
+  font-weight: 600;
+  font-size: 13.5px;
+}
+.council :is(.btn, .cp) {
+  flex: none;
+}
+.council .btn {
+  gap: 6px;
+}
+
+/* ---- where they disagree */
+.council-note {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(90deg, var(--volt-dim), transparent 75%);
+  font-size: 14px;
+  animation: council-in 0.24s var(--ease) backwards;
+}
+.council-note .md > :first-child {
+  margin-top: 0;
+}
+.council-note .md > :last-child {
+  margin-bottom: 0;
+}
+.council-verdict {
+  display: inline-flex;
+  margin-bottom: 7px;
+  padding: 2px 8px;
+  border: 1px solid var(--line-3);
+  color: var(--white);
+  font-family: var(--label);
+  font-weight: 500;
+  font-size: 11.5px;
+  letter-spacing: 0.04em;
+}
+.council-note[data-verdict='different'] .council-verdict {
+  border-color: var(--warning);
+  color: var(--warning);
+}
+.council-note[data-verdict='same'] .council-verdict {
+  border-color: var(--volt-line);
+  color: var(--volt-ink, var(--volt));
+}
+html:is([data-theme='glass'], [data-theme='frost']) :is(.council-verdict, .council-here) {
+  border-radius: 999px;
+}
+.council-fine,
+.council-use,
+.council-total {
+  color: var(--grey);
+  font-size: 12px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+.council-fine {
+  margin: 8px 0 0;
+}
+.council-total {
+  padding: 8px 14px;
+  border-top: 1px solid var(--line);
+}
+
+/* ---- the answers */
+.council-tabs {
+  display: flex;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--line);
+}
+.council-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: 1 1 0;
+  min-width: 96px;
+  height: 38px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: var(--grey);
+  font-size: 13px;
+  cursor: pointer;
+  transition: color 0.15s, background-color 0.15s;
+}
+.council-tab :is(.dot, svg, .spin) {
+  flex: none;
+}
+.council-tab:hover {
+  color: var(--white);
+  background: var(--volt-dim);
+}
+.council-tab[aria-selected='true'] {
+  color: var(--white);
+  box-shadow: inset 0 -2px 0 var(--volt);
+}
+.council-tab:focus-visible {
+  outline: 2px solid var(--volt-ink, var(--volt));
+  outline-offset: -3px;
+}
+.council-answers {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.council-answers.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.council-answer {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 12px 14px;
+  animation: council-in 0.24s var(--ease) backwards;
+}
+.council-answers.two .council-answer + .council-answer {
+  border-inline-start: 1px solid var(--line);
+  animation-delay: 50ms;
+}
+.council-answer.picked {
+  background: var(--volt-dim);
+  box-shadow: inset 0 2px 0 var(--volt);
+}
+.council-who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 26px;
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+.council-who .dot {
+  flex: none;
+}
+.council-who b {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.council-from {
+  flex: 1 1 0;
+  min-width: 40px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--grey);
+  font-size: 12px;
+}
+.council-who .cp {
+  border-color: transparent;
+  background: transparent;
+}
+.council-who .cp:hover {
+  background: var(--volt-dim);
+}
+.council-wait {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 4px 0;
+  color: var(--grey);
+  font-size: 13px;
+}
+.council-wait > span:not(.spin) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.council-wait.error {
+  color: var(--del-ink);
+}
+.council-blind {
+  margin: 0 0 6px;
+  color: var(--warning);
+  font-size: 12.5px;
+}
+.council-text {
+  min-width: 0;
+  font-size: 14px;
+}
+.council-text.cut {
+  max-height: 380px;
+  overflow: hidden;
+  mask-image: linear-gradient(#000 calc(100% - 72px), transparent);
+}
+.council-fold {
+  align-self: flex-start;
+}
+.council-acts {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-top: auto;
+  padding-top: 12px;
+}
+.council-on {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--volt-ink, var(--volt));
+  font-size: 12.5px;
+}
+.council-use {
+  margin-top: 9px;
+}
+
+/* ---- the strip above the message box */
+.council-strip {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  box-sizing: border-box;
+  max-width: 940px;
+  min-height: 38px;
+  margin: 0 auto;
+  padding-block: 5px;
+  padding-inline: 14px 6px;
+  border: 1px solid var(--volt-line);
+  background: linear-gradient(90deg, var(--volt-dim), transparent 75%), var(--s1);
+  font-size: 13px;
+  transition: opacity var(--t-base) var(--e-out), transform var(--t-base) var(--e-out);
+  @starting-style {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+@media (min-width: 1700px) {
+  .council-strip {
+    max-width: 1020px;
+  }
+}
+/* it floats over the chat in these themes: dense, like the task strip, so the lines behind do not show through its text */
+html:is([data-theme='glass'], [data-theme='frost']) .council-strip {
+  border-radius: 14px;
+  background: linear-gradient(90deg, var(--volt-dim), transparent 75%), linear-gradient(var(--glass-bar-solid), var(--glass-bar-solid)), var(--glass-bar-solid);
+}
+.council-strip > svg {
+  flex: none;
+  color: var(--volt-ink, var(--volt));
+}
+.council-strip > span {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ---- the choice */
+.council-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(600px, calc(100vw - 24px));
+  max-height: min(820px, calc(100dvh - 32px));
+  padding: 24px;
+  overflow: hidden;
+}
+.council-modal:focus {
+  outline: none;
+}
+.council-modal > * {
+  flex: none;
+  margin: 0;
+}
+.council-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.council-top .modal-title {
+  flex: 1;
+  margin: 0;
+  font-size: 34px;
+}
+.council-lead {
+  color: var(--grey);
+  font-size: 14px;
+}
+.council-question {
+  display: -webkit-box;
+  padding-inline-start: 11px;
+  border-inline-start: 2px solid var(--volt);
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 13.5px;
+  overflow-wrap: anywhere;
+}
+.council-find {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 11px;
+  border: 1px solid var(--line-2);
+  color: var(--grey);
+}
+.council-find:focus-within {
+  border-color: var(--volt-line);
+}
+.council-find input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--white);
+  font-size: 13.5px;
+}
+html:is([data-theme='glass'], [data-theme='frost']) .council-find {
+  border-radius: 12px;
+}
+.council-modal > .council-list {
+  flex: 1 1 320px;
+  min-height: 120px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.council-list .picker-engine {
+  flex: none;
+}
+.council-opt {
+  min-height: 34px;
+}
+.council-opt:hover,
+.council-opt.on {
+  background: var(--volt-dim);
+}
+.council-opt .picker-opt-name {
+  flex-wrap: wrap;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.council-box {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--line-3);
+  color: #0b0b12;
+  transition: background-color 0.12s, border-color 0.12s;
+}
+html:is([data-theme='glass'], [data-theme='frost']) .council-box {
+  border-radius: 5px;
+}
+.council-opt.on .council-box {
+  border-color: var(--volt);
+  background: var(--volt);
+}
+.council-here {
+  padding: 1px 6px;
+  border: 1px solid var(--line-2);
+  color: var(--grey);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.council-out {
+  font-size: 13px;
+}
+.council-out summary {
+  cursor: pointer;
+}
+.council-out summary:hover {
+  color: var(--volt-ink, var(--volt));
+}
+.council-parts {
+  display: block;
+  padding-inline-start: 16px;
+  color: var(--grey);
+  font-size: 12.5px;
+}
+.council-files {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: min(190px, 24dvh);
+  margin-top: 8px;
+  padding-inline-start: 16px;
+  overflow-y: auto;
+  color: var(--grey);
+  font-size: 12.5px;
+}
+.council-files p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.council-files label {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  color: var(--white);
+  cursor: pointer;
+}
+.council-files :is(input, svg, .council-size) {
+  flex: none;
+}
+.council-size {
+  color: var(--grey);
+}
+.council-files input {
+  accent-color: var(--volt);
+}
+.council-company {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--grey);
+}
+.council-company.fresh {
+  padding: 10px 12px;
+  border: 1px solid var(--volt-line);
+  background: var(--volt-dim);
+  color: var(--white);
+  animation: council-in 0.24s var(--ease) backwards;
+}
+.council-company svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--volt-ink, var(--volt));
+}
+.council-lost {
+  color: var(--warning);
+  font-size: 13px;
+}
+.council-error {
+  color: var(--del-ink);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.council-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.council-foot .btn {
+  gap: 8px;
+  min-width: 0;
+}
+
+/* a phone: the choice comes from the bottom, as wide as the screen, and everything a finger presses is 44 px */
+html.remote .council-back {
+  place-items: end center;
+}
+html.remote .council-modal {
+  width: min(600px, 100vw);
+  max-height: calc(100dvh - 24px - env(safe-area-inset-top, 0px));
+  padding: 18px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+}
+html.remote .council-find input {
+  font-size: 16px;
+}
+html.remote :is(.council-opt, .council-find, .council-tab, .council-files label, .council-out summary, .council-fold),
+html.remote :is(.council, .council-strip, .council-foot, .council-top) .btn {
+  min-height: 44px;
+}
+html.remote .council-top .btn {
+  min-width: 44px;
+}
+html.remote .council-who .cp {
+  min-width: 44px;
+  min-height: 44px;
+  margin-block: -8px;
+}
+html.remote .council-foot .btn {
+  flex: 1 1 auto;
+  justify-content: center;
+}
+/* a phone on its side, a very low window: the whole sheet scrolls instead of a list one row tall */
+@media (max-height: 560px) {
+  .council-modal {
+    overflow-y: auto;
+  }
+  .council-modal > .council-list {
+    flex: none;
+    overflow: visible;
+  }
+}
+
+@keyframes council-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+html:is(.reduce-motion, .low-power) :is(.council, .council-note, .council-answer, .council-company, .council-strip, .council-box, .council-tab) {
+  animation: none;
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.council, .council-note, .council-answer, .council-company, .council-strip, .council-box, .council-tab) {
+    animation: none;
+    transition: none;
+  }
+}

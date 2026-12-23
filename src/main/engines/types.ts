@@ -66,6 +66,17 @@ export interface EngineSession {
   close(): Promise<void>
 }
 
+/** How a single question is asked when the caller wants more than the text. */
+export interface OneShotOpts {
+  /** the question must reach no tool at all: no shell, no files, no MCP server, nothing saved as a conversation of the engine */
+  sealed?: boolean
+  signal?: AbortSignal
+  /** 3 minutes unless given */
+  timeoutMs?: number
+  /** the tokens the engine reports for it; not called when it reports none */
+  usage?(u: Pick<TurnUsage, 'inputTokens' | 'outputTokens' | 'cacheReadTokens' | 'cacheWriteTokens' | 'costUsd' | 'netInput'>): void
+}
+
 /** Everything Jolty does with one engine for one profile. */
 export interface EngineDriver {
   createSession(profile: Profile, meta: SessionMeta, host: EngineHost): EngineSession
@@ -78,7 +89,7 @@ export interface EngineDriver {
   models(profile: Profile): Promise<ModelOption[]>
   externalSessions(profile: Profile, cwd?: string): Promise<ExternalSession[]>
   /** one question, one answer, no tools: image descriptions, reviews. `model` overrides the engine's light default */
-  describe(profile: Profile, images: Attachment[], prompt: string, model?: string): Promise<string>
+  describe(profile: Profile, images: Attachment[], prompt: string, model?: string, opts?: OneShotOpts): Promise<string>
   history(profile: Profile, engineSessionId: string, cwd: string): Promise<ChatItem[]>
   /**
    * A copy of the engine's conversation that ends right before Jolty's user message number `keep` (0-based) of `total` (see
