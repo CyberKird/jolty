@@ -2,7 +2,7 @@
 // the kill key is registered, and the chat side (permission asks, notices, mode of a chat) comes in through bind().
 import { clipboard, globalShortcut, app } from 'electron'
 import path from 'path'
-import type { PermissionDecision, PermissionMode } from '@shared/types'
+import { computerPace, type PermissionDecision, type PermissionMode } from '@shared/types'
 import { tr } from '@shared/i18n'
 import { dataDir, loadSettings, saveSettings } from '../store'
 import { electronCapturer } from './capture'
@@ -61,7 +61,7 @@ class NativeComputer {
       host: {
         settings: () => {
           const s = loadSettings()
-          return { human: s.computerHuman ?? 'max', paste: s.computerPaste === true, trusted: s.computerTrusted ?? [] }
+          return { human: computerPace(s), paste: s.computerPaste === true, trusted: s.computerTrusted ?? [] }
         },
         trust: (key) => {
           const have = loadSettings().computerTrusted ?? []

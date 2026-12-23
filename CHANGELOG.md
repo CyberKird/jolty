@@ -15,6 +15,7 @@
 - A message shows in the conversation the moment you press Enter, with a line that says where it is: sending, received, waiting for the current step, with the model. One that did not go stays there with the reason and "Send again", and it can never arrive twice.
 - Computer control is faster. Every action answers with the new screen instead of needing another screenshot, several known steps run in one go, and buttons are clicked by their number or name instead of a guessed position. A series stops at the first surprise, with the same questions and limits as before.
 - Gemini is faster. Its page opens while you write the message, the text goes in at once instead of line by line, and the answer shows as it is written and ends as soon as Gemini is done.
+- Computer control moves and types at the fast pace unless you chose another one. What you picked in Settings stays as it is, and the levels that move and type like a person are still there.
 - The Library and the search through old conversations no longer freeze the window. The Library fills in from the newest conversation while the older ones are still being read.
 - Starting Jolty writes far less to the disk, looking through your skills no longer holds the window, and switching between conversations is quicker.
 - Phone: when Tailscale loses the address, Jolty puts it back by itself. The Phone panel says what is wrong and has a Repair button, and it never replaces something else you share or opens the address to the internet.

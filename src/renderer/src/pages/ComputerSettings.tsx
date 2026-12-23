@@ -1,5 +1,5 @@
 import { Monitor, X } from 'lucide-react'
-import type { AppSettings } from '@shared/types'
+import { computerPace, type AppSettings } from '@shared/types'
 import { api } from '../store'
 import { tr } from '@shared/i18n'
 import { Select } from '../components/Select'
@@ -25,7 +25,7 @@ export function ComputerSettings({ s, setS }: { s: AppSettings; setS: (v: AppSet
       </p>
       <div className="field" style={{ marginBottom: 12 }}>
         <label>{tr("Cât de uman")}</label>
-        <Select className="select" value={s.computerHuman ?? 'max'} onChange={async (e) => setS(await api.app.saveSettings({ computerHuman: e.target.value as Human }))}>
+        <Select className="select" value={computerPace(s)} onChange={async (e) => setS(await api.app.saveSettings({ computerHuman: e.target.value as Human }))}>
           {LEVELS.map((l) => (
             <option key={l.id} value={l.id}>
               {l.label}
