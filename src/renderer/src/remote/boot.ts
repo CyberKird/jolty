@@ -8,7 +8,12 @@ import { Link, SNAP } from './link'
 // A phone is paired once (a code from Settings > Phone) and keeps its own key in this browser.
 
 async function claim(code: string): Promise<string> {
-  const name = /iPhone/.test(navigator.userAgent) ? 'iPhone' : /Android/.test(navigator.userAgent) ? 'Android' : 'Browser'
+  const ua = navigator.userAgent
+  // an iPad says it is a Mac; only its touch screen tells
+  const device = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'iPad' : /Android/.test(ua) ? 'Android' : 'Browser'
+  // the home screen app is paired apart from the browser of the same phone: two lines in the PC's list that must not look the same
+  const app = (navigator as unknown as { standalone?: boolean }).standalone === true || window.matchMedia('(display-mode: standalone)').matches
+  const name = app ? `${device} (app)` : device
   const res = await fetch('/api/pair', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, name }) })
   const j = (await res.json().catch(() => ({}))) as { token?: string; error?: string }
   if (!res.ok || !j.token) throw new Error(j.error || 'Pairing failed')
@@ -117,22 +122,38 @@ export async function connectRemote(): Promise<void> {
   // the page is kept on the phone, so it opens when the PC is off
   void navigator.serviceWorker?.register('/sw.js').catch(() => undefined)
   let token = await loadKey()
-  const fromLink = /[#&]pair=([0-9A-Za-z]+)/.exec(location.hash)?.[1]
+  let fromLink = /[#&]pair=([0-9A-Za-z]+)/.exec(location.hash)?.[1]
   let note: string | undefined
-  if (!token && fromLink) {
+  /** trades the code of the link this page was opened with (once); undefined when there is none or it was refused */
+  const useLink = async (): Promise<string | undefined> => {
+    const code = fromLink
+    fromLink = undefined
+    if (!code) return undefined
     try {
-      token = await claim(fromLink)
-      await saveKey(token)
+      const fresh = await claim(code)
+      await saveKey(fresh)
+      return fresh
     } catch (e) {
       note = e instanceof Error ? e.message : String(e)
+      return undefined
     }
   }
+  if (!token) token = (await useLink()) ?? ''
   history.replaceState(null, '', location.pathname)
+  // a pairing link opened in this very tab while it asks for a code changes only the part after #: the page starts over with it
+  window.addEventListener('hashchange', () => {
+    if (!/[#&]pair=/.test(location.hash)) return
+    if (document.querySelector('.pair:not(.offline)')) location.reload()
+    else history.replaceState(null, '', location.pathname)
+  })
   // a phone that has never been paired here (no key, nothing kept): the pairing screen comes first, without a warning
   const before = Boolean(token || localStorage.getItem(`${SNAP}sessions:list`))
   // with no key of its own the phone still tries: the PC's cookie may name it (its own storage was cleared). Only the PC's
   // answer decides; a PC that does not answer shows the "not answering" screen, never the pairing one.
-  if (!token && note) token = await pairAgain(note, '')
+  if (!token && note) {
+    token = await pairAgain(note, '')
+    note = undefined
+  }
   for (;;) {
     const link = new Link(token)
     link.onVersion = refreshIfNewer
@@ -150,7 +171,8 @@ export async function connectRemote(): Promise<void> {
         link.optimistic = true
         const kept = token
         void link.start().catch(async (e: unknown) => {
-          const fresh = await pairAgain(e instanceof Error ? e.message : String(e), kept, true)
+          // the key is no longer good, but the page was opened from a new pairing link: that is the answer, nothing to type
+          const fresh = (await useLink()) ?? (await pairAgain(note ?? (e instanceof Error ? e.message : String(e)), kept, true))
           if (fresh !== kept) await saveKey(fresh)
           location.reload()
         })
@@ -181,7 +203,8 @@ export async function connectRemote(): Promise<void> {
       return
     } catch (e) {
       const reason = e instanceof Error ? e.message : String(e)
-      const fresh = await pairAgain(before || /no longer paired/.test(reason) ? reason : undefined, token)
+      const fresh = (await useLink()) ?? (await pairAgain(note ?? (before || /no longer paired/.test(reason) ? reason : undefined), token))
+      note = undefined
       // the old key works again: the page starts over with it, as if nothing happened
       if (fresh === token) {
         location.reload()

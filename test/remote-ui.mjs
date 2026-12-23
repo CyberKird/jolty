@@ -329,9 +329,8 @@ try {
   // the PC off: the page opens from the phone's own copy and offers to start the PC. First pair again and set up the agent.
   const again = (await win.evaluate(() => window.jolty.remote.pair())).code
   await win.evaluate(() => window.jolty.remote.wakeSet('https://box.tailnet.ts.net:8443'))
-  // only the hash changes, so the page has to be loaded again to read it
+  // only the hash changes: the pairing screen takes the code by itself (it loads the page again)
   await phone.goto(`http://127.0.0.1:${PORT}/#pair=${again}`)
-  await phone.reload()
   await phone.waitForSelector('.titlebar-btn', { timeout: 30000 })
   assert.ok(await phone.evaluate(() => Boolean(localStorage.getItem('jolty-wake'))), 'the phone keeps the way to wake the PC')
   await phone.evaluate(() => navigator.serviceWorker.ready.then(() => undefined))

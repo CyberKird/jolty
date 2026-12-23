@@ -6,6 +6,7 @@ import wordmark from '../assets/joltarise-wordmark-volt.svg'
 
 /** What the PC or the network said, in the user's language. Anything unknown means the PC could not be reached. */
 function say(message: string): string {
+  if (/too many tries/i.test(message)) return tr("Prea multe încercări greșite. Așteaptă un minut, apoi scrie codul din nou.")
   if (/not valid|expired/i.test(message)) return tr("Codul nu e valid sau a expirat")
   if (/pairing failed/i.test(message)) return tr("Împerecherea a eșuat")
   if (/no longer paired/i.test(message)) return tr("Telefonul nu mai e împerecheat. Deschide din nou linkul din Jolty.")
@@ -39,6 +40,18 @@ export function brandBar(): HTMLElement {
   return bar
 }
 
+/** Opened from the phone's home screen (an app of its own), not in the browser. */
+export const standalone = (): boolean => (navigator as unknown as { standalone?: boolean }).standalone === true || window.matchMedia('(display-mode: standalone)').matches
+
+/**
+ * The code out of what was typed or pasted: the PC shows it in two groups (a space or a dash comes along), the whole link may be
+ * pasted, and the letters O, I and L are never in it (they are a 0 or a 1 read wrong).
+ */
+export function cleanCode(text: string): string {
+  const link = /[#&]pair=([0-9A-Za-z]+)/.exec(text)?.[1]
+  return (link ?? text).toUpperCase().replace(/[^0-9A-Z]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1')
+}
+
 /** Shows the pairing screen in place of the app until a code is accepted; `claim` trades the code for the phone's key. */
 export function pairScreen(first: string | undefined, claim: (code: string) => Promise<string>, over = false): Promise<string> {
   // over a page that is already up (opened from the last picture of the PC): the screen covers it, React keeps its own root
@@ -51,6 +64,8 @@ export function pairScreen(first: string | undefined, claim: (code: string) => P
   const headline = el('h1', 'pair-headline', tr("Împerechează telefonul"))
   headline.append(el('span', undefined, '.'))
   const note = el('p', 'pair-note', tr("Pe PC, în Jolty, deschide Setări, Telefon și apasă „Împerechează un telefon”. Apoi scrie aici codul afișat."))
+  // the user paired in Safari a minute ago and is asked again: say why
+  const app = standalone() ? el('p', 'pair-note', tr("Aplicația de pe ecranul principal se împerechează separat de browser, o singură dată.")) : undefined
   const input = el('input', 'input pair-code')
   input.placeholder = tr("Cod de împerechere")
   input.setAttribute('aria-label', tr("Cod de împerechere"))
@@ -65,9 +80,11 @@ export function pairScreen(first: string | undefined, claim: (code: string) => P
   error.setAttribute('role', 'alert')
   input.addEventListener('input', () => {
     input.value = input.value.toUpperCase()
-    go.disabled = !input.value.trim()
+    go.disabled = !cleanCode(input.value)
   })
-  form.append(headline, note, input, go, error)
+  // a pasted link becomes its code (typed text is left as it is, so the cursor does not jump)
+  input.addEventListener('paste', () => window.setTimeout(() => (input.value = cleanCode(input.value))))
+  form.append(headline, note, ...(app ? [app] : []), input, go, error)
   page.append(brandBar(), form)
   root.append(page)
 
@@ -78,12 +95,12 @@ export function pairScreen(first: string | undefined, claim: (code: string) => P
       go.disabled = true
       error.textContent = ''
       try {
-        const token = await claim(input.value)
+        const token = await claim(cleanCode(input.value))
         root.replaceChildren()
         resolve(token)
       } catch (err) {
         error.textContent = say(err instanceof Error ? err.message : String(err))
-        go.disabled = !input.value.trim()
+        go.disabled = !cleanCode(input.value)
       }
     })
   })
