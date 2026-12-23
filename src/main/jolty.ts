@@ -70,7 +70,7 @@ import { isGreeting, readTitle, titlePrompt } from './auto-title'
 import { referencePath, writeReference } from './reference'
 import { removeProfileFiles } from './profile-files'
 import { turnFooterIndex } from '@shared/work-status'
-import { LeadWake, wakeDisplay, wakePrompt, type KidReport } from '@shared/lead-wake'
+import { LeadWake, wakeDisplay, wakePrompt, type KidReport, type TurnEnd } from '@shared/lead-wake'
 import { bindJoltyTools, toolOff } from './jolty-tools'
 import type { ChangeAsk } from '@shared/model-access'
 import { isSettingKey, SETTINGS } from '@shared/settings-registry'
@@ -328,7 +328,7 @@ export class Jolty {
       lastAnswer: (id) => this.lastAnswer(id),
       problem: (id) => this.lastProblem(id),
       waitIdle: (ids, ms, lead) => this.waitIdle(ids, ms, lead),
-      seen: (lead, ids) => this.leadWake.seen(lead, ids, (id) => this.busy.has(id)),
+      seen: (lead, ids) => this.readByLead(lead, ids),
       sendTo: (lead, id, text) => this.sendToChild(lead, id, text),
       askable: () => this.askable(),
       ask: (input) => this.askModel(input),
@@ -744,7 +744,9 @@ export class Jolty {
       if (old.turn) e.item.turn = old.turn
     }
     if (e.type === 'status') {
-      this.announced.delete(e.sessionId)
+      const announced = this.announced.delete(e.sessionId)
+      // a turn ends once: a second "idle", or the "idle" after an error, ends nothing
+      let ended = false
       if (e.status === 'running') {
         if (!this.busy.has(e.sessionId)) this.turnClock.set(e.sessionId, { start: Date.now() - (e.ageMs ?? 0) })
         this.busy.add(e.sessionId)
@@ -753,6 +755,7 @@ export class Jolty {
         worked = this.busy.delete(e.sessionId)
         // a turn cut off by a usage limit did not finish, whatever its engine calls it
         this.stampTurn(e.sessionId, e.status === 'error' || (!this.stopping.has(e.sessionId) && this.findMeta(e.sessionId)?.limit) ? 'error' : this.stopping.has(e.sessionId) ? 'stopped' : undefined)
+        ended = worked || announced
       }
       this.power.onStatus(e.status, e.error)
       if (e.status !== 'running') for (const w of [...this.idleWaiters]) w(e.sessionId)
@@ -761,7 +764,7 @@ export class Jolty {
       if (e.status === 'idle') this.learnFromGemini(e.sessionId)
       if (e.status !== 'running') nativeBrowser.closeLater(e.sessionId)
       if (e.status !== 'running') this.learnReport(e.sessionId)
-      if (e.status !== 'running') this.onTurnEnd(e.sessionId)
+      if (ended) this.onTurnEnd(e.sessionId)
     }
     if (e.type === 'compacting') {
       if (!e.active) this.compacting.delete(e.sessionId)
@@ -1531,20 +1534,39 @@ export class Jolty {
    */
   private onTurnEnd(id: string): void {
     this.settleProject(id)
-    const lead = this.leadWake.turnEnded(id, this.findMeta(id)?.parentId, (x) => this.busy.has(x))
-    if (!lead) return
+    const lead = this.leadWake.turnEnded(id, this.findMeta(id)?.parentId, (x) => this.working(x))
+    if (lead) this.wakeLater(lead, 3000)
+  }
+
+  private wakeLater(lead: string, ms: number): void {
     clearTimeout(this.wakeTimers.get(lead))
     this.wakeTimers.set(
       lead,
       setTimeout(() => {
         this.wakeTimers.delete(lead)
         void this.wakeLead(lead)
-      }, 3000)
+      }, ms)
     )
   }
 
+  /** A turn under way, or a message still on its way to the engine: the chat is not waiting for anything. */
+  private working(sessionId: string): boolean {
+    return this.busy.has(sessionId) || this.announced.has(sessionId)
+  }
+
+  private turnEndOf(sessionId: string): TurnEnd {
+    const job = [...this.transcript(sessionId)].reverse().find((i) => i.kind === 'user')?.id ?? ''
+    return { job, said: `${this.lastAnswer(sessionId)}\n${this.lastProblem(sessionId)}` }
+  }
+
+  /** list_sessions and wait_for_sessions told the lead how these sessions stand: no wake-up repeats it. */
+  private readByLead(lead: string, ids: string[]): void {
+    for (const id of ids) if (!this.working(id)) this.leadWake.heard(id, this.turnEndOf(id))
+    this.leadWake.seen(lead, ids, (id) => this.working(id))
+  }
+
   private async wakeLead(lead: string): Promise<void> {
-    const busy = (x: string): boolean => this.busy.has(x)
+    const busy = (x: string): boolean => this.working(x)
     const meta = this.findMeta(lead)
     if (!meta || this.wiped.has(lead) || !this.leadWake.ready(lead, busy)) return
     // its account is out of usage: the word would only hit the limit again, so it is kept until the reset (or until the lead goes on)
@@ -1556,9 +1578,15 @@ export class Jolty {
     }
     const ids = this.leadWake.take(lead, busy)
     const kids = store.loadSessions().filter((k) => k.parentId === lead)
-    const done: KidReport[] = kids
-      .filter((k) => ids.includes(k.id))
-      .map((k) => ({ id: k.id, title: k.title, branch: k.worktree?.branch, folder: k.worktree?.path, answer: this.lastAnswer(k.id), problem: this.lastProblem(k.id) || undefined }))
+    const done: KidReport[] = []
+    for (const k of kids) {
+      if (!ids.includes(k.id)) continue
+      const end = this.turnEndOf(k.id)
+      const news = this.leadWake.news(k.id, end)
+      if (!news) continue
+      this.leadWake.heard(k.id, end)
+      done.push({ id: k.id, title: k.title, branch: k.worktree?.branch, folder: k.worktree?.path, answer: this.lastAnswer(k.id), problem: this.lastProblem(k.id) || undefined, again: news === 'more' })
+    }
     if (!done.length) return
     const running = kids.filter((k) => busy(k.id)).map((k) => k.title)
     try {
