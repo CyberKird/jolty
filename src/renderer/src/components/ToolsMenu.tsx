@@ -24,7 +24,7 @@ export function ToolsMenu({ tools, after }: { tools: Tool[]; after?: Record<stri
   const active = tools.filter((t) => t.on && t.chip !== false)
   return (
     <>
-      <div className="picker" ref={ref}>
+      <div className="picker picker-tools" ref={ref}>
         <button
           className="chrome-toggle"
           aria-haspopup="menu"
