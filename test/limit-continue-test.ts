@@ -98,6 +98,7 @@ test('by itself: never a paid key, never another company unless that account was
 test('the order: same company first, paid keys last; the same model, else one at least as good', () => {
   const list = [target('key', { paid: true }), target('gem', { engine: 'gemini', otherProvider: true, keeps: 'brief' }), target('cdx', { engine: 'codex', otherProvider: true, keeps: 'brief', model: 'gpt' }), target('b2', { usedPercent: 60 }), target('b1', { usedPercent: 10 })]
   assert.deepEqual(rankTargets(list, (t) => t.model === 'opus', () => false).map((t) => t.profileId), ['b1', 'b2', 'cdx', 'gem', 'key'])
+  assert.deepEqual(rankTargets([target('oc', { engine: 'opencode', otherProvider: true, keeps: 'brief' }), target('mine')], () => true, (t) => t.profileId === 'mine').map((t) => t.profileId), ['mine', 'oc'], 'a local account at the same place is not behind another company')
   const m = (id: string, extra: Partial<ModelOption> = {}): ModelOption => ({ id, label: id, ...extra })
   const iq = (x: ModelOption): number | undefined => ({ small: 20, mid: 48, big: 55 })[x.id]
   const models = [m('small', { isDefault: true }), m('big'), m('mid')]

@@ -441,7 +441,7 @@ function registerIpc(): void {
   handle('sessions:respond', (id: string, requestId: string, decision, answers) =>
     jolty.respond(id, requestId, decision as never, answers && typeof answers === 'object' ? (answers as Record<string, string>) : undefined)
   )
-  handle('sessions:limitTargets', (id: string) => jolty.limitTargets(String(id)))
+  handle('sessions:limitTargets', (id: string) => jolty.offerTargets(String(id)))
   handle('sessions:limitContinue', (id: string, target) => jolty.limitContinue(String(id), target && typeof target === 'object' ? target : undefined))
   handle('sessions:limitResume', (id: string, on: unknown) => jolty.limits.resumeAtReset(String(id), on === true))
   handle('sessions:limitDismiss', (id: string) => jolty.limits.leave(String(id)))

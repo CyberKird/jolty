@@ -648,7 +648,8 @@ export class Jolty {
         this.busy.add(e.sessionId)
       } else {
         this.busy.delete(e.sessionId)
-        this.stampTurn(e.sessionId, e.status === 'error' ? 'error' : this.stopping.has(e.sessionId) ? 'stopped' : undefined)
+        // a turn cut off by a usage limit did not finish, whatever its engine calls it
+        this.stampTurn(e.sessionId, e.status === 'error' || (!this.stopping.has(e.sessionId) && this.findMeta(e.sessionId)?.limit) ? 'error' : this.stopping.has(e.sessionId) ? 'stopped' : undefined)
       }
       this.power.onStatus(e.status, e.error)
       if (e.status !== 'running') for (const w of [...this.idleWaiters]) w(e.sessionId)
@@ -1980,10 +1981,24 @@ export class Jolty {
     return rankTargets(list, (t) => t.model === meta.model, (t) => local.has(t.profileId))
   }
 
+  /** what the card of a chat offered last: a click takes it from here, without asking every account again */
+  private offered = new Map<string, { at: number; list: LimitTarget[] }>()
+
+  async offerTargets(sessionId: string): Promise<LimitTarget[]> {
+    const list = await this.limitTargets(sessionId)
+    this.offered.set(sessionId, { at: Date.now(), list })
+    return list
+  }
+
   /** One click in the card. The window only names the place: whether it is one, and what it means, is worked out here. */
   async limitContinue(sessionId: string, pick?: { profileId?: unknown; model?: unknown; keeps?: unknown }): Promise<void> {
     if (!pick) return this.limits.continueNow(sessionId)
-    const t = (await this.limitTargets(sessionId)).find((x) => x.profileId === pick.profileId && (pick.model === undefined || x.model === pick.model))
+    const wanted = (x: LimitTarget): boolean => x.profileId === pick.profileId && (pick.model === undefined || x.model === pick.model)
+    const shown = this.offered.get(sessionId)
+    this.offered.delete(sessionId)
+    const fresh = shown && Date.now() - shown.at < 120_000 ? shown.list.find(wanted) : undefined
+    const still = fresh && !this.limits.isEmpty(fresh.profileId) && !isFull(store.loadLimits()[fresh.profileId], Date.now()) && store.loadProfiles().some((p) => p.id === fresh.profileId)
+    const t = still ? fresh : (await this.limitTargets(sessionId)).find(wanted)
     if (!t) throw new Error(tr("Contul ales nu mai e liber. Alege altul din listă."))
     return this.limits.continueNow(sessionId, pick.keeps === 'brief' ? { ...t, keeps: 'brief' } : t)
   }

@@ -17,7 +17,7 @@ const PORT = Number(process.env.REMOTE_UI_PORT) || 47956
 const url = process.env.MOCK_ANTHROPIC
 const write = (f, v) => fs.writeFileSync(path.join(data, f), JSON.stringify(v))
 const account = (id, name, local, color) => ({ id, name, engine: 'claude', auth: 'endpoint', isDefaultDir: true, baseUrl: url, models: ['mock-model'], local, color })
-write('profiles.json', [account('a', 'Studio account', true, '#d97757'), account('b', 'Personal account', true, '#6aa9ff'), account('k', 'Pay per use key', false, '#b48cff')])
+write('profiles.json', [account('a', 'Studio', true, '#d97757'), account('b', 'Personal', true, '#6aa9ff'), account('k', 'Pay per use key', false, '#b48cff')])
 write('secrets.json', Object.fromEntries(['a', 'b', 'k'].map((k) => [k, { enc: false, value: `sk-${k.repeat(3)}` }])))
 write('settings.json', { language: process.env.UI_LANG || 'en', lastCwd: project, lastProfileId: 'a', askEffort: false })
 write('remote.json', { enabled: true, port: PORT, devices: [] })
@@ -33,7 +33,7 @@ const check = (ok, what) => {
   console.log(ok ? 'ok  ' : 'FAIL', what)
   if (!ok) failed++
 }
-const env = { ...process.env, JOLTY_TEST: '1', JOLTY_DATA_DIR: data, CLAUDE_CONFIG_DIR: path.join(home, 'claude') }
+const env = { ...process.env, JOLTY_TEST: '1', JOLTY_DATA_DIR: data, CLAUDE_CONFIG_DIR: path.join(home, 'claude'), JOLTY_CLAUDE_JSON: path.join(home, '.claude.json') }
 delete env.ELECTRON_RUN_AS_NODE
 const app = await electron.launch({ args: [path.resolve('out/main/index.js'), '--user-data-dir=' + path.join(home, 'electron')], env, timeout: 60000 })
 const pause = (ms) => new Promise((r) => setTimeout(r, ms))
@@ -70,6 +70,12 @@ try {
   await win.setViewportSize({ width: 1400, height: 900 })
   await win.waitForSelector('.brand-name', { timeout: 60000 })
   await win.keyboard.press('Escape')
+  // agents installed on this PC get a profile by themselves: a test never talks to a real one
+  const strangers = await win.evaluate(async () => {
+    for (const p of await window.jolty.profiles.list()) if (!['a', 'b', 'k'].includes(p.id)) await window.jolty.profiles.remove(p.id)
+    return (await window.jolty.profiles.list()).length - 3
+  })
+  if (strangers) throw new Error('a real account is in the test')
   const open = async (page, title) => {
     await page.locator('.session-item', { hasText: title }).first().click()
     await page.waitForSelector('.limit-strip')
@@ -77,7 +83,7 @@ try {
   await open(win, 'Rework the checkout')
   await win.waitForSelector('.limit-go')
   const words = await win.locator('.limit-strip').innerText()
-  check(/Studio account/.test(words) && /Personal account/.test(await win.locator('.limit-go').innerText()), 'the card names the account that ran out and the one to go on with')
+  check(/Studio/.test(words) && /Personal/i.test(await win.locator('.limit-go').innerText()), 'the card names the account that ran out and the one to go on with')
   await win.locator('.limit-more').click()
   await pause(500)
   check(/Pay per use key/.test(await win.locator('.limit-list').innerText()), 'the paid key is in the list, not on the button')
@@ -150,12 +156,12 @@ try {
   await win.waitForSelector('.limit-go')
   await pause(500)
   await win.screenshot({ path: path.join(shots, 'real-stop.png') })
-  check(/Studio account/.test(await win.locator('.limit-go').innerText()), 'a stop reported by Claude Code brings the card')
+  check(/Studio/i.test(await win.locator('.limit-go').innerText()), 'a stop reported by Claude Code brings the card')
 
   await open(win, 'Stopped yesterday')
   await win.waitForSelector('.limit-go')
   await win.screenshot({ path: path.join(shots, 'after-reset.png') })
-  check((await win.locator('.limit-strip .btn.primary').innerText()).includes('Continue here'), 'past the reset, the same account comes first')
+  check((await win.locator('.limit-strip .btn.primary').innerText()).toLowerCase().includes('continue here'), 'past the reset, the same account comes first')
   await win.locator('.limit-close').click()
   await win.waitForFunction(() => !document.querySelector('.limit-strip'))
   check(true, 'the card can be closed')

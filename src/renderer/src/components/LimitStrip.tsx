@@ -115,7 +115,7 @@ function Card({ session, stop, onHide }: { session: SessionMeta; stop: LimitStop
           </span>
         )}
         {best && (
-          <button type="button" className={`btn small ${over || stop.resumeAt ? '' : 'primary'} limit-go`} onClick={() => void go(best)} title={meaning(best)}>
+          <button type="button" className={`btn small ${over || stop.resumeAt || best.paid ? '' : 'primary'} limit-go`} onClick={() => void go(best)} title={meaning(best)}>
             <span className="ellipsis">{tr("Continuă pe {name}", { name: place(best) })}</span>
             <ArrowRight size={13} />
           </button>

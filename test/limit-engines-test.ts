@@ -47,6 +47,8 @@ app.whenReady().then(async () => {
   await nativeBrowser.start()
   const jolty = new Jolty((e) => void events.push(e))
   const url = process.env.MOCK_ANTHROPIC!
+  // agents installed on this PC get a profile by themselves: a test never talks to a real one
+  for (const p of jolty.profiles()) await jolty.removeProfile(p.id)
   const claude = (name: string, secret: string, local: boolean): string => jolty.createProfile({ name, engine: 'claude', auth: 'endpoint', baseUrl: url, models: ['mock-model'], secret, local }).id
   // "local" accounts stand in for subscriptions: nothing is paid per use, same provider
   const a = claude('Account A', 'sk-aaa', true)
@@ -71,7 +73,9 @@ app.whenReady().then(async () => {
   check(Boolean(meta(one.id).limit) && !answered(one.id) && lines('one.txt') === 1, 'off: the chat stops at the limit, with a card and the command run once')
   await new Promise((r) => setTimeout(r, 500))
   check(ends(one.id) === 1 && requests('sk-bbb').length === 0, 'off: nothing goes anywhere on its own')
-  const t = await jolty.limitTargets(one.id)
+  const stamp = jolty.history(one.id).flatMap((i) => (i.kind === 'assistant' && i.turn ? [i.turn.end] : []))
+  check(stamp.length === 1 && stamp[0] === 'error', 'the cut off turn is not marked as finished')
+  const t = await jolty.offerTargets(one.id)
   console.log('   targets:', t.map((y) => `${y.profileName}/${y.model}/${y.keeps}${y.paid ? '/paid' : ''}${y.auto ? '/auto' : ''}`).join(', '))
   check(t[t.length - 1]?.profileId === k && t[t.length - 1].paid, 'the paid key comes last')
   check(!t.some((y) => y.profileId === a), 'the account that ran out is not offered')

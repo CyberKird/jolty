@@ -138,7 +138,7 @@ export function pickModel(models: ModelOption[], from: { model?: string; iq?: nu
  */
 export function rankTargets(list: LimitTarget[], sameModel: (t: LimitTarget) => boolean, local: (t: LimitTarget) => boolean): LimitTarget[] {
   const rank = (t: LimitTarget): number =>
-    (t.paid ? 100 : 0) + (t.engine === 'gemini' || local(t) ? 40 : t.engine === 'opencode' ? 10 : 0) + (t.otherProvider ? 20 : 0) + (t.keeps === 'full' ? 0 : 4) + (sameModel(t) ? 0 : 2)
+    (t.paid ? 100 : 0) + (t.engine === 'gemini' || (local(t) && t.otherProvider) ? 40 : t.engine === 'opencode' ? 10 : 0) + (t.otherProvider ? 20 : 0) + (t.keeps === 'full' ? 0 : 4) + (sameModel(t) ? 0 : 2)
   return [...list].sort((a, b) => rank(a) - rank(b) || (a.usedPercent ?? 0) - (b.usedPercent ?? 0))
 }
 
