@@ -7,10 +7,10 @@ import { getLang } from '@shared/i18n'
 import type { RemoteStatus, WakeConfig, WakeStatus, WakeTest } from '@shared/remote'
 import { DEFAULT_PORT, DeviceStore, same, type Stored, type Who } from './remote-devices'
 import { Address } from './remote-address'
-import { CUT_BACKLOG, EventLog, Once, Outbox, coalesce, send as sendEvents } from './remote-events'
+import { CUT_BACKLOG, EventLog, Once, Outbox, Parts, coalesce, send as sendEvents } from './remote-events'
 import { PhoneFiles } from './remote-files'
 import { PhoneMedia, type Shrink } from './remote-media'
-import { remoteArgs } from './remote-policy'
+import { remoteArgs, unpack } from './remote-policy'
 import { lanMacs, validAgentUrl } from './remote-wake'
 import type { RemoteScreen, ScreenClient } from './remote-screen'
 import { loadSettings } from './store'
@@ -50,6 +50,8 @@ export class Remote {
   private files: PhoneFiles
   /** per phone: the actions it sent, so one sent again after a lost answer is not done twice */
   private once = new Map<string, Once>()
+  /** per phone: a big message that comes in pieces, kept over a cut line */
+  private parts = new Map<string, Parts>()
   private pairing?: { code: string; until: number }
   private failures: number[] = []
   private error?: string
@@ -362,9 +364,15 @@ export class Remote {
     // a phone that went away without closing (out of signal, the browser killed) is found by its silence and cut, so nothing
     // piles up for it; one so far behind that what waits for it is huge is cut too, and catches up when it connects again
     let heard = Date.now()
+    let read = 0
     ws.on('pong', () => (heard = Date.now()))
     const alive = setInterval(() => {
       if (ws.readyState !== 1) return
+      // a long recording or a picture on its way over a slow line: nothing else gets through meanwhile, but the line is alive
+      if (req.socket.bytesRead !== read) {
+        read = req.socket.bytesRead
+        heard = Date.now()
+      }
       if (Date.now() - heard > 50_000 || ws.bufferedAmount > CUT_BACKLOG) return ws.terminate()
       ws.ping()
     }, 20_000)
@@ -408,7 +416,7 @@ export class Remote {
         this.onChange()
         // a phone coming back says the number of the last event it got: when this run still has what came after, it gets exactly that
         const missed = m.since ? this.events.since(m.since.epoch, m.since.seq) : undefined
-        reply({ t: 'ready', lang: getLang(), version: typeof __JOLTY_VERSION__ === 'string' ? __JOLTY_VERSION__ : 'dev', epoch: this.events.epoch, seq: this.events.seq, resumed: Boolean(missed) })
+        reply({ t: 'ready', lang: getLang(), version: typeof __JOLTY_VERSION__ === 'string' ? __JOLTY_VERSION__ : 'dev', epoch: this.events.epoch, seq: this.events.seq, resumed: Boolean(missed), parts: true })
         if (missed) {
           if (missed.length) sendEvents(out.sink, coalesce(missed.map((e) => [e.channel, e.data, e.seq])))
           return
@@ -425,6 +433,22 @@ export class Remote {
         else reply({ t: 'screen', op: 'denied', reason: 'none' })
         return
       }
+      if (m.t === 'part') {
+        let mine = this.parts.get(device)
+        if (!mine) this.parts.set(device, (mine = new Parts(MAX_MESSAGE)))
+        const p = m as { k?: unknown; i?: unknown; n?: unknown; d?: unknown; id?: unknown; more?: unknown }
+        // the phone goes on from pieces that are not here any more: it starts that message over
+        if (p.more && !mine.has(p.k)) return reply({ t: 'part', k: p.k, again: true })
+        const whole = mine.add(p.k, p.i, p.n, p.d)
+        if (whole === false) return ws.close(1009, 'too big')
+        reply({ t: 'part', k: p.k, i: p.i })
+        if (whole === undefined) return
+        try {
+          m = { ...(JSON.parse(whole) as typeof m), id: p.id as number }
+        } catch {
+          return
+        }
+      }
       if (m.t !== 'call' || typeof m.channel !== 'string' || typeof m.id !== 'number') return
       const channel = m.channel
       let once = this.once.get(device)
@@ -440,7 +464,7 @@ export class Remote {
     const checked = remoteArgs(channel, args)
     const fn = this.handlers.get(channel)
     if (!fn) throw new Error(`Not available: ${channel}`)
-    return fn(...checked)
+    return fn(...unpack(checked))
   }
 
   private locked(): boolean {

@@ -2051,5 +2051,6 @@
  "Telefoanele au fost deconectate din Jolty de pe PC. Telefonul rămâne împerecheat.": "قُطع اتصال الهواتف من Jolty على الكمبيوتر. يبقى هذا الهاتف مقترنًا.",
  "Reconectează": "إعادة الاتصال",
  "Prea multe încercări greșite. Așteaptă un minut, apoi scrie codul din nou.": "محاولات خاطئة كثيرة. انتظر دقيقة ثم اكتب الرمز مرة أخرى.",
- "Aplicația de pe ecranul principal se împerechează separat de browser, o singură dată.": "يُقرن تطبيق الشاشة الرئيسية بشكل منفصل عن المتصفح، مرة واحدة فقط."
+ "Aplicația de pe ecranul principal se împerechează separat de browser, o singură dată.": "يُقرن تطبيق الشاشة الرئيسية بشكل منفصل عن المتصفح، مرة واحدة فقط.",
+ "Prima dictare descarcă modelul pe PC: apasă o dată microfonul în Jolty de pe PC.": "ينزّل الإملاء الأول النموذج على الكمبيوتر: اضغط على الميكروفون مرة واحدة في Jolty على الكمبيوتر."
 }

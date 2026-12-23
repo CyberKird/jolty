@@ -2060,5 +2060,6 @@
  "Telefoanele au fost deconectate din Jolty de pe PC. Telefonul rămâne împerecheat.": "The phones were disconnected from Jolty on the PC. This phone stays paired.",
  "Reconectează": "Reconnect",
  "Prea multe încercări greșite. Așteaptă un minut, apoi scrie codul din nou.": "Too many wrong tries. Wait a minute, then type the code again.",
- "Aplicația de pe ecranul principal se împerechează separat de browser, o singură dată.": "The home screen app is paired separately from the browser, only once."
+ "Aplicația de pe ecranul principal se împerechează separat de browser, o singură dată.": "The home screen app is paired separately from the browser, only once.",
+ "Prima dictare descarcă modelul pe PC: apasă o dată microfonul în Jolty de pe PC.": "The first dictation downloads the model on the PC: press the microphone once in Jolty on the PC."
 }

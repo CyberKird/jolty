@@ -2056,5 +2056,6 @@
  "Telefoanele au fost deconectate din Jolty de pe PC. Telefonul rămâne împerecheat.": "PC के Jolty से फ़ोन डिस्कनेक्ट किए गए। यह फ़ोन जुड़ा रहता है।",
  "Reconectează": "फिर से कनेक्ट करें",
  "Prea multe încercări greșite. Așteaptă un minut, apoi scrie codul din nou.": "बहुत बार गलत कोड डाला गया। एक मिनट रुकें, फिर कोड दोबारा लिखें।",
- "Aplicația de pe ecranul principal se împerechează separat de browser, o singură dată.": "होम स्क्रीन का ऐप ब्राउज़र से अलग जुड़ता है, सिर्फ़ एक बार।"
+ "Aplicația de pe ecranul principal se împerechează separat de browser, o singură dată.": "होम स्क्रीन का ऐप ब्राउज़र से अलग जुड़ता है, सिर्फ़ एक बार।",
+ "Prima dictare descarcă modelul pe PC: apasă o dată microfonul în Jolty de pe PC.": "पहली बार बोलकर लिखने पर मॉडल PC पर डाउनलोड होता है: PC के Jolty में माइक्रोफ़ोन एक बार दबाएँ।"
 }

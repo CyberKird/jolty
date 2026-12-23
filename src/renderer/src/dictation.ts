@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { tr } from '@shared/i18n'
 import { LiveDictation } from '@shared/live-dictation'
+import { Resampler } from '@shared/resample'
 import { api, errMsg, useStore } from './store'
 
 const RATE = 16000
+/** one recording from the phone goes in one message: ended by itself, words kept, before it is too big for the line */
+const PHONE_MAX_S = 600
+const onPhone = (): boolean => document.documentElement.classList.contains('remote')
 
 /** 16-bit mono PCM WAV, what whisper.cpp reads */
 function wav(pcm: Int16Array): Uint8Array {
@@ -102,6 +106,8 @@ export function useDictation(target: DictationTarget | ((text: string) => void))
         const st = await api.voice.status()
         if (!st.engine) return toast(tr("Dictarea nu e inclusă în această versiune Jolty."), true)
         if (!st.model) {
+          // the model is fetched at the PC only
+          if (onPhone()) return toast(tr("Prima dictare descarcă modelul pe PC: apasă o dată microfonul în Jolty de pe PC."), true)
           if (quiet) return toast(tr("Prima dictare descarcă modelul: apasă o dată butonul cu microfonul."), true)
           if (!window.confirm(tr("Dictarea transcrie pe PC-ul tău cu Whisper large-v3 turbo. Modelul are {v0} MB și se descarcă o singură dată. Îl descarc acum?", { v0: st.sizeMB }))) return
           try {
@@ -123,19 +129,29 @@ export function useDictation(target: DictationTarget | ((text: string) => void))
           transcribe: (pcm, lang, prompt) => api.voice.live(new Uint8Array(pcm.buffer, pcm.byteOffset, pcm.byteLength), lang, prompt),
           show: (solid, soft) => field.show(solid, soft)
         })
-        const ctx = new AudioContext({ sampleRate: RATE })
+        // a phone records at its own rate (Safari on an iPhone ignores or mangles another one): it is brought to 16000 here
+        const phone = onPhone()
+        const ctx = phone ? new AudioContext() : new AudioContext({ sampleRate: RATE })
+        // iOS makes it suspended when the tap is a few steps back: without this nothing is recorded
+        if (phone && ctx.state !== 'running') await Promise.race([ctx.resume().catch(() => undefined), new Promise((r) => setTimeout(r, 1500))])
+        let recorded = 0
+        const to16k = phone ? new Resampler(ctx.sampleRate, RATE) : undefined
         const src = ctx.createMediaStreamSource(stream)
         // ScriptProcessor is deprecated but needs no worklet file; move to an AudioWorklet if Chromium drops it
         const proc = ctx.createScriptProcessor(4096, 1, 1)
         proc.onaudioprocess = (e) => {
           const d = e.inputBuffer.getChannelData(0)
-          heard.push(d)
+          heard.push(to16k ? to16k.push(d) : d)
+          recorded += d.length / ctx.sampleRate
+          if (phone && recorded > PHONE_MAX_S) return rec.current?.stop(true)
           let sum = 0
           for (let i = 0; i < d.length; i += 16) sum += d[i] * d[i]
           level.current?.style.setProperty('--lvl', Math.min(1, Math.sqrt(sum / (d.length / 16)) * 6).toFixed(2))
         }
         src.connect(proc)
         proc.connect(ctx.destination)
+        // a phone call, or iOS taking the microphone: what was said so far is written
+        if (phone) stream.getTracks().forEach((t) => (t.onended = () => rec.current?.stop(true)))
         let edited = false
         rec.current = {
           stop: (keep) => {

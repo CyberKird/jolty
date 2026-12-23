@@ -2060,5 +2060,6 @@
  "Telefoanele au fost deconectate din Jolty de pe PC. Telefonul rămâne împerecheat.": "Die Handys wurden in Jolty auf dem PC getrennt. Dieses Handy bleibt gekoppelt.",
  "Reconectează": "Neu verbinden",
  "Prea multe încercări greșite. Așteaptă un minut, apoi scrie codul din nou.": "Zu viele falsche Versuche. Warte eine Minute und gib den Code dann erneut ein.",
- "Aplicația de pe ecranul principal se împerechează separat de browser, o singură dată.": "Die App auf dem Startbildschirm wird getrennt vom Browser gekoppelt, nur einmal."
+ "Aplicația de pe ecranul principal se împerechează separat de browser, o singură dată.": "Die App auf dem Startbildschirm wird getrennt vom Browser gekoppelt, nur einmal.",
+ "Prima dictare descarcă modelul pe PC: apasă o dată microfonul în Jolty de pe PC.": "Das erste Diktat lädt das Modell auf den PC: Drücke einmal das Mikrofon in Jolty auf dem PC."
 }
