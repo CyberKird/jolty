@@ -66,7 +66,7 @@ import { isGreeting, readTitle, titlePrompt } from './auto-title'
 import { writeReference } from './reference'
 import { removeProfileFiles } from './profile-files'
 import { turnFooterIndex } from '@shared/work-status'
-import { LeadWake, wakeDisplay, wakePrompt, type KidReport } from '@shared/lead-wake'
+import { LeadWake, wakeDisplay, wakePrompt, type KidReport, type TurnEnd } from '@shared/lead-wake'
 import { bindJoltyTools } from './jolty-tools'
 import { cleanNames, guessSource, mergeConnectors, type ChatConnectors, type ConnectorInfo } from '@shared/connectors'
 import { allKnownConnectors, rememberSeen } from './connectors'
@@ -248,7 +248,7 @@ export class Jolty {
       lastAnswer: (id) => this.lastAnswer(id),
       problem: (id) => this.lastProblem(id),
       waitIdle: (ids, ms, lead) => this.waitIdle(ids, ms, lead),
-      seen: (lead, ids) => this.leadWake.seen(lead, ids, (id) => this.busy.has(id)),
+      seen: (lead, ids) => this.readByLead(lead, ids),
       sendTo: (lead, id, text) => this.sendToChild(lead, id, text),
       askable: () => this.askable(),
       ask: (input) => this.askModel(input),
@@ -596,12 +596,14 @@ export class Jolty {
       if (old.turn) e.item.turn = old.turn
     }
     if (e.type === 'status') {
-      this.announced.delete(e.sessionId)
+      const announced = this.announced.delete(e.sessionId)
+      // a turn ends once: a second "idle", or the "idle" after an error, ends nothing
+      let ended = false
       if (e.status === 'running') {
         if (!this.busy.has(e.sessionId)) this.turnClock.set(e.sessionId, { start: Date.now() - (e.ageMs ?? 0) })
         this.busy.add(e.sessionId)
       } else {
-        this.busy.delete(e.sessionId)
+        ended = this.busy.delete(e.sessionId) || announced
         this.stampTurn(e.sessionId, e.status === 'error' ? 'error' : this.stopping.has(e.sessionId) ? 'stopped' : undefined)
       }
       this.power.onStatus(e.status, e.error)
@@ -610,7 +612,7 @@ export class Jolty {
       if (e.status === 'idle') this.learnFromGemini(e.sessionId)
       if (e.status !== 'running') nativeBrowser.closeLater(e.sessionId)
       if (e.status !== 'running') this.learnReport(e.sessionId)
-      if (e.status !== 'running') this.onTurnEnd(e.sessionId)
+      if (ended) this.onTurnEnd(e.sessionId)
     }
     if (e.type === 'compacting') {
       if (!e.active) this.compacting.delete(e.sessionId)
@@ -1317,27 +1319,64 @@ export class Jolty {
    * its turn reads the result with wait_for_sessions, or gets it when its turn ends. Nothing runs while it waits.
    */
   private onTurnEnd(id: string): void {
-    const lead = this.leadWake.turnEnded(id, this.findMeta(id)?.parentId, (x) => this.busy.has(x))
-    if (!lead) return
+    const lead = this.leadWake.turnEnded(id, this.findMeta(id)?.parentId, (x) => this.working(x))
+    if (lead) this.wakeLater(lead, 3000)
+  }
+
+  private wakeLater(lead: string, ms: number): void {
     clearTimeout(this.wakeTimers.get(lead))
     this.wakeTimers.set(
       lead,
       setTimeout(() => {
         this.wakeTimers.delete(lead)
         void this.wakeLead(lead)
-      }, 3000)
+      }, ms)
     )
   }
 
+  /** A turn under way, or a message still on its way to the engine: the chat is not waiting for anything. */
+  private working(sessionId: string): boolean {
+    return this.busy.has(sessionId) || this.announced.has(sessionId)
+  }
+
+  private turnEndOf(sessionId: string): TurnEnd {
+    const job = [...this.transcript(sessionId)].reverse().find((i) => i.kind === 'user')?.id ?? ''
+    return { job, said: `${this.lastAnswer(sessionId)}\n${this.lastProblem(sessionId)}` }
+  }
+
+  /** list_sessions and wait_for_sessions told the lead how these sessions stand: no wake-up repeats it. */
+  private readByLead(lead: string, ids: string[]): void {
+    for (const id of ids) if (!this.working(id)) this.leadWake.heard(id, this.turnEndOf(id))
+    this.leadWake.seen(lead, ids, (id) => this.working(id))
+  }
+
+  /** When an account that refused the last turn of this chat opens again; undefined when it can be asked now. */
+  private refusedUntil(meta: SessionMeta): number | undefined {
+    const items = this.transcript(meta.id)
+    const last = items.slice(lastIndexWhere(items, (i) => i.kind === 'user') + 1)
+    if (!last.some((i) => i.kind === 'notice' && i.level === 'error')) return undefined
+    const full = store.loadLimits()[meta.profileId]?.windows.filter((w) => !w.extra && w.usedPercent >= 100 && (w.resetsAt ?? 0) > Date.now())
+    return full?.length ? Math.max(...full.map((w) => w.resetsAt!)) : undefined
+  }
+
   private async wakeLead(lead: string): Promise<void> {
-    const busy = (x: string): boolean => this.busy.has(x)
+    const busy = (x: string): boolean => this.working(x)
     const meta = this.findMeta(lead)
     if (!meta || this.wiped.has(lead) || !this.leadWake.ready(lead, busy)) return
+    // at its limit the lead would only be refused again, once per session: the results wait for the reset
+    const until = this.refusedUntil(meta)
+    if (until) return this.wakeLater(lead, Math.min(until - Date.now() + 30_000, 6 * 3600_000))
     const ids = this.leadWake.take(lead, busy)
     const kids = store.loadSessions().filter((k) => k.parentId === lead)
-    const done: KidReport[] = kids
-      .filter((k) => ids.includes(k.id))
-      .map((k) => ({ id: k.id, title: k.title, branch: k.worktree?.branch, folder: k.worktree?.path, answer: this.lastAnswer(k.id), problem: this.lastProblem(k.id) || undefined }))
+    const done: KidReport[] = []
+    for (const k of kids) {
+      if (!ids.includes(k.id)) continue
+      const end = this.turnEndOf(k.id)
+      const news = this.leadWake.news(k.id, end)
+      if (!news) continue
+      this.leadWake.heard(k.id, end)
+      done.push({ id: k.id, title: k.title, branch: k.worktree?.branch, folder: k.worktree?.path, answer: this.lastAnswer(k.id), problem: this.lastProblem(k.id) || undefined, again: news === 'more' })
+    }
     if (!done.length) return
     const running = kids.filter((k) => busy(k.id)).map((k) => k.title)
     try {

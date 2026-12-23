@@ -8,6 +8,14 @@ export interface KidReport {
   folder?: string
   answer: string
   problem?: string
+  /** the lead heard from this session about this job before: it has only added to its report */
+  again?: boolean
+}
+
+/** What an ended turn of a session has to say: the job it answers (the last message to it) and the words. */
+export interface TurnEnd {
+  job: string
+  said: string
 }
 
 /**
@@ -20,6 +28,20 @@ export class LeadWake {
   private unseen = new Map<string, Set<string>>()
   /** leads the user stopped: no wake-up until the user writes to them again */
   private paused = new Set<string>()
+  /** started session id -> what its lead already knows of it */
+  private told = new Map<string, TurnEnd>()
+
+  /** the lead now knows this (a wake-up, list_sessions, wait_for_sessions) */
+  heard(id: string, end: TurnEnd): void {
+    this.told.set(id, end)
+  }
+
+  /** 'new': the first word about this job; 'more': the same job has said something else since; undefined: nothing the lead does not know */
+  news(id: string, end: TurnEnd): 'new' | 'more' | undefined {
+    const was = this.told.get(id)
+    if (!was || was.job !== end.job) return 'new'
+    return was.said === end.said ? undefined : 'more'
+  }
 
   /** a session ended its turn; returns the lead to wake now, if any */
   turnEnded(id: string, parentId: string | undefined, busy: (id: string) => boolean): string | undefined {
@@ -60,6 +82,7 @@ export class LeadWake {
   forget(id: string): void {
     this.unseen.delete(id)
     this.paused.delete(id)
+    this.told.delete(id)
     for (const set of this.unseen.values()) set.delete(id)
   }
 }
@@ -73,10 +96,13 @@ export function wakePrompt(done: KidReport[], running: string[]): string {
       return `- ${k.title} (id: ${k.id}) idle${where}\n  last answer: ${k.answer || '(none)'}${problem}`
     })
     .join('\n')
-  const rest = running.length
+  const still = running.length
     ? `Still running: ${running.length} (${running.join(', ')}). When only waiting is left, end your turn with a line for the user (no wait loop): Jolty wakes you again when the next one ends.`
-    : 'None of your sessions is running now.'
-  return `[Jolty: ${done.length === 1 ? 'a session you started has' : `${done.length} sessions you started have`} ended a turn after yours. Waiting cost nothing; Jolty wakes you only on such an event.]\n${list}\n\n${rest}\nCheck the result, integrate or merge what is ready, and tell the user in a few lines what came in and what is next.`
+    : ''
+  // a follow-up is not a new ending: "nothing is running" was said already, and there may be nothing to do
+  if (done.every((k) => k.again))
+    return `[Jolty: ${done.length === 1 ? 'a session you already heard from has' : `${done.length} sessions you already heard from have`} added to the report.]\n${list}\n\n${still ? `${still}\n` : ''}If this changes nothing for the user, answer in one line.`
+  return `[Jolty: ${done.length === 1 ? 'a session you started has' : `${done.length} sessions you started have`} ended a turn after yours. Waiting cost nothing; Jolty wakes you only on such an event.]\n${list}\n\n${still || 'None of your sessions is running now.'}\nCheck the result, integrate or merge what is ready, and tell the user in a few lines what came in and what is next.`
 }
 
 /** The line the chat shows in place of the message the model gets. */
