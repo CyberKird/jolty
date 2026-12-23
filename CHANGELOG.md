@@ -19,12 +19,15 @@
 - Starting Jolty writes far less to the disk, looking through your skills no longer holds the window, and switching between conversations is quicker.
 - Phone: when Tailscale loses the address, Jolty puts it back by itself. The Phone panel says what is wrong and has a Repair button, and it never replaces something else you share or opens the address to the internet.
 - Phone: pairing is easier. A new link works on a phone that was paired before, codes are accepted the way people type them, and "Disconnect phones now" lasts until you press Reconnect on the phone.
+- Phone: the controls under the message box stand in even rows: the model and its permissions, what is switched on, then the buttons with send at the end.
 - Tablet: buttons are large enough for a finger, text fields no longer make the page zoom in, and the message box stays above the keyboard.
 - Updating a skill that is a Git clone backs up only what the update can change, not everything the skill has built.
 
 ### Fixed
 
 - Gemini works again on Google's new page. Google rebuilt gemini.google.com, and Jolty no longer found the message box there and said you were not signed in. The page some accounts still have works as before.
+- iPhone, Jolty on the home screen: with the keyboard open the page no longer slides up under the clock and the battery, and the text cursor no longer shows below the message box.
+- Small phones with the keyboard open: the whole message box stays in view, with its send button.
 - Dictation from the phone works. The recording reached the PC in a form it refused without saying anything. On a slow line it now goes in pieces, and after a cut only the rest is sent.
 - Pressing Stop during the 3 second warning before computer control starts really stops it, and a zoomed screenshot is really enlarged, so clicks after a zoom land where they should.
 - Turning Remote off no longer waits half a minute for a phone that is asleep.
