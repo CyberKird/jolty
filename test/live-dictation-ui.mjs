@@ -132,6 +132,44 @@ try {
   await idle()
   console.log(`live words off: ${Date.now() - t0} ms: ${await value()}`)
   assert.ok((await value()).length > 10)
+  await win.evaluate(() => window.jolty.app.saveSettings({ liveDictation: 'on' }))
+  await box.fill('')
+
+  // 7. a comment said about selected text: only the final text, as the question in the side chat
+  await win.evaluate(() => {
+    const el = document.querySelector('.msg-user') || document.querySelector('[class*="msg-user"]')
+    const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+    let n = walk.nextNode()
+    while (n && n.textContent.trim().length < 8) n = walk.nextNode()
+    getSelection().setBaseAndExtent(n, 0, n, n.textContent.length)
+  })
+  const pill = win.locator('.sel-popup .sel-mic')
+  await pill.click()
+  await win.waitForSelector('.sel-popup .sel-mic.rec')
+  await win.waitForTimeout(5000)
+  assert.equal(await win.locator('.live-words').count(), 0)
+  await pill.click()
+  await win.waitForFunction(() => /buton|setări/i.test(document.querySelector('.side-chat')?.innerText || ''), null, { timeout: 60000 })
+  console.log('selection pill: the comment reached the side chat')
+
+  // 8. the quick entry box (its page in a window of its own: the global shortcut would press the user's keys)
+  const opened = app.waitForEvent('window')
+  await app.evaluate(({ BrowserWindow }, preload) => {
+    const main = BrowserWindow.getAllWindows()[0]
+    const url = main.webContents.getURL().split(/[?#]/)[0]
+    const w = new BrowserWindow({ width: 640, height: 220, webPreferences: { preload, contextIsolation: true, nodeIntegration: false, sandbox: true } })
+    void w.loadURL(url + '#quick')
+  }, path.resolve('out/preload/index.js'))
+  const quick = await opened
+  await quick.locator('.quick-box textarea').fill('Nota:')
+  await quick.locator('.btn.voice').click()
+  await quick.waitForFunction(() => (document.querySelector('.live-words')?.textContent || '').split(/\s+/).length > 5, null, { timeout: 60000 })
+  if (shots) await quick.screenshot({ path: path.join(shots, 'quick.png') })
+  await quick.locator('.btn.voice').click()
+  await quick.waitForSelector('.btn.voice.idle', { timeout: 60000 })
+  const note = await quick.locator('.quick-box textarea').inputValue()
+  console.log(`quick entry: ${note}`)
+  assert.ok(note.startsWith('Nota: ') && note.length > 20)
   assert.deepEqual(errors, [])
   console.log('ok')
 } finally {

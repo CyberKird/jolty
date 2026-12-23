@@ -14,9 +14,12 @@ export interface Heard {
 
 /** the model leaves the memory this long after the last use */
 const IDLE_MS = 60_000
-/** a load or an answer that takes longer than this never comes */
-const LOAD_MS = 60_000
-const LIVE_MS = 20_000
+/**
+ * A load or an answer that takes longer than this never comes. The very first pass after an install or a driver update is several times
+ * slower (the driver compiles the shaders): ended too early it would never get past that.
+ */
+const LOAD_MS = 90_000
+const LIVE_MS = 60_000
 
 interface Waiting {
   done: (h: Heard) => void
