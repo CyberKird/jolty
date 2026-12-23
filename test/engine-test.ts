@@ -396,6 +396,25 @@ app.whenReady().then(async () => {
     show(items)
     check(items.some((i) => i.kind === 'assistant' && i.text.includes('ok from mock responses')), 'codex answered')
     {
+      // undo on Codex: Jolty keeps its own copy of the folder before each message, one store per folder
+      const proj3 = fs.mkdtempSync(path.join(os.tmpdir(), 'jolty-undo-'))
+      const file = path.join(proj3, 'note.txt')
+      fs.writeFileSync(file, 'original\n')
+      const u = await jolty.startSession({ profileId: p.id, cwd: proj3, permissionMode: 'ask', model: 'mock-model' })
+      await jolty.sendMessage(u.id, 'Prima')
+      await waitFor(() => idleCount(u.id) >= 1, 120000, 'codex undo turn 1')
+      fs.writeFileSync(file, 'changed\n')
+      await jolty.sendMessage(u.id, 'A doua')
+      await waitFor(() => idleCount(u.id) >= 2, 120000, 'codex undo turn 2')
+      const first = jolty.history(u.id).find((i) => i.kind === 'user')!
+      const dry = await jolty.rewind(u.id, first.id, true).catch((e: Error) => ({ error: e.message, files: [] as string[] }))
+      check(dry.files.length === 1 && fs.readFileSync(file, 'utf8') === 'changed\n', 'codex undo preview finds the file and changes nothing')
+      await jolty.rewind(u.id, first.id).catch((e: Error) => console.log(`   undo: ${e.message}`))
+      check(fs.readFileSync(file, 'utf8') === 'original\n', 'codex undo puts the file back')
+      const stores = fs.readdirSync(path.join(process.env.JOLTY_DATA_DIR!, 'checkpoints', 'folders'))
+      check(stores.length >= 1, `codex undo keeps one store per folder (${stores.length})`)
+    }
+    {
       // Jolty in the browser on Codex: the thread starts with the Playwright MCP server and it comes up
       const b = await jolty.startSession({ profileId: p.id, cwd: project, permissionMode: 'ask', model: 'mock-model', browser: true })
       await jolty.sendMessage(b.id, 'Salut din browser')

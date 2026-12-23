@@ -2064,7 +2064,7 @@ export class Jolty {
     if (gone) {
       for (const old of trash.stash(gone, this.transcript(sessionId))) {
         if (old.worktree) void removeWorktree(old.worktree)
-        drop(store.dataDir(), old.id)
+        void drop(store.dataDir(), old.id)
       }
     }
     this.transcripts.delete(sessionId)
