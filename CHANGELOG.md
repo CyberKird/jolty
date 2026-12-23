@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.43.0
+
+### New
+
+- Dictation shows the words while you speak. Words that may still change are lighter, and at the end the whole recording is read once more, so the final text is as accurate as before. You can type around the words or fix them meanwhile, and Enter ends the dictation and sends the message with the final words. It can be switched off in Settings, Dictation.
+- Images show under the line that names them. When an answer writes the path of a PNG, JPG, WEBP or GIF on this PC, you see it as a thumbnail: point at it for a larger preview, click it for the full picture, its path and its folder. Only the project folder, your memory, Jolty's temporary files and the folders you approve are read. There is a switch in Settings.
+- Disk space, in Settings, About. It shows what takes room and exactly what would be deleted. Once a day Jolty removes its own finished leftovers: temporary files left by a crash, the installer of the version you already have (over 400 MB after each update) and interrupted saves that were replaced. Conversations untouched for a month are compressed by Windows with nothing lost. Conversations, memory, skills, settings, accounts and backups are never deleted, there is a log of what went, and you can switch it off.
+- Compaction is visible and can be stopped. A card above the message box shows how long it has been running, how much is in the context and how much of the summary is written. You can keep writing meanwhile, and Stop leaves the conversation whole.
+- Full Claude Code conversations are compacted ahead of time, while you read the answer or write the next message, so you no longer wait for it after pressing Enter. It costs extra only if you never write there again. There is a switch in Settings.
+
+### Improvements
+
+- A message shows in the conversation the moment you press Enter, with a line that says where it is: sending, received, waiting for the current step, with the model. One that did not go stays there with the reason and "Send again", and it can never arrive twice.
+- Computer control is faster. Every action answers with the new screen instead of needing another screenshot, several known steps run in one go, and buttons are clicked by their number or name instead of a guessed position. A series stops at the first surprise, with the same questions and limits as before.
+- The Library and the search through old conversations no longer freeze the window. The Library fills in from the newest conversation while the older ones are still being read.
+- Starting Jolty writes far less to the disk, looking through your skills no longer holds the window, and switching between conversations is quicker.
+- Phone: when Tailscale loses the address, Jolty puts it back by itself. The Phone panel says what is wrong and has a Repair button, and it never replaces something else you share or opens the address to the internet.
+- Phone: pairing is easier. A new link works on a phone that was paired before, codes are accepted the way people type them, and "Disconnect phones now" lasts until you press Reconnect on the phone.
+- Tablet: buttons are large enough for a finger, text fields no longer make the page zoom in, and the message box stays above the keyboard.
+- Updating a skill that is a Git clone backs up only what the update can change, not everything the skill has built.
+
+### Fixed
+
+- Dictation from the phone works. The recording reached the PC in a form it refused without saying anything. On a slow line it now goes in pieces, and after a cut only the rest is sent.
+- Pressing Stop during the 3 second warning before computer control starts really stops it, and a zoomed screenshot is really enlarged, so clicks after a zoom land where they should.
+- Turning Remote off no longer waits half a minute for a phone that is asleep.
+- Tailscale is found where Windows installs it.
+- Conversations with very long tool results no longer stay in memory for as long as Jolty runs.
+- Glass and Frost: grey text and links on the phone and in Settings are easier to read, and the QR code's corner marks show on the light theme too.
+
 ## 0.42.1
 
 ### Fixed
