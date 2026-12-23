@@ -1,6 +1,6 @@
-import { Coffee, Cpu, Trash2, Keyboard, ExternalLink, UserRound, Eye, FolderOpen, Gauge, Globe, Info, Languages, RefreshCw, Save, ShieldCheck, Sparkles, SlidersHorizontal, ZoomIn } from 'lucide-react'
+import { Coffee, Cpu, Trash2, Keyboard, ExternalLink, UserRound, Eye, FolderOpen, Gauge, Globe, Info, Languages, RefreshCw, Save, ShieldCheck, Sparkles, SlidersHorizontal, Wand2, ZoomIn } from 'lucide-react'
 import { Spin } from '../components/Spin'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { COSTLY_CHOICES, costlyFrom } from '@shared/resume-cost'
 import type { AppSettings } from '@shared/types'
 import { isAcp } from '@shared/types'
@@ -15,6 +15,7 @@ import { ComputerSettings } from './ComputerSettings'
 import { ConnectorsSettings } from './ConnectorsSettings'
 import { ImagePathsSettings } from './ImagePathsSettings'
 import { ChildSessionsSettings } from './ChildSessionsSettings'
+import { ModelAccessSettings } from './ModelAccessSettings'
 import { LimitSettings } from './LimitSettings'
 import { ProjectsSettings } from './ProjectsSettings'
 import { DictationSettings } from './DictationSettings'
@@ -32,7 +33,7 @@ import { useShallow } from 'zustand/shallow'
 import { Select } from '../components/Select'
 import { MachineSettings } from '../components/MachineSettings'
 
-const TABS = ['general', 'account', 'models', 'tools', 'privacy', 'about'] as const
+const TABS = ['general', 'account', 'models', 'tools', 'access', 'privacy', 'about'] as const
 type Tab = (typeof TABS)[number]
 /** the tabs with fields that wait for Save (paths, the vision profile, the browser profile) */
 const NEEDS_SAVE: Tab[] = ['models', 'tools']
@@ -48,6 +49,8 @@ export function SettingsPage() {
   const [s, setS] = useState<AppSettings>()
   const [version, setVersion] = useState('')
   const [tab, setTab] = useSavedTab<Tab>('jolty.settingsTab', TABS)
+  // the fields that wait for Save as they are saved, to tell a typed one from an old one
+  const saved = useRef<AppSettings>(undefined)
   // read again when the user comes back from Windows' own settings
   const [notifyBlocked, setNotifyBlocked] = useState(false)
   useEffect(() => {
@@ -57,8 +60,17 @@ export function SettingsPage() {
     return () => window.removeEventListener('focus', read)
   }, [])
   useEffect(() => {
-    void api.app.settings().then(setS)
+    // a model, the phone or another window changed something: the page follows, except in a field the user is typing in
+    const read = (): void =>
+      void api.app.settings().then((now) => {
+        const before = saved.current
+        saved.current = now
+        setS((old) => (old && before ? { ...now, ...Object.fromEntries(WAITING.filter((k) => old[k] !== before[k]).map((k) => [k, old[k]])) } : now))
+      })
+    read()
+    window.addEventListener('jolty:settings', read)
     void api.app.version().then(setVersion)
+    return () => window.removeEventListener('jolty:settings', read)
   }, [])
   if (!s) return null
   const visionCandidates = profiles.filter((p) => !isAcp(p.engine) && (p.auth !== 'endpoint' || p.vision))
@@ -76,6 +88,7 @@ export function SettingsPage() {
             { id: 'account', label: tr("Cont"), icon: UserRound },
             { id: 'models', label: tr("Modele și sesiuni"), icon: Cpu },
             { id: 'tools', label: tr("Browser și computer"), icon: Globe },
+            { id: 'access', label: tr("Acces pentru model"), icon: Wand2 },
             { id: 'privacy', label: tr("Confidențialitate"), icon: ShieldCheck },
             { id: 'about', label: tr("Actualizări și despre"), icon: Info }
           ]}
@@ -394,6 +407,7 @@ export function SettingsPage() {
               <ConnectorsSettings setS={setS} />
             </>
           )}
+          {tab === 'access' && <ModelAccessSettings s={s} setS={setS} />}
           {tab === 'privacy' && (
             <>
               <div className="card" style={{ marginBottom: 14 }}>

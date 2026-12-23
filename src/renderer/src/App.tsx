@@ -144,6 +144,8 @@ export function App() {
     void loadUsage()
     const applySettings = (): void =>
       void api.app.settings().then((s) => {
+        // another language, chosen outside this page: every text is rebuilt in it
+        if (s.language && s.language !== getLang() && !document.documentElement.classList.contains('remote')) return location.reload()
         // a phone keeps its own choice (remote/motion.ts), the PC's does not reach it
         if (!document.documentElement.classList.contains('remote')) document.documentElement.classList.toggle('reduce-motion', reduceMotion(s.reduceMotion))
         setLowPowerMode(s.lowPower)
