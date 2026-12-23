@@ -23,6 +23,8 @@ import { FindBar } from './FindBar'
 import { BrowserMenu, DEFAULT_MODE, modesFor, ModelPicker, ModePicker, OPEN_MODES, useAllModels, type ModelGroup } from './ModelPicker'
 import { MentionMenu, useMentions } from './Mentions'
 import { EffortAsk } from './EffortAsk'
+import { CostlyCard, costTip, EarlierChatLine } from './CostlyChat'
+import { useCostlyChat, useResumeCost } from './useCostlyChat'
 import { rememberEffort, useEffortChoices } from './effort-choice'
 import { ToolsMenu } from './ToolsMenu'
 import { ConnectorsMenu } from './ConnectorsMenu'
@@ -391,6 +393,8 @@ function Composer(p: ComposerProps) {
     if (live.hold(parallel)) return
     if (!own && !atts.length) return
     if (parallel && (!own || !hasJoltyTools(engine))) return
+    // a big chat whose cache is gone: asked first, since a new chat would ask for the level itself
+    if (costly.hold(parallel)) return
     if (asks && !answered) return setHeld((h) => ({ n: (h?.n ?? 0) + 1, parallel }))
     setNotice(null)
     const store = useStore.getState()
@@ -412,6 +416,7 @@ function Composer(p: ComposerProps) {
     }
   }
 
+  const costly = useCostlyChat({ sessionId: p.sessionId, running: p.running, text, atts, asksLevel: asks, submit: (parallel) => void submit(parallel) })
   const live = useLiveText(text, setText, taRef, submit)
 
   // the box is read-only while the model rewrites it; the result goes in as a paste over the old text, so Ctrl+Z brings the old one back
@@ -448,6 +453,8 @@ function Composer(p: ComposerProps) {
 
   return (
     <div className="composer-wrap" ref={wrapRef}>
+      {/* over the strips: those sit on the box */}
+      <CostlyCard chat={costly} onDone={() => taRef.current?.focus()} />
       {p.above}
       {notice && (
         <div className={`composer-notice ${notice.error ? 'error' : ''}`} role={notice.error ? 'alert' : 'status'}>
@@ -564,7 +571,8 @@ function Composer(p: ComposerProps) {
               }
               if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                 e.preventDefault()
-                void submit()
+                // the Enter that tried to send, still held down, is not the second one
+                if (!(e.repeat && costly.held)) void submit()
               }
             }}
             rows={1}
@@ -742,17 +750,22 @@ function Composer(p: ComposerProps) {
 // Header pieces
 // ---------------------------------------------------------------------------
 /** How full the context is, with one click to compact it, like the Claude app's context indicator. */
-function ContextMeter({ sessionId, running }: { sessionId: string; running: boolean }) {
-  const ctx = useStore((s) => s.contexts[sessionId])
+function ContextMeter({ session, running }: { session: SessionMeta; running: boolean }) {
+  const sessionId = session.id
+  const now = useStore((s) => s.contexts[sessionId])
+  // a chat from before this start of Jolty: the size it was left with
+  const ctx = now ?? session.ctx
+  const cold = useResumeCost(session)
   const toast = useStore((s) => s.toast)
   if (!ctx?.used) return null
   const pct = ctx.window ? Math.min(100, (ctx.used / ctx.window) * 100) : undefined
   const k = (n: number): string => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : `${Math.round(n / 1000)}k`)
-  const tip = tr("{k}{v1} tokeni în context. Clic ca să compactezi: modelul rezumă conversația și eliberează loc.", { k: k(ctx.used), v1: ctx.window ? tr(" din {k}", { k: k(ctx.window) }) : '' })
+  const size = tr("{k}{v1} tokeni în context. Clic ca să compactezi: modelul rezumă conversația și eliberează loc.", { k: k(ctx.used), v1: ctx.window ? tr(" din {k}", { k: k(ctx.window) }) : '' })
+  const tip = cold && !running ? `${size} ${costTip(cold)}` : size
   // not `disabled` while a turn runs: a disabled button gets no hover at all, and the person should still see what it is
   return (
     <button
-      className={`context-meter ${pct !== undefined && pct >= 80 ? 'high' : ''}`}
+      className={`context-meter ${pct !== undefined && pct >= 80 ? 'high' : ''} ${cold && !running ? 'cold' : ''}`}
       aria-disabled={running || undefined}
       aria-label={tip}
       data-tip={running ? `${tip} ${tr("Se poate compacta după ce se termină tura.")}` : tip}
@@ -954,7 +967,7 @@ export function ChatView({ session }: { session: SessionMeta }) {
         </span>
         <span className="meta-chip" title={profile?.name}>{profile?.name || tr("profil șters")}</span>
         <div className="spacer" />
-        <ContextMeter sessionId={session.id} running={running} />
+        <ContextMeter session={session} running={running} />
         <MiniLimits profileId={session.profileId} />
         <ReviewButton session={session} running={running} items={items} />
         <HandoffMenu session={session} profiles={profiles} />
@@ -974,6 +987,7 @@ export function ChatView({ session }: { session: SessionMeta }) {
               {tr("Se încarcă mesajele mai vechi ({n})", { n: start })}
             </div>
           )}
+          {start === 0 && <EarlierChatLine session={session} />}
           {items.slice(start).map((it, j) => {
             const i = start + j
             const startsReply = it.kind !== 'user' && it.kind !== 'notice' && (i === 0 || items[i - 1].kind === 'user')

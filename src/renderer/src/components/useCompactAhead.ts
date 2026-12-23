@@ -1,6 +1,8 @@
 import { useEffect } from 'react'
+import { resumeAsk } from '@shared/resume-cost'
 import type { SessionMeta } from '@shared/types'
 import { api, compactFirst, useStore } from '../store'
+import { choicesNow } from './effort-choice'
 
 /** a chat left alone this long after its answer, while the user still looks at it */
 const LOOKING_MS = 20_000
@@ -24,6 +26,9 @@ export function useCompactAhead(session: SessionMeta): void {
     const ask = (): void => {
       // with "compact first" off the user wants a switch of model to carry the whole conversation: it is left whole for that
       if (asked || !compactFirst()) return
+      // its cache has expired: a compaction would read it all at full price, which is what the user is being asked about (CostlyChat.tsx).
+      // Once they choose to go on here it runs as always
+      if (resumeAsk(useStore.getState().sessions.find((x) => x.id === session.id), choicesNow())) return
       asked = true
       void api.sessions.compactAhead(session.id).catch(() => false)
     }

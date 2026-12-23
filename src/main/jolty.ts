@@ -24,6 +24,7 @@ import type {
   RateLimitSnapshot,
   BranchPreview,
   BranchResult,
+  ChatContext,
   SessionMeta,
   StartSessionInput,
   TurnUsage,
@@ -36,6 +37,7 @@ import { nativeBrowser } from './jbrowser/native'
 import { nativeComputer } from './computer/native'
 import { capComputerMode } from './computer/policy'
 import { afterStop } from './stop-gate'
+import { TaskBoard } from '@shared/tasks'
 import { MESSAGE_ID } from '@shared/outbox'
 import { drop, rewind as rewindFolder, snapshot } from './checkpoints'
 import { cutBefore, dropSummary, type BranchCut } from '@shared/branch'
@@ -59,12 +61,13 @@ import type { ClaudeResets, ClaudeWebInfo } from '@shared/claude-resets'
 import * as local from './local'
 import { claudeSettingsOverride } from './runtime'
 import { prepareAttachments, filePrompt } from './attachments'
-import { handoffPrompt, roughTokens, sameProvider } from './handoff'
+import { handoffPrompt, referencePrompt, roughTokens, sameProvider } from './handoff'
+import { lastCallOf } from './chat-context'
 import { gitDiff, reviewerFor, reviewPrompt, transcriptDiff } from './review'
 import * as store from './store'
 import { retryUnsaved } from './disk'
 import { isGreeting, readTitle, titlePrompt } from './auto-title'
-import { writeReference } from './reference'
+import { referencePath, writeReference } from './reference'
 import { removeProfileFiles } from './profile-files'
 import { turnFooterIndex } from '@shared/work-status'
 import { LeadWake, wakeDisplay, wakePrompt, type KidReport } from '@shared/lead-wake'
@@ -178,6 +181,10 @@ export class Jolty {
   private stopping = new Set<string>()
   /** tokens in each conversation's context after its last request, from the engine's context events */
   private ctxUsed = new Map<string, number>()
+  /** the same with its time and cache lifetime, saved with the chat when the turn ends (SessionMeta.ctx) */
+  private ctxLast = new Map<string, ChatContext>()
+  /** chats whose first message took the brief of the earlier chat with it (refFrom), while the engine has not answered */
+  private briefed = new Set<string>()
   /** callers waiting for a conversation's turn to end (see waitIdle, compactAndWait) */
   private idleWaiters = new Set<(sessionId: string) => void>()
   private compactFailWaiters = new Set<(sessionId: string) => void>()
@@ -536,12 +543,43 @@ export class Jolty {
   private noteSnippet(sessionId: string): void {
     const meta = this.findMeta(sessionId)
     if (!meta || meta.sideOf) return
-    const lastSnippet = lastSnippetOf(this.transcript(sessionId))
-    if (!lastSnippet || lastSnippet === meta.lastSnippet) return
+    const lastSnippet = lastSnippetOf(this.transcript(sessionId)) || meta.lastSnippet
+    const ctx = this.ctxLast.get(sessionId) ?? meta.ctx
+    if (lastSnippet === meta.lastSnippet && ctx?.at === meta.ctx?.at && ctx?.used === meta.ctx?.used) return
     // the engine's own copy of the meta would write the old line back with its next update
     const engine = this.live.get(sessionId)
-    if (engine) engine.meta.lastSnippet = lastSnippet
-    this.saveMeta({ ...meta, lastSnippet })
+    if (engine) Object.assign(engine.meta, { lastSnippet, ctx })
+    this.saveMeta({ ...meta, lastSnippet, ctx })
+    // told before the turn's end: the box must not take a chat that was just read for one with a cold cache
+    if (ctx !== meta.ctx) this.send({ type: 'meta', sessionId, meta: this.findMeta(sessionId) ?? meta })
+  }
+
+  /** Something Jolty learned about a chat, kept with it: the chat was not used, so it does not move up in the list. */
+  private patchMeta(sessionId: string, patch: Partial<SessionMeta>): void {
+    const live = this.live.get(sessionId)
+    if (live) Object.assign(live.meta, patch)
+    const temp = this.temps.get(sessionId)
+    if (temp) Object.assign(temp, patch)
+    else {
+      const all = store.loadSessions()
+      const i = all.findIndex((s) => s.id === sessionId)
+      if (i < 0) return
+      all[i] = { ...all[i], ...patch }
+      store.saveSessions(all)
+    }
+    const meta = this.findMeta(sessionId)
+    if (meta) this.send({ type: 'meta', sessionId, meta })
+  }
+
+  /** The size of a Claude chat being opened, from Claude Code's own file: chats from before Jolty kept it, or that went on in a terminal. */
+  private async refreshCtx(meta: SessionMeta): Promise<void> {
+    if (meta.engine !== 'claude' || !meta.engineSessionId || meta.temporary || meta.sideOf || this.live.has(meta.id)) return
+    const p = store.loadProfiles().find((x) => x.id === meta.profileId)
+    const found = p && (await lastCallOf(claudeHome(p), engineDir(meta), meta.engineSessionId))
+    const now = this.findMeta(meta.id)
+    // the file dates a call when its answer began; Jolty when it ended
+    if (!found || !now || this.live.has(meta.id) || found.at <= (now.ctx?.at ?? 0)) return
+    this.patchMeta(meta.id, { ctx: { ...found, window: now.ctx?.window } })
   }
 
   private scheduleSave(sessionId: string): void {
@@ -589,6 +627,15 @@ export class Jolty {
 
   private onEngineEvent(e: ChatEvent): void {
     if ('sessionId' in e && this.wiped.has(e.sessionId)) return
+    // before the Stop filter: a turn that was stopped has read the conversation all the same
+    if (e.type === 'context') {
+      const old = this.ctxLast.get(e.sessionId) ?? this.findMeta(e.sessionId)?.ctx
+      this.ctxLast.set(e.sessionId, { used: e.used, window: e.window ?? old?.window, at: e.at ?? Date.now(), ttl: e.ttl ?? old?.ttl })
+      // a compaction made ahead of the next message has no turn to end
+      if (!this.busy.has(e.sessionId)) this.noteSnippet(e.sessionId)
+    }
+    // a turn that ended without an engine conversation never took the brief
+    if (e.type === 'status' && e.status !== 'running' && this.briefed.has(e.sessionId) && !this.live.get(e.sessionId)?.meta.engineSessionId) this.briefed.delete(e.sessionId)
     if ('sessionId' in e && this.stopped.has(e.sessionId)) {
       if (!afterStop(e, (id) => this.transcript(e.sessionId).find((x) => x.id === id))) return
       if (e.type === 'status') this.stopped.delete(e.sessionId)
@@ -755,6 +802,7 @@ export class Jolty {
   async loadHistory(sessionId: string): Promise<ChatItem[]> {
     const t = this.transcript(sessionId)
     const meta = this.findMeta(sessionId)
+    if (meta) void this.refreshCtx(meta)
     if (t.length || !meta?.engineSessionId || meta.temporary || this.live.has(sessionId)) return t
     try {
       const p = this.profile(meta.profileId)
@@ -937,6 +985,7 @@ export class Jolty {
       await this.deliver(earlier, handedOver, sessionId, text, attachments, display, parallel, auto, userId)
       if (silent()) this.send({ type: 'status', sessionId, status: 'idle' })
     } catch (err) {
+      this.briefed.delete(sessionId)
       // an engine that failed has said so itself
       if (silent()) this.send({ type: 'status', sessionId, status: 'error', error: err instanceof Error ? err.message : String(err) })
       throw err
@@ -978,6 +1027,12 @@ export class Jolty {
       s.meta.handoffPending = undefined
       this.saveMeta(s.meta)
     }
+    // the first message of a chat that points at an earlier one; again if the engine never took it (it failed to start) or it was undone
+    if (s.meta.refFrom && !s.meta.engineSessionId && !this.briefed.has(sessionId)) {
+      this.briefed.add(sessionId)
+      display ??= text
+      text = await this.withEarlier(s.meta, text)
+    }
     const side = this.sideBriefs.get(sessionId)
     if (side !== undefined) {
       display ??= text
@@ -1010,13 +1065,14 @@ export class Jolty {
         images = []
       } catch (err) {
         this.onEngineEvent({ type: 'item', sessionId, item: { kind: 'notice', id: randomUUID(), text: tr("Nu am putut descrie imaginea: {v0}", { v0: err instanceof Error ? err.message : err }), level: 'error' } })
+        this.briefed.delete(sessionId)
         return
       }
     }
     // Claude Code keeps its own file copies per message; for the other engines the folder is saved here, so the message can be undone
     if (!s.meta.temporary && s.meta.engine !== 'claude' && s.meta.engine !== 'gemini' && !awaitsProject(s.meta)) await snapshot(store.dataDir(), sessionId, s.meta.cwd, userId)
     await earlier
-    if (this.stopCount.get(sessionId) !== stops) return
+    if (this.stopCount.get(sessionId) !== stops) return void this.briefed.delete(sessionId)
     const sent = s.send(prompt || 'Look at the attached image.', images, userId)
     handedOver()
     await sent
@@ -1121,6 +1177,10 @@ export class Jolty {
     await this.live.get(sessionId)?.close().catch(() => undefined)
     this.live.delete(sessionId)
     meta.engineSessionId = r.id
+    // what stayed is smaller, and the chat may now need its earlier one told again
+    meta.ctx = undefined
+    this.ctxLast.delete(sessionId)
+    this.briefed.delete(sessionId)
     meta.handoffFrom = undefined
     meta.handoffPending = !r.exact && cut.keep.some((i) => i.kind === 'user' || i.kind === 'assistant') ? true : undefined
     this.saveMeta(meta)
@@ -1151,6 +1211,7 @@ export class Jolty {
       title: tr("{title} (ramură)", { title: src.title })
     }, { engineCwd: src.engineCwd, connectorsOf: src })
     meta.engineSessionId = r.id
+    meta.refFrom = src.refFrom
     meta.titled = true
     meta.handoffPending = !r.exact && cut.keep.some((i) => i.kind === 'user' || i.kind === 'assistant') ? true : undefined
     this.saveMeta(meta)
@@ -1917,7 +1978,7 @@ export class Jolty {
     if (src.temporary) throw new Error(tr("O conversație temporară nu poate fi mutată pe alt cont: nu se salvează nimic din ea."))
     const srcProfile = store.loadProfiles().find((p) => p.id === src.profileId)
     const target = this.profile(targetProfileId)
-    if ((src.handoffPending && !src.engineSessionId) || (!fresh && srcProfile && sameProvider(srcProfile, target))) {
+    if (((src.handoffPending || src.refFrom) && !src.engineSessionId) || (!fresh && srcProfile && sameProvider(srcProfile, target))) {
       return this.retarget(src, srcProfile, target, model, effort)
     }
     const targetHermes = isAcp(target.engine)
@@ -1934,6 +1995,7 @@ export class Jolty {
     }, { ...(awaitsProject(src) ? { engineCwd: src.engineCwd } : {}), connectorsOf: src })
     meta.handoffFrom = src.id
     meta.handoffPending = true
+    meta.refFrom = src.refFrom
     this.saveMeta(meta)
     // Carry the visible conversation over so the text persists when switching models.
     const carried = this.transcript(sessionId).map((x) => ({ ...x }))
@@ -1947,6 +2009,71 @@ export class Jolty {
     this.transcripts.set(meta.id, carried)
     store.saveTranscript(meta.id, carried)
     return meta
+  }
+
+  /**
+   * A new chat that points at this one, for when going on here would make the model read a big conversation again at full price. No model
+   * is asked for a summary (that would read it all, which is the cost being avoided): the brief is built from the saved chat when the
+   * first message goes out (withEarlier). This chat is not touched.
+   */
+  async continueFresh(sessionId: string): Promise<SessionMeta> {
+    await this.dropAhead(sessionId)
+    const src = this.meta(sessionId)
+    if (src.temporary || src.sideOf) throw new Error(tr("Dintr-o conversație temporară nu se poate porni una nouă: nu se salvează nimic din ea."))
+    writeReference(store.dataDir(), src, await this.loadHistory(sessionId))
+    // a chat that itself goes on from another keeps one mark, not a row of them
+    const mark = tr("{title} (continuare)", { title: '' })
+    const meta = await this.startSession({
+      profileId: src.profileId,
+      cwd: src.cwd,
+      permissionMode: src.permissionMode,
+      browser: src.browser,
+      computer: src.computer,
+      model: src.model,
+      effort: src.effort,
+      title: tr("{title} (continuare)", { title: src.title.endsWith(mark) ? src.title.slice(0, -mark.length) : src.title })
+      // as in handoff: right in the project, once there is one
+    }, { ...(awaitsProject(src) ? { engineCwd: src.engineCwd } : {}), connectorsOf: src })
+    // also on the engine session that switching the computer on has already made
+    this.patchMeta(meta.id, { refFrom: src.id, mcpOff: src.mcpOff })
+    return this.meta(meta.id)
+  }
+
+  /** The user's message with the brief of the earlier chat ahead of it. The file is written again: that chat may have gone on since. */
+  private async withEarlier(meta: SessionMeta, text: string): Promise<string> {
+    const src = this.findMeta(meta.refFrom!)
+    // removed since: its file still says what was said
+    if (!src) {
+      const kept = referencePath(store.dataDir(), meta.refFrom!)
+      return fs.existsSync(kept) ? `This chat goes on from an earlier one, saved in ${kept} (Markdown). Search it for what the message below needs, do not read it all.\n\n${text}` : text
+    }
+    const items = await this.loadHistory(src.id)
+    const file = writeReference(store.dataDir(), src, items)
+    const older = src.refFrom ? referencePath(store.dataDir(), src.refFrom) : undefined
+    return referencePrompt(
+      {
+        id: src.id,
+        title: src.title,
+        engine: ENGINE_NAMES[src.engine],
+        profile: store.loadProfiles().find((p) => p.id === src.profileId)?.name,
+        cwd: src.cwd,
+        file,
+        lines: fs.readFileSync(file, 'utf8').split('\n').length,
+        older: older && fs.existsSync(older) ? older : undefined,
+        steps: new TaskBoard().replay(items).steps()
+      },
+      items,
+      await gitState(meta.cwd),
+      text,
+      fs.existsSync(path.join(src.cwd, 'graphify-out', 'GRAPH_REPORT.md')),
+      hasJoltyTools(meta.engine)
+    )
+  }
+
+  /** The answer to "this chat is expensive to resume", kept with the chat so a phone does not ask again what the PC was told. */
+  resumeChoice(sessionId: string, choice: 'continue' | 'mute'): void {
+    const meta = this.meta(sessionId)
+    this.patchMeta(sessionId, { resumeAsk: { ...meta.resumeAsk, ...(choice === 'mute' ? { muted: true } : { continuedAt: Date.now() }) } })
   }
 
   /** A read-only review of the current changes by a model from the other family; the verdict lands in the chat. */

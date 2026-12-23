@@ -45,7 +45,7 @@ class H(BaseHTTPRequestHandler):
         all_text = "\n".join(flatten(m.get("content")) for m in msgs)
         if LOG:
             with open(LOG, "a") as f:
-                f.write(json.dumps({"compact": "Your task is to create a detailed summary" in last, "added": "Additional Instructions:" in last, "n_msgs": len(msgs), "from_summary": "This session is being continued from a previous" in all_text, "all_text": all_text if os.environ.get("LOG_ALL") else None, "path": path, "model": req.get("model"), "auth": (self.headers.get("authorization") or self.headers.get("x-api-key") or "")[:14],
+                f.write(json.dumps({"msg_chars": len(json.dumps(msgs)), "compact": "Your task is to create a detailed summary" in last, "added": "Additional Instructions:" in last, "n_msgs": len(msgs), "from_summary": "This session is being continued from a previous" in all_text, "all_text": all_text if os.environ.get("LOG_ALL") else None, "path": path, "model": req.get("model"), "auth": (self.headers.get("authorization") or self.headers.get("x-api-key") or "")[:14],
                                     "stream": req.get("stream"), "thinking": req.get("thinking"), "output_config": req.get("output_config"), "n_tools": len(req.get("tools") or []), "mcp_defs": [t["name"] for t in req.get("tools") or [] if str(t.get("name")).startswith("mcp__")], "last": last[:200], "has_image": "IMAGE_BLOCK" in all_text, "desc_in_prompt": "Attached image" in all_text, "handoff": "You are taking over a conversation" in all_text,
                                     "dash_rule": "U+2014" in json.dumps(req.get("system")),
                                     "browser_tools": "jolty-browser__browser_navigate" in json.dumps(req), "unsafe_tool": "browser_run_code_unsafe" in json.dumps(req),
@@ -103,8 +103,12 @@ class H(BaseHTTPRequestHandler):
         mid = "msg_mock_%d" % (abs(hash(all_text)) % 10**8)
         # BIG_CONTEXT: this answer says the context is nearly full
         size = 72000 if "BIG_CONTEXT" in tail else 100
+        # CACHED=n: this answer wrote n tokens to the one hour cache
+        cached = re.search(r"CACHED=(\d+)", tail)
+        cached = int(cached.group(1)) if cached else 0
         sse(self, "message_start", {"type": "message_start", "message": {"id": mid, "type": "message", "role": "assistant", "model": model, "content": [],
-            "stop_reason": None, "stop_sequence": None, "usage": {"input_tokens": size, "output_tokens": 1, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0}}})
+            "stop_reason": None, "stop_sequence": None, "usage": {"input_tokens": size, "output_tokens": 1, "cache_read_input_tokens": 0, "cache_creation_input_tokens": cached,
+                      **({"cache_creation": {"ephemeral_1h_input_tokens": cached, "ephemeral_5m_input_tokens": 0}} if cached else {})}}})
         if want_mcp:
             args = re.search(r"MCP_ARGS=(\{.*\})", tail)
             sse(self, "content_block_start", {"type": "content_block_start", "index": 0, "content_block": {"type": "tool_use", "id": "toolu_m" + mid, "name": want_mcp.group(1), "input": {}}})

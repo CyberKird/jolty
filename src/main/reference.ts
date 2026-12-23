@@ -22,11 +22,13 @@ export function referenceMarkdown(meta: Pick<SessionMeta, 'title' | 'cwd'>, item
   return out.join('\n') + '\n'
 }
 
+/** Where a conversation's file is, written or not. */
+export const referencePath = (dataDir: string, id: string): string => path.join(dataDir, 'references', `${id.replace(/[^\w-]/g, '_')}.md`)
+
 /** Writes the file (the same one again when asked twice) and returns where it is. */
 export function writeReference(dataDir: string, meta: Pick<SessionMeta, 'id' | 'title' | 'cwd'>, items: ChatItem[]): string {
-  const dir = path.join(dataDir, 'references')
-  fs.mkdirSync(dir, { recursive: true })
-  const file = path.join(dir, `${meta.id.replace(/[^\w-]/g, '_')}.md`)
+  const file = referencePath(dataDir, meta.id)
+  fs.mkdirSync(path.dirname(file), { recursive: true })
   fs.writeFileSync(file, referenceMarkdown(meta, items))
   return file
 }
