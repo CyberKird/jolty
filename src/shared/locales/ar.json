@@ -2086,5 +2086,20 @@
  "Mesaj trimis. E la sfârșitul conversației.": "أُرسلت الرسالة. ستجدها في نهاية المحادثة.",
  "Compactează din timp conversațiile pline": "ضغط المحادثات الممتلئة مسبقًا",
  "Claude Code rezumă o conversație plină după ce trimiți mesajul următor, iar tu aștepți. Bifat, același rezumat se face cât citești sau scrii în ea. Costă în plus doar dacă nu mai trimiți nimic acolo: un rezumat, o singură dată.": "يلخّص Claude Code المحادثة الممتلئة بعد إرسال رسالتك التالية، فتنتظر. عند التفعيل، يُنشأ الملخص نفسه أثناء قراءتك أو كتابتك فيها. لا تكلفة إضافية إلا إذا لم ترسل شيئًا فيها بعد ذلك: ملخص واحد، مرة واحدة.",
- "Pleacă imediat ce sunt scrise ultimele cuvinte dictate": "تُرسل فور كتابة آخر الكلمات المملاة"
+ "Pleacă imediat ce sunt scrise ultimele cuvinte dictate": "تُرسل فور كتابة آخر الكلمات المملاة",
+ "Nu pot folosi folderul Jolty {path}: {v0}. Alege alt folder în Setări.": "لا يمكن استخدام مجلد Jolty ‏{path}: {v0}. اختر مجلدًا آخر من الإعدادات.",
+ "Alege un folder mai mic: modelul poate modifica tot ce e în folderul general, deci nu poate fi un disc întreg sau folderul tău de utilizator.": "اختر مجلدًا أصغر: يستطيع النموذج تعديل كل ما في المجلد العام، لذلك لا يمكن أن يكون قرصًا كاملًا أو مجلد المستخدم الخاص بك.",
+ "Modelul alege sau creează proiectul în folderul Jolty. Clic ca să alegi tu un folder.": "يختار النموذج المشروع أو ينشئه في مجلد Jolty. انقر لتختار مجلدًا بنفسك.",
+ "Proiect automat": "مشروع تلقائي",
+ "Modelul alege sau creează proiectul în folderul Jolty": "يختار النموذج المشروع أو ينشئه في مجلد Jolty",
+ "Scrie ce vrei, iar {profile} alege sau creează proiectul în folderul Jolty.": "اكتب ما تريد، وسيختار {profile} المشروع أو ينشئه في مجلد Jolty.",
+ "Cât să gândească {model}?": "ما مقدار التفكير المطلوب من {model}؟",
+ "Alege și mesajul pleacă.": "اختر وستُرسل الرسالة.",
+ "Întreb o singură dată pentru fiecare model.": "يُطرح السؤال مرة واحدة فقط لكل نموذج.",
+ "Întreabă nivelul de gândire": "السؤال عن مستوى التفكير",
+ "La primul mesaj către un model, alegi tu cât să gândească, iar Jolty ține minte alegerea pentru acel model. Debifat, folosește nivelul ales ultima dată sau pe cel implicit al modelului.": "مع أول رسالة إلى نموذج ما، تختار مقدار تفكيره، ويتذكر Jolty اختيارك لذلك النموذج. عند إلغاء التحديد، يُستخدم آخر مستوى اخترته أو المستوى الافتراضي للنموذج.",
+ "O conversație fără folder ales lucrează în folderul Jolty: modelul folosește un proiect potrivit de acolo sau creează unul nou, iar conversația apare la acel proiect. Debifat, Jolty îți cere întâi un folder.": "المحادثة التي لم يُختر لها مجلد تعمل في مجلد Jolty: يستخدم النموذج مشروعًا مناسبًا هناك أو ينشئ مشروعًا جديدًا، وتظهر المحادثة تحت ذلك المشروع. عند إلغاء التحديد، يطلب منك Jolty مجلدًا أولًا.",
+ "Alege unde stau proiectele noi. Cele de acum rămân unde sunt.": "اختر مكان المشاريع الجديدة. تبقى المشاريع الحالية في مكانها.",
+ "Schimbă folderul": "تغيير المجلد",
+ "Înapoi la folderul implicit": "العودة إلى المجلد الافتراضي"
 }

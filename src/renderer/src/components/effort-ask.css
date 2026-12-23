@@ -1,0 +1,136 @@
+/* The question of the thinking level in the message box (EffortAsk.tsx). Colours come from the theme (--volt family, lines), only
+   transform and opacity move, and nothing runs once the strip has come in. */
+.effort-ask {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding-block: 9px;
+  padding-inline: 16px 12px;
+  border-top: 1px solid var(--volt-line);
+  background: linear-gradient(90deg, var(--volt-dim), transparent 70%);
+  transition: opacity var(--t-base) var(--e-out), transform var(--t-base) var(--e-out);
+  @starting-style {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.ea-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 1 1 190px;
+  font-size: 13px;
+  color: var(--white);
+}
+.ea-text b {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ea-hint {
+  font-size: 11.5px;
+  color: var(--grey);
+}
+.effort-ask.held .ea-hint {
+  color: var(--volt-ink, var(--volt));
+  animation: ea-hint 0.26s var(--e-out);
+}
+.ea-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.ea-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding-block: 0;
+  padding-inline: 8px 10px;
+  border: 1px solid var(--line-2);
+  background: transparent;
+  color: var(--white);
+  font-family: var(--label);
+  font-weight: 500;
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s, transform 0.15s var(--e-out);
+  animation: ea-in 0.24s var(--e-out) calc(var(--i) * 28ms) backwards;
+}
+html:is([data-theme='glass'], [data-theme='frost']) .ea-chip {
+  border-radius: 999px;
+}
+/* the mark of the level: small and faint for a light one, tall and full for a heavy one */
+.ea-bolt {
+  width: 5px;
+  height: 16px;
+  fill: var(--volt-ink, var(--volt));
+  opacity: calc(0.4 + var(--effort) * 0.6);
+  transform: scale(calc(0.62 + var(--effort) * 0.38));
+  transition: transform 0.2s var(--e-out), opacity 0.2s;
+}
+.ea-chip.on {
+  border-color: var(--volt-line);
+  background: var(--volt-dim);
+}
+.ea-chip:hover {
+  border-color: var(--volt-ink, var(--volt));
+  transform: translateY(-1px);
+}
+.ea-chip:hover .ea-bolt {
+  opacity: 1;
+  transform: scale(calc(0.75 + var(--effort) * 0.45)) rotate(-6deg);
+}
+.ea-chip:active {
+  transform: scale(0.96);
+}
+.ea-chip:focus-visible {
+  outline: 2px solid var(--volt-ink, var(--volt));
+  outline-offset: 2px;
+}
+.effort-ask.held .ea-chip {
+  animation: ea-call 0.34s var(--e-out) calc(var(--i) * 34ms) backwards;
+}
+html.remote .ea-chip {
+  min-height: 44px;
+  padding-inline: 12px 14px;
+}
+html.remote .ea-text {
+  flex-basis: 100%;
+}
+@keyframes ea-in {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+}
+@keyframes ea-call {
+  40% {
+    transform: translateY(-4px);
+  }
+}
+@keyframes ea-hint {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+}
+html:is(.reduce-motion, .low-power) :is(.effort-ask, .ea-chip, .ea-bolt, .ea-hint) {
+  animation: none !important;
+  transition: none;
+}
+html:is(.reduce-motion, .low-power) .ea-chip:is(:hover, :active) {
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.effort-ask, .ea-chip, .ea-bolt, .ea-hint) {
+    animation: none !important;
+    transition: none;
+  }
+}

@@ -13,6 +13,7 @@ import { ThemeSettings } from './ThemeSettings'
 import { ComputerSettings } from './ComputerSettings'
 import { ImagePathsSettings } from './ImagePathsSettings'
 import { ChildSessionsSettings } from './ChildSessionsSettings'
+import { ProjectsSettings } from './ProjectsSettings'
 import { DictationSettings } from './DictationSettings'
 import { api, errMsg, timeAgo, useStore } from '../store'
 import { setMascot, setMascotSize } from '../mascot/Mascot'
@@ -268,6 +269,16 @@ export function SettingsPage() {
           )}
           {tab === 'models' && (
             <>
+              <label className="card row" style={{ marginBottom: 14, cursor: 'pointer' }}>
+                <input type="checkbox" checked={s.askEffort !== false} onChange={async (e) => setS(await api.app.saveSettings({ askEffort: e.target.checked }))} />
+                <span>
+                  <b>{tr("Întreabă nivelul de gândire")}</b>
+                  <span className="muted small" style={{ display: 'block' }}>
+                    {tr("La primul mesaj către un model, alegi tu cât să gândească, iar Jolty ține minte alegerea pentru acel model. Debifat, folosește nivelul ales ultima dată sau pe cel implicit al modelului.")}
+                  </span>
+                </span>
+              </label>
+              <ProjectsSettings s={s} setS={setS} />
               <label className="card row" style={{ marginBottom: 14, cursor: 'pointer' }}>
                 <input type="checkbox" checked={s.modelAdvice === true} onChange={async (e) => setS(await api.app.saveSettings({ modelAdvice: e.target.checked }))} />
                 <span>

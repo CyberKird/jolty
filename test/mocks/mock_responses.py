@@ -5,6 +5,7 @@ with `echo jolty-codex-ok`; otherwise it answers with text.
 """
 import json
 import os
+import re
 import sys
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -42,7 +43,7 @@ class H(BaseHTTPRequestHandler):
         has_output = any(isinstance(i, dict) and i.get("type") in ("function_call_output", "custom_tool_call_output") for i in inp)
         if LOG:
             with open(LOG, "a") as f:
-                f.write(json.dumps({"path": self.path, "model": req.get("model"), "tools": tool_names, "has_output": has_output, "stream": req.get("stream"), "dash_rule": b"U+2014" in raw}) + "\n")
+                f.write(json.dumps({"path": self.path, "model": req.get("model"), "tools": tool_names, "has_output": has_output, "stream": req.get("stream"), "dash_rule": b"U+2014" in raw, "general": "works in the general folder" in text, "project_tool": "project_folder" in json.dumps(tools)}) + "\n")
         COUNTER[0] += 1
         rid = f"resp_{COUNTER[0]}"
         self.send_response(200)
@@ -50,6 +51,28 @@ class H(BaseHTTPRequestHandler):
         self.end_headers()
         sse(self, {"type": "response.created", "response": {"id": rid, "object": "response", "created_at": int(time.time()), "status": "in_progress", "model": req.get("model"), "output": []}})
         shell = next((t for t in tools if t.get("name") in ("shell", "exec_command", "shell_command")), None)
+        # RUN_MCP=<tool> MCP_ARGS=<json>: call a tool of an MCP server once per turn (after the last message of the user)
+        turn = json.dumps(inp[max([i for i, m in enumerate(inp) if isinstance(m, dict) and m.get("role") == "user"], default=0):], ensure_ascii=False)
+        want_mcp = re.search(r"RUN_MCP=(\w+)", turn) if "function_call_output" not in turn else None
+        if want_mcp:
+            wanted = want_mcp.group(1)
+            args = re.search(r"MCP_ARGS=(\{.*?\})", turn)
+            call = {"type": "function_call", "id": f"fc_{COUNTER[0]}", "call_id": f"call_{COUNTER[0]}", "arguments": args.group(1).replace('\\"', '"') if args else "{}", "status": "completed"}
+            for t in tools:
+                # Codex lists MCP tools flat (mcp__server__tool) or under a namespace per server
+                if (t.get("name") or "").endswith(wanted):
+                    call["name"] = t["name"]
+                elif any(x.get("name") == wanted for x in t.get("tools") or []):
+                    call.update(name=wanted, namespace=t["name"])
+            if LOG:
+                with open(LOG, "a") as f:
+                    f.write(json.dumps({"mcp_call": call, "found": "name" in call}) + "\n")
+            call.setdefault("name", wanted)
+            sse(self, {"type": "response.output_item.added", "output_index": 0, "item": {**call, "arguments": "", "status": "in_progress"}})
+            sse(self, {"type": "response.output_item.done", "output_index": 0, "item": call})
+            sse(self, {"type": "response.completed", "response": {"id": rid, "object": "response", "status": "completed", "model": req.get("model"), "output": [call],
+                "usage": {"input_tokens": 120, "input_tokens_details": {"cached_tokens": 20}, "output_tokens": 15, "output_tokens_details": {"reasoning_tokens": 0}, "total_tokens": 135}}})
+            return
         if "RUN_TOOL" in text and not has_output and shell:
             name = shell["name"]
             params = shell.get("parameters", {}).get("properties", {})

@@ -7,6 +7,7 @@ import path from 'path'
 import type { BackgroundState, SessionMeta } from '@shared/types'
 import { parseHotkey, quickKeyOf } from '@shared/background'
 import { tr } from '@shared/i18n'
+import { autoProjectOn } from './projects'
 import * as store from './store'
 
 export interface QuickHost {
@@ -131,7 +132,9 @@ export function init(h: QuickHost): void {
     const { text, profileId, cwd } = (input || {}) as Record<string, unknown>
     if (typeof text !== 'string' || !text.trim() || text.length > 100_000) throw new Error(tr("Scrie ce vrei să facă."))
     if (typeof profileId !== 'string' || !store.loadProfiles().some((p) => p.id === profileId)) throw new Error(tr("Profilul nu mai există."))
-    if (typeof cwd !== 'string' || !fs.existsSync(cwd) || !fs.statSync(cwd).isDirectory()) throw new Error(tr("Folderul proiectului nu există: {cwd}", { cwd: String(cwd) }))
+    // an empty folder is the "automatic project" choice
+    const auto = cwd === '' && autoProjectOn()
+    if (typeof cwd !== 'string' || (!auto && (!fs.existsSync(cwd) || !fs.statSync(cwd).isDirectory()))) throw new Error(tr("Folderul proiectului nu există: {cwd}", { cwd: String(cwd) }))
     const meta = await host.start({ profileId, cwd, text })
     win?.hide()
     if ((store.loadSettings().quickOpens ?? 'window') === 'window') {

@@ -28,6 +28,7 @@ import type {
   RateLimitSnapshot,
   SessionMeta
 } from '@shared/types'
+import { engineDir } from '@shared/types'
 import { claudeEnv, claudeExecutable, prepareProfileDir } from '../runtime'
 import { activeBrowserExe, BROWSER_ACT_TOOLS, BROWSER_BLOCKED_TOOLS, browserPrompt, BROWSER_READ_TOOLS, BROWSER_SERVER, pageHost } from '../browser'
 import { claudeBrowserServer, claudeComputerServer, claudeJoltyServer, claudeSharedServers } from '../browser-mcp'
@@ -440,7 +441,7 @@ class ClaudeSession implements EngineSession {
     prepareProfileDir(this.profile)
     const canUseTool: CanUseTool = (toolName, input, opts) => this.ask(toolName, input, opts)
     const options: Options = {
-      ...baseOptions(this.profile, this.meta.cwd, this.meta.model),
+      ...baseOptions(this.profile, engineDir(this.meta), this.meta.model),
       model: this.meta.model || undefined,
       // third-party endpoints only get what their provider documents (see thinking.ts)
       ...(this.profile.auth === 'endpoint' ? endpointThinking(this.meta.effort, this.profile) : this.meta.effort ? { effort: this.meta.effort as EffortLevel } : {}),
@@ -902,7 +903,7 @@ class ClaudeSession implements EngineSession {
     const u = await this.q!.getContextUsage({ detail: 'summary' }).catch(() => undefined)
     if (!u?.isAutoCompactEnabled || !u.autoCompactThreshold || u.totalTokens < u.autoCompactThreshold) return false
     // the user's own hooks may tell an automatic compaction from one that was asked for: theirs must run as they do today
-    if (hooksTellAutoFromManual(profileDir(this.profile), this.meta.cwd)) return false
+    if (hooksTellAutoFromManual(profileDir(this.profile), engineDir(this.meta))) return false
     await this.note()
     if (!free() || this.stopRequested) return false
     this.earlyTried = true
@@ -1060,7 +1061,7 @@ export class ClaudeDriver implements EngineDriver {
     return new ClaudeSession(meta, profile, host, async () => {
       if (!meta.engineSessionId || meta.temporary) return
       const id = meta.engineSessionId
-      await this.marks(profile, id, meta.cwd).then((m) => saveMarks(id, m)).catch((err) => console.warn('[branch] could not note the history before a compaction:', err instanceof Error ? err.message : err))
+      await this.marks(profile, id, engineDir(meta)).then((m) => saveMarks(id, m)).catch((err) => console.warn('[branch] could not note the history before a compaction:', err instanceof Error ? err.message : err))
     })
   }
 

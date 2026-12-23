@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUp, ClipboardList, FolderOpen, GitFork, Globe, MessageSquareDashed, Monitor, RotateCcw, Paperclip, PanelRightClose, PanelRightOpen, Power, Sparkles, Square, X } from 'lucide-react'
+import { ArrowRight, ArrowUp, ClipboardList, FolderOpen, FolderSync, GitFork, Globe, MessageSquareDashed, Monitor, RotateCcw, Paperclip, PanelRightClose, PanelRightOpen, Power, Sparkles, Square, X } from 'lucide-react'
 import { Spin } from './Spin'
 import { Fragment, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
@@ -9,6 +9,7 @@ import { usageRisk } from '@shared/usage-risk'
 import type { AppSettings, Attachment, ChatItem, ModelOption, PermissionMode, Profile, SessionMeta } from '@shared/types'
 import { hasJoltyBrowser, hasJoltyComputer, hasJoltyTools, isAcp } from '@shared/types'
 import { sameProvider } from '@shared/provider'
+import { asksEffort, chosenEffort } from '@shared/effort-choice'
 import { api, basename, compactBefore, compactFirst, ENGINE_LABEL, errMsg, levelColor, resetIn, setCompactFirst, timeAgo, useStore } from '../store'
 import { ChatImage } from './ImageViewer'
 import { MessageItem, PermissionCard, QuestionCard } from './Messages'
@@ -20,6 +21,8 @@ import { useStickToBottom } from './useStickToBottom'
 import { FindBar } from './FindBar'
 import { BrowserMenu, DEFAULT_MODE, modesFor, ModelPicker, ModePicker, OPEN_MODES, useAllModels, type ModelGroup } from './ModelPicker'
 import { MentionMenu, useMentions } from './Mentions'
+import { EffortAsk } from './EffortAsk'
+import { rememberEffort, useEffortChoices } from './effort-choice'
 import { ToolsMenu } from './ToolsMenu'
 import { ConnectorsMenu } from './ConnectorsMenu'
 import { GithubMenu } from './GithubMenu'
@@ -181,7 +184,8 @@ interface ComposerProps {
   onPick: (profileId: string, model: string, effort?: string) => void
   otherProfileHint?: string
   effort?: string
-  onEffort: (e: string) => void
+  /** resolves once the level is in place, so a message sent right after runs on it */
+  onEffort: (e: string) => void | Promise<void>
   mode: PermissionMode
   onMode: (m: PermissionMode) => void
   browser?: boolean
@@ -195,7 +199,13 @@ interface ComposerProps {
   temporary?: boolean
   onTemporary?: (on: boolean) => void
   cwd?: string
+  /** see SessionMeta.engineCwd */
+  engineCwd?: string
   onCwd?: () => void
+  /** new chat: the model picks the project (the general Jolty folder); undefined where that cannot be chosen */
+  onAutoCwd?: () => void
+  /** new chat: no folder is chosen and none is needed */
+  autoCwd?: boolean
   seed?: string
   /** strips that sit on the box: inside its wrap, so a floating (glass) box carries them and its height counts them */
   above?: ReactNode
@@ -257,13 +267,23 @@ function Composer(p: ComposerProps) {
   const groups = p.groups || loaded
   const toast = useStore((s) => s.toast)
   const [caret, setCaret] = useState(0)
-  const mentions = useMentions(text, caret, p.cwd, p.sessionId)
+  const mentions = useMentions(text, caret, p.cwd, p.sessionId, p.engineCwd)
   // a hint, not a block: what is typed here goes to the provider of the chosen profile, unless that profile is local
   const sendProfile = p.profiles.find((x) => x.id === p.profileId)
   const secret = sendProfile && !sendProfile.local ? secretHint(text) : undefined
   // someone else's personal data going to a route that may keep it: one line, only when it is true
   const sendGroup = groups.find((g) => g.profile.id === p.profileId)
   const sendModel = sendGroup?.models.find((m) => m.id === p.model || m.alias === p.model) || sendGroup?.models.find((m) => m.isDefault)
+  // the thinking level is asked once per model, before its first message; a message into a running turn never waits for it
+  const choices = useEffortChoices()
+  const asks = !p.running && asksEffort(choices, engine, sendModel)
+  const [held, setHeld] = useState<{ n: number; parallel: boolean }>()
+  const [answered, setAnswered] = useState(false)
+  /** The user set the level: remembered for the model it was set on. */
+  const chooseEffort = (e: string): void | Promise<void> => {
+    if (engine && sendModel) rememberEffort(engine, sendModel.id, e)
+    return p.onEffort(e)
+  }
   const sendPrivacy = sendGroup?.privacy?.[sendModel?.id || '']
   const personal = sendPrivacy && !sendPrivacy.allZdr ? personalHint(text) : undefined
   const costNote = usageRisk(text, atts.filter((a) => a.mime.startsWith('image/')).length, atts.filter((a) => a.mime.startsWith('video/')).length)
@@ -298,6 +318,18 @@ function Composer(p: ComposerProps) {
       setDraftView(draftKey, ta.value ? { start: ta.selectionStart, end: ta.selectionEnd, scroll: ta.scrollTop } : undefined)
     }
   }, [draftKey])
+
+  // another chat or model: the message that waited for a level stays in the box
+  useEffect(() => setHeld(undefined), [p.sessionId, p.profileId, p.model])
+  // the answer came by the strip: the message it held goes out, on the render that has the new level
+  useEffect(() => {
+    if (!answered) return
+    setAnswered(false)
+    const h = held
+    setHeld(undefined)
+    if (h) void submit(h.parallel)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [answered])
 
   useEffect(() => {
     if (p.seed) {
@@ -366,6 +398,7 @@ function Composer(p: ComposerProps) {
     if (live.hold(parallel)) return
     if (!own && !atts.length) return
     if (parallel && (!own || !hasJoltyTools(engine))) return
+    if (asks && !answered) return setHeld((h) => ({ n: (h?.n ?? 0) + 1, parallel }))
     setNotice(null)
     const store = useStore.getState()
     const quote = p.sessionId ? store.quotes[p.sessionId] : undefined
@@ -554,9 +587,30 @@ function Composer(p: ComposerProps) {
           effort={p.effort}
           onApply={(pid, m, e) => {
             if (pid !== p.profileId || m !== p.model) p.onPick(pid, m, e)
-            else if (e) p.onEffort(e)
+            else if (e) void p.onEffort(e)
+            // taking the suggestion is a choice, but one made for this task: it does not replace a level chosen for the model
+            const to = groups.find((g) => g.profile.id === pid)
+            const m2 = to?.models.find((x) => x.id === m)
+            if (to && m2 && e && chosenEffort(choices?.modelEfforts, to.profile.engine, m2) === undefined) rememberEffort(to.profile.engine, m2.id, e)
           }}
         />
+        {asks && sendModel && (
+          <EffortAsk
+            model={sendModel}
+            value={p.effort}
+            held={held?.n ?? 0}
+            onPick={(e) => {
+              void Promise.resolve(chooseEffort(e)).finally(() => {
+                setAnswered(true)
+                taRef.current?.focus()
+              })
+            }}
+            onCancel={() => {
+              setHeld(undefined)
+              taRef.current?.focus()
+            }}
+          />
+        )}
         {costNote && <div className="attachment-note" role="status">{costNote}</div>}
         {secret && (
           <div className="attachment-note" role="status">
@@ -588,8 +642,13 @@ function Composer(p: ComposerProps) {
           </button>
           <input ref={fileRef} type="file" multiple hidden onChange={(e) => { void addFiles([...(e.target.files || [])]); e.target.value = '' }} />
           {p.onCwd && (
-            <button className="picker-btn cwd-btn" onClick={p.onCwd} title={p.cwd}>
-              <FolderOpen size={14} strokeWidth={1.8} /> <span className="ellipsis">{p.cwd ? basename(p.cwd) : tr("Alege proiectul")}</span>
+            <button className="picker-btn cwd-btn" onClick={p.onCwd} title={p.autoCwd ? tr("Modelul alege sau creează proiectul în folderul Jolty. Clic ca să alegi tu un folder.") : p.cwd || tr("Alege proiectul")}>
+              {p.autoCwd ? <FolderSync size={14} strokeWidth={1.8} /> : <FolderOpen size={14} strokeWidth={1.8} />} <span className="ellipsis">{p.cwd ? basename(p.cwd) : p.autoCwd ? tr("Proiect automat") : tr("Alege proiectul")}</span>
+            </button>
+          )}
+          {p.onAutoCwd && (
+            <button className="btn ghost small icon auto-cwd" onClick={p.onAutoCwd} title={tr("Modelul alege sau creează proiectul în folderul Jolty")} aria-label={tr("Proiect automat")}>
+              <FolderSync size={15} strokeWidth={1.8} />
             </button>
           )}
           <ModelPicker
@@ -598,12 +657,16 @@ function Composer(p: ComposerProps) {
             model={p.model}
             effort={p.effort}
             onPick={(pid, m) => {
-              p.onPick(pid, m)
+              const to = groups.find((g) => g.profile.id === pid)
+              const next = to?.models.find((x) => x.id === m)
+              // the level the user chose for that model comes back with it
+              const chosen = chosenEffort(choices?.modelEfforts, to?.profile.engine, next)
+              p.onPick(pid, m, pid === p.profileId ? chosen : chosen || undefined)
               // effort levels belong to the model: drop one the new model does not accept
-              const next = groups.find((g) => g.profile.id === pid)?.models.find((x) => x.id === m)
-              if (pid === p.profileId && p.effort && !next?.efforts?.includes(p.effort)) p.onEffort('')
+              // (a new chat has already started over on the new model)
+              if (p.sessionId && chosen === undefined && pid === p.profileId && p.effort && !next?.efforts?.includes(p.effort)) void p.onEffort('')
             }}
-            onEffort={p.onEffort}
+            onEffort={(e) => void chooseEffort(e)}
             otherProfileHint={p.otherProfileHint}
           />
           <ModePicker mode={p.mode} onMode={p.onMode} engine={engine} />
@@ -979,6 +1042,7 @@ export function ChatView({ session }: { session: SessionMeta }) {
         profiles={profiles}
         profileId={session.profileId}
         cwd={session.cwd}
+        engineCwd={session.engineCwd}
         model={session.model}
         otherProfileHint={tr("Continuă conversația în acest cont")}
         seed={session.handoffPending && session.handoffFrom ? tr("Continuă de unde ai rămas.") : undefined}
@@ -997,7 +1061,7 @@ export function ChatView({ session }: { session: SessionMeta }) {
               const ok = needsCompact ? await compactBefore(id) : true
               if (ok && same) {
                 await api.sessions.setModel(id, m)
-                if (effort) await api.sessions.setEffort(id, effort)
+                if (effort !== undefined && effort !== (session.effort ?? '')) await api.sessions.setEffort(id, effort)
                 await loadSessions()
                 return
               }
@@ -1015,7 +1079,11 @@ export function ChatView({ session }: { session: SessionMeta }) {
           })()
         }}
         effort={session.effort}
-        onEffort={(e) => void api.sessions.setEffort(session.id, e).then(loadSessions).catch((err) => toast(errMsg(err), true))}
+        onEffort={(e) => {
+          const set = api.sessions.setEffort(session.id, e)
+          void set.then(loadSessions).catch((err) => toast(errMsg(err), true))
+          return set.catch(() => undefined)
+        }}
         mode={session.permissionMode}
         onMode={(m) => void api.sessions.setPermissionMode(session.id, m).then(loadSessions).catch((e) => toast(errMsg(e), true))}
         browser={session.browser}
@@ -1058,6 +1126,10 @@ export function NewChat() {
   const [computer, setComputer] = useState(false)
   const [temporary, setTemporary] = useState(false)
   const [cwd, setCwd] = useState<string>()
+  // no folder chosen: the chat starts in the general Jolty folder and its model picks the project (main/projects.ts)
+  const [autoOn, setAutoOn] = useState(false)
+  const auto = autoOn && !cwd
+  const choices = useEffortChoices()
   const [seed, setSeed] = useState<string>()
   const groups = useAllModels(profiles)
   const [lastModels, setLastModels] = useState<AppSettings['lastModels']>()
@@ -1075,7 +1147,8 @@ export function NewChat() {
 
   useEffect(() => {
     void api.app.settings().then((s) => {
-      setCwd(s.lastCwd)
+      setCwd(s.lastCwd || undefined)
+      setAutoOn(s.autoProject !== false)
       setLastModels(s.lastModels)
       setLastComposer(s.lastComposer)
       setSettingsRead(true)
@@ -1086,14 +1159,16 @@ export function NewChat() {
   // a new chat opens on what this profile used last, not on the default
   useEffect(() => {
     const g = groups.find((x) => x.profile.id === profileId)
-    if (!profileId || !g || g.loading || !lastModels || restored.current === profileId) return
+    if (!profileId || !g || g.loading || !settingsRead || !choices || restored.current === profileId) return
     restored.current = profileId
-    const last = lastModels[profileId]
-    const m = last && g.models.find((x) => x.id === last.model || x.alias === last.model)
+    const last = lastModels?.[profileId]
+    const used = last && g.models.find((x) => x.id === last.model || x.alias === last.model)
+    // nothing used yet: the default model stays picked, on the level the user chose for it
+    const m = used || g.models.find((x) => x.isDefault)
     if (!m) return
-    setModel(m.id)
-    setEffort(last.effort && m.efforts?.includes(last.effort) ? last.effort : undefined)
-  }, [groups, profileId, lastModels])
+    if (used) setModel(m.id)
+    setEffort((chosenEffort(choices.modelEfforts, g.profile.engine, m) ?? (used && last?.effort && m.efforts?.includes(last.effort) ? last.effort : undefined)) || undefined)
+  }, [groups, profileId, lastModels, settingsRead, choices])
 
   // a new chat opens on the mode, Browser and Computer the user left last, as far as this profile's engine has them
   useEffect(() => {
@@ -1118,7 +1193,7 @@ export function NewChat() {
   // a phone has no folder dialog on the PC to click: it picks among the projects Jolty already knows
   const [folders, setFolders] = useState(false)
   const choose = (dir: string): void => {
-    setCwd(dir)
+    setCwd(dir || undefined)
     setFolders(false)
     void api.app.saveSettings({ lastCwd: dir })
   }
@@ -1132,8 +1207,8 @@ export function NewChat() {
   }
   const profile = profiles.find((p) => p.id === profileId)
   // where the work left off in this folder: the newest conversations here, instead of a menu of things to ask
-  const recents = cwd
-    ? sessions.filter((x) => x.cwd === cwd && !x.archived && !x.temporary && !x.scheduled).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 4)
+  const recents = cwd || auto
+    ? sessions.filter((x) => (cwd ? x.cwd === cwd : x.engineCwd) && !x.archived && !x.temporary && !x.scheduled).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 4)
     : []
 
   const known = [...new Map(sessions.filter((x) => x.cwd && !x.temporary).sort((a, b) => b.updatedAt - a.updatedAt).map((x) => [x.cwd, x.cwd])).keys()].slice(0, 30)
@@ -1144,6 +1219,15 @@ export function NewChat() {
           <div className="sheet" role="dialog" aria-label={tr("Alege proiectul")} onClick={(e) => e.stopPropagation()}>
             <div className="sheet-title">{tr("Alege proiectul")}</div>
             <div className="sheet-list">
+              {autoOn && (
+                <button className={`sheet-item ${auto ? 'on' : ''}`} title={tr("Modelul alege sau creează proiectul în folderul Jolty")} onClick={() => choose('')}>
+                  <FolderSync size={15} />
+                  <span>
+                    <b>{tr("Proiect automat")}</b>
+                    <span className="muted small">{tr("Modelul alege sau creează proiectul în folderul Jolty")}</span>
+                  </span>
+                </button>
+              )}
               {known.map((dir) => (
                 <button key={dir} className={`sheet-item ${dir === cwd ? 'on' : ''}`} onClick={() => choose(dir)}>
                   <FolderOpen size={15} />
@@ -1180,6 +1264,8 @@ export function NewChat() {
             <>
              <Trans text={tr("În {folder}, cu {profile}.")} values={{ folder: <b>{basename(cwd)}</b>, profile: <b>{profile?.name || tr("un profil")}</b> }} />
             </>
+          ) : auto ? (
+            <Trans text={tr("Scrie ce vrei, iar {profile} alege sau creează proiectul în folderul Jolty.")} values={{ profile: <b>{profile?.name || tr("un profil")}</b> }} />
           ) : (
             tr("Alege întâi folderul proiectului.")
           )}
@@ -1247,6 +1333,8 @@ export function NewChat() {
         onTemporary={setTemporary}
         cwd={cwd}
         onCwd={() => void pickCwd()}
+        autoCwd={auto}
+        onAutoCwd={autoOn && cwd ? () => choose('') : undefined}
         seed={seed}
         onSend={async (text, atts, parallel) => {
           const m = outMessage('', text, atts, parallel)
@@ -1255,7 +1343,7 @@ export function NewChat() {
             setOpening((l) => [...l, m])
             return
           }
-          if (!cwd) {
+          if (!cwd && !auto) {
             toast(tr("Alege întâi folderul proiectului."), true)
             await pickCwd()
             return false
@@ -1267,7 +1355,8 @@ export function NewChat() {
           try {
             meta = await api.sessions.start({
               profileId,
-              cwd,
+              cwd: cwd ?? '',
+              autoProject: auto || undefined,
               model: model || undefined,
               effort: effort || undefined,
               permissionMode: mode,

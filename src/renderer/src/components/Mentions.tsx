@@ -37,7 +37,16 @@ function tokenAt(text: string, caret: number): Token | undefined {
 const slashCache = new Map<string, Promise<SlashItem[]>>()
 const fileCache = new Map<string, Promise<string[]>>()
 
-export function useMentions(text: string, caret: number, cwd?: string, sessionId?: string) {
+/** Where the project is under the folder the engine runs in ("my-app/"): a file mentioned as `@my-app/x` is found from there. */
+const under = (engineCwd: string | undefined, cwd: string | undefined): string => {
+  const [root, dir] = [engineCwd, cwd].map((p) => (p || '').replace(/\\/g, '/').replace(/\/+$/, ''))
+  return root && dir.startsWith(`${root}/`) ? `${dir.slice(root.length + 1)}/` : ''
+}
+
+export function useMentions(text: string, caret: number, cwd?: string, sessionId?: string, engineCwd?: string) {
+  // skills and commands are the ones the engine sees, from the folder it runs in
+  const home = engineCwd ?? cwd
+  const prefix = under(engineCwd, cwd)
   const token = useMemo(() => tokenAt(text, caret), [text, caret])
   const [slash, setSlash] = useState<SlashItem[]>([])
   const [files, setFiles] = useState<string[]>([])
@@ -46,10 +55,10 @@ export function useMentions(text: string, caret: number, cwd?: string, sessionId
 
   useEffect(() => {
     if (token?.kind !== '/') return
-    const k = cwd || ''
-    if (!slashCache.has(k)) slashCache.set(k, api.composer.slash(cwd).catch(() => []))
+    const k = home || ''
+    if (!slashCache.has(k)) slashCache.set(k, api.composer.slash(home).catch(() => []))
     void slashCache.get(k)!.then(setSlash)
-  }, [token?.kind, cwd])
+  }, [token?.kind, home])
   useEffect(() => {
     if (token?.kind !== '@' || !cwd) return
     if (!fileCache.has(cwd)) fileCache.set(cwd, api.composer.files(cwd).catch(() => []))
@@ -74,9 +83,9 @@ export function useMentions(text: string, caret: number, cwd?: string, sessionId
       .filter((f) => !q || f.toLowerCase().includes(q))
       .sort((a, b) => Number(!base(a).startsWith(q)) - Number(!base(b).startsWith(q)) || a.length - b.length)
       .slice(0, 8)
-      .map((f) => ({ key: f, label: f.slice(f.lastIndexOf('/') + 1), detail: f.includes('/') ? f.slice(0, f.lastIndexOf('/')) : undefined, icon: 'file' as const, insert: `@${f} ` }))
+      .map((f) => ({ key: f, label: f.slice(f.lastIndexOf('/') + 1), detail: f.includes('/') ? f.slice(0, f.lastIndexOf('/')) : undefined, icon: 'file' as const, insert: `@${prefix}${f} ` }))
     return [...found, ...msgs]
-  }, [token, slash, files, sessionId])
+  }, [token, slash, files, sessionId, prefix])
 
   useEffect(() => setIndex(0), [token?.kind, token?.query])
   const open = Boolean(token && items.length && closedAt !== token.start)
