@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import type { ChatEvent, Profile, SessionMeta, TurnUsage } from '../src/shared/types'
 import { effortIds, GeminiWebDriver, GeminiWebSession, parseMenu, type Catalog, type SeenAccount, type GeminiBrowser, type GeminiPage, type GeminiTools } from '../src/main/engines/gemini-web'
 import { splitReply, type ToolSet } from '../src/main/engines/gemini-tools'
-import { ACCOUNT_SCRIPT, ATTACHED_SCRIPT, MENU_SCRIPT, PAGE_LIB, SEND_SCRIPT, STOP_SCRIPT, pickScript, typeScript } from '../src/main/engines/gemini-page'
+import { ACCOUNT_SCRIPT, ATTACHED_SCRIPT, MENU_SCRIPT, PAGE_LIB, SEND_SCRIPT, STATE_SCRIPT, STOP_SCRIPT, isFresh, pickScript, quietNeeded, readScript, typeScript, type PageState } from '../src/main/engines/gemini-page'
 
 const MENU = {
   ok: true,
@@ -57,6 +57,7 @@ function fakePage(opts: { states: object[]; account?: object; auto?: boolean; an
   let at = 0
   let responses = 1
   let disposed = false
+  let uploaded = 0
   const page: GeminiPage = {
     async eval<T>(script: string): Promise<T> {
       if (script === PAGE_LIB) return true as T
@@ -66,12 +67,12 @@ function fakePage(opts: { states: object[]; account?: object; auto?: boolean; an
         responses++
         return { ok: true } as T
       }
-      if (script === ATTACHED_SCRIPT) return { count: 1, loading: 0 } as T
+      if (script === ATTACHED_SCRIPT) return { count: uploaded, loading: 0 } as T
       if (script === STOP_SCRIPT) {
         calls.push('stop')
         return true as T
       }
-      if (script === 'window.__joltyGemini.state()') return (opts.auto ? { responses, busy: false, stop: false, markdown: opts.answers ? (opts.answers[Math.min(responses - 2, opts.answers.length - 1)] ?? '') : 'ok', composer: true, url: 'https://gemini.google.com/app' } : opts.states[Math.min(at++, opts.states.length - 1)]) as T
+      if (script === STATE_SCRIPT || script.includes('__joltyGemini.next(')) return (opts.auto ? { responses, busy: false, stop: false, markdown: opts.answers ? (opts.answers[Math.min(responses - 2, opts.answers.length - 1)] ?? '') : 'ok', composer: true, url: 'https://gemini.google.com/app' } : opts.states[Math.min(at++, opts.states.length - 1)]) as T
       if (script.includes('rich-textarea .ql-editor') && script.includes('const t =')) {
         calls.push('type:' + /const t = (.*)/.exec(script)![1])
         return { ok: true } as T
@@ -82,7 +83,8 @@ function fakePage(opts: { states: object[]; account?: object; auto?: boolean; an
       }
       return true as T
     },
-    async upload() {
+    async upload(_trigger, files) {
+      uploaded += files.length
       calls.push('upload')
     },
     async dispose() {
@@ -372,4 +374,179 @@ test('Stop with a message waiting stops; the next message brings it along', asyn
   await session.interrupt()
   await next
   assert.deepEqual(texts(fake.calls), ['one', 'two\n\nthree'])
+})
+
+// ---------------------------------------------------------------- the page that says itself when an answer is over
+const now = (over: Partial<PageState> = {}): PageState => ({ responses: 2, busy: false, stop: false, markdown: 'All done.', composer: true, url: 'https://gemini.google.com/app/77f449cd2727dd08', status: 'settled', id: 'r_2', ...over })
+
+test('an answer is over only when the page says so, and never while it has a stop button', () => {
+  assert.equal(quietNeeded(now({ stop: true })), Infinity)
+  assert.equal(quietNeeded(now({ stop: true, status: 'streaming', busy: true })), Infinity)
+  assert.equal(quietNeeded(now({ status: 'streaming', busy: true }), 900, 3500, 150), 3500, 'still streaming by its own word: not taken for settled')
+  assert.equal(quietNeeded(now(), 900, 3500, 150), 150)
+  assert.equal(quietNeeded(now({ markdown: '' }), 900, 3500, 150), 8000, 'nothing written: a picture may still come')
+  assert.equal(quietNeeded(now({ status: undefined, busy: false }), 900, 3500, 150), 900, 'the old page keeps its waits')
+  assert.equal(quietNeeded(now({ status: undefined, busy: true }), 900, 3500, 150), 3500)
+})
+
+test('the answer from before is never taken for the new one, also on a page that shows only the last few', () => {
+  const before = now({ responses: 1, id: 'r_1' })
+  assert.equal(isFresh(now({ responses: 1, id: 'r_1' }), before), false)
+  assert.equal(isFresh(now({ responses: 1, id: '', busy: true, status: 'pending' }), before), true)
+  assert.equal(isFresh(now({ responses: 1, id: '' }), before), false, 'an id that is only missing for a moment')
+  assert.equal(isFresh(now({ responses: 1, id: 'r_2' }), before), true)
+  assert.equal(isFresh(now({ responses: 2, id: 'r_2' }), before), true)
+})
+
+const ends = async (last: PageState): Promise<number> => {
+  const { session } = run({ states: [now({ responses: 1, id: 'r_1', markdown: 'old' }), now({ status: 'streaming', busy: true, stop: true, markdown: 'All' }), last] })
+  const t0 = Date.now()
+  await session.send('go')
+  await session.close()
+  return Date.now() - t0
+}
+
+test('a settled answer ends the turn at once, one with code or a formula after it had time to be drawn', async () => {
+  // 300 ms of it is the pause after typing on a page that does not answer "quick"
+  const plain = await ends(now())
+  assert.ok(plain < 850, `plain words took ${plain} ms`)
+  const code = await ends(now({ markdown: 'Run `ls`.' }))
+  assert.ok(code >= 1150, `code took ${code} ms`)
+})
+
+test('a formula drawn after the turn ended takes the place of its bare letters, under the same item', async () => {
+  const { session, events, fake } = run({ states: [now({ responses: 1, id: 'r_1' }), now({ markdown: 'It is a2.' })] })
+  const real = fake.page.eval
+  fake.page.eval = async <T,>(script: string): Promise<T> => (script === readScript('r_2') ? ('It is $a^2$.' as T) : real<T>(script))
+  await session.send('square')
+  assert.equal(states(events).at(-1), 'idle')
+  await new Promise((r) => setTimeout(r, 900))
+  const items = events.filter((e): e is Extract<ChatEvent, { type: 'item' }> => e.type === 'item')
+  assert.deepEqual(items.map((e) => [(e.item as { text: string }).text, e.late]), [['It is a2.', undefined], ['It is $a^2$.', true]])
+  assert.equal(items[0].item.id, items[1].item.id)
+  await session.close()
+})
+
+test('a page that loads itself again in the middle of an answer goes on where it was', async () => {
+  const { session, events, fake } = run({ states: [now({ responses: 1, id: 'r_1' }), now({ markdown: 'Half', status: 'streaming', busy: true, stop: true }), now({ markdown: 'Half and whole.' })] })
+  const real = fake.page.eval
+  let looks = 0
+  let libs = 0
+  fake.page.eval = async <T,>(script: string): Promise<T> => {
+    if (script === PAGE_LIB) libs++
+    if (script.includes('__joltyGemini.next(') && ++looks === 2) return null as T
+    return real<T>(script)
+  }
+  await session.send('go')
+  assert.equal(libs, 2)
+  const item = events.find((e) => e.type === 'item')
+  assert.ok(item?.type === 'item' && item.item.kind === 'assistant' && item.item.text === 'Half and whole.')
+  await session.close()
+})
+
+test('an old chat is waited for before anything is typed in it: its box is there before its answers', async () => {
+  const url = 'https://gemini.google.com/app/77f449cd2727dd08'
+  const { session, events } = run({ states: [now({ responses: 0, id: '', status: '', markdown: '' }), now({ responses: 0, id: '', status: '', markdown: '' }), now({ responses: 1, id: 'r_1', markdown: 'from before' }), now({ responses: 1, id: 'r_1', markdown: 'from before' }), now({ responses: 1, id: 'r_1', markdown: 'from before' }), now({ markdown: 'New one.' })] }, meta({ engineSessionId: url }))
+  await session.send('go')
+  const said = events.filter((e) => e.type === 'item').map((e) => (e as { item: { text: string } }).item.text)
+  assert.deepEqual(said, ['New one.'])
+  await session.close()
+})
+
+// ---------------------------------------------------------------- the page opened while the user writes
+function ahead(over: { quiet?: boolean; loggedIn?: boolean; account?: object } = {}) {
+  const fake = fakePage({ states: [], auto: true, account: over.account })
+  const at = { opened: 0, alive: true, seen: { profileId: 'p1', at: 1, loggedIn: over.loggedIn ?? true } as SeenAccount | undefined }
+  const events: ChatEvent[] = []
+  fake.page.alive = () => at.alive
+  const browser: GeminiBrowser = { open: async () => (at.opened++, (at.alive = true), fake.page), quiet: () => over.quiet ?? true, account: { read: () => at.seen, write: (a) => void (at.seen = a) } }
+  const session = new GeminiWebSession(meta(), profile, { emit: (e) => events.push(e), recordUsage: () => undefined, recordLimits: () => undefined }, browser)
+  return { at, session, events, fake }
+}
+
+test('the page is opened once while the user writes, silently, and the message uses it', async () => {
+  const a = ahead()
+  assert.deepEqual(await Promise.all([a.session.prepare(), a.session.prepare()]), [true, true])
+  assert.equal(await a.session.prepare(), false, 'it is there')
+  assert.equal(a.at.opened, 1)
+  assert.deepEqual(a.events, [], 'the chat is told nothing')
+  await a.session.send('hi')
+  assert.equal(a.at.opened, 1)
+  await a.session.close()
+})
+
+test('a message sent while the page still opens waits for that page, not for another', async () => {
+  const a = ahead()
+  const ready = a.session.prepare()
+  await a.session.send('hi')
+  assert.equal(await ready, true)
+  assert.equal(a.at.opened, 1)
+  await a.session.close()
+})
+
+test('nothing opens ahead when it would show, when the account is signed out or was never seen; a page that fails is closed', async () => {
+  for (const over of [{ quiet: false }, { loggedIn: false }]) {
+    const a = ahead(over)
+    assert.equal(await a.session.prepare(), false)
+    assert.equal(a.at.opened, 0)
+  }
+  const never = ahead()
+  never.at.seen = undefined
+  assert.equal(await never.session.prepare(), false)
+  assert.equal(never.at.opened, 0)
+  const out = ahead({ account: { composer: false, signIn: true, email: '' } })
+  assert.equal(await out.session.prepare(), false)
+  assert.equal(out.fake.disposed(), true)
+  assert.deepEqual(out.events, [])
+})
+
+test('a tab the user closed is opened again by the next message', async () => {
+  const a = ahead()
+  await a.session.send('one')
+  a.at.alive = false
+  await a.session.send('two')
+  assert.equal(a.at.opened, 2)
+  assert.deepEqual(texts(a.fake.calls), ['one', 'two'])
+  await a.session.close()
+})
+
+test('Stop before the message left the box keeps it for the next one; nothing is sent', async () => {
+  const { session, events, fake } = run({ states: [], auto: true })
+  const real = fake.page.eval
+  let sent = 0
+  fake.page.eval = async <T,>(script: string): Promise<T> => {
+    if (script === SEND_SCRIPT) sent++
+    return real<T>(script)
+  }
+  const sending = session.send('one')
+  await new Promise((r) => setTimeout(r, 100))
+  await session.interrupt()
+  await sending
+  assert.equal(sent, 0)
+  assert.equal(states(events).at(-1), 'idle')
+  await session.send('two')
+  assert.deepEqual(texts(fake.calls), ['one', 'one\n\ntwo'])
+  await session.close()
+})
+
+test('Stop is felt at once, also while the page says nothing', async () => {
+  const { session, fake } = run({ states: [now({ responses: 1, id: 'r_1' })] })
+  const real = fake.page.eval
+  fake.page.eval = <T,>(script: string): Promise<T> => (script.includes('__joltyGemini.next(') ? new Promise<T>(() => undefined) : real<T>(script))
+  const sending = session.send('one')
+  await new Promise((r) => setTimeout(r, 500))
+  const t0 = Date.now()
+  await session.interrupt()
+  await sending
+  assert.ok(Date.now() - t0 < 200)
+  assert.ok(fake.calls.includes('stop'))
+})
+
+test('a model without a number is named by what the menu button shows; the others keep their title', () => {
+  const list = parseMenu({ ok: true, current: 'HeliuMediu', levels: [], models: [
+    { id: 'a', title: 'Automat', note: 'Se adaptează nevoilor tale', locked: false },
+    { id: 'b', title: 'Ajutor de zi cu zi', note: 'Heliu', locked: false, selected: true }
+  ] })
+  assert.deepEqual(list.map((m) => m.label), ['Automat', 'Heliu'])
+  assert.deepEqual(list.map((m) => m.id), ['Automat', 'Ajutor de zi cu zi'])
 })

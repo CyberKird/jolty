@@ -8,7 +8,7 @@ import path from 'path'
 import { tr } from '@shared/i18n'
 import type { Attachment } from '@shared/types'
 import type { GeminiBrowser, GeminiPage } from './gemini-web'
-import { ACCOUNT_SCRIPT, ATTACHED_SCRIPT, CLOSE_MENU_SCRIPT, MENU_SCRIPT, PAGE_LIB, SEND_SCRIPT, STOP_SCRIPT, UPLOAD_SCRIPT, pickScript, typeScript } from './gemini-page'
+import { ACCOUNT_SCRIPT, ATTACHED_SCRIPT, CLOSE_MENU_SCRIPT, MENU_SCRIPT, PAGE_LIB, SEND_SCRIPT, STATE_SCRIPT, STOP_SCRIPT, UPLOAD_SCRIPT, isFresh, nextScript, pickScript, quietNeeded, typeScript, type PageState } from './gemini-page'
 
 // not imported from gemini-web: that file imports this one
 const GEMINI_APP = 'https://gemini.google.com/app'
@@ -27,14 +27,7 @@ export interface OnceTiming {
   menu: number
 }
 
-const TIMING: OnceTiming = { poll: 250, settle: 900, start: 90_000, cap: 300_000, menu: 400 }
-
-interface State {
-  responses: number
-  busy: boolean
-  stop: boolean
-  markdown: string
-}
+const TIMING: OnceTiming = { poll: 100, settle: 900, start: 90_000, cap: 300_000, menu: 400 }
 
 const EXT: Record<string, string> = { 'image/png': '.png', 'image/jpeg': '.jpg', 'image/webp': '.webp', 'image/gif': '.gif', 'application/pdf': '.pdf' }
 
@@ -59,11 +52,11 @@ function toFiles(items: Attachment[]): { files: string[]; cleanup: () => void } 
 
 async function ready(page: GeminiPage): Promise<void> {
   await page.eval(PAGE_LIB)
-  for (let i = 0; i < 50; i++) {
+  for (const start = Date.now(); Date.now() - start < 10_000; ) {
     const a = await page.eval<{ composer: boolean; signIn: boolean }>(ACCOUNT_SCRIPT)
     if (a.composer) return
-    if (a.signIn && i > 4) break
-    await sleep(200)
+    if (a.signIn && Date.now() - start > 1000) break
+    await sleep(50)
   }
   throw new Error(tr("Nu ești conectat la Google în browserul Jolty. Deschide gemini.google.com acolo, conectează-te cu abonamentul tău și încearcă din nou."))
 }
@@ -77,9 +70,8 @@ async function choose(page: GeminiPage, model: string, timing: OnceTiming): Prom
     await page.eval(CLOSE_MENU_SCRIPT)
     throw new Error(`Gemini has no model "${model}" on this account${open.length ? `; it has ${open.map((m) => m.title).join(', ')}` : ''}`)
   }
-  await page.eval(pickScript('model', row.id))
   // choosing a model closes the menu
-  await sleep(timing.menu)
+  if ((await page.eval(pickScript('model', row.id))) !== 'taken') await sleep(timing.menu)
   await page.eval(CLOSE_MENU_SCRIPT)
 }
 
@@ -88,11 +80,11 @@ async function attach(page: GeminiPage, items: Attachment[], timing: OnceTiming)
   try {
     await page.upload(UPLOAD_SCRIPT, files)
     // sending before the page has read the files would send the question without them
-    for (let i = 0; ; i++) {
+    for (const start = Date.now(); ; ) {
       const a = await page.eval<{ count: number; loading: number }>(ATTACHED_SCRIPT)
       if (a.count >= items.length && a.loading === 0) return
       // audio and video take a while to be read by the page
-      if (i * timing.poll > timing.cap) throw new Error('the page did not finish reading the files')
+      if (Date.now() - start > timing.cap) throw new Error('the page did not finish reading the files')
       await sleep(timing.poll)
     }
   } finally {
@@ -101,19 +93,29 @@ async function attach(page: GeminiPage, items: Attachment[], timing: OnceTiming)
 }
 
 /** The answer, as markdown, once the page has stopped writing it. */
-async function answer(page: GeminiPage, before: number, timing: OnceTiming): Promise<string> {
+async function answer(page: GeminiPage, before: PageState, timing: OnceTiming): Promise<string> {
   const started = Date.now()
   let seen = ''
   let changed = Date.now()
+  let version = -1
+  let wait = timing.poll
   for (;;) {
-    const st = await page.eval<State>('window.__joltyGemini.state()')
-    if (st.responses > before) {
+    // answers as soon as the page changes
+    const st = await page.eval<PageState | null>(nextScript(version, wait))
+    version = st?.version ?? -1
+    wait = timing.poll
+    if (!st) {
+      // the page was loaded again: it shows the same chat once it is back
+      await page.eval(PAGE_LIB)
+    } else if (isFresh(st, before)) {
       if (st.markdown !== seen) {
         seen = st.markdown
         changed = Date.now()
       }
-      // aria-busy can stay "true" after the answer is done: the stop button is the sign that Gemini still writes, busy only waits longer
-      if (seen && !st.stop && Date.now() - changed >= (st.busy ? timing.settle * 4 : timing.settle)) return seen
+      // nobody can put this answer right later, so it stands still for the whole time also on a page that says it is complete
+      const left = quietNeeded(st, timing.settle, timing.settle * 4) - (Date.now() - changed)
+      if (seen && left <= 0) return seen
+      if (seen) wait = Math.min(wait, left)
     } else if (Date.now() - started > timing.start) {
       throw new Error(`Gemini did not start answering in ${Math.round(timing.start / 1000)} seconds`)
     }
@@ -121,7 +123,7 @@ async function answer(page: GeminiPage, before: number, timing: OnceTiming): Pro
       await page.eval(STOP_SCRIPT).catch(() => undefined)
       throw new Error(`Gemini did not finish in ${Math.round(timing.cap / 60000)} minutes`)
     }
-    await sleep(timing.poll)
+    await sleep(Math.min(timing.poll, wait, 50))
   }
 }
 
@@ -132,12 +134,14 @@ export async function geminiOnce(browser: GeminiBrowser, prompt: string, files: 
     await ready(page)
     if (model) await choose(page, model, t)
     if (files.length) await attach(page, files, t)
-    const before = (await page.eval<State>('window.__joltyGemini.state()')).responses
-    const typed = await page.eval<{ ok: boolean; why?: string }>(typeScript(prompt))
+    const before = await page.eval<PageState>(STATE_SCRIPT)
+    const typed = await page.eval<{ ok: boolean; why?: string; quick?: boolean }>(typeScript(prompt))
     if (!typed.ok) throw new Error(typed.why || 'no message box')
     let sent = false
-    for (let i = 0; i < 60 && !sent; i++) {
-      await sleep(i ? 150 : 300)
+    for (let i = 0; i < (typed.quick ? 300 : 60) && !sent; i++) {
+      // the old page needs a moment after typing before its button means it
+      if (!typed.quick) await sleep(i ? 150 : 300)
+      else if (i) await sleep(30)
       sent = (await page.eval<{ ok: boolean }>(SEND_SCRIPT)).ok
     }
     if (!sent) throw new Error('Gemini did not take the question (the send button stayed off)')

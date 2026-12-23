@@ -343,7 +343,8 @@ export type ChatEvent =
   /** the PC power plan: armed, and the countdown once it started */
   | ({ type: 'power' } & PowerState)
   | { type: 'meta'; sessionId: string; meta: SessionMeta }
-  | { type: 'item'; sessionId: string; item: ChatItem }
+  /** late: an answer that is already in the chat, read again after its turn ended; dropped when it is not there any more */
+  | { type: 'item'; sessionId: string; item: ChatItem; late?: true }
   /** the whole conversation changed at once (an undo went back to an earlier message): it replaces what the window holds */
   | { type: 'transcript'; sessionId: string; items: ChatItem[] }
   | { type: 'delta'; sessionId: string; itemId: string; kind: 'assistant' | 'reasoning'; delta: string }
@@ -742,6 +743,8 @@ export interface JoltyApi {
     compact(sessionId: string): Promise<void>
     /** the compaction the engine would do at the next message, done now while the chat is idle; false when it would not do one */
     compactAhead(sessionId: string): Promise<boolean>
+    /** the user started to write: what the first message would wait for is opened now (Gemini: its page); false when there is nothing to do */
+    prepare(sessionId: string): Promise<boolean>
     /** compacts and resolves when the engine is done; undefined when the context is too small to be worth it */
     compactAndWait(sessionId: string): Promise<{ before: number; after: number; failed?: boolean } | undefined>
     /** Claude only: the project's files go back to how they were before that user message */
