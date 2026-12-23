@@ -7,6 +7,7 @@ import { answer, LOOK, OPENED, windowRegion } from './look'
 import type { WinInfo } from './helper'
 import { appLabel, blockedReason } from './policy'
 import { ACT_TOOLS } from './tools-act'
+import { batchTool } from './tools-batch'
 import { image, num, obj, str, text, UserError, type ToolDef } from './result'
 import type { ComputerService, Session } from './service'
 
@@ -259,4 +260,5 @@ export const TOOLS: ToolDef[] = [
   },
   ...ACT_TOOLS
 ]
+TOOLS.push(batchTool(TOOLS))
 

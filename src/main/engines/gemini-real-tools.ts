@@ -27,7 +27,7 @@ const computerSet: ToolSet = {
   expose: (n) => COMPUTER_READ_TOOLS.includes(n) || COMPUTER_ACT_TOOLS.includes(n),
   // the computer server asks the user itself, per application, outside Manual mode
   kind: (n) => (COMPUTER_READ_TOOLS.includes(n) || COMPUTER_ACT_TOOLS.includes(n) ? 'self' : 'other'),
-  rules: `The PC tools: start with computer_screenshot (coordinates are pixels of the latest screenshot, origin top-left), look again after anything that changes the screen, and use them only for what a browser page cannot do. ${COMPUTER_RULES}`
+  rules: `The PC tools: start with computer_screenshot (coordinates are pixels of the latest screenshot, origin top-left), every action answers with a new picture when the screen changed, computer_do runs several known steps in one call, and use them only for what a browser page cannot do. ${COMPUTER_RULES}`
 }
 
 // parallel sessions, search and schedules: always on, like for Claude; acting asks in Manual mode only

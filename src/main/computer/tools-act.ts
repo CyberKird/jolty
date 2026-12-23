@@ -210,6 +210,8 @@ export const ACT_TOOLS: ToolDef[] = [
       }
       await svc.perform(s, events, { guard: front })
       svc.acted(s)
+      // the steps after it (Enter, Save) are meant for the whole text
+      if (rest && s.batch) throw new UserError(`only the first ${chars.length} of ${body.length} characters were typed (one call has a time limit). Type the rest first, starting at: ${JSON.stringify(rest.slice(0, 40))}.`)
       return answer(
         svc,
         s,
