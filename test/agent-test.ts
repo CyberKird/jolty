@@ -149,8 +149,9 @@ test('MCP tools over the local server: token required, search, read, schedule, c
     lastAnswer: () => 'did the thing',
     problem: (id) => (id === 'kid' ? 'Claude s-a oprit: autocompact thrashing' : ''),
     waitIdle: async () => undefined,
-    sendTo: async (lead, id) => {
+    sendTo: async (lead, id, _text, computer) => {
       if (id !== 'kid' || lead !== 'self') throw new Error(`No session of yours with id ${id}.`)
+      return computer === undefined ? undefined : `computer ${computer}`
     }
   })
   const hub = new BrowserHub({ token: () => 'secret-token', bundledVersion: () => '1', mcp: async () => undefined, tools: handleJoltyTools })
@@ -205,7 +206,9 @@ test('MCP tools over the local server: token required, search, read, schedule, c
     kidBusy = false
     assert.match((await tool('list_sessions', {})).text, /idle[^\n]*\n  last answer: did the thing\n  ENDED WITH A PROBLEM: Claude s-a oprit: autocompact thrashing\n  If the model could not carry this job, start it again with complexity normal/)
     assert.match((await tool('list_sessions', { ids: ['nope'] })).text, /not started any session/)
-    assert.match((await tool('send_to_session', { id: 'kid', message: 'continua' })).text, /Sent/)
+    assert.equal((await tool('send_to_session', { id: 'kid', message: 'continua' })).text, 'Sent.')
+    assert.equal((await tool('send_to_session', { id: 'kid', message: 'continua', computer: true })).text, 'Sent. computer true')
+    assert.match((await tool('send_to_session', { id: 'kid', message: 'continua', computer: 'yes' })).text, /must be true or false/)
     assert.equal((await tool('send_to_session', { id: 'a', message: 'x' })).isError, true)
     assert.match((await tool('ledger_read', {})).text, /empty/)
     await tool('ledger_write', { text: 'decis: A' })

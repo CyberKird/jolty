@@ -12,6 +12,8 @@ import { driftPlan, planEnd, type Ev } from './plan'
 import { appKey, appLabel, classify, type WinFacts } from './policy'
 import { fail, TakenOver, UserError, type ToolResult } from './result'
 import { TOOLS } from './tools'
+import { COMPUTER_ACT_TOOLS } from './names'
+import { DriveTurn, type Hold, type TurnTimes } from './turn'
 
 export { fail, text, UserError, type ToolResult } from './result'
 
@@ -53,6 +55,8 @@ export interface ServiceDeps {
   sleep?: (ms: number) => Promise<void>
   /** acting tools per turn */
   turnCap?: number
+  /** how the chats share the mouse and keyboard (turn.ts) */
+  turn?: Partial<TurnTimes>
 }
 
 export interface Session {
@@ -73,7 +77,15 @@ export interface Session {
   batch?: boolean
   /** the model has read controls: the programs already serve them, so asking what is under the pointer costs nothing new */
   tree?: boolean
+  /** `drives` of the service when the model last saw the screen */
+  lookedAt?: number
 }
+
+/** What moves the pointer, types, or changes what is in front or on the clipboard: one chat at a time. */
+const DRIVING = new Set([...COMPUTER_ACT_TOOLS, 'computer_mouse_move', 'computer_scroll'])
+/** The ones aimed at what the model saw. */
+const AIMED = new Set(['computer_click', 'computer_drag', 'computer_type', 'computer_key', 'computer_do', 'computer_mouse_move', 'computer_scroll'])
+const TAKEN = 'Another session is using the PC (there is one mouse and keyboard), so nothing was done. Wait a little (computer_wait) and try again, or go on with other work; looking (computer_screenshot, computer_ui_tree) still works.'
 
 const defaultSleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
 
@@ -88,6 +100,10 @@ export class ComputerService {
   private turnCap: number
   /** set by the kill switch: every call fails until the chat turns the toggle on again */
   private killed = new Set<string>()
+  private readonly turn: DriveTurn
+  /** counts the calls that drove the PC; `drove`: the last one, and the last one of a different chat before it */
+  private drives = 0
+  private drove: { sid: string; at: number }[] = []
 
   constructor(d: ServiceDeps) {
     this.input = d.input
@@ -97,6 +113,7 @@ export class ComputerService {
     this.rng = d.rng ?? makeRng(Date.now() & 0xffffffff)
     this.sleep = d.sleep ?? defaultSleep
     this.turnCap = d.turnCap ?? 150
+    this.turn = new DriveTurn(d.turn)
   }
 
   session(sid: string): Session {
@@ -115,6 +132,26 @@ export class ComputerService {
     }
   }
 
+  /** The chat's turn is over: another one may drive. */
+  turnEnded(sid: string): void {
+    this.turn.end(sid)
+  }
+
+  /** Another chat has the mouse and keyboard now. */
+  otherDrives(sid: string): boolean {
+    return this.turn.other(sid)
+  }
+
+  /** The model sees the screen as it is now. */
+  looked(s: Session): void {
+    s.lookedAt = this.drives
+  }
+
+  /** Another chat drove the PC after this one last looked: its picture and the window it had in front are history. */
+  private outdated(s: Session): boolean {
+    return (this.drove.find((d) => d.sid !== s.sid)?.at ?? 0) > (s.lookedAt ?? 0)
+  }
+
   /** The chat turned the toggle on or off. */
   setEnabled(sid: string, on: boolean): void {
     if (on) this.killed.delete(sid)
@@ -124,6 +161,7 @@ export class ComputerService {
   release(sid: string): void {
     this.sessions.delete(sid)
     this.killed.add(sid)
+    this.turn.end(sid)
     void this.input.forget?.(sid)
   }
 
@@ -138,6 +176,7 @@ export class ComputerService {
     const sids = [...this.sessions.keys()]
     for (const s of sids) this.killed.add(s)
     this.sessions.clear()
+    this.turn.clear()
     await this.input.abort()
     this.overlay.idle()
     return sids
@@ -224,6 +263,7 @@ export class ComputerService {
       s.trusted.add(key)
       this.host.trust(key)
     }
+    this.stillMine(s)
   }
 
   /** For what belongs to no single application (starting a program, the clipboard): approved one by one. "No questions" skips it. */
@@ -234,6 +274,12 @@ export class ComputerService {
     const answer = await this.host.ask(s.sid, { title: q.title, detail: q.detail })
     this.overlay.paused(false)
     if (answer === 'deny') throw new UserError('The user declined this action. Do not retry it; ask what they want instead.')
+    this.stillMine(s)
+  }
+
+  /** A yes that came after the call was given up on: another chat may drive by now. */
+  private stillMine(s: Session): void {
+    if (this.turn.other(s.sid)) throw new UserError(TAKEN)
   }
 
   /** Tells the user on screen what is happening now, and outlines the window it happens in. */
@@ -276,6 +322,17 @@ export class ComputerService {
 
   /** Plays events; turns the helper's stop reasons into messages the model can act on. */
   async perform(s: Session, events: Ev[], opts: { guard?: number } = {}): Promise<PlayResult> {
+    this.alive(s)
+    const hold = this.turn.tryTake(s.sid)
+    if (!hold) throw new UserError(TAKEN)
+    try {
+      return await this.play(s, events, opts)
+    } finally {
+      this.turn.leave(hold)
+    }
+  }
+
+  private async play(s: Session, events: Ev[], opts: { guard?: number }): Promise<PlayResult> {
     await Promise.all([this.yieldToUser(s), this.mark(s)])
     // the real mouse and keyboard are about to move: say so on screen and give the user a moment to let go
     if (!s.warned) {
@@ -339,6 +396,7 @@ export class ComputerService {
 
   setView(s: Session, v: View): void {
     s.view = v
+    this.looked(s)
     s.lastShotAt = Date.now()
     s.lookedSinceAct = true
   }
@@ -383,11 +441,18 @@ export class ComputerService {
     if (!def) return fail(`Unknown tool ${name}`)
     if (!this.host.enabled(s.sid) || this.stopped(s)) return fail('Computer control is off for this chat. Do not try again; tell the user.')
     let timer: NodeJS.Timeout | undefined
+    let hold: Hold | undefined
+    // Plan mode refuses the acting ones anyway
+    const drives = DRIVING.has(name) && !(this.host.mode(s.sid) === 'plan' && COMPUTER_ACT_TOOLS.includes(name))
     try {
       if (this.host.askEach?.(s.sid)) {
+        // no question about something that cannot be done now
+        if (drives) this.turn.leave(await this.drive(s))
         const detail = Object.keys(args).length ? JSON.stringify(args, null, 2).slice(0, 4000) : undefined
         if ((await this.host.ask(s.sid, { title: name, detail })) === 'deny') throw new UserError('The user declined this action. Do not retry it; ask what they want instead.')
       }
+      hold = drives ? await this.drive(s) : this.turn.join(s.sid)
+      if (AIMED.has(name) && drives && this.outdated(s)) throw new UserError('Another session used the PC since you last looked, so nothing was done. Take a new screenshot (or call computer_ui_tree), then act on what it shows.')
       return await Promise.race([
         def.run(this, s, args),
         new Promise<never>((_, reject) => {
@@ -399,6 +464,18 @@ export class ComputerService {
       return fail(`${name} failed: ${e instanceof Error ? e.message : String(e)}`)
     } finally {
       clearTimeout(timer)
+      if (hold) {
+        if (drives) this.drove = [{ sid: s.sid, at: ++this.drives }, ...this.drove.filter((d) => d.sid !== s.sid)].slice(0, 2)
+        this.turn.leave(hold)
+      }
     }
+  }
+
+  /** The mouse and keyboard for one call of this chat; waits a little when another one has them. */
+  private async drive(s: Session): Promise<Hold> {
+    const hold = await this.turn.take(s.sid, () => this.stopped(s))
+    if (hold) return hold
+    this.alive(s)
+    throw new UserError(TAKEN)
   }
 }

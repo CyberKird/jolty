@@ -100,6 +100,7 @@ export const SETTINGS: Record<keyof AppSettings, SettingDef> = {
   visionProfileId: { group: 'models', risk: 2, type: 'profile', label: () => tr("Imagini pentru modelele care nu văd"), what: `profile that describes images; or ${GEMINI_BROWSER}` },
   childMode: { group: 'models', risk: 2, type: { of: MODES }, def: 'full', label: () => tr("Permisiunile sesiunilor pornite de un chat"), what: 'permission mode of started sessions' },
   childBrowser: { group: 'models', risk: 2, type: 'bool', def: true, label: () => tr("Sesiunile pornite primesc browserul Jolty") },
+  childComputer: { group: 'models', risk: 2, type: 'bool', def: false, label: () => tr("Sesiunile pornite primesc controlul PC-ului"), what: 'also when the chat that starts them has its Computer button off' },
   childModels: {
     group: 'models', risk: 2, label: () => tr("Modelul sesiunilor pornite, după sarcină"),
     type: {

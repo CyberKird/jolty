@@ -7,7 +7,7 @@ import { tr } from '@shared/i18n'
 import { newestOpus } from '@shared/claude-models'
 import { Select } from '../components/Select'
 
-/** How the sessions a chat starts for the parts of a job begin: their permissions and the browser. */
+/** How the sessions a chat starts for the parts of a job begin: their permissions, the browser and the PC. */
 export function ChildSessionsSettings({ s, setS }: { s: AppSettings; setS: (s: AppSettings) => void }) {
   // "plan" and "ask" would leave a session waiting for someone to approve it
   const modes = MODES.filter((m) => m.id !== 'plan' && m.id !== 'ask')
@@ -96,6 +96,15 @@ export function ChildSessionsSettings({ s, setS }: { s: AppSettings; setS: (s: A
       <label className="row" style={{ marginTop: 10, cursor: 'pointer' }}>
         <input type="checkbox" checked={s.childBrowser !== false} onChange={async (e) => setS(await api.app.saveSettings({ childBrowser: e.target.checked }))} />
         <span>{tr("Cu acces la browserul Jolty")}</span>
+      </label>
+      <label className="row" style={{ marginTop: 10, cursor: 'pointer' }}>
+        <input type="checkbox" checked={s.childComputer === true} onChange={async (e) => setS(await api.app.saveSettings({ childComputer: e.target.checked }))} />
+        <span>
+          {tr("Cu controlul PC-ului")}
+          <span className="muted small" style={{ display: 'block' }}>
+            {tr("Sesiunile pornite pot folosi mouse-ul și tastatura chiar dacă butonul Computer al chatului e oprit, dar niciodată mai liber decât chatul. Pe rând: o singură sesiune mișcă mouse-ul la un moment dat. Ctrl+Alt+Esc oprește tot.")}
+          </span>
+        </span>
       </label>
     </div>
   )

@@ -220,6 +220,8 @@ export class Jolty {
     }
   })
   private awakeId?: number
+  /** the kill key was pressed: until the user writes to a chat again (the ones in here), the setting gives its sessions no computer */
+  private wroteSinceKill?: Set<string>
   /** questions of the computer server waiting for the user's yes or no */
   private computerAsks = new Map<string, { sessionId: string; resolve: (d: PermissionDecision) => void; pcOnly?: boolean }>()
   private questionAsks = new Map<string, { sessionId: string; questions: AskQuestion[]; resolve: (a: Record<string, string> | undefined) => void }>()
@@ -329,7 +331,7 @@ export class Jolty {
       problem: (id) => this.lastProblem(id),
       waitIdle: (ids, ms, lead) => this.waitIdle(ids, ms, lead),
       seen: (lead, ids) => this.readByLead(lead, ids),
-      sendTo: (lead, id, text) => this.sendToChild(lead, id, text),
+      sendTo: (lead, id, text, computer) => this.sendToChild(lead, id, text, computer),
       askable: () => this.askable(),
       ask: (input) => this.askModel(input),
       project: (sid, name, create) => this.setProject(sid, name, create),
@@ -763,6 +765,7 @@ export class Jolty {
       if (e.status === 'running') this.learnTake(e.sessionId)
       if (e.status === 'idle') this.learnFromGemini(e.sessionId)
       if (e.status !== 'running') nativeBrowser.closeLater(e.sessionId)
+      if (e.status !== 'running') nativeComputer.turnEnded(e.sessionId)
       if (e.status !== 'running') this.learnReport(e.sessionId)
       if (ended) this.onTurnEnd(e.sessionId)
     }
@@ -1175,7 +1178,10 @@ export class Jolty {
     this.onEngineEvent({ type: 'delivery', sessionId, itemId: userId, state: queued ? 'queued' : 'received' })
     this.touch(sessionId)
     // the user writes again after a Stop: their started sessions may wake this chat again
-    if (!auto) this.leadWake.resume(sessionId)
+    if (!auto) {
+      this.leadWake.resume(sessionId)
+      this.wroteSinceKill?.add(sessionId)
+    }
     nativeComputer.newTurn(sessionId)
     // Stop switched this chat's computer tools off for the turn that was running; its toggle is still on
     if (s.meta.computer) await nativeComputer.setEnabled(sessionId, true).catch(() => undefined)
@@ -1623,7 +1629,7 @@ export class Jolty {
    * a worktree and a branch, so the sessions never write the same files. Same account, model and effort as the
    * lead; nobody approves its steps one by one, so it starts in the mode from Settings (no permissions unless changed), with the browser.
    */
-  private async startChild(leadId: string, input: { title: string; brief: string; isolate: boolean; complexity?: string; pick?: ChildPickInput }): Promise<{ meta: SessionMeta; note: string }> {
+  private async startChild(leadId: string, input: { title: string; brief: string; isolate: boolean; complexity?: string; pick?: ChildPickInput; computer?: boolean }): Promise<{ meta: SessionMeta; note: string }> {
     const lead = this.meta(leadId)
     if (lead.parentId) throw new Error('A session started by another session cannot start sessions of its own.')
     if (lead.temporary) throw new Error('A temporary chat leaves nothing behind, so it cannot start sessions.')
@@ -1631,6 +1637,7 @@ export class Jolty {
     if (mine.length >= MAX_CHILDREN) throw new Error(`This chat already started ${MAX_CHILDREN} sessions: finish with those, or ask the user to start a new chat.`)
     const running = [...this.busy].filter((id) => this.findMeta(id)?.parentId).length
     if (running >= MAX_RUNNING_CHILDREN) throw new Error(`${running} started sessions are working already (the limit is ${MAX_RUNNING_CHILDREN}): use wait_for_sessions, then start the next one.`)
+    if (input.computer) this.needsPcToGive(leadId, 'No session was started.')
     // a model the lead named: checked first, so a wrong name leaves no worktree behind
     const named = input.pick && wantsOwnModel(input.pick) ? resolveChildPick(await this.askProfiles(), input.pick, { profileId: lead.profileId, model: lead.model, effort: lead.effort, engine: lead.engine }) : undefined
     let cwd = lead.cwd
@@ -1677,11 +1684,13 @@ export class Jolty {
     meta.worktree = tree?.info
     meta.titled = true
     this.saveMeta(meta)
-    if (lead.computer && hasJoltyComputer(engine)) {
+    // asked again now: the kill key may have been pressed while the engine started
+    if (input.computer !== false && this.pcToGive(leadId) && hasJoltyComputer(engine)) {
       await this.setComputer(meta.id, true, true).catch((err) => this.onEngineEvent({ type: 'item', sessionId: meta.id, item: { kind: 'notice', id: randomUUID(), level: 'error', text: err instanceof Error ? err.message : String(err) } }))
       Object.assign(meta, this.findMeta(meta.id))
-      if (meta.computer) note += ' It can use the PC (computer tools) like you.'
+      if (meta.computer) note += ' It can use the PC (computer tools), with at least as many questions as you.'
     }
+    if (input.computer && !meta.computer) note += ` It has NO computer tools${hasJoltyComputer(engine) ? '' : `: ${ENGINE_NAMES[engine]} cannot use them`}.`
     this.send({ type: 'meta', sessionId: meta.id, meta })
     // for the model only: the chat shows the brief as written
     const where = tree
@@ -1837,11 +1846,46 @@ export class Jolty {
     return { who, answer: answer.trim() }
   }
 
-  private async sendToChild(leadId: string, id: string, text: string): Promise<void> {
+  /** Whether the sessions of this lead may have computer control: its own Computer button is on, or the setting says so. Not past the kill key. */
+  private pcToGive(leadId: string): boolean {
+    if ((this.live.get(leadId)?.meta ?? this.findMeta(leadId))?.computer) return true
+    return store.loadSettings().childComputer === true && (!this.wroteSinceKill || this.wroteSinceKill.has(leadId))
+  }
+
+  private needsPcToGive(leadId: string, so: string): void {
+    if (this.pcToGive(leadId)) return
+    throw new Error(
+      store.loadSettings().childComputer === true
+        ? `The user stopped computer control with the kill key, so you cannot give it to a session until they write to this chat again. ${so}`
+        : `You cannot give computer control: the Computer button of this chat is off, and so is computer control for started sessions in the Jolty settings (Sessions started by a chat). Only the user can switch one of them on. ${so}`
+    )
+  }
+
+  private async sendToChild(leadId: string, id: string, text: string, computer?: boolean): Promise<string> {
     const kid = store.loadSessions().find((s) => s.id === id)
     if (!kid || kid.parentId !== leadId) throw new Error(`No session of yours with id ${id}.`)
     if (!text.trim()) throw new Error('message is empty')
+    const note = computer === undefined ? '' : await this.givePc(leadId, id, computer)
     await this.sendMessage(id, text.trim())
+    return note
+  }
+
+  /** The lead gives computer control to a session it started, or takes back what it gave. */
+  private async givePc(leadId: string, id: string, on: boolean): Promise<string> {
+    const kid = this.live.get(id)?.meta ?? this.meta(id)
+    if (on) {
+      if (kid.computer) return 'It already has the computer tools.'
+      if (kid.computerRefused) throw new Error('The user switched the Computer button of that session off, so you cannot give it back. The message was not sent.')
+      this.needsPcToGive(leadId, 'The message was not sent.')
+      if (!hasJoltyComputer(kid.engine)) throw new Error(`${ENGINE_NAMES[kid.engine]} cannot use the computer tools. The message was not sent.`)
+    } else {
+      if (!kid.computer) return 'It has no computer tools.'
+      if (!kid.computerFromLead) return 'The user switched its Computer button on, so it keeps the computer tools.'
+    }
+    await this.setComputer(id, on, true)
+    const meta = this.live.get(id)?.meta ?? this.meta(id)
+    this.send({ type: 'meta', sessionId: id, meta: { ...meta } })
+    return on ? 'It has the computer tools now (from its next turn at the latest), with at least as many questions as you.' : 'It no longer has the computer tools.'
   }
 
   /**
@@ -2078,6 +2122,7 @@ export class Jolty {
     const meta = s?.meta || this.meta(sessionId)
     meta.computer = on || undefined
     meta.computerFromLead = (on && fromLead) || undefined
+    if (!fromLead) meta.computerRefused = (!on && Boolean(meta.parentId)) || undefined
     this.saveMeta(meta)
     if (!fromLead) this.rememberComposer({ computer: on })
     if (!on) {
@@ -2092,6 +2137,7 @@ export class Jolty {
    * chats that were at work: a turn running, a question waiting, or the PC used moments ago.
    */
   private computerKilled(using: string[] = []): void {
+    this.wroteSinceKill = new Set()
     const off = { computer: undefined, computerFromLead: undefined }
     const ids = new Set(
       [...store.loadSessions(), ...this.temps.values()].filter((m) => m.computer || this.live.get(m.id)?.meta.computer).map((m) => m.id)

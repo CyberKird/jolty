@@ -203,6 +203,8 @@ export interface SessionMeta {
   resumeAsk?: { muted?: boolean; continuedAt?: number }
   /** `computer` was taken over from the lead session: its questions follow the lead's permission mode when that one is stricter */
   computerFromLead?: boolean
+  /** the user switched the Computer button of this started session off: its lead cannot give it back */
+  computerRefused?: boolean
   /** the lead session that started this one with start_session */
   parentId?: string
   /** a git worktree of the project made for this session: `root` is the repository, `base` the commit it was cut from */
@@ -518,6 +520,8 @@ export interface AppSettings {
   remoteScreen?: boolean
   /** sessions a chat starts get the Jolty browser; on unless false */
   childBrowser?: boolean
+  /** sessions a chat starts get computer control also when the chat itself does not have it; off unless true */
+  childComputer?: boolean
   /** a model of its own for started sessions by how hard the job is; unset means the model of the chat that starts them */
   childModels?: { simple?: ChildModel; hard?: ChildModel }
   /** a job's model is chosen from the models Jolty has (by score), where Settings gives none; off unless true */

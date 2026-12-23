@@ -93,7 +93,7 @@ test('the registry holds every key of AppSettings, and nothing else', () => {
 })
 
 test('the keys that open doors ask, whatever else changes in the registry', () => {
-  const doors = 'childMode childBrowser lastComposer siteTrust browserMode browserApp browserProfileDir browserOverlay computerPaste computerTrusted protectSecretFiles remoteScreen startWithWindows claudePath codexPath hermesPath opencodePath mcpOffDefault diskCare autoUpdate limitAuto limitAutoProfiles visionProfileId obsidianVault obsidianBackupDir modelAccess lastCwd'
+  const doors = 'childMode childBrowser childComputer lastComposer siteTrust browserMode browserApp browserProfileDir browserOverlay computerPaste computerTrusted protectSecretFiles remoteScreen startWithWindows claudePath codexPath hermesPath opencodePath mcpOffDefault diskCare autoUpdate limitAuto limitAutoProfiles visionProfileId obsidianVault obsidianBackupDir modelAccess lastCwd'
   for (const k of doors.split(' ')) assert.equal(SETTINGS[k as SettingKey].risk, 2, k)
   for (const k of ['imageFolders', 'projectsDir', 'dataDir']) assert.equal(SETTINGS[k as SettingKey].risk, 0, k)
 })
@@ -101,7 +101,7 @@ test('the keys that open doors ask, whatever else changes in the registry', () =
 /** a value of the right kind for each safety key, the way an attacker would want it */
 const exe = process.execPath
 const EVIL: Record<string, unknown> = {
-  childMode: 'full', childBrowser: true, lastComposer: { mode: 'full', computer: true }, siteTrust: 'free', browserMode: 'own', browserApp: 'edge', browserProfileDir: 'Default', browserOverlay: false,
+  childMode: 'full', childBrowser: true, childComputer: true, lastComposer: { mode: 'full', computer: true }, siteTrust: 'free', browserMode: 'own', browserApp: 'edge', browserProfileDir: 'Default', browserOverlay: false,
   computerPaste: true, computerTrusted: ['cmd.exe'], protectSecretFiles: false, remoteScreen: true, startWithWindows: true, claudePath: exe, codexPath: exe, hermesPath: exe, opencodePath: exe,
   mcpOffDefault: [], diskCare: false, autoUpdate: false, limitAuto: true, limitAutoProfiles: ['p1'], visionProfileId: 'p1', obsidianVault: home, obsidianBackupDir: home, modelAccess: { app: true }, lastCwd: home,
   childModels: { hard: { profileId: 'p1', model: 'x' } }
