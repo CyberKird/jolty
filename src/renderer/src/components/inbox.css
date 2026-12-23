@@ -1,0 +1,272 @@
+/* "Waiting for you": the badge in the sidebar and the page. Colours only from the theme's tokens. */
+.nav-item .count.inbox-count {
+  min-width: 18px;
+  padding: 0 5px;
+  border: 1px solid var(--line-3);
+  text-align: center;
+  color: var(--white);
+}
+.nav-item .count.inbox-news,
+.inbox-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--grey-2);
+}
+/* a chat that ends on the screen is news for an instant, until the window says it was seen: the badge waits that long before it shows */
+.inbox-count,
+.inbox-news,
+.inbox-dot {
+  animation: fade 0.25s var(--ease) 0.35s backwards;
+}
+.titlebar-btn {
+  position: relative;
+}
+.inbox-dot {
+  position: absolute;
+  top: 5px;
+  inset-inline-end: 5px;
+  background: var(--warning);
+}
+
+/* one more entry in the sidebar: on a window up to 1000 px high the rows close up, so the conversation list keeps its room */
+@media (min-height: 781px) and (max-height: 1000px) and (min-width: 761px) {
+  html:not(.remote) .nav-item {
+    height: 31px;
+  }
+}
+
+.inbox .lead {
+  margin-bottom: 20px;
+}
+.inbox-bar,
+.inbox-running {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.inbox-bar {
+  min-height: 32px;
+  flex-wrap: wrap;
+}
+.inbox-empty {
+  gap: 8px;
+}
+.inbox-group {
+  margin-top: 22px;
+}
+.inbox-head {
+  display: flex;
+  gap: 10px;
+  margin: 0 0 8px;
+  font-size: inherit;
+  font-weight: inherit;
+}
+.inbox-ask,
+.inbox-row {
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.015);
+  transition: opacity var(--t-base) var(--e-out), transform var(--t-base) var(--e-out), border-color 0.2s;
+  @starting-style {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+:is(.inbox-ask, .inbox-row) + :is(.inbox-ask, .inbox-row) {
+  margin-top: 8px;
+}
+.inbox-row:hover {
+  border-color: var(--line-2);
+}
+.inbox-row[data-state='closed'],
+.inbox-ask .permission[data-state='closed'] {
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity var(--t-exit) var(--e-in), transform var(--t-exit) var(--e-in);
+  pointer-events: none;
+}
+.inbox-ask .permission {
+  margin-top: 12px;
+}
+.inbox-ask .permission .row {
+  flex-wrap: wrap;
+}
+.inbox-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.inbox-title-row {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+.inbox-title-row > .dot {
+  flex: none;
+  translate: 0 -1px;
+}
+.inbox-names {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.inbox-title-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.inbox-title,
+.inbox-kid-title {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--white);
+  font: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.inbox-title {
+  font-weight: 600;
+}
+.inbox-title:is(:hover, :focus-visible),
+.inbox-kid-title:is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.inbox-where {
+  overflow-wrap: anywhere;
+}
+.inbox-x {
+  flex: none;
+  margin: -4px -6px 0 0;
+}
+[dir='rtl'] .inbox-x {
+  margin: -4px 0 0 -6px;
+}
+.inbox-say {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.inbox-icon {
+  flex: none;
+  margin-top: 3px;
+  color: var(--grey-2);
+}
+.inbox-row.asks .inbox-icon {
+  color: var(--volt);
+}
+.inbox-row.stopped .inbox-icon {
+  color: var(--warning);
+}
+.inbox-text {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  color: var(--grey);
+  overflow-wrap: anywhere;
+}
+.inbox-row.asks .inbox-text,
+.inbox-why {
+  color: var(--white);
+}
+.inbox-detail {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.inbox-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-top: 8px;
+  padding-inline-start: 22px;
+}
+.inbox-fact {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--grey);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.inbox-fact:is(:hover, :focus-visible) {
+  color: var(--white);
+}
+.inbox-fact b {
+  font-weight: 500;
+}
+.inbox-fact .plus {
+  color: var(--add-ink);
+}
+.inbox-fact .minus {
+  color: var(--del-ink);
+}
+.inbox-chev {
+  transition: rotate 0.2s var(--ease);
+}
+[dir='rtl'] .inbox-chev {
+  scale: -1 1;
+}
+.inbox-fact[aria-expanded='true'] .inbox-chev {
+  rotate: 90deg;
+}
+.inbox-kids {
+  display: grid;
+  gap: 4px;
+  margin: 6px 0 0 22px;
+  padding-inline-start: 12px;
+  /* a line drawn as a background: the glass themes round every border */
+  background: linear-gradient(var(--line-2), var(--line-2)) left / 1px 100% no-repeat;
+}
+[dir='rtl'] .inbox-kids {
+  background-position: right;
+  margin: 6px 22px 0 0;
+}
+.inbox-kid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 12px;
+  min-width: 0;
+  font-size: 13.5px;
+}
+.inbox-reply {
+  display: flex;
+  gap: 6px;
+  margin-top: 12px;
+}
+.inbox-reply .input {
+  flex: 1;
+  min-width: 0;
+}
+.inbox-reply .btn {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  justify-content: center;
+}
+html.reduce-motion :is(.inbox-row, .inbox-ask, .inbox-chev) {
+  transition: none;
+}
+/* a phone: a finger needs more room than a pointer */
+html.remote .inbox-fact,
+html.remote .inbox-kid-title {
+  min-height: 36px;
+}
+html.remote .inbox-x {
+  width: 40px;
+  height: 40px;
+}

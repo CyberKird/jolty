@@ -24,6 +24,7 @@ export function LiveList() {
     dismissUnseen(id)
     void api.sessions.seen(id).catch(() => undefined)
   }
+  const setPage = useStore((s) => s.setPage)
   if (!rows.length) return null
   const need = attentionCount(rows)
   const next = nextAttention(rows, page === 'chat' ? activeId : undefined)
@@ -35,7 +36,7 @@ export function LiveList() {
           <span className="label">{tr("Live")}</span>
           <span className="label">{rows.length}</span>
         </span>
-        {need > 0 && <span className="label live-need" title={tr("Conversații care așteaptă un răspuns sau au terminat și nu le-ai văzut")}>{need === 1 ? tr("1 așteaptă după tine") : tr("{n} așteaptă după tine", { n: need })}</span>}
+        {need > 0 && <button type="button" className="label live-need" onClick={() => setPage('inbox')} title={`${tr("Conversații care așteaptă un răspuns sau au terminat și nu le-ai văzut")}\n${tr("Deschide pagina „Te așteaptă”")}`}>{need === 1 ? tr("1 așteaptă după tine") : tr("{n} așteaptă după tine", { n: need })}</button>}
       </div>
       {rows.map(({ session: s, state, depth }, i) => {
         const profile = profiles.find((p) => p.id === s.profileId)

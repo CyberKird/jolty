@@ -12,6 +12,7 @@ import { Welcome } from './components/Welcome'
 import { PowerBar } from './components/PowerBar'
 import { ScreenBar } from './components/ScreenBar'
 import { Sidebar } from './components/Sidebar'
+import { InboxDot, SeenOnTouch } from './components/InboxBadge'
 import { api, liveRows, useStore } from './store'
 import { batchDeltas } from './event-batch'
 import { liveKey } from './live-keys'
@@ -29,6 +30,7 @@ const LocalPage = lazy(() => import('./pages/Local').then((m) => ({ default: m.L
 const SettingsPage = lazy(() => import('./pages/Settings').then((m) => ({ default: m.SettingsPage })))
 const SystemPage = lazy(() => import('./pages/System').then((m) => ({ default: m.SystemPage })))
 const UsagePage = lazy(() => import('./pages/Usage').then((m) => ({ default: m.UsagePage })))
+const InboxPage = lazy(() => import('./pages/Inbox').then((m) => ({ default: m.InboxPage })))
 const LibraryPage = lazy(() => import('./pages/Library').then((m) => ({ default: m.LibraryPage })))
 const SkillsPage = lazy(() => import('./pages/Skills').then((m) => ({ default: m.SkillsPage })))
 // the mascot (and three.js with it) is not needed for the first frame: it starts once the window is idle
@@ -82,6 +84,7 @@ function TitleBar() {
     <header className="titlebar">
       <button className="titlebar-btn" onClick={() => setSidebarOpen(!sidebarOpen)} title={sidebarOpen ? tr("Ascunde bara laterală (Ctrl+B)") : tr("Arată bara laterală (Ctrl+B)")} aria-label={sidebarOpen ? tr("Ascunde bara laterală") : tr("Arată bara laterală")}>
         {sidebarOpen ? <PanelLeftClose size={15} strokeWidth={1.6} /> : <PanelLeftOpen size={15} strokeWidth={1.6} />}
+        {!sidebarOpen && <InboxDot />}
       </button>
       <div className="titlebar-brand">
         <Bolt size={17} />
@@ -138,6 +141,7 @@ export function App() {
   useEffect(() => {
     void loadProfiles()
     void loadSessions()
+    void useStore.getState().loadOutcomes()
     setupOutbox()
     const off = api.sessions.onEvent(batchDeltas(onEvent, () => (lowPower() ? 120 : 40)))
     // limits and 24 h spend for the sidebar meter; events keep them live afterwards
@@ -222,7 +226,9 @@ export function App() {
         {/* moving to another page or chat clears an error shown here; the tree itself is the same as without the boundary */}
         <PageBoundary resetKey={isChat ? `chat:${session?.id ?? ''}` : page}>
           {isChat && (session ? <ChatView key={session.id} session={session} /> : newUser ? <Welcome /> : <NewChat />)}
+          {isChat && session && <SeenOnTouch id={session.id} />}
           <Suspense fallback={<PageLoading />}>
+            {page === 'inbox' && <InboxPage />}
             {page === 'import' && <ImportPage />}
             {page === 'accounts' && <AccountsPage />}
             {page === 'local' && <LocalPage />}

@@ -24,6 +24,8 @@ fs.writeFileSync(path.join(data, 'sessions.json'), JSON.stringify([{ id: 's1', p
 fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: 'en', lastCwd: data }))
 fs.mkdirSync(path.join(data, 'transcripts'))
 fs.writeFileSync(path.join(data, 'transcripts', 's1.json'), JSON.stringify(items))
+// one conversation of each kind for the "Waiting for you" page
+fs.writeFileSync(path.join(data, 'outcomes.json'), JSON.stringify({ outcomes: { o0: { at: 1, asks: 'Which one do you want?' }, o1: { at: 1, end: 'error', why: 'socket hang up' }, o2: { at: 1, files: 3, add: 12, del: 4, names: ['a.ts'] } }, running: {} }))
 const env = { ...process.env, JOLTY_TEST: '1', JOLTY_DATA_DIR: data }
 delete env.ELECTRON_RUN_AS_NODE
 const app = await electron.launch({ args: [path.resolve('out/main/index.js'), '--user-data-dir=' + path.join(data, 'electron'), '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding'], env, timeout: 60000 })
@@ -66,6 +68,7 @@ try {
       await win.mouse.move(2, 2)
       await win.waitForTimeout(400)
     },
+    inbox: nav('Waiting for you'),
     settings: nav('Settings'),
     accounts: nav('Accounts'),
     usage: nav('Usage'),

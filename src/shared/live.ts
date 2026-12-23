@@ -12,7 +12,8 @@ interface LiveInput {
   sessions: Pick<SessionMeta, 'id' | 'parentId' | 'createdAt'>[]
   status: Record<string, 'idle' | 'running' | 'error'>
   permissions: Record<string, PermissionRequest[]>
-  unseen: Record<string, true>
+  /** finished and not looked at yet: only the ids count */
+  unseen: Record<string, unknown>
 }
 
 /**

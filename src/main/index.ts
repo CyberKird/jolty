@@ -2,7 +2,7 @@
 import './backup/at-start'
 // first: every module after this one builds its texts in the chosen language
 import './lang'
-import { app, BrowserWindow, clipboard, ClipboardItem, dialog, globalShortcut, ipcMain, nativeImage, Notification, screen, session, shell } from 'electron'
+import { app, BrowserWindow, clipboard, ClipboardItem, dialog, globalShortcut, ipcMain, nativeImage, Notification, powerMonitor, screen, session, shell } from 'electron'
 import { execFile } from 'child_process'
 import fs from 'fs'
 import os from 'os'
@@ -115,6 +115,9 @@ function shrinkForPhone(data: Buffer, mime: string, max = 1600): { data: Buffer;
   }
   return { data: small.toJPEG(80), mime: 'image/jpeg' }
 }
+
+/** Nobody at the PC: no mouse or keyboard for two minutes, or it is locked. A chat that ends on the screen then was not seen by anyone. */
+const away = (): boolean => (process.env.JOLTY_TEST ? process.env.JOLTY_TEST_AWAY === '1' : /^(idle|locked)$/.test(powerMonitor.getSystemIdleState(120)))
 
 function send(e: ChatEvent): void {
   // what support needs from a failed turn: that it failed and why, never what was said
@@ -469,7 +472,13 @@ function registerIpc(): void {
   handle('sessions:setFlags', async (ids: unknown, flags: { pinned?: boolean; archived?: boolean }) => listChanged(await jolty.setFlags(Array.isArray(ids) ? ids.map(String) : [], flags ?? {})))
   handle('sessions:closed', () => jolty.closedSessions())
   // a device looked at a finished conversation: every other device drops it from Live
-  handle('sessions:seen', (id: unknown) => void send({ type: 'seen', sessionId: String(id) }))
+  handle('sessions:seen', (id: unknown, onScreen?: unknown) => {
+    const ids = (Array.isArray(id) ? id : [id]).map(String)
+    // it ended in a window left open with nobody at the PC (a night of work): that is not "looked at"
+    if (onScreen !== true || !away()) jolty.outcomes.seen(ids)
+    for (const sessionId of ids) send({ type: 'seen', sessionId })
+  })
+  handle('sessions:outcomes', () => jolty.outcomes.list())
   handle('sessions:restore', async (id?: string) => listChanged(await jolty.restoreSession(id === undefined ? undefined : String(id))))
   handle('sessions:review', (id: string) => jolty.review(String(id)))
   // the worktree comes from the session's own record, never from a path the renderer sends

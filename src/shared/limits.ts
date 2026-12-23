@@ -2,6 +2,11 @@
 // ("Fable: up to 50%"), or any other promotion the server lists. Nothing here names a model or an offer: what the
 // account reports is shown, an account without any gets nothing. Pure, so a test can feed it a recorded answer.
 import type { LimitWindow } from './types'
+import { tr } from './i18n'
+
+const LIMIT_ERROR = /rate.?limit|usage limit|hit your limit|limit reached|quota|limite|too many requests|429|out of (usage|credits)/i
+/** An error that says the account ran out of usage, whatever engine it comes from. */
+export const isLimitError = (text: string): boolean => LIMIT_ERROR.test(text) || text === tr("Ai atins limita abonamentului Claude pentru acest profil.")
 
 interface Row {
   kind?: string

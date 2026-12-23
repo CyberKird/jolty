@@ -93,6 +93,7 @@ import { saveTranscriptAsync, transcriptSize } from './transcript-save'
 import { TranscriptCache } from './transcript-cache'
 import { lastIndexWhere } from '@shared/last-index'
 import { lastSnippet as lastSnippetOf } from '@shared/row-subtitle'
+import { Outcomes } from './outcomes'
 import { withParallelInstruction } from '@shared/parallel'
 import { cleanImproved, clipForContext, improvePrompt, improveQuestion } from '@shared/improve-prompt'
 import { listed, sideBrief, sideStart, withBrief } from './side-chat'
@@ -211,6 +212,14 @@ export class Jolty {
   /** leads that ended their turn while their sessions still work: woken by the next session that ends, never by polling */
   private leadWake = new LeadWake()
   private wakeTimers = new Map<string, NodeJS.Timeout>()
+  /** how the turns nobody has looked at yet ended: the "Waiting for you" page */
+  readonly outcomes = new Outcomes({
+    load: () => store.loadOutcomes(),
+    save: (f) => store.saveOutcomes(f),
+    send: (e) => this.send(e),
+    sessions: () => store.loadSessions(),
+    temporary: (id) => this.temps.has(id)
+  })
   readonly scheduler = new Scheduler({
     run: (t) => this.runTask(t),
     busy: (id) => this.busy.has(id),
@@ -582,7 +591,14 @@ export class Jolty {
     this.send({ type: 'item', sessionId, item: next })
   }
 
+  private noteOutcome(sessionId: string, how: { stopped?: boolean; error?: string }): void {
+    const meta = this.findMeta(sessionId)
+    if (meta) this.outcomes.ended(meta, this.transcript(sessionId), how)
+  }
+
   private onEngineEvent(e: ChatEvent): void {
+    /** a turn was under way and this event ended it */
+    let worked = false
     if ('sessionId' in e && this.wiped.has(e.sessionId)) return
     if ('sessionId' in e && this.stopped.has(e.sessionId)) {
       if (!afterStop(e, (id) => this.transcript(e.sessionId).find((x) => x.id === id))) return
@@ -599,8 +615,9 @@ export class Jolty {
       if (e.status === 'running') {
         if (!this.busy.has(e.sessionId)) this.turnClock.set(e.sessionId, { start: Date.now() - (e.ageMs ?? 0) })
         this.busy.add(e.sessionId)
+        this.outcomes.started(e.sessionId)
       } else {
-        this.busy.delete(e.sessionId)
+        worked = this.busy.delete(e.sessionId)
         this.stampTurn(e.sessionId, e.status === 'error' ? 'error' : this.stopping.has(e.sessionId) ? 'stopped' : undefined)
       }
       this.power.onStatus(e.status, e.error)
@@ -640,7 +657,10 @@ export class Jolty {
     } else if (e.type === 'meta') {
       this.saveMeta(e.meta)
     }
-    if (e.type === 'status' && e.status !== 'running') this.noteSnippet(e.sessionId)
+    if (e.type === 'status' && e.status !== 'running') {
+      this.noteSnippet(e.sessionId)
+      if (worked) this.noteOutcome(e.sessionId, { stopped: this.stopping.has(e.sessionId), ...(e.status === 'error' ? { error: e.error ?? '' } : {}) })
+    }
     this.send(e)
   }
 
@@ -928,7 +948,11 @@ export class Jolty {
       if (silent()) this.send({ type: 'status', sessionId, status: 'idle' })
     } catch (err) {
       // an engine that failed has said so itself
-      if (silent()) this.send({ type: 'status', sessionId, status: 'error', error: err instanceof Error ? err.message : String(err) })
+      if (silent()) {
+        const error = err instanceof Error ? err.message : String(err)
+        this.noteOutcome(sessionId, { error })
+        this.send({ type: 'status', sessionId, status: 'error', error })
+      }
       throw err
     } finally {
       handedOver()
@@ -1897,6 +1921,7 @@ export class Jolty {
     this.temps.delete(sessionId)
     this.sideBriefs.delete(sessionId)
     this.wiped.add(sessionId)
+    this.outcomes.forget(sessionId)
     const p = store.loadProfiles().find((x) => x.id === meta.profileId)
     if (p && meta.engine === 'claude' && meta.engineSessionId) {
       // the engine process exits a moment after close(): give it time to let go of its files
@@ -2187,6 +2212,7 @@ export class Jolty {
     store.removeTranscript(sessionId)
     forgetTranscript(sessionId)
     store.saveSessions(store.loadSessions().filter((s) => s.id !== sessionId))
+    this.outcomes.forget(sessionId)
   }
 
   /** Removed conversations from the last start of the app are gone for good: only their worktrees are left to clean. */
@@ -2328,6 +2354,7 @@ export class Jolty {
   }
 
   async shutdown(): Promise<void> {
+    this.outcomes.close()
     this.scheduler.stop()
     this.claudeWeb.stop()
     for (const s of this.live.values()) await s.close().catch(() => undefined)
