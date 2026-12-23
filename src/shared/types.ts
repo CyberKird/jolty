@@ -456,7 +456,7 @@ export interface AppSettings {
   childModels?: { simple?: ChildModel; hard?: ChildModel }
   /** a job's model is chosen from the models Jolty has (by score), where Settings gives none; off unless true */
   childAutoModel?: boolean
-  /** hard jobs go to Opus 5.5 at the thinking level below (the lead's own account first); off unless true */
+  /** hard jobs go to the newest Opus at the thinking level below (the lead's own account first); off unless true */
   childOpus?: boolean
   childOpusEffort?: string
   claudePath?: string
