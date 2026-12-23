@@ -537,6 +537,8 @@ export interface AppSettings {
   learningLoop?: boolean
   /** closing the window hides Jolty to the tray and chats, tasks and sessions keep running; unset: on in the installed app, off in dev and test runs */
   keepInBackground?: boolean
+  /** the transcripts of versions that saved tool results whole were made smaller (store.ts, shrinkTranscripts): done once */
+  transcriptsSlim?: boolean
   /** the "Jolty still runs in the tray" notice was shown once */
   backgroundNoticeShown?: boolean
   /** Jolty starts hidden in the tray when Windows starts; off unless true */

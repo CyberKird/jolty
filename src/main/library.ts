@@ -26,6 +26,20 @@ export function kindOf(mime: string): LibraryFile['kind'] {
   return 'file'
 }
 
+/** The little of a conversation the Library lists: names of what was attached, and the addresses in the texts (kept instead of the whole). */
+export function librarySlice(items: ChatItem[]): ChatItem[] {
+  const out: ChatItem[] = []
+  for (const it of items) {
+    if (it.kind !== 'user' && it.kind !== 'assistant') continue
+    const text = [...new Set(it.text?.match(URL_RE) ?? [])].join(' ')
+    if (it.kind === 'assistant') {
+      if (text) out.push({ kind: 'assistant', id: it.id, text })
+    } else if (text || it.images?.length || it.files?.length)
+      out.push({ kind: 'user', id: it.id, text, images: it.images?.map((i) => ({ name: i.name, dataUrl: '' })), files: it.files?.map((f) => ({ name: f.name, mime: f.mime })) })
+  }
+  return out
+}
+
 /** Newest conversations first; inside one, in the order they were sent. A link seen again keeps its newest place. */
 export function buildLibrary(sessions: Pick<SessionMeta, 'id' | 'title' | 'updatedAt'>[], load: (id: string) => ChatItem[]): Library {
   const out: Library = { images: [], files: [], links: [] }

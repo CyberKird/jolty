@@ -13,6 +13,8 @@ process.env.JOLTY_DATA_DIR = data
 const store = await import('../src/main/store')
 const { checkSchedule, isDue, nextRun } = await import('../src/shared/schedule')
 const { fold, pageOf, search } = await import('../src/main/recall')
+const { readFrom } = await import('../src/main/transcript-read')
+readFrom(path.join(data, 'transcripts'))
 const { Scheduler } = await import('../src/main/scheduler')
 const { bindJoltyTools, handleJoltyTools } = await import('../src/main/jolty-tools')
 const { learningNudge } = await import('../src/main/learning')

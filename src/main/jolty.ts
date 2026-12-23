@@ -74,7 +74,7 @@ import { addWorktree, removeWorktree } from './workers'
 import * as trash from './trash'
 import { learnedFiles, learnedSince, learningNudge } from './learning'
 import { reviewChat, setHelper } from './gemini-learning'
-import { forget } from './recall'
+import { forgetTranscript } from './transcript-query'
 import { Scheduler } from './scheduler'
 import * as modelWatch from './model-watch'
 import { modelScore } from '@shared/scores'
@@ -2068,8 +2068,8 @@ export class Jolty {
       }
     }
     this.transcripts.delete(sessionId)
-    forget(sessionId)
     store.removeTranscript(sessionId)
+    forgetTranscript(sessionId)
     store.saveSessions(store.loadSessions().filter((s) => s.id !== sessionId))
   }
 

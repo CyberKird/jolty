@@ -4,6 +4,7 @@ import type { Library, LibraryImage } from '@shared/library'
 import { tr } from '@shared/i18n'
 import { api, useStore } from '../store'
 import { ImageViewer } from '../components/ImageViewer'
+import { PageLoading } from '../components/PageBoundary'
 import './library.css'
 
 type Filter = 'images' | 'video' | 'links' | 'files' | 'audio'
@@ -115,8 +116,25 @@ export function LibraryPage() {
 
   useEffect(() => {
     let gone = false
-    const load = (): void => void api.library.list().then((l) => !gone && setLib(l), () => !gone && setLib({ images: [], files: [], links: [] }))
-    load()
+    let reading = false
+    // the newest conversations come first; older ones are added as they are read
+    const load = async (): Promise<void> => {
+      if (reading) return
+      reading = true
+      try {
+        for (let more = true; more && !gone; ) {
+          const l = await api.library.list()
+          if (gone) return
+          more = Boolean(l.more)
+          setLib(l)
+        }
+      } catch {
+        if (!gone) setLib((was) => (was ? { ...was, more: undefined } : { images: [], files: [], links: [] }))
+      } finally {
+        reading = false
+      }
+    }
+    void load()
     // a conversation that just got a picture or a link: read again when the PC says something changed
     window.addEventListener('jolty:resync', load)
     return () => {
@@ -140,7 +158,7 @@ export function LibraryPage() {
   }, [lib, q])
   const totals = lib && { images: lib.images.length, video: lib.files.filter((f) => f.kind === 'video').length, links: lib.links.length, files: lib.files.filter((f) => f.kind === 'file').length, audio: lib.files.filter((f) => f.kind === 'audio').length }
 
-  if (!lib || !lists || !totals) return <div className="page" />
+  if (!lib || !lists || !totals) return <div className="page"><PageLoading /></div>
   // the first kind that has something, until one is picked
   const current: Filter = filter ?? FILTERS.find((f) => totals[f.id] > 0)?.id ?? 'images'
   const rows = lists[current]
@@ -165,7 +183,8 @@ export function LibraryPage() {
           </label>
         </div>
 
-        {rows.length === 0 && <p className="lib-empty">{tr("Nimic aici încă. Ce atașezi sau lipești în conversații apare în bibliotecă.")}</p>}
+        {rows.length === 0 && lib.more && <PageLoading />}
+        {rows.length === 0 && !lib.more && <p className="lib-empty">{tr("Nimic aici încă. Ce atașezi sau lipești în conversații apare în bibliotecă.")}</p>}
 
         {current === 'images' && (
           <div className="lib-grid" key={q}>
