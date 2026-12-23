@@ -68,6 +68,9 @@ import { removeProfileFiles } from './profile-files'
 import { turnFooterIndex } from '@shared/work-status'
 import { LeadWake, wakeDisplay, wakePrompt, type KidReport } from '@shared/lead-wake'
 import { bindJoltyTools } from './jolty-tools'
+import { cleanNames, guessSource, mergeConnectors, type ChatConnectors, type ConnectorInfo } from '@shared/connectors'
+import { allKnownConnectors, rememberSeen } from './connectors'
+import { JOLTY_OWN_SERVERS, offFor } from './connector-off'
 import { cleanAnswers } from './ask-user'
 import { accepts, fileKindsOf, readAskFiles, type AskInput, type AskProfile } from './ask-model'
 import { resolveChildPick, wantsOwnModel, type ChildPickInput } from './child-pick'
@@ -681,7 +684,8 @@ export class Jolty {
     return list.filter((s) => !known.has(s.engineSessionId) && !isHelper(s) && !(s.engine === 'opencode' && isProbe(s)))
   }
 
-  async startSession(input: StartSessionInput): Promise<SessionMeta> {
+  /** `connectorsOf`: the chat this one comes from; what is off there stays off here. */
+  async startSession(input: StartSessionInput, from: { connectorsOf?: SessionMeta } = {}): Promise<SessionMeta> {
     const p = this.profile(input.profileId)
     if (isAcp(p.engine)) {
       if (p.engine !== 'gemini') AGENTS[p.engine as 'hermes' | 'opencode'].modeId(input.permissionMode)
@@ -693,6 +697,7 @@ export class Jolty {
       if (input.resumeEngineSessionId) throw new Error(tr("O sesiune existentă nu poate deveni temporară."))
     }
     const now = Date.now()
+    const parent = from.connectorsOf ?? (input.sideOf ? this.findMeta(input.sideOf) : undefined)
     const meta: SessionMeta = {
       id: randomUUID(),
       profileId: p.id,
@@ -703,6 +708,7 @@ export class Jolty {
       effort: hasEffort(p.engine) ? input.effort : undefined,
       permissionMode: input.permissionMode,
       browser: input.browser || undefined,
+      mcpOff: parent?.mcpOff && [...parent.mcpOff],
       temporary: input.temporary || undefined,
       sideOf: (input.temporary && input.sideOf) || undefined,
       engineSessionId: input.resumeEngineSessionId,
@@ -1128,7 +1134,7 @@ export class Jolty {
       model: src.model,
       effort: src.effort,
       title: tr("{title} (ramură)", { title: src.title })
-    })
+    }, { connectorsOf: src })
     meta.engineSessionId = r.id
     meta.titled = true
     meta.handoffPending = !r.exact && cut.keep.some((i) => i.kind === 'user' || i.kind === 'assistant') ? true : undefined
@@ -1378,7 +1384,7 @@ export class Jolty {
       permissionMode: st.childMode ?? 'full',
       browser: st.childBrowser !== false && hasJoltyBrowser(engine),
       title: input.title
-    }).catch((err) => {
+    }, { connectorsOf: lead }).catch((err) => {
       // the engine refused the start: the worktree made for it must not stay behind
       if (tree) void removeWorktree(tree.info)
       throw err
@@ -1636,13 +1642,52 @@ export class Jolty {
     if (!on) void nativeBrowser.release(sessionId)
   }
 
-  async setMcpOff(sessionId: string, names: string[]): Promise<void> {
-    const list = [...new Set(names.filter((n) => typeof n === 'string'))]
+  /** The chat's own list of connectors that are off; null goes back to the default from the settings. `enable`: one the user switches on although Claude Code has it off. */
+  async setMcpOff(sessionId: string, names: string[] | null, enable?: string): Promise<void> {
     const s = this.live.get(sessionId)
-    if (s?.setMcpOff) await s.setMcpOff(list)
     const meta = s?.meta || this.meta(sessionId)
-    meta.mcpOff = list.length ? list : undefined
+    meta.mcpOff = names === null ? undefined : cleanNames(names)
+    const lift = [...(meta.mcpEnable || []), ...(enable ? [enable] : [])].filter((n) => !offFor(meta).includes(n))
+    meta.mcpEnable = lift.length ? [...new Set(lift)] : undefined
     this.saveMeta(meta)
+    await s?.connectorsChanged?.()
+    this.saveMeta(meta)
+  }
+
+  /** Every connector this chat has (as its engine reports it, or from the files) and which are off. */
+  async connectors(sessionId: string): Promise<ChatConnectors> {
+    const defaults = cleanNames(store.loadSettings().mcpOffDefault)
+    const s = this.live.get(sessionId)
+    const meta = s?.meta ?? this.findMeta(sessionId)
+    const profile = meta && store.loadProfiles().find((p) => p.id === meta.profileId)
+    if (!meta || !profile) return { items: [], off: [], custom: false, defaults }
+    const [live, files] = await Promise.all([s?.connectorStatus?.(), this.driver(profile.engine).connectors?.(profile, meta.cwd).catch(() => []) ?? []])
+    if (live) rememberSeen(profile.id, live)
+    const off = offFor(meta)
+    // names of claude.ai and Claude Code plugin connectors mean nothing to the other engines
+    const items = mergeConnectors(live, files, profile.engine === 'claude' ? off : off.filter((n) => guessSource(n) === 'other'), JOLTY_OWN_SERVERS)
+    // switched on by the user, lifted in Claude Code with the next start
+    for (const c of items) if (c.status === 'disabled' && meta.mcpEnable?.includes(c.name)) c.status = 'unknown'
+    return { items, off, custom: Boolean(meta.mcpOff), defaults }
+  }
+
+  /** For the Settings card: every connector known on this PC (all profiles, the folders of recent chats). */
+  async knownConnectors(): Promise<ChatConnectors> {
+    const defaults = cleanNames(store.loadSettings().mcpOffDefault)
+    const recent = [...store.loadSessions()].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
+    const profiles = store.loadProfiles()
+    const items = allKnownConnectors(profiles, [...new Set(recent.map((m) => m.cwd))].slice(0, 40))
+    // Codex answers only through its own process: asked when one runs or can start, never waited for long
+    for (const p of profiles.filter((x) => x.engine === 'codex')) {
+      const own = await Promise.race([this.driver('codex').connectors!(p, os.homedir()).catch(() => []), new Promise<ConnectorInfo[]>((r) => setTimeout(() => r([]), 6000))])
+      for (const c of own) if (!items.some((x) => x.name === c.name)) items.push(c)
+    }
+    return { items: mergeConnectors(undefined, items, defaults, JOLTY_OWN_SERVERS), off: defaults, custom: false, defaults }
+  }
+
+  /** The default list changed in the settings: chats that follow it take it over. */
+  async connectorDefaultsChanged(): Promise<void> {
+    for (const s of this.live.values()) if (!s.meta.mcpOff) await s.connectorsChanged?.().catch(() => undefined)
   }
 
   /** The PC in a session that got it from its lead: never with fewer questions than the lead itself is asked. */
@@ -1801,7 +1846,7 @@ export class Jolty {
       // effort names differ between models; a picked model starts on its own default
       effort: model ? effort : src.effort,
       title: `${src.title} (continuare)`
-    })
+    }, { connectorsOf: src })
     meta.handoffFrom = src.id
     meta.handoffPending = true
     this.saveMeta(meta)

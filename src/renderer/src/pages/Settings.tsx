@@ -11,6 +11,7 @@ import { DiskCareCard } from './DiskCareCard'
 import { PhoneSettings } from './PhoneSettings'
 import { ThemeSettings } from './ThemeSettings'
 import { ComputerSettings } from './ComputerSettings'
+import { ConnectorsSettings } from './ConnectorsSettings'
 import { ImagePathsSettings } from './ImagePathsSettings'
 import { ChildSessionsSettings } from './ChildSessionsSettings'
 import { DictationSettings } from './DictationSettings'
@@ -352,6 +353,7 @@ export function SettingsPage() {
             <>
               <BrowserSettings s={s} setS={setS} />
               <ComputerSettings s={s} setS={setS} />
+              <ConnectorsSettings setS={setS} />
             </>
           )}
           {tab === 'privacy' && (

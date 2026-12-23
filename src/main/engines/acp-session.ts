@@ -9,8 +9,9 @@ import { HERMES, type AcpAgent } from './acp-agent'
 import { MID_RUN_NOTE } from './prompt'
 import { acpBrowserServers, acpComputerServers, acpJoltyServers, acpSharedServers } from '../browser-mcp'
 import { tr } from '@shared/i18n'
+import { offFor } from '../connector-off'
 
-export type AcpLaunch = (mode: PermissionMode, browser: boolean, computer: boolean) => JsonRpcProcess
+export type AcpLaunch = (mode: PermissionMode, browser: boolean, computer: boolean, mcpOff?: string[]) => JsonRpcProcess
 
 export async function initializeAcp(rpc: JsonRpcProcess): Promise<AcpObject> {
   return object(await rpc.request('initialize', {
@@ -39,6 +40,8 @@ export class AcpSession implements EngineSession {
   private steers = new Set<Promise<void>>()
   /** the process was started with other approvals or browser than the chat has now: the next message restarts it */
   private stale = false
+  /** the connectors that were off when the process started */
+  private startedOff = ''
   private pending = new Map<string, Pending>()
   private events: AcpEvents
   /** the turn under way is the agent's compaction command */
@@ -78,7 +81,9 @@ export class AcpSession implements EngineSession {
     const browser = Boolean(this.meta.browser)
     const computer = Boolean(this.meta.computer)
     await this.agent.prepare?.()
-    const rpc = this.launch(this.meta.permissionMode, browser, computer)
+    const off = offFor(this.meta)
+    this.startedOff = off.join('\n')
+    const rpc = this.launch(this.meta.permissionMode, browser, computer, off)
     this.rpc = rpc
     rpc.on('request', (r: RpcRequest) => this.onRequest(r))
     rpc.on('notification', (n) => {
@@ -98,7 +103,7 @@ export class AcpSession implements EngineSession {
     this.sessionId = this.meta.engineSessionId
     this.loading = true
     try {
-      const params = { cwd: this.meta.cwd, mcpServers: [...acpSharedServers(), ...(browser ? acpBrowserServers(this.meta.id) : []), ...(computer ? acpComputerServers(this.meta.id) : []), ...(this.agent.joltyTools ? acpJoltyServers(this.meta.id) : [])] }
+      const params = { cwd: this.meta.cwd, mcpServers: [...acpSharedServers(off), ...(browser ? acpBrowserServers(this.meta.id) : []), ...(computer ? acpComputerServers(this.meta.id) : []), ...(this.agent.joltyTools ? acpJoltyServers(this.meta.id) : [])] }
       const response = this.sessionId
         ? await rpc.request('session/load', { ...params, sessionId: this.sessionId })
         : await rpc.request('session/new', params)
@@ -350,6 +355,11 @@ export class AcpSession implements EngineSession {
     if (on && !this.agent.browser) throw new Error(tr("Controlul PC-ului nu este disponibil pentru {agent}.", { agent: this.agent.name }))
     if (Boolean(this.meta.computer) !== on) this.stale = true
     this.meta.computer = on || undefined
+  }
+
+  /** Connectors on or off: the agent reads them when it starts, so the next message starts it again on the same conversation. */
+  async connectorsChanged(): Promise<void> {
+    if (this.ready && offFor(this.meta).join('\n') !== this.startedOff) this.stale = true
   }
 
   async compact(): Promise<void> {

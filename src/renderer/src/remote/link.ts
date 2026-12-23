@@ -16,7 +16,7 @@ export const SNAP = 'jolty-snap:'
 /** What the page shows at once from the last time, while the connection is still being made. */
 const SNAPSHOT = /^(profiles:list|sessions:list|app:settings|sessions:history)$/
 /** Reads can be asked again after the line broke; anything else is sent again only with its id (see above). */
-const SAFE = /^(profiles:list|sessions:(list|history|closed|connectors)|schedules:list|skills:list|usage:\w+|app:settings|updates:status|power:state|remote:wakeConfig)$/
+const SAFE = /^(profiles:list|sessions:(list|history|closed|connectors|knownConnectors)|schedules:list|skills:list|usage:\w+|app:settings|updates:status|power:state|remote:wakeConfig)$/
 /** A line that says nothing for this long is dead (a phone in a pocket does not get a close). */
 const SILENT_MS = 24_000
 const HELLO_MS = 12_000
