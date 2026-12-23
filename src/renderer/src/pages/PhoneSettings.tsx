@@ -56,9 +56,16 @@ export function PhoneSettings() {
   const total = useRef(300)
 
   useEffect(() => {
-    const load = (): void => void api.remote.status().then(setSt, () => setHidden(true))
+    const load = (): void => void api.remote.status().then((s) => (setSt(s), setHidden(false)), () => setHidden(true))
     load()
-    return api.remote.onChange(load)
+    const off = api.remote.onChange(load)
+    // while the panel is in view: Tailscale started, signed out or changed outside Jolty shows here without leaving the page
+    const phone = document.documentElement.classList.contains('remote')
+    const t = phone ? undefined : setInterval(() => document.visibilityState === 'visible' && load(), 10_000)
+    return () => {
+      off()
+      clearInterval(t)
+    }
   }, [])
 
   // the code counts down to the second it stops working
@@ -109,6 +116,8 @@ export function PhoneSettings() {
     try {
       const p = await api.remote.pair()
       total.current = p.minutes * 60
+      // set with the code: counted only a moment later, a new code showed as expired first
+      setLeft(total.current)
       setPairing({ code: p.code, link: p.link, until: Date.now() + p.minutes * 60_000, known: now.devices.map((d) => d.id) })
     } catch (e) {
       setError(errMsg(e))

@@ -309,13 +309,14 @@ try {
   })
   await phone.reload()
   await paired('all storage cleared, the cookie left')
-  // the PC cuts every phone (as when Jolty restarts) and its list of phones is rewritten: the phone comes back by itself, still paired
+  // the PC cuts every phone and its list of phones is rewritten: the phone comes back with one tap, still paired
   await app.evaluate((_e, f) => {
     const fs = process.mainModule.require('fs')
     fs.writeFileSync(f, JSON.stringify(JSON.parse(fs.readFileSync(f, 'utf8'))))
   }, path.join(data, 'remote.json'))
   await win.evaluate(() => window.jolty.remote.disconnect())
-  await phone.waitForTimeout(1500)
+  await phone.locator('.offline button', { hasText: 'Reconnect' }).click()
+  await phone.waitForSelector('.offline', { state: 'detached' })
   await paired('after the PC cut the line')
 
   // the desktop sees the paired phone

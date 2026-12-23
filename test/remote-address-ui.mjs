@@ -68,6 +68,7 @@ try {
   // 3. a phone pairs with that link's code: the panel says so and folds away again
   const link = await win.evaluate(() => window.jolty.remote.pair())
   assert.equal(link.link, `https://${DNS}/#pair=${link.code}`)
+  const welcome = win.waitForSelector('.ph-done', { timeout: 60000 })
   const opened = app.waitForEvent('window')
   await app.evaluate(({ BrowserWindow }, url) => {
     const w = new BrowserWindow({ width: 390, height: 844, useContentSize: true, show: true, webPreferences: { sandbox: true } })
@@ -75,9 +76,9 @@ try {
   }, `http://127.0.0.1:${PORT}/#pair=${link.code}`)
   const phone = await opened
   phone.setDefaultTimeout(30000)
+  await welcome
+  await win.locator('.ph').screenshot({ path: path.join(shots, '3-joined.png') })
   await phone.waitForSelector('.titlebar-btn')
-  await win.waitForSelector('.ph-done')
-  await shot('3-joined')
   await win.waitForSelector('.ph-done', { state: 'detached', timeout: 8000 })
 
   // 4. "Disconnect phones now": the phone stays off until it is asked back
