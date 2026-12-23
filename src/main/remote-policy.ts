@@ -2,6 +2,8 @@
 // only makes sense at the PC (folder dialogs, opening local paths, the phone link itself) and what could cut the phone off
 // (installing an update restarts Jolty). A new channel needs a decision before it is reachable from outside.
 
+import { BYTES } from '@shared/wire'
+
 /** Whole groups of channels: each page of the app lives in one. */
 const GROUPS = ['profiles:', 'sessions:', 'schedules:', 'skills:', 'system:', 'local:', 'setup:', 'usage:', 'backup:', 'merge:', 'codexImport:', 'browser:', 'composer:', 'power:', 'voice:', 'library:']
 
@@ -54,4 +56,12 @@ export function remoteArgs(channel: string, args: unknown): unknown[] {
     return [Object.fromEntries(Object.entries(patch).filter(([k]) => !SETTINGS_REFUSED.has(k)))]
   }
   return args
+}
+
+/** What the phone sent, with its bytes as bytes. Anything else is left as it came. */
+export function unpack(args: unknown[]): unknown[] {
+  return args.map((a) => {
+    const text = a && typeof a === 'object' && Object.keys(a).length === 1 ? (a as Record<string, unknown>)[BYTES] : undefined
+    return typeof text === 'string' ? new Uint8Array(Buffer.from(text, 'base64')) : a
+  })
 }

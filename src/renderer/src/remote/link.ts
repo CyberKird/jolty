@@ -1,6 +1,8 @@
+import { pack } from '@shared/wire'
 import { screenBus } from './screen-bus'
 import { clearOffline, offlineScreen } from './offline-screen'
 import { dropKey } from './keystore'
+import { Uploads, WHOLE } from './upload'
 
 // The line to the PC's Jolty: one WebSocket that carries calls (with answers) and events, made for bad phone networks.
 // - Every event has a number. A phone that lost the line says the last number it got and receives exactly what it missed
@@ -62,7 +64,7 @@ interface Pending {
   k?: string
 }
 
-type Msg = { t: string; id?: number; ok?: boolean; value?: unknown; error?: string; channel?: string; data?: unknown; version?: string; s?: number; list?: Array<[string, unknown]>; epoch?: string; seq?: number; resumed?: boolean }
+type Msg = { t: string; id?: number; ok?: boolean; value?: unknown; error?: string; channel?: string; data?: unknown; version?: string; s?: number; list?: Array<[string, unknown]>; epoch?: string; seq?: number; resumed?: boolean; k?: string; i?: number; again?: boolean; parts?: boolean }
 
 export class Link {
   private ws?: WebSocket
@@ -215,12 +217,14 @@ export class Link {
         this.rtt = this.rtt ? Math.round(this.rtt * 0.75 + took * 0.25) : took
         return
       }
+      if (m.t === 'part' && m.k) return m.again ? this.uploads.again(m.k) : this.uploads.got(m.k, m.i ?? -1)
       if (m.t === 'screen') return screenBus.message(m as unknown as Record<string, unknown>)
       if (m.t === 'ready') return this.up(ws, m)
       if (m.t === 'res' && m.id !== undefined) {
         const p = this.pending.get(m.id)
         this.pending.delete(m.id)
         if (!p) return
+        if (p.k) this.uploads.drop(p.k)
         if (m.ok) {
           writeSnap(p.channel, p.args, m.value)
           p.resolve(m.value)
@@ -266,6 +270,7 @@ export class Link {
     clearTimeout(this.helloTimer)
     this.connectMs = Date.now() - this.opened
     const back = this.everReady
+    this.parts = Boolean(m.parts)
     const sameRun = m.epoch !== undefined && m.epoch === this.epoch
     screenBus.attach((msg) => ws.readyState === 1 && ws.send(JSON.stringify(msg)))
     // what was missed comes right after this when the PC still has it; otherwise counting starts again from the PC's number
@@ -291,7 +296,10 @@ export class Link {
     // a Jolty that restarted cannot tell, so the user is told instead of risking a double send
     for (const { p } of this.held.splice(0)) {
       if (sameRun && p.k) this.send(p)
-      else p.reject(new Error('Connection to the PC lost'))
+      else {
+        if (p.k) this.uploads.drop(p.k)
+        p.reject(new Error('Connection to the PC lost'))
+      }
     }
     for (const w of this.waiters.splice(0)) w()
     // while the phone was away, events were missed and the PC could not replay them: the page catches up (remote/phone.ts), keeping what is typed
@@ -410,6 +418,7 @@ export class Link {
     const now = Date.now()
     for (const h of this.held.filter((x) => x.until < now)) {
       this.held.splice(this.held.indexOf(h), 1)
+      if (h.p.k) this.uploads.drop(h.p.k)
       h.p.reject(new Error('Connection to the PC lost'))
     }
     const ws = this.ws
@@ -429,10 +438,17 @@ export class Link {
 
   call = <T>(channel: string, ...args: unknown[]): Promise<T> => this.issue<T>(channel, args, true)
 
+  /** this PC takes a big message in pieces (upload.ts) */
+  private parts = false
+  private uploads = new Uploads((m) => this.ws?.readyState === 1 && this.ws.send(JSON.stringify(m)))
+
   private send(p: Pending): void {
     const id = ++this.id
     this.pending.set(id, p)
-    this.ws?.send(JSON.stringify({ t: 'call', id, channel: p.channel, args: p.args, k: p.k }))
+    const call = { t: 'call', channel: p.channel, args: pack(p.args), k: p.k }
+    const text = JSON.stringify(call)
+    if (p.k && this.parts && text.length > WHOLE) this.uploads.start(p.k, id, text)
+    else this.ws?.send(JSON.stringify({ ...call, id }))
   }
 
   private async issue<T>(channel: string, args: unknown[], fromSnapshot: boolean): Promise<T> {

@@ -2070,5 +2070,6 @@
  "Nu mai arăta imagini din acest folder": "Stop showing images from this folder",
  "Alege un folder din care Jolty are voie să arate imagini": "Choose a folder Jolty may show images from",
  "Adaugă un folder": "Add a folder",
- "Folderele de pe rețea nu pot fi folosite pentru previzualizări.": "Network folders cannot be used for previews."
+ "Folderele de pe rețea nu pot fi folosite pentru previzualizări.": "Network folders cannot be used for previews.",
+ "Prima dictare descarcă modelul pe PC: apasă o dată microfonul în Jolty de pe PC.": "The first dictation downloads the model on the PC: press the microphone once in Jolty on the PC."
 }

@@ -2061,5 +2061,6 @@
  "Nu mai arăta imagini din acest folder": "このフォルダーの画像を表示しない",
  "Alege un folder din care Jolty are voie să arate imagini": "Jolty が画像を表示してよいフォルダーを選択",
  "Adaugă un folder": "フォルダーを追加",
- "Folderele de pe rețea nu pot fi folosite pentru previzualizări.": "ネットワークフォルダーはプレビューに使用できません。"
+ "Folderele de pe rețea nu pot fi folosite pentru previzualizări.": "ネットワークフォルダーはプレビューに使用できません。",
+ "Prima dictare descarcă modelul pe PC: apasă o dată microfonul în Jolty de pe PC.": "初回の音声入力ではPCにモデルをダウンロードします。PCのJoltyでマイクを一度押してください。"
 }
