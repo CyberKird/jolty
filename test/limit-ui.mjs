@@ -23,7 +23,7 @@ write('settings.json', { language: process.env.UI_LANG || 'en', lastCwd: project
 write('remote.json', { enabled: true, port: PORT, devices: [] })
 const hour = 3600e3
 const chat = (id, title, limit, at) => ({ id, profileId: 'a', engine: 'claude', cwd: project, title, titled: true, model: 'mock-model', permissionMode: 'full', createdAt: 1, updatedAt: at, ...(limit ? { limit: { at: Date.now(), profileId: 'a', window: '5 ore', ...limit } } : {}) })
-write('sessions.json', [chat('s1', 'Rework the checkout page', { resetsAt: Date.now() + 2.2 * hour, asks: [{ id: 'u1' }] }, 300), chat('s2', 'Nightly report', { resetsAt: Date.now() + 5 * hour, resumeAt: Date.now() + 5 * hour }, 200), chat('s3', 'Stopped yesterday', { resetsAt: Date.now() - hour }, 100)])
+write('sessions.json', [chat('s1', 'Rework the checkout page', { resetsAt: Date.now() + 2.2 * hour, asks: [{ id: 'u1' }] }, Date.now() - 6e5), chat('s2', 'Nightly report', { resetsAt: Date.now() + 5 * hour, resumeAt: Date.now() + 5 * hour }, Date.now() - 2 * hour), chat('s3', 'Stopped yesterday', { resetsAt: Date.now() - hour }, Date.now() - 26 * hour)])
 write('schedules.json', [{ id: 't2', name: 'Nightly report', prompt: 'x', profileId: 'a', cwd: project, permissionMode: 'full', schedule: { kind: 'once', at: Date.now() + 5 * hour }, enabled: true, createdAt: Date.now(), resumes: 's2' }])
 for (const s of ['s1', 's2', 's3']) write(`transcripts/${s}.json`, [{ kind: 'user', id: 'u1', text: 'Move the checkout to the new layout and run the tests' }, { kind: 'assistant', id: 'a1', text: 'The layout is in place. Next I run the tests.' }, { kind: 'tool', id: 't1', name: 'Bash', title: 'npm test', command: 'npm test', status: 'done', exitCode: 0 }])
 fs.writeFileSync(process.env.LIMIT_FILE, '{}')
@@ -46,6 +46,13 @@ const fits = (page) =>
       const q = e.getBoundingClientRect()
       return q.width && (q.left < r.left - 1 || q.right > r.right + 1)
     })
+    // the message box is whole in the window, the card between it and the header
+    const box = document.querySelector('.composer').getBoundingClientRect()
+    const head = document.querySelector('.chat-header').getBoundingClientRect()
+    if (box.bottom > innerHeight || r.bottom > box.top || r.top < head.bottom - 1) console.log('LAYOUT', JSON.stringify({ card: [r.top, r.bottom], box: [box.top, box.bottom], head: head.bottom, main: document.querySelector('.main').getBoundingClientRect().bottom, h: innerHeight }))
+    if (box.bottom > innerHeight || r.bottom > box.top || r.top < head.bottom - 1) return false
+    // only a window too low for it makes it scroll
+    if (card.scrollHeight > card.clientHeight + 1 && innerHeight >= 600) return false
     return r.left >= 0 && r.right <= innerWidth + 1 && r.top >= 0 && r.bottom <= innerHeight && !bad.length && document.documentElement.scrollWidth <= innerWidth
   })
 /** WCAG contrast of the card's texts against its own fill */
@@ -67,6 +74,7 @@ const contrast = (page) =>
 try {
   const win = await app.firstWindow()
   win.setDefaultTimeout(30000)
+  win.on('console', (m) => m.text().startsWith('LAYOUT') && console.log(m.text().replace('LAYOUT', 'FAIL at')))
   await win.setViewportSize({ width: 1400, height: 900 })
   await win.waitForSelector('.brand-name', { timeout: 60000 })
   await win.keyboard.press('Escape')
@@ -93,7 +101,7 @@ try {
     await pause(500)
     const c = await contrast(win)
     check(c >= 4.5, `${theme}: contrast ${c}`)
-    for (const [w, h] of [[1400, 900], [820, 620]]) {
+    for (const [w, h] of [[1400, 900], [1024, 640], [820, 620], [760, 480]]) {
       await win.setViewportSize({ width: w, height: h })
       await pause(350)
       check(await fits(win), `${theme}: the open card fits ${w}x${h}`)
