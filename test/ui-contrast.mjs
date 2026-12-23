@@ -17,7 +17,14 @@ const THEMES = (process.env.THEMES || 'volt,glass,frost').split(',')
 const data = fs.mkdtempSync(path.join(os.tmpdir(), 'jolty-contrast-'))
 const items = [
   { kind: 'user', id: 'u1', text: 'Make the bridge deck longer' },
-  { kind: 'assistant', id: 'a1', text: 'Done. The deck is now **12 m** long. See [the notes](https://example.com).\n\n```py\nbpy.data.objects["Deck"].scale.x = 1.5\n```\n\n> A quoted line\n\n| Part | Length |\n|---|---|\n| Deck | 12 m |' }
+  { kind: 'assistant', id: 'a1', text: 'Done. The deck is now **12 m** long. See [the notes](https://example.com).\n\n```py\nbpy.data.objects["Deck"].scale.x = 1.5\n```\n\n> A quoted line\n\n| Part | Length |\n|---|---|\n| Deck | 12 m |', council: {
+    answers: [
+      { id: 'c1', profileId: 'p2', model: 'zai-org/glm-5', profile: 'NanoGPT', label: 'GLM 5', color: '#7aa2ff', company: 'NanoGPT', status: 'done', text: 'Make it **14 m**, see [the notes](https://example.com) and `scale.x`.', ms: 9000, usage: { in: 1200, out: 90, cached: 0, costUsd: 0.01 }, blind: 1 },
+      { id: 'c2', profileId: 'p1', model: 'opus', profile: 'Tools', label: 'Opus', color: '#d97757', company: 'Anthropic', status: 'error', error: 'rate limited' }
+    ],
+    note: { status: 'done', by: 'c1', of: ['c1'], verdict: 'different', text: '[A] says 12 m, [B] says 14 m.' },
+    pick: 'c1'
+  } }
 ]
 fs.writeFileSync(path.join(data, 'profiles.json'), JSON.stringify([{ id: 'p1', name: 'Tools', engine: 'claude', auth: 'subscription', color: '#d97757' }, { id: 'p2', name: 'NanoGPT', engine: 'claude', auth: 'endpoint', baseUrl: 'https://nano-gpt.com/api', models: ['zai-org/glm-5'], color: '#7aa2ff' }]))
 fs.writeFileSync(path.join(data, 'sessions.json'), JSON.stringify([{ id: 's1', profileId: 'p2', model: 'zai-org/glm-5', engine: 'claude', cwd: data, title: 'Blender bridge', permissionMode: 'ask', createdAt: 1, updatedAt: 100 }, ...Array.from({ length: 6 }, (_, i) => ({ id: `o${i}`, profileId: 'p1', engine: 'claude', cwd: data, title: `Older ${i}`, permissionMode: 'ask', createdAt: 1, updatedAt: 50 - i }))]))
@@ -57,16 +64,26 @@ try {
       await win.locator('.new-chat').first().click()
       await win.waitForTimeout(800)
     },
-    // the narrowest PC window with the live panel open: the model menu of a model with every thinking level (7 buttons at its foot)
+    // the narrowest PC window with the live panel open: the model menu of a model with every thinking level (the slider at its foot)
     thinking: async () => {
       await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(960, 700))
       await win.locator('.session-item').first().click({ position: { x: 12, y: 12 } })
       await win.waitForSelector('.msg-assistant .md')
-      await win.locator('.composer-bar .picker > .picker-btn').first().click()
-      await win.waitForSelector('.picker-foot .segmented')
+      await win.locator('.picker-model .picker-btn').click()
+      await win.waitForSelector('.picker-foot .es')
       // the pointer off the list, so no row's tooltip lies over the others
       await win.mouse.move(2, 2)
       await win.waitForTimeout(400)
+    },
+    // "Ask another model": its card is in the chat above, this is the choice, with a company named for the first time
+    'council-choice': async () => {
+      await win.locator('.session-item').first().click({ position: { x: 12, y: 12 } })
+      await win.locator('.council-head .btn').click()
+      await win.waitForSelector('.council-out')
+      await win.locator('.council-opt', { hasText: /glm/i }).first().click()
+      await win.waitForSelector('.council-company.fresh')
+      await win.locator('.council-out summary').click()
+      await win.waitForTimeout(500)
     },
     inbox: nav('Waiting for you'),
     settings: nav('Settings'),
@@ -89,11 +106,12 @@ try {
       if (id === 'sidebar-hover') await win.locator('.session-item:not(.active)').first().hover()
       // a hover cross-fades the time and the row buttons: measured once it has settled
       await win.waitForTimeout(400)
-      const bad = await realContrast(win)
+      // the menu alone there: its shadow falls on what is half under it, which nobody reads while it is open
+      const bad = await realContrast(win, id === 'thinking' ? '.picker-pop' : 'body')
       if (id === 'thinking') {
         const m = await win.evaluate(measurePhone)
-        // the strip's buttons: none over another, no word running out of its button
-        bad.push(...m.overlap.filter((o) => o.includes('picker') || o.includes('button')), ...m.clipped.filter((c) => c.includes('spills') || c.includes('segmented')))
+        // the foot of the menu: no button over another, no word running out of its place
+        bad.push(...m.overlap.filter((o) => o.includes('picker') || o.includes('button')), ...m.clipped.filter((c) => c.includes('spills') || c.includes('es-')))
         await win.screenshot({ path: path.join(out, 'desktop', `${t}-thinking-960.png`) })
         await win.keyboard.press('Escape')
         await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(1440, 900))
