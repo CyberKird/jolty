@@ -2009,5 +2009,16 @@
  "Așteaptă": "Wait for",
  "Citește conversația": "Read conversation",
  "toate sesiunile pornite": "all started sessions",
- "o conversație ștearsă": "a deleted conversation"
+ "o conversație ștearsă": "a deleted conversation",
+ "Deschide imaginea {name}": "Open image {name}",
+ "Imaginea nu poate fi afișată": "The image cannot be shown",
+ "Imaginea nu mai poate fi citită.": "The image can no longer be read.",
+ "Arată în folder": "Show in folder",
+ "Arată imaginile din acest folder...": "Show images from this folder...",
+ "Previzualizează imaginile din căi": "Preview images from paths",
+ "Când un răspuns scrie calea unei imagini, o vezi mică sub acel rând. Se citesc doar imagini din folderul proiectului, din memoria ta, din fișierele temporare Jolty și din folderele de mai jos.": "When an answer writes the path of an image, you see it small under that line. Images are read only from the project folder, your memory folder, Jolty's temporary files and the folders below.",
+ "Nu mai arăta imagini din acest folder": "Stop showing images from this folder",
+ "Alege un folder din care Jolty are voie să arate imagini": "Choose a folder Jolty may show images from",
+ "Adaugă un folder": "Add a folder",
+ "Folderele de pe rețea nu pot fi folosite pentru previzualizări.": "Network folders cannot be used for previews."
 }

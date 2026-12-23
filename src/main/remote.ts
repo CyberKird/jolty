@@ -366,8 +366,10 @@ export class Remote {
       const channel = m.channel
       let once = this.once.get(device)
       if (!once) this.once.set(device, (once = new Once()))
-      void once.run(m.k, () => this.run(channel, m.args)).then(
-        (value) => reply({ t: 'res', id: m.id, ok: true, value: value === undefined ? null : this.media.result(channel, value) }),
+      // kept answers are the phone's form of them: a picture's bytes are not held for the minutes an answer is kept
+      const again = (): Promise<unknown> => this.run(channel, m.args)
+      void once.run(m.k, async () => this.media.result(channel, await again(), again)).then(
+        (value) => reply({ t: 'res', id: m.id, ok: true, value: value === undefined ? null : value }),
         (e: unknown) => reply({ t: 'res', id: m.id, ok: false, error: e instanceof Error ? e.message : String(e) })
       )
     })
@@ -456,8 +458,10 @@ export class Remote {
     // the version tells the page it is an old copy kept on the phone (after an update of Jolty): it then loads the new one
     // a picture of a conversation, made smaller for the phone (remote-media.ts): the link itself is the permission
     if (url.pathname.startsWith('/api/img/') && req.method === 'GET') {
-      const img = this.media.serve(url.pathname, url.searchParams.has('full'))
-      return img ? end(200, img.data, img.mime, { 'Cache-Control': 'private, max-age=31536000, immutable' }) : end(404, 'Not found')
+      const send = (img: { data: Buffer; mime: string } | undefined): void => (img ? end(200, img.data, img.mime, { 'Cache-Control': 'private, max-age=31536000, immutable' }) : end(404, 'Not found'))
+      const full = url.searchParams.has('full')
+      const file = this.media.serveFile(url.pathname, full ? 'full' : url.searchParams.has('thumb') ? 'thumb' : 'screen')
+      return file ? void file.then(send) : send(this.media.serve(url.pathname, full))
     }
     if (url.pathname === '/lang.js') return end(200, `window.joltyLang=${JSON.stringify(getLang())};window.joltyVersion=${JSON.stringify(typeof __JOLTY_VERSION__ === 'string' ? __JOLTY_VERSION__ : 'dev')};`, 'text/javascript; charset=utf-8')
     if (req.method !== 'GET' && req.method !== 'HEAD') return end(405)

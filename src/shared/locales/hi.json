@@ -2005,5 +2005,16 @@
  "Așteaptă": "प्रतीक्षा:",
  "Citește conversația": "बातचीत पढ़ता है",
  "toate sesiunile pornite": "शुरू किए गए सभी सत्र",
- "o conversație ștearsă": "हटाई गई बातचीत"
+ "o conversație ștearsă": "हटाई गई बातचीत",
+ "Deschide imaginea {name}": "छवि {name} खोलें",
+ "Imaginea nu poate fi afișată": "छवि दिखाई नहीं जा सकती",
+ "Imaginea nu mai poate fi citită.": "छवि अब पढ़ी नहीं जा सकती।",
+ "Arată în folder": "फ़ोल्डर में दिखाएँ",
+ "Arată imaginile din acest folder...": "इस फ़ोल्डर की छवियाँ दिखाएँ...",
+ "Previzualizează imaginile din căi": "पथ से छवियों का पूर्वावलोकन",
+ "Când un răspuns scrie calea unei imagini, o vezi mică sub acel rând. Se citesc doar imagini din folderul proiectului, din memoria ta, din fișierele temporare Jolty și din folderele de mai jos.": "जब कोई उत्तर किसी छवि का पथ लिखता है, तो वह उस पंक्ति के नीचे छोटे आकार में दिखती है। छवियाँ केवल प्रोजेक्ट फ़ोल्डर, आपके मेमोरी फ़ोल्डर, Jolty की अस्थायी फ़ाइलों और नीचे दिए गए फ़ोल्डरों से पढ़ी जाती हैं।",
+ "Nu mai arăta imagini din acest folder": "इस फ़ोल्डर की छवियाँ दिखाना बंद करें",
+ "Alege un folder din care Jolty are voie să arate imagini": "वह फ़ोल्डर चुनें जिसकी छवियाँ Jolty दिखा सकता है",
+ "Adaugă un folder": "फ़ोल्डर जोड़ें",
+ "Folderele de pe rețea nu pot fi folosite pentru previzualizări.": "नेटवर्क फ़ोल्डर पूर्वावलोकन के लिए इस्तेमाल नहीं किए जा सकते।"
 }

@@ -2008,5 +2008,16 @@
  "Așteaptă": "Attende",
  "Citește conversația": "Legge la conversazione",
  "toate sesiunile pornite": "tutte le sessioni avviate",
- "o conversație ștearsă": "una conversazione eliminata"
+ "o conversație ștearsă": "una conversazione eliminata",
+ "Deschide imaginea {name}": "Apri l'immagine {name}",
+ "Imaginea nu poate fi afișată": "L'immagine non può essere mostrata",
+ "Imaginea nu mai poate fi citită.": "L'immagine non può più essere letta.",
+ "Arată în folder": "Mostra nella cartella",
+ "Arată imaginile din acest folder...": "Mostra le immagini di questa cartella...",
+ "Previzualizează imaginile din căi": "Anteprima delle immagini dai percorsi",
+ "Când un răspuns scrie calea unei imagini, o vezi mică sub acel rând. Se citesc doar imagini din folderul proiectului, din memoria ta, din fișierele temporare Jolty și din folderele de mai jos.": "Quando una risposta scrive il percorso di un'immagine, la vedi in piccolo sotto quella riga. Vengono lette solo le immagini della cartella del progetto, della tua cartella di memoria, dei file temporanei di Jolty e delle cartelle qui sotto.",
+ "Nu mai arăta imagini din acest folder": "Non mostrare più le immagini di questa cartella",
+ "Alege un folder din care Jolty are voie să arate imagini": "Scegli una cartella da cui Jolty può mostrare immagini",
+ "Adaugă un folder": "Aggiungi una cartella",
+ "Folderele de pe rețea nu pot fi folosite pentru previzualizări.": "Le cartelle di rete non possono essere usate per le anteprime."
 }

@@ -12,6 +12,7 @@ import { sameProvider } from '@shared/provider'
 import { api, basename, compactBefore, compactFirst, ENGINE_LABEL, errMsg, levelColor, resetIn, setCompactFirst, timeAgo, useStore } from '../store'
 import { ChatImage } from './ImageViewer'
 import { MessageItem, PermissionCard, QuestionCard } from './Messages'
+import { PicScope } from './PathPics'
 import { CopyButton } from './CopyField'
 import { useWindowedItems } from './useWindowedItems'
 import { useStickToBottom } from './useStickToBottom'
@@ -1010,6 +1011,7 @@ export function ChatView({ session }: { session: SessionMeta }) {
       <AgentsDock session={session} />
       <FindBar items={items} scroller={scrollRef} start={start} reveal={reveal} />
       <BranchContext.Provider value={branch}>
+      <PicScope.Provider value={session.id}>
       <div className="messages" ref={scrollRef}>
         <div className="messages-inner" data-live={settled ? '' : undefined}>
           {start > 0 && (
@@ -1065,6 +1067,7 @@ export function ChatView({ session }: { session: SessionMeta }) {
           ))}
         </div>
       </div>
+      </PicScope.Provider>
       </BranchContext.Provider>
       <SelectionPopup root={scrollRef} sessionId={session.id} />
       <ChatTools />

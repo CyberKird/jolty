@@ -9,7 +9,7 @@ import { openPhone } from './remote-ui-phone.mjs'
 const png = fs.readFileSync(path.resolve('shots/mascot-01-home.png'))
 const image = `data:image/png;base64,${png.toString('base64')}`
 const [iw, ih] = [png.readUInt32BE(16), png.readUInt32BE(20)]
-const file = path.resolve('browser-extension/icon-128.png').split(path.sep).join('/')
+const file = 'icon.png'
 const table = '| Part | Length of the deck | Total price |\n|---|---|--:|\n| Deck | 12 m | 1200 |\n| Rail | 24 m | 340 |'
 const transcript = [
   { kind: 'user', id: 'u1', text: 'What is on this screenshot?', images: [{ dataUrl: image, name: 'Screenshot 1.png' }] },
@@ -33,7 +33,7 @@ const init = () => {
   Object.defineProperty(screen, 'height', { get: () => 844 })
 }
 
-const p = await openPhone({ port: 47841, prefix: 'jolty-remote-images-', transcript, init, size: [390, 844] })
+const p = await openPhone({ port: 47841, prefix: 'jolty-remote-images-', transcript, files: { [file]: path.resolve('browser-extension/icon-128.png') }, init, size: [390, 844] })
 const { phone, cdp } = p
 phone.on('pageerror', (e) => check(false, `page error: ${e}`))
 const failures = []
@@ -136,8 +136,12 @@ try {
   await wait(300)
   check((await phone.evaluate(() => history.state?.viewer)) === undefined, 'closing takes its history step back')
 
-  await tapOn('.md .md-img img')
+  await phone.locator('.md .pic[data-state=ready]').waitFor()
+  await tapOn('.md .pic')
   check(await isOpen(), 'a Markdown image opens in the same preview')
+  await phone.waitForFunction(() => document.querySelector('.lightbox img')?.naturalWidth === 128, null, { timeout: 5000 }).catch(() => undefined)
+  check((await phone.locator('.lightbox img').evaluate((i) => i.naturalWidth)) === 128, 'the image file of the PC is loaded over its link')
+  check((await phone.locator('.lightbox-btn').count()) === 2, 'on the phone only Save and Close')
   await phone.evaluate(() => history.back())
   await wait(500)
   check(!(await isOpen()) && (await phone.locator('.composer').count()) === 1, 'Back closes the preview and stays in the app')

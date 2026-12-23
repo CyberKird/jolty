@@ -14,7 +14,5 @@ export function needsClick(src: string): boolean {
   }
 }
 
-/** What an answer may embed as an image: https, or an absolute path to an image file on this PC. */
-export function embeddable(src: string): boolean {
-  return /^https:\/\//i.test(src) || /^(?:file:\/\/\/?|\/)?[a-z]:[\\/].*\.(png|jpe?g|gif|webp)$/i.test(src)
-}
+/** A web image an answer may embed (https only). An image file of this PC goes by its path: image-paths.ts. */
+export const webImage = (src: string): boolean => /^https:\/\//i.test(src)

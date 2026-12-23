@@ -2000,5 +2000,16 @@
  "Așteaptă": "انتظار",
  "Citește conversația": "قراءة المحادثة",
  "toate sesiunile pornite": "كل الجلسات التي بدأها",
- "o conversație ștearsă": "محادثة محذوفة"
+ "o conversație ștearsă": "محادثة محذوفة",
+ "Deschide imaginea {name}": "افتح الصورة {name}",
+ "Imaginea nu poate fi afișată": "لا يمكن عرض الصورة",
+ "Imaginea nu mai poate fi citită.": "لم تعد قراءة الصورة ممكنة.",
+ "Arată în folder": "إظهار في المجلد",
+ "Arată imaginile din acest folder...": "إظهار الصور من هذا المجلد...",
+ "Previzualizează imaginile din căi": "معاينة الصور من المسارات",
+ "Când un răspuns scrie calea unei imagini, o vezi mică sub acel rând. Se citesc doar imagini din folderul proiectului, din memoria ta, din fișierele temporare Jolty și din folderele de mai jos.": "عندما يكتب الرد مسار صورة، تراها مصغّرة أسفل ذلك السطر. تُقرأ الصور فقط من مجلد المشروع ومجلد الذاكرة وملفات Jolty المؤقتة والمجلدات أدناه.",
+ "Nu mai arăta imagini din acest folder": "إيقاف عرض الصور من هذا المجلد",
+ "Alege un folder din care Jolty are voie să arate imagini": "اختر مجلدًا يُسمح لـ Jolty بعرض الصور منه",
+ "Adaugă un folder": "إضافة مجلد",
+ "Folderele de pe rețea nu pot fi folosite pentru previzualizări.": "لا يمكن استخدام مجلدات الشبكة للمعاينة."
 }

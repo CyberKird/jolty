@@ -2000,5 +2000,16 @@
  "Așteaptă": "待機中:",
  "Citește conversația": "会話を読む:",
  "toate sesiunile pornite": "開始したすべてのセッション",
- "o conversație ștearsă": "削除された会話"
+ "o conversație ștearsă": "削除された会話",
+ "Deschide imaginea {name}": "画像 {name} を開く",
+ "Imaginea nu poate fi afișată": "画像を表示できません",
+ "Imaginea nu mai poate fi citită.": "画像を読み込めなくなりました。",
+ "Arată în folder": "フォルダーで表示",
+ "Arată imaginile din acest folder...": "このフォルダーの画像を表示...",
+ "Previzualizează imaginile din căi": "パスから画像をプレビュー",
+ "Când un răspuns scrie calea unei imagini, o vezi mică sub acel rând. Se citesc doar imagini din folderul proiectului, din memoria ta, din fișierele temporare Jolty și din folderele de mai jos.": "回答に画像のパスが書かれると、その行の下に小さく表示されます。読み込まれるのは、プロジェクトフォルダー、メモリフォルダー、Jolty の一時ファイル、下のフォルダーにある画像だけです。",
+ "Nu mai arăta imagini din acest folder": "このフォルダーの画像を表示しない",
+ "Alege un folder din care Jolty are voie să arate imagini": "Jolty が画像を表示してよいフォルダーを選択",
+ "Adaugă un folder": "フォルダーを追加",
+ "Folderele de pe rețea nu pot fi folosite pentru previzualizări.": "ネットワークフォルダーはプレビューに使用できません。"
 }

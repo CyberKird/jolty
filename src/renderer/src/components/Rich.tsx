@@ -8,11 +8,12 @@ import { lineNumbers, markOf, type ReviewComment } from '@shared/review'
 import type { FileDiff } from '@shared/types'
 import { api, errMsg, useStore } from '../store'
 import { chipText, copyText, runAct } from '../copy'
-import { onPhone } from '../remote/save-image'
 import { openViewer } from './ImageViewer'
 import { tr } from '@shared/i18n'
 import { markMentionSizes } from './mention-sizes'
-import { embeddable, needsClick } from '@shared/chat-image'
+import { needsClick, webImage } from '@shared/chat-image'
+import { guardImagePaths, hrefImagePath } from '@shared/image-paths'
+import { usePathPics } from './PathPics'
 
 function escapeHtml(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -107,7 +108,9 @@ const allowedImages = new Set<string>()
 function imageHtml(href: string, alt: string): string {
   const src = href.trim()
   const label = alt.trim() || tr("imagine")
-  if (!embeddable(src) || failedImages.has(src)) return `<a href="${attr(src)}">${escapeHtml(label)}</a>`
+  // a file of this PC: its link stays until the thumbnail under the paragraph takes its place (PathPics.tsx)
+  if (hrefImagePath(src)) return `<a class="md-pic" href="${attr(src)}">${escapeHtml(label)}</a>`
+  if (!webImage(src) || failedImages.has(src)) return `<a href="${attr(src)}">${escapeHtml(label)}</a>`
   const data = shownImages.get(src)
   if (data) return `<span class="md-img" data-src="${attr(src)}"><img src="${data}" alt="${attr(label)}" title="${attr(label)}" loading="lazy" decoding="async"></span>`
   if (needsClick(src) && !allowedImages.has(src)) {
@@ -222,10 +225,9 @@ function onMdClick(e: MouseEvent<HTMLDivElement>): void {
     return loadImages(box.parentElement)
   }
   if (act) return runAct(act)
-  // a shown image opens full size: in the PC's image viewer, or on the phone in Jolty's own preview
+  // a shown image opens in Jolty's own preview, as every picture of a chat does
   const img = t.closest<HTMLImageElement>('.md-img img')
-  if (img && img.src.startsWith('data:image/') && onPhone()) return openViewer(img.src, img.alt || tr("imagine"))
-  if (img && img.src.startsWith('data:image/')) return void api.app.image('open', img.src, img.alt || 'imagine')
+  if (img && img.src.startsWith('data:image/')) return openViewer(img.src, img.alt || tr("imagine"))
   const chip = t.closest<HTMLElement>('code.cv')
   // dragging over a chip to select it is not a click to copy; a chip inside a link follows the link
   if (chip && !chip.closest('a') && window.getSelection()?.isCollapsed !== false) return copyText(chipText(chip), chip)
@@ -242,13 +244,19 @@ function onMdKey(e: KeyboardEvent<HTMLDivElement>): void {
 
 export const Markdown = memo(function Markdown({ text, streaming = false }: { text: string; streaming?: boolean }) {
   const html = useMemo(() => {
-    const out = (streaming ? markedLive : marked).parse(imagePaths(plainDashes(text)), { async: false }) as string
+    const out = (streaming ? markedLive : marked).parse(guardImagePaths(imagePaths(plainDashes(text))), { async: false }) as string
     return DOMPurify.sanitize(out.includes('<table>') ? out.replace(/<table>/g, tableOpen()).replace(/<\/table>/g, '</table></div></div>') : out)
   }, [text, streaming])
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => loadImages(ref.current), [html])
   useEffect(() => (streaming ? undefined : markMentionSizes(ref.current)), [html, streaming])
-  return <div ref={ref} className="md" onClick={onMdClick} onKeyDown={onMdKey} dangerouslySetInnerHTML={{ __html: html }} />
+  const pics = usePathPics(ref, html, text, streaming)
+  return (
+    <>
+      <div ref={ref} className="md" onClick={onMdClick} onKeyDown={onMdKey} dangerouslySetInnerHTML={{ __html: html }} />
+      {pics}
+    </>
+  )
 })
 
 const EXT_LANG: Record<string, string> = {

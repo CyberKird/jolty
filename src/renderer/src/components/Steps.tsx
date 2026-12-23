@@ -7,7 +7,8 @@ import { isPlanTool } from '@shared/plan-marks'
 import type { ChatItem } from '@shared/types'
 import { FileChips } from './FileChip'
 import { lockPhase } from './phase'
-import { MessageItem, takeOpenedThought, toolTarget, toolVerb } from './Messages'
+import { ToolPics } from './PathPics'
+import { MessageItem, readImages, takeOpenedThought, toolTarget, toolVerb } from './Messages'
 import { SessionChips, useSessionStep } from './SessionStep'
 import './composer-status.css'
 import './chat-cards.css'
@@ -86,6 +87,8 @@ export const StepsGroup = memo(function StepsGroup({ items, run, first, live }: 
 
   const calls = useMemo(() => items.slice(run.from, run.to + 1).filter((it) => it.kind === 'tool'), [items, run])
   const files = useMemo(() => (live ? [] : runFiles(items, run)), [live, items, run])
+  // folded, the card stands for its calls: the images they read are on it (opened, each step has its own)
+  const reads = useMemo(() => (live ? [] : items.slice(run.from, run.to + 1).flatMap(readImages)), [live, items, run])
   const tool = live && !open ? currentTool(items, run) : undefined
   // a card of one call reads as that call (a task list call beside it is drawn as the list, not counted)
   const one = run.tools === 1 ? currentTool(items, run) : undefined
@@ -119,6 +122,7 @@ export const StepsGroup = memo(function StepsGroup({ items, run, first, live }: 
         </div>
       )}
       {!open && !one && <SessionChips items={calls} />}
+      {!open && reads.length > 0 && <ToolPics reads={reads} />}
       {files.length > 0 && <FileChips itemId={run.id} paths={files} />}
     </div>
   )
