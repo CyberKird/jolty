@@ -57,6 +57,14 @@ function show(items: ChatItem[]): void {
 }
 
 app.whenReady().then(async () => {
+  // An endpoint profile works in ~/.claude: the whole run gets a home of its own, so its conversations and settings never land in the real one.
+  // (Changed before Electron is ready, it stops Electron without a word.)
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'jolty-home-'))
+  process.env.HOME = process.env.USERPROFILE = home
+  delete process.env.CLAUDE_CONFIG_DIR
+  delete process.env.CODEX_HOME
+  process.env.JOLTY_CLAUDE_JSON = path.join(home, '.claude.json')
+  if (!process.env.JOLTY_DATA_DIR) process.env.JOLTY_DATA_DIR = path.join(home, 'jolty-data')
   const project = fs.mkdtempSync(path.join(os.tmpdir(), 'jolty-proj-'))
   fs.writeFileSync(path.join(project, 'README.md'), '# test project\n')
   // the local server behind the Jolty browser and Jolty's own tools, as the app starts it
@@ -484,5 +492,10 @@ app.whenReady().then(async () => {
 
   console.log(failures ? `\n${failures} FAILED` : '\nALL PASSED')
   await jolty.shutdown()
+  try {
+    fs.rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 })
+  } catch {
+    // something still open: npm run clean:test-temp takes it later
+  }
   app.exit(failures ? 1 : 0)
 })
