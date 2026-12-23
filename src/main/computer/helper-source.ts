@@ -5,7 +5,7 @@
 import { CAPTURE_SOURCE } from './helper-capture'
 import { UIA_SOURCE } from './helper-uia'
 
-export const HELPER_VERSION = 5
+export const HELPER_VERSION = 6
 
 export const HELPER_SOURCE = String.raw`
 using System;
@@ -144,6 +144,7 @@ class Helper
             if (cmd == "abort") { abortSeq++; Emit(D("id", req["id"], "ok", true)); continue; }
             if (cmd == "idle") { Emit(D("id", req["id"], "ok", true, "idleMs", IdleMs())); continue; }
             if (cmd == "killkey") { killVk = (int)Num(req["vk"]); killMods = (int)Num(req["mods"]); Emit(D("id", req["id"], "ok", true)); continue; }
+            if (cmd == "esc") { escArmed = Num(req["on"]) != 0; Emit(D("id", req["id"], "ok", true)); continue; }
             if (cmd == "quit") break;
             if (cmd == "grab" || cmd == "mark" || cmd == "settle" || cmd == "spot" || cmd == "elementAt") looks.Add(req); else queue.Add(req);
         }
@@ -181,6 +182,12 @@ class Helper
                 {
                     abortSeq++;
                     Emit(D("event", "kill"));
+                }
+                bool down = msg == 0x100 || msg == 0x104;
+                if (EscTwice((int)k.vkCode, down, NoMods(), lastPhys) && escArmed)
+                {
+                    abortSeq++;
+                    Emit(D("event", "stop"));
                 }
             }
         }
@@ -222,7 +229,7 @@ class Helper
             object r;
             switch (cmd)
             {
-                case "hello": r = D("version", 5, "virtual", Virtual(), "pid", Process.GetCurrentProcess().Id); break;
+                case "hello": r = D("version", 6, "virtual", Virtual(), "pid", Process.GetCurrentProcess().Id); break;
                 case "state": r = State(); break;
                 case "windows": r = Windows(); break;
                 case "windowAt": r = WindowAt((int)Num(req["x"]), (int)Num(req["y"])); break;
@@ -238,6 +245,8 @@ class Helper
                 case "mark": r = Cap.Mark(req); break;
                 case "spot": r = Cap.Spot(req); break;
                 case "settle": { int seq = abortSeq; r = Cap.Settle(req, delegate () { return abortSeq != seq; }); break; }
+                case "dryText": r = DryText(Str(req["text"])); break;
+                case "dryEsc": r = DryEsc(ToList(req["keys"])); break;
                 case "launch": r = Launch(Str(req["target"])); break;
                 case "cursor": { Win.POINT p; Win.GetCursorPos(out p); r = D("x", p.x, "y", p.y); break; }
                 case "setcursor": { Win.SetCursorPos((int)Num(req["x"]), (int)Num(req["y"])); r = D("ok", true); break; }
@@ -422,6 +431,93 @@ class Helper
         return (code >= 'a' && code <= 'z') || (code >= 'A' && code <= 'Z') || (code >= '0' && code <= '9') || code == ' ';
     }
 
+    static Win.INPUT KeyInput(ushort vk, ushort scan, uint flags)
+    {
+        var i = new Win.INPUT();
+        i.type = 1;
+        i.u.ki.wVk = vk; i.u.ki.wScan = scan; i.u.ki.dwFlags = flags;
+        return i;
+    }
+
+    /// A run of text as one list of key strokes: plain letters and digits by the window's keyboard layout, the rest as unicode, like
+    /// CharTap. Shift is held across neighbours that need it.
+    static List<Win.INPUT> TextInputs(string text, IntPtr layoutOwner)
+    {
+        uint pid;
+        IntPtr layout = Win.GetKeyboardLayout(Win.GetWindowThreadProcessId(layoutOwner, out pid));
+        bool caps = (Win.GetKeyState(0x14) & 1) != 0, held = false;
+        ushort shiftScan = (ushort)Win.MapVirtualKey(0x10, 0);
+        var list = new List<Win.INPUT>();
+        for (int n = 0; n < text.Length; n++)
+        {
+            char c = text[n];
+            short vks = IsPlain(c) ? Win.VkKeyScanEx(c, layout) : (short)-1;
+            bool key = vks != -1 && ((vks >> 8) & 0xFF) <= 1;
+            bool shift = key && ((vks >> 8) & 1) != 0;
+            if (key && caps && (c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z')) shift = !shift;
+            if (shift != held) { list.Add(KeyInput(0x10, shiftScan, shift ? 0u : 2u)); held = shift; }
+            if (key)
+            {
+                ushort vk = (ushort)(vks & 0xFF), scan = (ushort)Win.MapVirtualKey(vk, 0);
+                list.Add(KeyInput(vk, scan, 0)); list.Add(KeyInput(vk, scan, 2));
+            }
+            else if (char.IsHighSurrogate(c) && n + 1 < text.Length)
+            {
+                char low = text[++n];
+                list.Add(KeyInput(0, c, 4)); list.Add(KeyInput(0, low, 4)); list.Add(KeyInput(0, c, 4 | 2)); list.Add(KeyInput(0, low, 4 | 2));
+            }
+            else { list.Add(KeyInput(0, c, 4)); list.Add(KeyInput(0, c, 4 | 2)); }
+        }
+        if (held) list.Add(KeyInput(0x10, shiftScan, 2));
+        return list;
+    }
+
+    /// What TextInputs would press, without pressing anything (tests).
+    static object DryText(string text)
+    {
+        var list = new ArrayList();
+        foreach (var i in TextInputs(text, Win.GetForegroundWindow())) list.Add(new int[] { i.u.ki.wVk, i.u.ki.wScan, (int)i.u.ki.dwFlags });
+        return D("keys", list);
+    }
+
+    // ---------------------------------------------------------------- Esc twice: only while Jolty asked for it, and never swallowed
+    static volatile bool escArmed = false;
+    static long escAt = 0;
+    static bool escUp = true;
+
+    /// One key going down on the real keyboard. True on the second bare Esc within half a second of the first, let go in between.
+    static bool EscTwice(int vk, bool down, bool bare, long at)
+    {
+        if (!down) { if (vk == 0x1B) escUp = true; return false; }
+        if (vk != 0x1B || !bare) { escAt = 0; return false; }
+        if (!escUp) return false;
+        escUp = false;
+        bool twice = escAt != 0 && (at - escAt) * 1000.0 / Stopwatch.Frequency <= 500;
+        escAt = twice ? 0 : at;
+        return twice;
+    }
+
+    static bool NoMods()
+    {
+        foreach (int vk in new int[] { 0x10, 0x11, 0x12, 0x5B, 0x5C }) if ((Win.GetAsyncKeyState(vk) & 0x8000) != 0) return false;
+        return true;
+    }
+
+    /// Runs [vk, down, bare, ms] through EscTwice, without a keyboard (tests).
+    static object DryEsc(IList keys)
+    {
+        var list = new ArrayList();
+        long at = escAt; bool up = escUp;
+        escAt = 0; escUp = true;
+        foreach (object o in keys)
+        {
+            var k = (IList)o;
+            list.Add(EscTwice((int)Num(k[0]), Num(k[1]) != 0, Num(k[2]) != 0, 1 + (long)(Num(k[3]) * Stopwatch.Frequency / 1000)));
+        }
+        escAt = at; escUp = up;
+        return D("stops", list);
+    }
+
     static void CharTap(int code, int hold, IntPtr layoutOwner)
     {
         if (IsPlain(code))
@@ -506,7 +602,7 @@ class Helper
                 Win.GetCursorPos(out cur);
                 if (haveInj && (Math.Abs(cur.x - lastInj.x) > 4 || Math.Abs(cur.y - lastInj.y) > 4)) return Fin(i, n, "user", lateSum / Math.Max(1, i), lateMax, null);
             }
-            if (guard != IntPtr.Zero && (kind == "k" || kind == "c") && Win.GetForegroundWindow() != guard) return Fin(i, n, "foreground", lateSum / Math.Max(1, i), lateMax, null);
+            if (guard != IntPtr.Zero && (kind == "k" || kind == "c" || kind == "t") && Win.GetForegroundWindow() != guard) return Fin(i, n, "foreground", lateSum / Math.Max(1, i), lateMax, null);
             double late = sw.Elapsed.TotalMilliseconds - t;
             if (late < 0) late = 0;
             lateSum += late; if (late > lateMax) lateMax = late;
@@ -529,6 +625,12 @@ class Helper
                         uint f = (Num(e[3]) == 0 ? 2u : 0u) | (Num(e[4]) != 0 ? 1u : 0u);
                         KeyEv(vk, (ushort)Win.MapVirtualKey(vk, 0), f);
                         if (Num(e[3]) != 0) heldKeys[vk] = Num(e[4]) != 0; else heldKeys.Remove(vk);
+                        break;
+                    }
+                case "t":
+                    {
+                        var arr = TextInputs(Str(e[2]), guard != IntPtr.Zero ? guard : Win.GetForegroundWindow()).ToArray();
+                        Win.SendInput((uint)arr.Length, arr, Marshal.SizeOf(typeof(Win.INPUT)));
                         break;
                     }
                 case "c": CharTap((int)Num(e[2]), (int)Num(e[3]), guard != IntPtr.Zero ? guard : Win.GetForegroundWindow()); break;

@@ -18,6 +18,8 @@ export interface GrabOptions {
   /** the chat whose model works from this picture: remembered, to tell later what changed. A region without it is a zoom. */
   key?: string
   skipSame?: boolean
+  /** a look at the same region no older than this (the one that found the screen still) is good enough */
+  reuseMs?: number
 }
 
 export interface Capturer {
@@ -25,7 +27,7 @@ export interface Capturer {
   /** `region` is physical pixels of the display; `cursor` physical pixels of the desktop */
   grab(display: DisplayInfo, region: Rect | undefined, cursor: { x: number; y: number } | undefined, o?: GrabOptions): Promise<Shot>
   /** remembers how a region looks right before an action */
-  mark?(key: string, region: Rect): Promise<void>
+  mark?(key: string, region: Rect, reuseMs?: number): Promise<void>
   /** waits until a region stopped changing */
   settle?(key: string, region: Rect, t: SettleTimes): Promise<Settled>
   /** share of a spot that no longer looks like the chat's last picture; -1 when that picture does not show it */

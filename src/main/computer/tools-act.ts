@@ -2,6 +2,8 @@
 // hands it to the helper in one piece; the gate in service.ts decides first whether it may run at all.
 import { tr } from '@shared/i18n'
 import { clickPoint, chordPlan, clickPlan, dragPlan, later, movePlan, parseCombo, planEnd, scrollPlan, typeDuration, typePlan, type Button, type Ev } from './plan'
+import { finalClick, finalKeys, finalText, type Final } from './final'
+import { brisk } from './human'
 import { appLabel, isTerminal, reachesPastApp, secretField } from './policy'
 import { answer, LOOK } from './look'
 import { num, obj, str, UserError, type ToolDef } from './result'
@@ -30,6 +32,18 @@ const needFront = (st: HelperState): WinInfo => {
   return st.foreground
 }
 
+/** Skydive: what the model marked itself counts, on top of what Jolty recognises. */
+const marked = (v: unknown): Final | undefined => (v === 'send' || v === 'delete' ? v : undefined)
+
+/** Skydive: the name of the control about to be clicked. A program that takes long to say is not waited for. */
+async function nameUnder(svc: ComputerService, x: number, y: number): Promise<string | undefined> {
+  let timer: NodeJS.Timeout | undefined
+  const late = new Promise<null>((r) => (timer = setTimeout(r, 400, null)))
+  const el = await Promise.race([svc.input.elementAt(x, y).catch(() => null), late])
+  clearTimeout(timer)
+  return el?.name
+}
+
 /** Which display a coordinate refers to, for the approval text; empty on a single monitor. */
 const onDisplay = (svc: ComputerService, v: View): string => (svc.capturer.displays().length > 1 ? ` on display ${v.display.index}` : '')
 
@@ -45,7 +59,7 @@ export const ACT_TOOLS: ToolDef[] = [
     async run(svc, s, a) {
       const st = await svc.begin(s, 'read')
       const { at, w, label } = await target(svc, s, a)
-      const mode = svc.host.settings().human
+      const mode = svc.human(s)
       svc.announce(tr("Mută cursorul"))
       await svc.readingPause(s, st)
       await svc.perform(s, movePlan(st, at, mode, svc.rng, w))
@@ -67,12 +81,16 @@ export const ACT_TOOLS: ToolDef[] = [
       svc.checkFront(s, st)
       const aim = await target(svc, s, a)
       const { w, h, label } = aim
-      const mode = svc.host.settings().human
+      const mode = svc.human(s)
       const land = clickPoint(aim.at, mode, svc.rng, w, h)
       const win = await svc.input.windowAt(land.x, land.y)
       checkCovered(aim, win)
       const what = `${count === 2 ? 'Double-click' : count === 3 ? 'Triple-click' : btn === 'left' ? 'Click' : `${btn[0].toUpperCase()}${btn.slice(1)}-click`} in ${win?.exe || 'a window'}`
       await svc.authorize(s, win, st, { title: what, detail: `${win?.title ?? ''} at ${label}${onDisplay(svc, svc.ensureView(s))}` })
+      if (mode === 'skydive' && btn === 'left') {
+        const name = aim.control?.node.name ?? (await nameUnder(svc, land.x, land.y))
+        await svc.lastCall(s, finalClick(name) ?? marked(a.confirm), win, name)
+      }
       const now = await fresh(svc, s)
       svc.announce(tr("Click în {app}", { app: win ? appLabel(win) : '?' }), win)
       const hit = s.tree && !aim.control ? svc.input.elementAt(land.x, land.y).catch(() => null) : undefined
@@ -80,7 +98,7 @@ export const ACT_TOOLS: ToolDef[] = [
       const mods = typeof a.hold === 'string' && a.hold ? parseCombo(a.hold) : []
       const path = movePlan(now, land, mode, svc.rng, w)
       const arrive = planEnd(path)
-      const click = later(clickPlan(btn, count, mode, svc.rng), arrive + (mode === 'fast' ? 10 : 25))
+      const click = later(clickPlan(btn, count, mode, svc.rng), arrive + (mode === 'skydive' ? 0 : mode === 'fast' ? 10 : 25))
       const last = planEnd(click)
       const events: Ev[] = [
         ...path,
@@ -106,7 +124,8 @@ export const ACT_TOOLS: ToolDef[] = [
       const to = svc.physical(s, num(a.to_x, 'to_x'), num(a.to_y, 'to_y'))
       const btn = button(a.button)
       svc.checkFront(s, st)
-      const mode = svc.host.settings().human
+      const mode = svc.human(s)
+      if (mode === 'skydive') svc.overlay.avoid?.([from, to])
       const start = clickPoint(from, mode, svc.rng)
       const end = clickPoint(to, mode, svc.rng)
       const w1 = await svc.input.windowAt(start.x, start.y)
@@ -118,7 +137,7 @@ export const ACT_TOOLS: ToolDef[] = [
       await svc.readingPause(s, now)
       const approach = movePlan(now, start, mode, svc.rng)
       const arrive = planEnd(approach)
-      const events: Ev[] = [...approach, ...later(dragPlan(start, end, btn, mode, svc.rng), arrive + (mode === 'fast' ? 10 : between(svc, 40, 140)))]
+      const events: Ev[] = [...approach, ...later(dragPlan(start, end, btn, mode, svc.rng), arrive + (brisk(mode) ? 10 : between(svc, 40, 140)))]
       await svc.perform(s, events)
       svc.overlay.pulse(end.x, end.y)
       svc.acted(s)
@@ -132,7 +151,7 @@ export const ACT_TOOLS: ToolDef[] = [
     annotations: { readOnlyHint: true },
     async run(svc, s, a) {
       const st = await svc.begin(s, 'read')
-      const mode = svc.host.settings().human
+      const mode = svc.human(s)
       const dir = a.direction === undefined ? 'down' : String(a.direction)
       if (!['down', 'up', 'left', 'right'].includes(dir)) throw new UserError('"direction" is down, up, left or right')
       const amount = Math.round(num(a.amount, 'amount', { def: 3, min: 1, max: 40 }))
@@ -143,7 +162,7 @@ export const ACT_TOOLS: ToolDef[] = [
         pos = (await target(svc, s, a)).at
         await svc.readingPause(s, st)
         moves.push(...movePlan(st, pos, mode, svc.rng))
-        lead = planEnd(moves) + (mode === 'fast' ? 10 : 70)
+        lead = planEnd(moves) + (brisk(mode) ? 10 : 70)
       }
       svc.announce(tr("Derulează"))
       const signed = dir === 'down' || dir === 'right' ? amount : -amount
@@ -164,14 +183,17 @@ export const ACT_TOOLS: ToolDef[] = [
       svc.checkFront(s, st)
       const fg = needFront(st)
       const terminal = isTerminal(fg)
-      const settings = svc.host.settings()
+      const settings = svc.host.settings(s.sid)
       await svc.authorize(s, fg, st, {
         title: terminal ? `Type into a terminal (${fg.exe})` : `Type in ${fg.exe}`,
         detail: body.length > 600 ? `${body.slice(0, 600)}... (${body.length} characters)` : body,
         always: terminal
       })
+      const line = terminal && s.typed?.hwnd === fg.hwnd ? s.typed.text : ''
+      if (settings.human === 'skydive') await svc.lastCall(s, finalText(body, fg, (await svc.input.focused())?.name, line) ?? marked(a.confirm), fg, body)
       const now = await fresh(svc, s)
       if (secretField(await svc.input.focused())) throw new UserError('The field that has the focus holds a password or another secret. Jolty never types there; ask the user to type it.')
+      if (terminal) s.typed = { hwnd: fg.hwnd, text: (line + body).split(/[\r\n]/).at(-1) ?? '' }
       const snippet = body.replace(/\s+/g, ' ').trim()
       svc.announce(`${tr("Scrie în {app}", { app: appLabel(fg) })}${snippet ? `: „${snippet.length > 28 ? `${snippet.slice(0, 28)}…` : snippet}”` : ''}`, fg)
       await svc.readingPause(s, now)
@@ -232,11 +254,17 @@ export const ACT_TOOLS: ToolDef[] = [
       const repeat = Math.round(num(a.repeat, 'repeat', { def: 1, min: 1, max: 20 }))
       svc.checkFront(s, st)
       const fg = needFront(st)
-      const mode = svc.host.settings().human
+      const mode = svc.human(s)
       if (reachesPastApp(vks)) await svc.confirmEach(s, { title: `Press ${pretty(combo)}`, detail: 'A shortcut with the Windows key acts on the whole PC.', always: true })
       else {
         const sends = vks.includes(0x0d) && isTerminal(fg)
         await svc.authorize(s, fg, st, { title: `Press ${pretty(combo)} in ${fg.exe}`, always: sends })
+      }
+      if (mode === 'skydive') {
+        const enter = vks.includes(0x0d)
+        const line = s.typed?.hwnd === fg.hwnd ? s.typed.text : ''
+        await svc.lastCall(s, finalKeys(vks, fg, enter ? (await svc.input.focused())?.name : undefined, line) ?? marked(a.confirm), fg, line || undefined)
+        if (enter) s.typed = undefined
       }
       const now = await fresh(svc, s)
       svc.announce(tr("Apasă {keys}", { keys: pretty(combo) }), fg)

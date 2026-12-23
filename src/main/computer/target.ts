@@ -66,6 +66,12 @@ async function byName(svc: ComputerService, s: Session, name: string): Promise<T
 }
 
 export async function target(svc: ComputerService, s: Session, a: Record<string, unknown>): Promise<Target> {
+  const t = await find(svc, s, a)
+  if (svc.skydive(s)) svc.overlay.avoid?.([t.at])
+  return t
+}
+
+async function find(svc: ComputerService, s: Session, a: Record<string, unknown>): Promise<Target> {
   if (a.ref !== undefined && a.ref !== null) return byRef(svc, s, Math.round(num(a.ref, 'ref', { min: 0 })))
   if (typeof a.name === 'string' && a.name.trim()) return byName(svc, s, a.name.trim())
   if (a.x === undefined && a.y === undefined) throw new UserError('Say where: "x" and "y" (pixels of the latest screenshot), or "ref" (from computer_ui_tree), or "name".')

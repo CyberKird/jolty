@@ -2,7 +2,7 @@
 // and parallel sessions keep running; Quit in the tray (or the updater, or Windows shutting down) really quits.
 import { app, BrowserWindow, Menu, Notification, Tray } from 'electron'
 import type { AppSettings, BackgroundState, ChatEvent } from '@shared/types'
-import { keepsRunning, quickKeyOf } from '@shared/background'
+import { keepsRunning, quickKeyOf, skydiveKeyOf } from '@shared/background'
 import { tr } from '@shared/i18n'
 import * as store from './store'
 
@@ -13,6 +13,7 @@ export interface BackgroundHost {
   quickEntry(): void
   /** the quick entry shortcut works right now */
   quickKeyBusy(): boolean
+  skydiveKeyBusy(): boolean
 }
 
 const HIDDEN_ARG = '--hidden'
@@ -36,6 +37,8 @@ export function state(): BackgroundState {
     canStartWithWindows: app.isPackaged && process.platform !== 'linux',
     quickKey: quickKeyOf(s),
     quickKeyBusy: host?.quickKeyBusy() ?? false,
+    skydiveKey: skydiveKeyOf(s),
+    skydiveKeyBusy: host?.skydiveKeyBusy() ?? false,
     quickOpens: s.quickOpens ?? 'window'
   }
 }

@@ -3,11 +3,13 @@
 // thing the model could not have foreseen: another window in front, a spot that no longer looks like its picture, the
 // user at the mouse, a refusal. Then it looks once, at the end.
 import { answer, OPENED } from './look'
-import { ACT_TOOLS } from './tools-act'
 import { fail, num, obj, TakenOver, UserError, type ToolDef, type ToolResult } from './result'
 import type { ComputerService, Session } from './service'
+import { CONFIRM, SKY } from './skydive'
 
 const DO: Record<string, string> = { click: 'computer_click', drag: 'computer_drag', scroll: 'computer_scroll', move: 'computer_mouse_move', type: 'computer_type', key: 'computer_key', focus: 'computer_focus_window', wait: 'computer_wait' }
+/** more kinds of step in Skydive */
+const SKY_DO: Record<string, string> = { ...DO, open: 'computer_open_app', show: 'computer_show' }
 const MAX_STEPS = 20
 /** No step starts after this long: one call has to end inside the engines' tool timeout. */
 const BUDGET_MS = 40000
@@ -63,7 +65,7 @@ async function expectWindow(svc: ComputerService, s: Session, want: string): Pro
     const fg = (await svc.input.state()).foreground
     if (fg && (fg.title.toLowerCase().includes(w) || fg.exe.toLowerCase().includes(w))) {
       s.seenFg = fg.hwnd
-      await svc.settle(s, { minMs: 120, quietMs: 100, hopeMs: 300, maxMs: 1500 })
+      await svc.settle(s, svc.skydive(s) ? { ...SKY.opened, hopeMs: 300, maxMs: 1500 } : { minMs: 120, quietMs: 100, hopeMs: 300, maxMs: 1500 })
       return undefined
     }
     if (Date.now() >= end) return `no window with "${want}" in its title came to the front (now ${fg ? `"${fg.title}" (${fg.exe})` : 'none'})`
@@ -71,10 +73,12 @@ async function expectWindow(svc: ComputerService, s: Session, want: string): Pro
   }
 }
 
-export const batchTool = (others: ToolDef[]): ToolDef => ({
+export const batchTool = (tools: ToolDef[], sky = false, kinds = sky ? SKY_DO : DO): ToolDef => ({
   name: 'computer_do',
   description:
-    'Runs several actions in one go and then shows the screen: the quick way when you already know the next steps (fill a form, open a menu and pick an entry, save under a name). Each step is an ordinary action with the same arguments: click, drag, scroll, move, type, key, focus (a window), wait. It stops at the first surprise and says at which step: another window came to the front, a spot no longer looks like your last picture, the user took the mouse, something was refused. When a step should bring up a new window, say so with expect_window. Prefer name or ref over x and y for steps after the screen has changed. Not for steps that send, buy, delete, install or accept something: look first, and ask the user.',
+    'Runs several actions in one go and then shows the screen: the quick way when you already know the next steps (fill a form, open a menu and pick an entry, save under a name). Each step is an ordinary action with the same arguments: click, drag, scroll, move, type, key, focus (a window), wait' +
+    (sky ? ', open (a program), show (a line or a mark on the user\'s screen)' : '') +
+    '. It stops at the first surprise and says at which step: another window came to the front, a spot no longer looks like your last picture, the user took the mouse, something was refused. When a step should bring up a new window, say so with expect_window. Prefer name or ref over x and y for steps after the screen has changed. Not for steps that send, buy, delete, install or accept something: look first, and ask the user.',
   inputSchema: obj(
     {
       steps: {
@@ -82,7 +86,7 @@ export const batchTool = (others: ToolDef[]): ToolDef => ({
         description: `1 to ${MAX_STEPS} steps, in order. Example: [{"do":"key","keys":"ctrl+s","expect_window":"Save As"},{"do":"type","text":"report.txt"},{"do":"click","name":"Save"}]`,
         items: obj(
           {
-            do: { type: 'string', enum: Object.keys(DO) },
+            do: { type: 'string', enum: Object.keys(kinds) },
             x: N('click, drag, scroll, move: pixel of your latest picture'),
             y: N('Same, from the top'),
             ref: N('Instead of x and y: control number from computer_ui_tree'),
@@ -104,6 +108,7 @@ export const batchTool = (others: ToolDef[]): ToolDef => ({
             title: T('focus: part of the window title'),
             seconds: N('wait: 0.2 to 20'),
             until: { type: 'string', enum: ['still', 'change'], description: 'wait: go on as soon as that happens' },
+            ...(sky ? { target: T('open: program name, path or link'), mark: { type: 'string', enum: ['point', 'circle', 'arrow'], description: 'show: at x and y, ref or name' }, ...CONFIRM } : {}),
             expect_window: T('Part of the title (or program name) of the window this step brings to the front. The next step waits for it, up to 5 seconds, and runs only if it came.')
           },
           ['do']
@@ -119,8 +124,8 @@ export const batchTool = (others: ToolDef[]): ToolDef => ({
     const steps = (typeof a.steps === 'string' ? parsed(a.steps) : a.steps) as Step[]
     if (!Array.isArray(steps) || !steps.length || steps.length > MAX_STEPS) throw new UserError(`"steps" is a list of 1 to ${MAX_STEPS} actions.`)
     const defs = steps.map((step, i) => {
-      const def = [...ACT_TOOLS, ...others].find((t) => t.name === DO[String(step?.do)])
-      if (!def) throw new UserError(`Step ${i + 1}: "do" is one of ${Object.keys(DO).join(', ')}. Nothing was run.`)
+      const def = tools.find((t) => t.name === kinds[String(step?.do)])
+      if (!def) throw new UserError(`Step ${i + 1}: "do" is one of ${Object.keys(kinds).join(', ')}. Nothing was run.`)
       const ok = accepts(def)
       const odd = Object.keys(step).filter((k) => k !== 'do' && k !== 'expect_window' && !ok.includes(k))
       if (odd.length) throw new UserError(`Step ${i + 1}: "${step.do}" does not take ${odd.join(', ')}. Nothing was run.`)

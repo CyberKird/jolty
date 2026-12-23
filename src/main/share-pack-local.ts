@@ -65,7 +65,7 @@ const SETTING_VALUES: Record<(typeof SETTINGS_KEYS)[number], (v: unknown) => boo
   browserOverlay: isBool,
   browserMode: (v) => ['jolty', 'auto', 'pick', 'own'].includes(v as string),
   siteTrust: (v) => ['ask', 'site', 'free'].includes(v as string),
-  computerHuman: (v) => ['max', 'normal', 'fast'].includes(v as string),
+  computerHuman: (v) => ['max', 'normal', 'fast', 'skydive'].includes(v as string),
   computerPaste: isBool,
   protectSecretFiles: isBool,
   learningLoop: isBool,

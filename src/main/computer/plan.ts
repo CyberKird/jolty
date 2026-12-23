@@ -1,7 +1,7 @@
 // Timed input events for the native helper, built from the human models in human.ts. An event is
 // [kind, ms from the start, ...]: the helper plays the whole list on a high resolution clock, so the
 // rhythm is not at the mercy of the pipe between Jolty and the helper.
-import { between, clamp, clickOffset, clickTimes, fittsMs, mousePath, scrollGaps, typeSteps, type Humanness, type PathPoint, type Pt, type Rng } from './human'
+import { between, brisk, clamp, clickOffset, clickTimes, fittsMs, mousePath, scrollGaps, typeSteps, type Humanness, type PathPoint, type Pt, type Rng } from './human'
 
 export type Button = 'left' | 'right' | 'middle'
 export type Ev =
@@ -10,6 +10,8 @@ export type Ev =
   | ['w', number, number, 0 | 1]
   | ['k', number, number, 0 | 1, 0 | 1]
   | ['c', number, number, number]
+  /** a run of text put in at once: no line breaks or tabs in it, those are keys */
+  | ['t', number, string]
 
 const BTN = { left: 'l', right: 'r', middle: 'm' } as const
 
@@ -44,6 +46,7 @@ export function clickPlan(button: Button, count: number, mode: Humanness, rng: R
 
 /** Press, carry across, let go: a drag the way a hand does it (a beat after grabbing, a beat before letting go). */
 export function dragPlan(from: Pt, to: Pt, button: Button, mode: Humanness, rng: Rng): Ev[] {
+  if (mode === 'skydive') return carryPlan(from, to, button)
   const grab = mode === 'fast' ? 20 : between(rng, 90, 190)
   const out: Ev[] = [['b', 0, BTN[button], 1]]
   const path = mousePath(from, to, { mode, rng, width: 30 })
@@ -52,6 +55,19 @@ export function dragPlan(from: Pt, to: Pt, button: Button, mode: Humanness, rng:
   out.push(...moves)
   const end = planEnd(moves)
   out.push(['b', end + (mode === 'fast' ? 20 : between(rng, 50, 130)), BTN[button], 0])
+  return out
+}
+
+/**
+ * Skydive's drag. Not one jump: a program starts a drag only after a few pixels of movement, and what the pointer passes over has to
+ * hear of it before the button comes up.
+ */
+function carryPlan(from: Pt, to: Pt, button: Button): Ev[] {
+  const STEPS = 8
+  const out: Ev[] = [['b', 0, BTN[button], 1]]
+  const at = (k: number): [number, number] => [Math.round(from.x + (to.x - from.x) * k), Math.round(from.y + (to.y - from.y) * k)]
+  for (let i = 1; i <= STEPS; i++) out.push(['m', 12 + i * 9, ...at(i / STEPS)])
+  out.push(['b', planEnd(out) + 30, BTN[button], 0])
   return out
 }
 
@@ -128,12 +144,13 @@ export function parseCombo(combo: string): number[] {
 export function chordPlan(vks: number[], repeat: number, mode: Humanness, rng: Rng): Ev[] {
   const mods = vks.filter((v) => MODIFIER_VKS.has(v))
   const keys = vks.filter((v) => !MODIFIER_VKS.has(v))
-  const fast = mode === 'fast'
+  const fast = brisk(mode)
+  const now = mode === 'skydive'
   const out: Ev[] = []
   let t = 0
   for (const m of mods) {
     out.push(['k', t, m, 1, EXTENDED.has(m) ? 1 : 0])
-    t += fast ? 8 : between(rng, 30, 90)
+    t += now ? 4 : fast ? 8 : between(rng, 30, 90)
   }
   const sets = keys.length ? keys : []
   for (let i = 0; i < Math.max(1, repeat); i++) {
@@ -141,19 +158,20 @@ export function chordPlan(vks: number[], repeat: number, mode: Humanness, rng: R
       out.push(['k', t, k, 1, EXTENDED.has(k) ? 1 : 0])
       t += fast ? 10 : clamp(between(rng, 40, 110), 40, 110)
       out.push(['k', t, k, 0, EXTENDED.has(k) ? 1 : 0])
-      t += fast ? 10 : between(rng, 25, 70)
+      t += now ? 4 : fast ? 10 : between(rng, 25, 70)
     }
-    if (i < repeat - 1) t += fast ? 30 : between(rng, 60, 150)
+    if (i < repeat - 1) t += now ? 6 : fast ? 30 : between(rng, 60, 150)
   }
   for (const m of [...mods].reverse()) {
     out.push(['k', t, m, 0, EXTENDED.has(m) ? 1 : 0])
-    t += fast ? 8 : between(rng, 20, 70)
+    t += now ? 4 : fast ? 8 : between(rng, 20, 70)
   }
   return out
 }
 
 /** Text as keystrokes: characters through the helper's layout lookup (or as unicode), Enter and Tab as keys. */
 export function typePlan(text: string, mode: Humanness, rng: Rng, typos: boolean, speedUp = 1): Ev[] {
+  if (mode === 'skydive') return textPlan(text)
   const out: Ev[] = []
   let t = 0
   for (const s of typeSteps(text, { mode, rng, typos })) {
@@ -168,6 +186,30 @@ export function typePlan(text: string, mode: Humanness, rng: Rng, typos: boolean
   return out
 }
 
+/** Characters that go in with one call, and the time between two such calls: what the user does in between is noticed, and the program keeps up. */
+const RUN = 40
+const RUN_MS = 8
+
+/** Skydive's typing: whole runs of text at once, line breaks and tabs as the keys they are. */
+function textPlan(text: string): Ev[] {
+  const out: Ev[] = []
+  let t = 0
+  for (const part of text.replace(/\r\n?/g, '\n').split(/([\n\t])/)) {
+    if (part === '\n' || part === '\t') {
+      const vk = part === '\n' ? 0x0d : 0x09
+      out.push(['k', t, vk, 1, 0], ['k', t + 8, vk, 0, 0])
+      t += 14
+      continue
+    }
+    const chars = [...part]
+    for (let i = 0; i < chars.length; i += RUN) {
+      out.push(['t', t, chars.slice(i, i + RUN).join('')])
+      t += RUN_MS
+    }
+  }
+  return out
+}
+
 /** How long a typing plan takes. */
 export const typeDuration = planEnd
 
@@ -176,6 +218,7 @@ export function simulateTyping(evs: Ev[]): string {
   const buf: string[] = []
   for (const e of evs) {
     if (e[0] === 'c') buf.push(String.fromCodePoint(e[2]))
+    else if (e[0] === 't') buf.push(...e[2])
     else if (e[0] === 'k' && e[3] === 1) {
       if (e[2] === 0x08) buf.pop()
       else if (e[2] === 0x0d) buf.push('\n')
