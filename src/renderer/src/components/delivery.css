@@ -1,0 +1,162 @@
+/* The line under a sent message (DeliveryLine.tsx) and the compaction card above the composer (Tasks.tsx). Theme tokens only. */
+
+.delivery .pending-pill {
+  min-width: 0;
+}
+.delivery-mark {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--volt);
+  animation: delivery-in 0.28s var(--ease) both;
+}
+.delivery .pending-label {
+  min-width: 0;
+}
+.delivery-why {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 34ch;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--grey);
+}
+.delivery[data-view='offline'] .delivery-mark {
+  color: var(--warning);
+}
+.delivery[data-view='failed'] {
+  color: var(--del-ink);
+}
+.delivery[data-view='failed'] .delivery-mark {
+  color: var(--critical);
+}
+/* what to do about a message that did not go is not a detail to be found by hovering */
+.delivery[data-view='failed'] .pending-acts {
+  opacity: 1;
+}
+/* the bubble of a message nobody confirmed yet: there at once, a touch lighter until it is */
+.msg-row .msg-user {
+  transition: opacity 0.2s var(--ease);
+}
+.msg-row:has(+ .delivery:is([data-view='sending'], [data-view='offline'], [data-view='failed'])) .msg-user {
+  opacity: 0.82;
+}
+@keyframes delivery-in {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+
+.compact-strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  max-width: min(100%, 940px);
+  box-sizing: border-box;
+  margin: 0 auto 8px;
+  padding: 7px 8px 7px 14px;
+  border: 1px solid var(--volt-line);
+  border-radius: 14px;
+  background: var(--volt-dim);
+  color: var(--white);
+  font: 600 12px var(--label);
+  animation: compact-in 0.3s var(--ease) both;
+}
+.compact-strip:not(.working) {
+  padding-inline-end: 14px;
+}
+.compact-strip > svg,
+.compact-strip > .spin {
+  flex: none;
+  color: var(--volt);
+}
+.compact-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.compact-line {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 7px;
+  font-variant-numeric: tabular-nums;
+}
+.compact-line > span + span::before {
+  content: '·';
+  margin-inline-end: 7px;
+  color: var(--grey-2);
+}
+.compact-line > span + span {
+  color: var(--grey);
+  font-weight: 500;
+}
+.compact-hint {
+  color: var(--grey);
+  font-weight: 500;
+  font-size: 11.5px;
+}
+.compact-stop {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--line-2);
+  border-radius: 9px;
+  background: transparent;
+  color: var(--white);
+  cursor: pointer;
+  transition: border-color 0.18s var(--ease), background 0.18s var(--ease);
+}
+.compact-stop:hover,
+.compact-stop:focus-visible {
+  border-color: var(--volt);
+  background: var(--s2);
+}
+.compact-strip.failed {
+  border-color: var(--critical);
+  color: var(--del-ink);
+}
+.compact-strip.failed > svg {
+  color: var(--critical);
+}
+.compact-strip.stopped {
+  border-color: var(--line-2);
+  background: var(--s2);
+}
+.compact-strip.stopped > svg {
+  color: var(--grey);
+}
+@keyframes compact-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@media (max-width: 760px) {
+  /* the parts wrap here: a dot at the start of a line says nothing */
+  .compact-line > span + span::before {
+    content: none;
+  }
+  .compact-line {
+    column-gap: 12px;
+  }
+  .delivery-why {
+    max-width: 18ch;
+  }
+  html.remote .compact-stop {
+    width: 40px;
+    height: 40px;
+  }
+}
+:is(html.reduce-motion, html.low-power, html.motion-reduced) :is(.delivery-mark, .compact-strip) {
+  animation: none;
+}

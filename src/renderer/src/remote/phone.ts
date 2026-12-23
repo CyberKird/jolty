@@ -94,6 +94,9 @@ export function setupPhone(): void {
   phoneSounds()
   keepWake()
   window.addEventListener('jolty:resync', resync)
+  const line = (): void => useStore.setState({ online: document.documentElement.dataset.link !== 'down' })
+  window.addEventListener('jolty:link', line)
+  line()
 }
 
 /**
@@ -112,7 +115,7 @@ function resync(): void {
   keepWake()
   const s = useStore.getState()
   // what was running or asked is told again by the PC: forget the old picture first, so a turn that ended while away does not stay "running"
-  useStore.setState({ status: {}, permissions: {} })
+  useStore.setState({ status: {}, permissions: {}, compactions: {}, delivery: {} })
   void s.loadProfiles()
   void s.loadSessions()
   void s.loadUsage()

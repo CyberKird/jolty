@@ -35,6 +35,7 @@ import { nativeBrowser } from './jbrowser/native'
 import { nativeComputer } from './computer/native'
 import { capComputerMode } from './computer/policy'
 import { afterStop } from './stop-gate'
+import { MESSAGE_ID } from '@shared/outbox'
 import { drop, rewind as rewindFolder, snapshot } from './checkpoints'
 import { cutBefore, dropSummary, type BranchCut } from '@shared/branch'
 import { PowerGuard, systemShutdown } from './power'
@@ -601,6 +602,14 @@ export class Jolty {
       if (e.status !== 'running') this.learnReport(e.sessionId)
       if (e.status !== 'running') this.onTurnEnd(e.sessionId)
     }
+    if (e.type === 'compacting') {
+      if (!e.active) this.compacting.delete(e.sessionId)
+      else if (!this.compacting.has(e.sessionId)) {
+        this.compacting.add(e.sessionId)
+        e.before ??= this.ctxUsed.get(e.sessionId)
+      }
+    }
+    if (e.type === 'status' && e.status !== 'running') this.compacting.delete(e.sessionId)
     if (e.type === 'compacting' && !e.active && e.failed) for (const w of [...this.compactFailWaiters]) w(e.sessionId)
     if (e.type === 'turnOut') {
       const c = this.turnClock.get(e.sessionId)
@@ -884,7 +893,10 @@ export class Jolty {
   private handing = new Map<string, Promise<void>>()
 
   /** A message to a chat, at any moment: every engine takes it into the turn that runs or sends it itself as soon as it can (EngineSession.send). */
-  async sendMessage(sessionId: string, text: string, attachments: Attachment[] = [], display?: string, parallel = false, auto = false): Promise<void> {
+  async sendMessage(sessionId: string, text: string, attachments: Attachment[] = [], display?: string, parallel = false, auto = false, itemId?: unknown): Promise<void> {
+    // the window's own id for the message; one that is already in the chat is a repeat (the answer to it was lost with the phone's line)
+    const userId = typeof itemId === 'string' && MESSAGE_ID.test(itemId) ? itemId : randomUUID()
+    if (userId === itemId && this.transcript(sessionId).some((i) => i.id === userId)) return
     const earlier = this.handing.get(sessionId)
     let handedOver!: () => void
     const mine = new Promise<void>((r) => (handedOver = r))
@@ -896,7 +908,7 @@ export class Jolty {
     }
     const silent = (): boolean => this.announced.get(sessionId) === mine && this.announced.delete(sessionId)
     try {
-      await this.deliver(earlier, handedOver, sessionId, text, attachments, display, parallel, auto)
+      await this.deliver(earlier, handedOver, sessionId, text, attachments, display, parallel, auto, userId)
       if (silent()) this.send({ type: 'status', sessionId, status: 'idle' })
     } catch (err) {
       // an engine that failed has said so itself
@@ -908,11 +920,26 @@ export class Jolty {
     }
   }
 
-  private async deliver(earlier: Promise<void> | undefined, handedOver: () => void, sessionId: string, text: string, attachments: Attachment[], display: string | undefined, parallel: boolean, auto: boolean): Promise<void> {
+  private async deliver(earlier: Promise<void> | undefined, handedOver: () => void, sessionId: string, text: string, attachments: Attachment[], display: string | undefined, parallel: boolean, auto: boolean, userId: string): Promise<void> {
+    const stops = this.stopCount.get(sessionId)
     const s = this.liveSession(sessionId)
+    // in the chat before anything that takes time (the computer helper, the project's git state, describing pictures, starting the
+    // engine): every window and phone sees at once that Jolty has it
+    const prepared = prepareAttachments(attachments)
+    const queued = this.busy.has(sessionId) || this.compacting.has(sessionId)
+    // only a moved chat's first message reads the history as it was before it
+    const before = s.meta.handoffPending ? [...this.transcript(sessionId)] : []
+    this.stopped.delete(sessionId)
+    this.onEngineEvent({
+      type: 'item',
+      sessionId,
+      item: { kind: 'user', id: userId, text: display ?? text,
+        images: prepared.images.map((a) => ({ name: a.name, dataUrl: `data:${a.mime};base64,${a.data}` })),
+        files: prepared.files.map((f) => ({ name: f.name, mime: f.mime })), ...(auto ? { auto: true } : {}), at: Date.now() }
+    })
+    this.onEngineEvent({ type: 'delivery', sessionId, itemId: userId, state: queued ? 'queued' : 'received' })
     // the user writes again after a Stop: their started sessions may wake this chat again
     if (!auto) this.leadWake.resume(sessionId)
-    this.stopped.delete(sessionId)
     nativeComputer.newTurn(sessionId)
     // Stop switched this chat's computer tools off for the turn that was running; its toggle is still on
     if (s.meta.computer) await nativeComputer.setEnabled(sessionId, true).catch(() => undefined)
@@ -921,7 +948,7 @@ export class Jolty {
       const from = this.findMeta(s.meta.handoffFrom ?? '') || s.meta
       const fromProfile = store.loadProfiles().find((p) => p.id === from.profileId)
       display ??= text
-      text = brief(from, fromProfile, this.transcript(sessionId), await gitState(s.meta.cwd), text)
+      text = brief(from, fromProfile, before, await gitState(s.meta.cwd), text)
       s.meta.handoffPending = undefined
       this.saveMeta(s.meta)
     }
@@ -933,8 +960,6 @@ export class Jolty {
       this.sideBriefs.delete(sessionId)
     }
     for (const wake of [...(this.steerWaiters.get(sessionId) ?? [])]) wake()
-    const stops = this.stopCount.get(sessionId)
-    const prepared = prepareAttachments(attachments)
     // the user's own words, not the history a moved chat carries; a greeting alone leaves the neutral name for the next message to replace
     const said = display ?? text
     if ((s.meta.title === tr('Conversație nouă') || s.meta.title === 'Conversație nouă') && (attachments.length || !isGreeting(said))) {
@@ -943,14 +968,6 @@ export class Jolty {
       this.send({ type: 'meta', sessionId, meta: s.meta })
       void this.autoTitle(sessionId, said)
     }
-    const userId = randomUUID()
-    this.onEngineEvent({
-      type: 'item',
-      sessionId,
-      item: { kind: 'user', id: userId, text: display ?? text,
-        images: prepared.images.map((a) => ({ name: a.name, dataUrl: `data:${a.mime};base64,${a.data}` })),
-        files: prepared.files.map((f) => ({ name: f.name, mime: f.mime })), ...(auto ? { auto: true } : {}), at: Date.now() }
-    })
     // every few messages the model is reminded to save what it learned (see learning.ts); a temporary chat leaves nothing behind
     const nudge = s.meta.temporary || store.loadSettings().learningLoop === false ? undefined : learningNudge(s.meta.engine, this.transcript(sessionId).filter((i) => i.kind === 'user').length)
     // Gemini cannot open a path on this PC: every file goes up to its page, video and audio included
@@ -1003,6 +1020,7 @@ export class Jolty {
 
   /** dryRun: only says what would change, so the UI offers undo only where there is something to undo */
   async rewind(sessionId: string, itemId: string, dryRun = false): Promise<{ files: string[]; insertions: number; deletions: number }> {
+    await this.dropAhead(sessionId)
     const r = await this.rewindFiles(sessionId, itemId, dryRun)
     if (dryRun) return r
     const what = r.files.length ? `${r.files.length} ${r.files.length === 1 ? tr("fișier") : tr("fișiere")} (+${r.insertions} -${r.deletions})` : tr("nimic de schimbat")
@@ -1064,6 +1082,7 @@ export class Jolty {
 
   /** The chat goes back to right before the user message: what came after is dropped, files too when asked. */
   async undoTo(sessionId: string, itemId: string, files: boolean): Promise<BranchResult> {
+    await this.dropAhead(sessionId)
     const meta = this.branchable(sessionId)
     if (this.busy.has(sessionId)) throw new Error(tr("Oprește răspunsul curent înainte să revii la un mesaj."))
     const cut = cutBefore(this.transcript(sessionId), itemId)
@@ -1090,6 +1109,7 @@ export class Jolty {
 
   /** A new chat with the conversation up to right before the user message; the original stays as it is. */
   async forkAt(sessionId: string, itemId: string): Promise<BranchResult & { meta: SessionMeta }> {
+    await this.dropAhead(sessionId)
     const src = this.branchable(sessionId)
     const cut = cutBefore(this.transcript(sessionId), itemId)
     const r = await this.cutEngine(src, cut)
@@ -1112,8 +1132,52 @@ export class Jolty {
     return { meta, text: cut.text, files: 0, exact: r.exact }
   }
 
+  /** chats being compacted now */
+  private compacting = new Set<string>()
+
+  /**
+   * The compaction the next message would wait for, while the user reads or writes (useCompactAhead). Only for a chat that is talked to:
+   * not a temporary or side chat, not a session of a lead or a schedule, not an archived one. The chat stays idle for everything else
+   * (no "finished" notification, no lead woken, no power plan held up).
+   */
+  async compactAhead(sessionId: string): Promise<boolean> {
+    const s = this.live.get(sessionId)
+    const meta = this.findMeta(sessionId)
+    if (!s?.compactAhead || !meta || meta.temporary || meta.sideOf || meta.parentId || meta.scheduled || meta.archived) return false
+    if (this.busy.has(sessionId) || this.handing.has(sessionId) || this.announced.has(sessionId) || store.loadSettings().compactAhead === false) return false
+    return s.compactAhead()
+  }
+
+  /** Going back, forking or switching works on the conversation as it is: a compaction started ahead ends first and leaves it whole. */
+  private async dropAhead(sessionId: string): Promise<void> {
+    const s = this.live.get(sessionId)
+    if (!s?.ahead?.()) return
+    this.onEngineEvent({ type: 'compacting', sessionId, active: false, stopped: true })
+    await s.cancelAhead?.()
+  }
+
+  /** Shown from the click on, not from the engine's first word: starting Claude Code or Codex again can take seconds. */
   async compact(sessionId: string): Promise<void> {
-    await this.liveSession(sessionId).compact()
+    const s = this.liveSession(sessionId)
+    // already under way
+    if (s.ahead?.()) return
+    const idle = !this.busy.has(sessionId)
+    const mine = Promise.resolve()
+    if (idle) {
+      this.stopped.delete(sessionId)
+      this.announced.set(sessionId, mine)
+      this.send({ type: 'status', sessionId, status: 'running' })
+      this.onEngineEvent({ type: 'compacting', sessionId, active: true })
+    }
+    const silent = (): boolean => idle && this.announced.get(sessionId) === mine && this.announced.delete(sessionId)
+    try {
+      await s.compact()
+    } catch (err) {
+      if (idle && this.compacting.has(sessionId)) this.onEngineEvent({ type: 'compacting', sessionId, active: false, failed: true })
+      throw err
+    } finally {
+      if (silent()) this.send({ type: 'status', sessionId, status: 'idle' })
+    }
   }
 
   /**
@@ -1126,9 +1190,18 @@ export class Jolty {
     const before = this.ctxUsed.get(sessionId) ?? 0
     if (isAcp(meta.engine) || before < COMPACT_MIN) return undefined
     if (this.busy.has(sessionId)) throw new Error(tr("Conversația lucrează deja."))
+    const ahead = this.live.get(sessionId)?.ahead?.()
+    if (ahead) {
+      // what the caller wants is being done: a second one would throw the first away and pay for it again
+      await ahead
+      const after = this.ctxUsed.get(sessionId) ?? before
+      return { before, after, ...(after < before ? {} : { failed: true }) }
+    }
     let release = (): void => undefined
-    // a compaction the engine reports as failed, or one that says nothing for 2.5 minutes, ends the wait: the caller then switches the
-    // other way (a new chat with a short brief) instead of the switch hanging for minutes and being tried again
+    // a compaction the engine reports as failed, or one that is not under way after 2.5 minutes, ends the wait: the caller then switches
+    // the other way (a new chat with a short brief). One that is still being written is waited for, up to 10 minutes (the chat shows it
+    // with its time, and it can be stopped): giving up half way would pay for the summary and throw it away
+    const started = Date.now()
     let failed = false
     const finished = new Promise<void>((resolve) => {
       const done = (): void => {
@@ -1145,10 +1218,15 @@ export class Jolty {
         failed = true
         done()
       }
-      const timer = setTimeout(() => {
+      const check = (): void => {
+        if (this.compacting.has(sessionId) && Date.now() - started < 600e3) {
+          timer = setTimeout(check, 5e3)
+          return
+        }
         failed = true
         done()
-      }, 150e3)
+      }
+      let timer = setTimeout(check, 150e3)
       release = done
       this.idleWaiters.add(onIdle)
       this.compactFailWaiters.add(onFail)
@@ -1454,6 +1532,7 @@ export class Jolty {
     // a lead the user stopped stays stopped: its sessions do not wake it until the user writes
     this.leadWake.pause(sessionId)
     this.denyComputerAsks(sessionId)
+    if (this.compacting.has(sessionId)) this.onEngineEvent({ type: 'compacting', sessionId, active: false, stopped: true })
     if (this.announced.delete(sessionId) && !working) this.send({ type: 'status', sessionId, status: 'idle' })
     if (working) {
       for (const it of this.transcript(sessionId)) {
@@ -1475,6 +1554,7 @@ export class Jolty {
   }
 
   async setModel(sessionId: string, model: string): Promise<void> {
+    await this.dropAhead(sessionId)
     const s = this.live.get(sessionId)
     if (s) await s.setModel(model)
     const meta = s?.meta || this.meta(sessionId)
@@ -1689,6 +1769,7 @@ export class Jolty {
    * - anything else: a new chat that carries the visible history over
    */
   async handoff(sessionId: string, targetProfileId: string, model?: string, effort?: string, fresh = false): Promise<SessionMeta> {
+    await this.dropAhead(sessionId)
     const src = this.meta(sessionId)
     if (src.temporary) throw new Error(tr("O conversație temporară nu poate fi mutată pe alt cont: nu se salvează nimic din ea."))
     const srcProfile = store.loadProfiles().find((p) => p.id === src.profileId)

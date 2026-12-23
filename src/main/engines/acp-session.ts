@@ -18,7 +18,7 @@ export async function initializeAcp(rpc: JsonRpcProcess): Promise<AcpObject> {
   }))
 }
 
-type Said = { text: string; images: Attachment[] }
+type Said = { text: string; images: Attachment[]; id?: string }
 type Pending = { rpcId: number | string; options: AcpObject[]; timer: NodeJS.Timeout }
 
 export class AcpSession implements EngineSession {
@@ -41,9 +41,16 @@ export class AcpSession implements EngineSession {
   private stale = false
   private pending = new Map<string, Pending>()
   private events: AcpEvents
+  /** the turn under way is the agent's compaction command */
+  private compacting = false
 
   constructor(readonly meta: SessionMeta, private profile: Profile, private host: EngineHost, private launch: AcpLaunch, private agent: AcpAgent = HERMES) {
     this.events = new AcpEvents(meta.id, (e) => host.emit(e), agent.name)
+  }
+
+  /** The agent has these messages. */
+  private taken(said: Said[]): void {
+    for (const { id } of said) if (id) this.host.emit({ type: 'delivery', sessionId: this.meta.id, itemId: id, state: 'read' })
   }
 
   private async ensure(): Promise<JsonRpcProcess> {
@@ -137,16 +144,16 @@ export class AcpSession implements EngineSession {
     const batch = this.held.splice(0)
     const request = rpc
       .request('session/prompt', { sessionId: this.sessionId, prompt: [{ type: 'text', text: `/${how.command} ${batch.map((h) => h.text).join('\n\n')}` }] }, 60 * 60 * 1000)
-      .then(() => undefined, () => void this.held.unshift(...batch))
+      .then(() => this.taken(batch), () => void this.held.unshift(...batch))
     this.steers.add(request)
     void request.finally(() => this.steers.delete(request))
   }
 
-  async send(text: string, images: Attachment[] = []): Promise<void> {
+  async send(text: string, images: Attachment[] = [], clientId?: string): Promise<void> {
     // Stop shows "idle" at once, the turn ends a moment later (see interrupt): a message sent in between waits for it
     const stops = this.stops
     while (this.cancelled && this.busy && !this.closed && stops === this.stops) await new Promise((r) => setTimeout(r, 100))
-    this.held.push({ text, images })
+    this.held.push({ text, images, id: clientId })
     if (stops !== this.stops) return
     if (this.busy) return this.steer()
     this.busy = true
@@ -188,7 +195,10 @@ export class AcpSession implements EngineSession {
       if (this.cancelled || this.closed) return
       const text = said.map((s) => s.text).join('\n\n')
       const prompt = [{ type: 'text', text: mid ? `${MID_RUN_NOTE}\n\n${text}` : text }, ...said.flatMap((s) => s.images).map((i) => ({ type: 'image', mimeType: i.mime, data: i.data || '' }))]
-      const result = object(await rpc.request('session/prompt', { sessionId: this.sessionId, prompt }, 60 * 60 * 1000))
+      const asked = rpc.request('session/prompt', { sessionId: this.sessionId, prompt }, 60 * 60 * 1000)
+      this.taken(said)
+      const result = object(await asked)
+      this.compacted(false)
       await Promise.all(this.steers)
       if (result.usage) {
         const usage = object(result.usage)
@@ -203,8 +213,17 @@ export class AcpSession implements EngineSession {
       if (/session\/prompt: fără răspuns/.test(err instanceof Error ? err.message : String(err))) { this.rpc?.kill(); this.ready = undefined }
       throw err
     } finally {
+      // still open here: it was stopped or it failed
+      this.compacted(true)
       this.resolvePending()
     }
+  }
+
+  /** The agent has no signal of its own for a compaction: the end of the command's turn is the end of it. */
+  private compacted(failed: boolean): void {
+    if (!this.compacting) return
+    this.compacting = false
+    this.host.emit({ type: 'compacting', sessionId: this.meta.id, active: false, ...(failed || this.cancelled ? { failed: true } : {}) })
   }
 
   private onRequest(request: RpcRequest): void {
@@ -336,13 +355,14 @@ export class AcpSession implements EngineSession {
   async compact(): Promise<void> {
     if (!this.agent.compactCommand) throw new Error(tr("{agent} își comprimă singur conversația.", { agent: this.agent.name }))
     if (this.busy) throw new Error(tr("{agent} lucrează deja în această conversație.", { agent: this.agent.name }))
-    const sessionId = this.meta.id
-    this.host.emit({ type: 'compacting', sessionId, active: true })
+    // a message written meanwhile gets the next turn: the compaction ends with this one, not with that
+    this.compacting = true
+    this.host.emit({ type: 'compacting', sessionId: this.meta.id, active: true })
     try {
       await this.send(this.agent.compactCommand)
     } finally {
-      // the agent has no signal of its own: the command ending is the end of the compaction
-      this.host.emit({ type: 'compacting', sessionId, active: false })
+      // it never got a turn (another Stop came first)
+      this.compacted(true)
     }
   }
   async rewind(): Promise<never> { throw new Error(tr("{agent} nu păstrează copii ale fișierelor pe mesaj. Folosește git pentru a reveni.", { agent: this.agent.name })) }

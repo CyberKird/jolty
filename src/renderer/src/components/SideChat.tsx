@@ -3,13 +3,15 @@
 // Closing the panel keeps it for the session; it can be promoted to a normal chat or its answer quoted into the main composer.
 import { ArrowUp, ArrowUpRight, MessagesSquare, Quote as QuoteIcon, Square, X } from 'lucide-react'
 import { Spin } from './Spin'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { create } from 'zustand'
 import type { ChatItem, SessionMeta } from '@shared/types'
 import { isAcp } from '@shared/types'
 import { clipQuote, withQuote } from '@shared/quote'
 import { tr } from '@shared/i18n'
 import { api, errMsg, useStore } from '../store'
+import { sendChat, useWithOutbox } from '../outbox'
+import { MessageDelivery } from './DeliveryLine'
 import { usePresence } from '../usePresence'
 import { MessageItem } from './Messages'
 import { ModelPicker, useAllModels } from './ModelPicker'
@@ -79,7 +81,7 @@ export function SideChat({ session }: { session: SessionMeta }) {
   const profiles = useStore((s) => s.profiles)
   const toast = useStore((s) => s.toast)
   const draft = useSide((s) => s.drafts[mainId])
-  const items = useStore((s) => (side ? s.transcripts[side.id] : undefined)) || EMPTY
+  const items = useWithOutbox(useStore((s) => (side ? s.transcripts[side.id] : undefined)) || EMPTY, side?.id)
   const running = useStore((s) => (side ? s.status[side.id] === 'running' : false))
   const able = useMemo(() => profiles.filter((p) => !isAcp(p.engine)), [profiles])
   const groups = useAllModels(able)
@@ -130,13 +132,7 @@ export function SideChat({ session }: { session: SessionMeta }) {
     const q = said.trim()
     if (!q || !side || running) return
     if (said === text) setText('')
-    useStore.getState().onEvent({ type: 'status', sessionId: side.id, status: 'running' })
-    try {
-      await api.sessions.send(side.id, q)
-    } catch (err) {
-      useStore.getState().onEvent({ type: 'status', sessionId: side.id, status: 'error', error: errMsg(err) })
-      toast(errMsg(err), true)
-    }
+    await sendChat(side.id, q)
   }
 
   // a selection asked about from the conversation: a dictated question goes out once the side chat can take it, a bare quote
@@ -234,7 +230,10 @@ export function SideChat({ session }: { session: SessionMeta }) {
         )}
         {side && !items.length && <div className="side-empty">{tr("Întreabă ceva despre conversație. Răspunsul nu ajunge în ea și nu costă contextul ei.")}</div>}
         {items.map((it) => (
-          <MessageItem key={it.id} item={it} live={running} streaming={running && it === items[items.length - 1]} />
+          <Fragment key={it.id}>
+            <MessageItem item={it} live={running} streaming={running && it === items[items.length - 1]} />
+            {it.kind === 'user' && <MessageDelivery sessionId={side!.id} item={it} last={it === items[items.length - 1]} running={running} onEdit={(t) => setText(t)} />}
+          </Fragment>
         ))}
         {running && <div className="side-empty"><Spin size={14} /></div>}
         {answer && (

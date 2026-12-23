@@ -1,6 +1,6 @@
 // The agent's own task list above the composer, like the Claude app: one quiet line with the
 // progress and the current step, opening into the full checklist.
-import { Check, ChevronUp } from 'lucide-react'
+import { Check, ChevronUp, CircleAlert, Square } from 'lucide-react'
 import { Spin } from './Spin'
 import { useEffect, useState } from 'react'
 import { capability } from '@shared/complexity'
@@ -10,6 +10,7 @@ import { api, errMsg, fmtTokens, useStore } from '../store'
 import { useAllModels } from './ModelPicker'
 import { tr } from '@shared/i18n'
 import { compactView, RESULT_MS } from '@shared/compaction'
+import { workElapsed } from '@shared/work-status'
 import { Collapse } from './Collapse'
 import { StepIcon } from './PlanInline'
 import { StripClock } from './WorkStatus'
@@ -29,8 +30,16 @@ export function useNow(on: boolean): number {
   return now
 }
 
-/** A conversation is being compacted: a pill with a spinner above the composer, then the result for a few seconds. */
-export function CompactStrip({ sessionId }: { sessionId: string }) {
+/** The time a compaction has taken so far: it ticks by itself, and a screen reader is not told every second. */
+function CompactClock({ since }: { since: number }) {
+  return <span aria-hidden>{workElapsed(useNow(true) - since)}</span>
+}
+
+/**
+ * A conversation is being compacted: a card above the composer with the time, what is being summarized and, when the engine says it, how
+ * much is written (there is no percentage to show: no engine knows how long the summary will be). Then the result for a few seconds.
+ */
+export function CompactStrip({ sessionId, onStop }: { sessionId: string; onStop?: () => void }) {
   const state = useStore((s) => s.compactions[sessionId])
   const [, tick] = useState(0)
   // the result goes away by itself: one re-render when its time is up
@@ -44,15 +53,36 @@ export function CompactStrip({ sessionId }: { sessionId: string }) {
   const text =
     view === 'working'
       ? tr("Compactez conversația...")
+      : view === 'stopped'
+        ? tr("Compactare oprită. Conversația a rămas întreagă.")
       : view === 'failed'
         ? tr("Compactarea nu a reușit.")
         : state.before && state.after
           ? tr("Compactat: {before} la {after} tokeni", { before: fmtTokens(state.before), after: fmtTokens(state.after) })
           : tr("Conversația a fost compactată.")
   return (
-    <div className={`compact-strip ${view}`} role="status" aria-live="polite">
-      {view === 'working' ? <Spin size={13} /> : <Check size={13} />}
-      <span>{text}</span>
+    <div
+      className={`compact-strip ${view}`}
+      role="status"
+      aria-live="polite"
+      title={view === 'working' ? tr("Modelul rezumă conversația într-un singur apel, ca să facă loc în context. La una lungă poate dura câteva minute.") : undefined}
+    >
+      {view === 'working' ? <Spin size={15} /> : view === 'done' ? <Check size={14} aria-hidden /> : view === 'failed' ? <CircleAlert size={14} aria-hidden /> : <Square size={11} aria-hidden />}
+      <span className="compact-text">
+        <span className="compact-line">
+          <span>{text}</span>
+          {view === 'working' && <CompactClock since={state.since} />}
+          {view === 'working' && state.before ? <span>{tr("{n} tokeni în context", { n: fmtTokens(state.before) })}</span> : null}
+          {view === 'working' && state.chars ? <span>{tr("{n} caractere scrise", { n: fmtTokens(state.chars) })}</span> : null}
+          {view === 'done' && state.took && state.took > 1000 ? <span>{workElapsed(state.took)}</span> : null}
+        </span>
+        {view === 'working' && <span className="compact-hint">{tr("Poți scrie în continuare: mesajele pleacă imediat ce termină.")}</span>}
+      </span>
+      {view === 'working' && onStop && (
+        <button type="button" className="compact-stop" onClick={onStop} title={tr("Oprește compactarea; conversația rămâne cum este")} aria-label={tr("Oprește compactarea; conversația rămâne cum este")}>
+          <Square size={11} fill="currentColor" />
+        </button>
+      )}
     </div>
   )
 }

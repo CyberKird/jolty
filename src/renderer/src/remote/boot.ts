@@ -97,6 +97,9 @@ function linkPill(link: Link): void {
   let timer: ReturnType<typeof setTimeout> | undefined
   link.onState = (up) => {
     clearTimeout(timer)
+    // a message sent now says that it waits for the line (remote/phone.ts keeps it in the store)
+    document.documentElement.dataset.link = up ? 'up' : 'down'
+    window.dispatchEvent(new Event('jolty:link'))
     if (up) {
       sessionStorage.removeItem(UPDATING)
       pill.classList.remove('on')

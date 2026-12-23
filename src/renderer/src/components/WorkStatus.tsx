@@ -26,7 +26,7 @@ function useActivityNow(sessionId: string, now: number, turn: number | undefined
   const items = st.transcripts[sessionId] || EMPTY
   const quiet = useQuiet(items)
   const drafts = Object.values(st.drafts[sessionId] || {}).sort((a, b) => a.at - b.at)
-  const act = activityFor(items, st.permissions[sessionId] || NONE, drafts, runningChildren(st.sessions, st.status).get(sessionId) ?? 0, quiet)
+  const act = activityFor(items, st.permissions[sessionId] || NONE, drafts, runningChildren(st.sessions, st.status).get(sessionId) ?? 0, quiet, st.compactions[sessionId]?.active)
   const ran = act.step ? now - stepSince(act.step, now) : 0
   // a step that began with the turn has the turn's time already: its own would only repeat it
   const own = ran >= LONG_STEP_MS && now - (turn || now) - ran > 5000

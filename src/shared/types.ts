@@ -1,4 +1,6 @@
 // Types shared by the main process, the preload bridge and the renderer.
+import type { CompactEvent } from './compaction'
+import type { DeliveryState } from './outbox'
 import type { ScheduledTask, TaskInput } from './schedule'
 import type { ModelScore } from './scores'
 import type { PrivacySummary } from './nanogpt'
@@ -352,7 +354,9 @@ export type ChatEvent =
   /** how full the model's context window is after the last request */
   | { type: 'context'; sessionId: string; used: number; window?: number }
   /** a conversation is being compacted (active) or just was (before and after are context tokens when the engine says) */
-  | { type: 'compacting'; sessionId: string; active: boolean; before?: number; after?: number; failed?: boolean }
+  | ({ type: 'compacting'; sessionId: string } & CompactEvent)
+  /** where a message of the user is: Jolty has it, it waits for the running turn to take it, or the model has it */
+  | { type: 'delivery'; sessionId: string; itemId: string; state: DeliveryState }
   | { type: 'update'; status: UpdateStatus }
   /** the limit resets and promotions a Claude profile holds, read with its claude.ai sign-in */
   | { type: 'resets'; resets: ClaudeResets }
@@ -535,6 +539,8 @@ export interface AppSettings {
   protectSecretFiles?: boolean
   /** every few messages the model saves what it learned to memory and skills (main/learning.ts); on unless false */
   learningLoop?: boolean
+  /** a full chat is compacted while the user reads or writes, not after the next message is sent (Claude Code); on unless false */
+  compactAhead?: boolean
   /** closing the window hides Jolty to the tray and chats, tasks and sessions keep running; unset: on in the installed app, off in dev and test runs */
   keepInBackground?: boolean
   /** the "Jolty still runs in the tray" notice was shown once */
@@ -705,7 +711,8 @@ export interface JoltyApi {
     /** every conversation from every login folder, skipping ones already in Jolty */
     importAll(): Promise<{ imported: number; failed: string[] }>
     /** parallel: the model also gets the instruction to split the job into sessions (shared/parallel.ts) */
-    send(sessionId: string, text: string, attachments?: Attachment[], parallel?: boolean): Promise<void>
+    /** `itemId`: the id the message gets in the conversation (the window shows it before it is confirmed); the same id twice is one message */
+    send(sessionId: string, text: string, attachments?: Attachment[], parallel?: boolean, itemId?: string): Promise<void>
     /** `takeBack`: the last message goes back into the box, so it is not sent if the turn has not taken it yet */
     interrupt(sessionId: string, takeBack?: boolean): Promise<void>
     setModel(sessionId: string, model: string): Promise<void>
@@ -722,6 +729,8 @@ export interface JoltyApi {
     githubAutoMerge(sessionId: string, on: boolean): Promise<void>
     /** summarize the conversation so far to free context (Claude /compact, Codex thread compaction) */
     compact(sessionId: string): Promise<void>
+    /** the compaction the engine would do at the next message, done now while the chat is idle; false when it would not do one */
+    compactAhead(sessionId: string): Promise<boolean>
     /** compacts and resolves when the engine is done; undefined when the context is too small to be worth it */
     compactAndWait(sessionId: string): Promise<{ before: number; after: number; failed?: boolean } | undefined>
     /** Claude only: the project's files go back to how they were before that user message */

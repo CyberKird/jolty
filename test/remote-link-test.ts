@@ -56,6 +56,7 @@ test('a page that subscribes after the line was up still learns what runs and wh
   ws.say({ t: 'ready', epoch: 'e1', seq: 9, resumed: false, version: '1' })
   await started
   // what the PC tells right after the line is up: no page is listening yet
+  ws.say({ t: 'ev', channel: 'jolty:event', data: { type: 'compacting', sessionId: 'a', active: true, before: 180000, ageMs: 40000 } })
   ws.say({ t: 'ev', channel: 'jolty:event', data: { type: 'status', sessionId: 'a', status: 'running', ageMs: 5000 } })
   ws.say({ t: 'ev', channel: 'jolty:event', data: { type: 'status', sessionId: 'b', status: 'running', ageMs: 0 } })
   ws.say({ t: 'ev', channel: 'jolty:event', data: { type: 'permission', sessionId: 'b', request: { id: 'r1' } } })
@@ -63,7 +64,9 @@ test('a page that subscribes after the line was up still learns what runs and wh
 
   const late: Array<Record<string, unknown>> = []
   link.listen('jolty:event', (e) => late.push(e as Record<string, unknown>))
-  assert.deepEqual(late.map((e) => `${e.type}:${e.sessionId}`).sort(), ['permission:b', 'status:a', 'status:b'])
+  assert.deepEqual(late.map((e) => `${e.type}:${e.sessionId}`).sort(), ['compacting:a', 'permission:b', 'status:a', 'status:b'])
+  const c = late.find((e) => e.type === 'compacting')!
+  assert.ok(c.before === 180000 && (c.ageMs as number) >= 40000 && (c.ageMs as number) < 43000, 'a compaction under way too, with its real start')
   const a = late.find((e) => e.type === 'status' && e.sessionId === 'a')!
   assert.ok((a.ageMs as number) >= 5000 && (a.ageMs as number) < 8000, 'the clock of a turn keeps counting from its real start')
 
@@ -72,7 +75,7 @@ test('a page that subscribes after the line was up still learns what runs and wh
   assert.equal(late.at(-1)!.status, 'idle')
   const next: Array<Record<string, unknown>> = []
   link.listen('jolty:event', (e) => next.push(e as Record<string, unknown>))
-  assert.deepEqual(next.map((e) => `${e.type}:${e.sessionId}`), ['status:a'])
+  assert.deepEqual(next.map((e) => `${e.type}:${e.sessionId}`), ['compacting:a', 'status:a'])
 })
 
 test('a question that was answered is not told again', async () => {

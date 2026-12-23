@@ -14,6 +14,7 @@ import { Sidebar } from './components/Sidebar'
 import { api, liveRows, useStore } from './store'
 import { batchDeltas } from './event-batch'
 import { liveKey } from './live-keys'
+import { setupOutbox } from './outbox'
 import { lowPower, onOsMotionChange, reduceMotion, setLowPowerMode } from './lowpower'
 import { applyTheme, setClear } from './theme'
 import { getLang, isRtl, tr } from '@shared/i18n'
@@ -136,6 +137,7 @@ export function App() {
   useEffect(() => {
     void loadProfiles()
     void loadSessions()
+    setupOutbox()
     const off = api.sessions.onEvent(batchDeltas(onEvent, () => (lowPower() ? 120 : 40)))
     // limits and 24 h spend for the sidebar meter; events keep them live afterwards
     void loadUsage()

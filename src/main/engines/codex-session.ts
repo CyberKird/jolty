@@ -64,6 +64,8 @@ export class CodexSession implements EngineSession, ThreadListener {
   private stops = 0
   /** messages the running turn has not taken yet, in order */
   private held: Any[][] = []
+  /** which of the user's messages an input is, to say when the model has it */
+  private said = new WeakMap<Any[], string>()
   /** a turn/steer request is under way */
   private steering = false
   /** the turn ended while a turn/steer was under way: how, for when the answer to it is in */
@@ -134,6 +136,14 @@ export class CodexSession implements EngineSession, ThreadListener {
     }
   }
 
+  private taken(inputs: Any[][]): void {
+    for (const i of inputs) {
+      const itemId = this.said.get(i)
+      if (itemId) this.host.emit({ type: 'delivery', sessionId: this.meta.id, itemId, state: 'read' })
+      this.said.delete(i)
+    }
+  }
+
   private get busy(): boolean {
     return Boolean(this.startPending) || this.status === 'running'
   }
@@ -148,7 +158,7 @@ export class CodexSession implements EngineSession, ThreadListener {
     }
     this.ended = undefined
     if (!this.held.length || this.stopRequested) return this.setStatus(status, error)
-    void this.startTurn(this.held.splice(0).flat())
+    void this.startTurn(this.held.splice(0))
   }
 
   /** Hands the waiting messages to the running turn. Codex refuses while it compacts or reviews: then they start the next turn. */
@@ -165,7 +175,10 @@ export class CodexSession implements EngineSession, ThreadListener {
       // not a turn that can be steered, or it ended a moment ago: endTurn sends them
     }
     this.steering = false
-    if (taken) this.held = this.held.filter((h) => !batch.includes(h))
+    if (taken) {
+      this.held = this.held.filter((h) => !batch.includes(h))
+      this.taken(batch)
+    }
     if (this.ended) this.endTurn(this.ended.status, this.ended.error)
     else if (!this.busy && this.status === 'idle') this.endTurn('idle')
     else if (taken) void this.steer()
@@ -227,8 +240,9 @@ export class CodexSession implements EngineSession, ThreadListener {
     }
   }
 
-  async send(text: string, images: Attachment[] = []): Promise<void> {
+  async send(text: string, images: Attachment[] = [], clientId?: string): Promise<void> {
     const input = [...saveImages(images).map((p) => ({ type: 'localImage', path: p })), { type: 'text', text, text_elements: [] }]
+    if (clientId) this.said.set(input, clientId)
     // Stop shows "idle" at once, the turn ends a moment later: a message sent in between waits for it
     const stops = this.stops
     for (let i = 0; this.stopRequested && this.busy && i < 100; i++) await new Promise((r) => setTimeout(r, 100))
@@ -241,10 +255,10 @@ export class CodexSession implements EngineSession, ThreadListener {
       this.held.push(input)
       return this.steer()
     }
-    await this.startTurn([...this.held.splice(0).flat(), ...input])
+    await this.startTurn([...this.held.splice(0), input])
   }
 
-  private async startTurn(input: Any[]): Promise<void> {
+  private async startTurn(inputs: Any[][]): Promise<void> {
     const operation = ++this.operation
     this.startPending = operation
     this.stopRequested = false
@@ -259,11 +273,12 @@ export class CodexSession implements EngineSession, ThreadListener {
         this.overrides.effort = this.meta.effort
         this.effortSent = true
       }
-      const params = { threadId: this.threadId, input, ...this.overrides }
+      const params = { threadId: this.threadId, input: inputs.flat(), ...this.overrides }
       this.overrides = {}
       this.pendingIdle = false
       submitted = true
       const r = await rpc.request<Any>('turn/start', params)
+      this.taken(inputs)
       if (this.operation !== operation) return
       const turn = r?.turn
       if (turn?.id && !this.completedTurns.has(turn.id) && !this.turnId) {

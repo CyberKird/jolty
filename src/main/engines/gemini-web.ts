@@ -148,7 +148,7 @@ export class GeminiWebSession implements EngineSession {
   /** how often Stop was pressed: a message still waiting for the stopped turn to wind down does not go out after another Stop */
   private stops = 0
   /** what the user wrote while Gemini worked: it goes with the next tool result, or right after the answer being written */
-  private held: { text: string; images: Attachment[] }[] = []
+  private held: { text: string; images: Attachment[]; id?: string }[] = []
   /** the model and level the page is on, so a message only touches the menu when the chat's choice changed */
   private applied: { model?: string; effort?: string } = {}
   /** tool groups the model has been told about, so the instructions go once */
@@ -257,10 +257,10 @@ export class GeminiWebSession implements EngineSession {
     return out
   }
 
-  async send(text: string, images: Attachment[] = []): Promise<void> {
+  async send(text: string, images: Attachment[] = [], clientId?: string): Promise<void> {
     const stops = this.stops
     while (this.cancelled && this.busy && !this.closed && stops === this.stops) await sleep(100)
-    this.held.push({ text, images })
+    this.held.push({ text, images, id: clientId })
     if (this.busy || stops !== this.stops) return
     this.busy = true
     this.cancelled = false
@@ -329,6 +329,8 @@ export class GeminiWebSession implements EngineSession {
   /** Everything the user has written and Gemini has not seen, as one message. */
   private takeHeld(): { text: string; images: Attachment[] } | undefined {
     const all = this.held.splice(0)
+    // it goes into the page's message box right after this
+    for (const { id } of all) if (id) this.host.emit({ type: 'delivery', sessionId: this.meta.id, itemId: id, state: 'read' })
     return all.length ? { text: all.map((h) => h.text).join('\n\n'), images: all.flatMap((h) => h.images) } : undefined
   }
 

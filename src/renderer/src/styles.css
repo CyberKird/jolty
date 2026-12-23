@@ -1084,15 +1084,6 @@ html:not(.remote) .app {
   align-items: center;
   gap: 7px;
 }
-.pending-spinner {
-  width: 10px;
-  height: 10px;
-  flex: none;
-  border: 1.5px solid var(--line-2);
-  border-top-color: var(--grey-2);
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-}
 .pending-acts {
   display: flex;
   align-items: center;
@@ -4725,25 +4716,7 @@ html:is([data-theme='glass'], [data-theme='frost']) .question-option kbd {
   gap: 14px;
 }
 
-/* compaction: the pill above the composer and the spinner on the sidebar row */
-.compact-strip {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: fit-content;
-  max-width: 100%;
-  margin: 0 auto 8px;
-  padding: 5px 12px;
-  border: 1px solid var(--volt-line);
-  border-radius: 999px;
-  background: var(--volt-dim);
-  color: var(--white);
-  font: 600 12px var(--label);
-}
-.compact-strip.failed {
-  border-color: var(--critical);
-  color: var(--del-ink);
-}
+/* compaction: the spinner on the sidebar row (the card above the composer is in components/delivery.css) */
 .compact-dot {
   flex: none;
   color: var(--volt);

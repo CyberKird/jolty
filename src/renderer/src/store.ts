@@ -23,6 +23,7 @@ import { exitMs } from './usePresence'
 import { lastIndexWhere } from '@shared/last-index'
 import { addRef, dropRef, type MsgRef } from '@shared/msg-ref'
 import type { BackupEntry } from '@shared/backup'
+import type { DeliveryState, OutMessage } from '@shared/outbox'
 import { reduceCompaction, settleCompaction, type CompactState } from '@shared/compaction'
 import type { ClaudeResets, ClaudeWebInfo } from '@shared/claude-resets'
 import { noteStamp } from './turn-stamps'
@@ -99,6 +100,12 @@ interface State {
   loadClaudeWeb(): Promise<void>
   /** conversations being compacted, and the result of the last compaction for a few seconds */
   compactions: Record<string, CompactState>
+  /** messages this window sent that are not confirmed yet, or could not be delivered (outbox.ts) */
+  outbox: OutMessage[]
+  /** where the messages of the running turns are, per conversation and message */
+  delivery: Record<string, Record<string, DeliveryState>>
+  /** the line to the PC is up (always so in the desktop window) */
+  online: boolean
   update?: UpdateStatus
   pulls: Record<string, PullState>
   toasts: Toast[]
@@ -211,6 +218,9 @@ export const useStore = create<State>((set, get) => ({
   resets: {},
   claudeWeb: {},
   compactions: {},
+  outbox: [],
+  delivery: {},
+  online: true,
   pulls: {},
   toasts: [],
   // on a narrow window the live panel floats over the chat, so it starts closed there
@@ -328,7 +338,14 @@ export const useStore = create<State>((set, get) => ({
     switch (e.type) {
       case 'item':
         if (e.item.kind === 'assistant') noteStamp(e.item.turn)
-        set((s) => ({ transcripts: { ...s.transcripts, [e.sessionId]: upsert(s.transcripts[e.sessionId] || [], e.item) } }))
+        set((s) => ({
+          transcripts: { ...s.transcripts, [e.sessionId]: upsert(s.transcripts[e.sessionId] || [], e.item) },
+          // the main process has the message: its own copy takes the place of the one shown until now
+          ...(e.item.kind === 'user' && s.outbox.some((m) => m.id === e.item.id) ? { outbox: s.outbox.filter((m) => m.id !== e.item.id) } : {})
+        }))
+        return
+      case 'delivery':
+        set((s) => ({ delivery: { ...s.delivery, [e.sessionId]: { ...s.delivery[e.sessionId], [e.itemId]: e.state } } }))
         return
       case 'transcript':
         set((s) => ({ transcripts: { ...s.transcripts, [e.sessionId]: e.items } }))
@@ -357,6 +374,11 @@ export const useStore = create<State>((set, get) => ({
           dropOldTranscripts()
           const settled = settleCompaction(get().compactions[e.sessionId])
           if (settled) set((s) => ({ compactions: { ...s.compactions, [e.sessionId]: settled } }))
+          if (get().delivery[e.sessionId])
+            set((s) => {
+              const { [e.sessionId]: _over, ...delivery } = s.delivery
+              return { delivery }
+            })
           // a finished turn has no pending approvals left
           set((s) => ({ permissions: { ...s.permissions, [e.sessionId]: [] } }))
           // finished while the user looks at something else: it stays in the Live list until opened
