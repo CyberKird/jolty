@@ -331,9 +331,18 @@ export class CodexSession implements EngineSession, ThreadListener {
           this.finishTurn()
           this.endTurn('idle')
         } else if (p.status?.type === 'systemError') {
-          this.finishTurn()
-          if (this.held.length) this.notice(tr("Conversația Codex s-a oprit cu o eroare."), 'error')
-          this.endTurn('error', tr("Conversația Codex s-a oprit cu o eroare."))
+          const fail = (): void => {
+            this.finishTurn()
+            if (this.held.length) this.notice(tr("Conversația Codex s-a oprit cu o eroare."), 'error')
+            this.endTurn('error', tr("Conversația Codex s-a oprit cu o eroare."))
+          }
+          // the turn's own end says why (a usage limit) and comes a moment later: one stop is told once, with its reason
+          const turnId = this.turnId
+          if (!turnId || this.stopRequested) return fail()
+          clearTimeout(this.endTimer)
+          this.endTimer = setTimeout(() => {
+            if (this.turnId === turnId) fail()
+          }, 1500)
         }
         return
       case 'turn/started':

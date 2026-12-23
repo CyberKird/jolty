@@ -78,6 +78,8 @@ export class LimitContinue {
   private skip = new Map<string, Set<string>>()
   /** the chat whose continuation is being handed over in this very call */
   private own?: string
+  /** the end that was held back is being passed on */
+  private passing = new Set<string>()
 
   constructor(private host: LimitHost) {}
 
@@ -127,6 +129,8 @@ export class LimitContinue {
    */
   ended(e: TurnEnd, byUser: boolean): boolean {
     const id = e.sessionId
+    // the old engine says the same end twice while the chat is being moved: that stop is already taken care of
+    if (this.moves.has(id) && !byUser && !this.passing.has(id)) return this.hits.delete(id) || true
     const hint = this.hits.get(id)
     this.hits.delete(id)
     const onlyCompact = this.compacting.delete(id)
@@ -309,7 +313,12 @@ export class LimitContinue {
       this.plan(meta, meta.limit.resetsAt, meta.limit.tries ?? 0)
       this.host.notice(id, tr("Contul {from} a ajuns la limită și niciun alt cont permis nu e liber. Jolty continuă singur la resetare, {when}.", { from, when: clock(meta.limit.resetsAt) }), 'info')
     }
-    this.host.turnEnded(e)
+    this.passing.add(id)
+    try {
+      this.host.turnEnded(e)
+    } finally {
+      this.passing.delete(id)
+    }
   }
 
   private async go(id: string, to?: LimitTarget, auto?: { over: () => boolean; moved: (history: 'full' | 'brief') => void }): Promise<void> {

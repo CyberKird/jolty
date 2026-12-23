@@ -121,13 +121,24 @@ app.whenReady().then(async () => {
   store.saveSettings({ limitAuto: false })
   const five = await start(x)
   await jolty.sendMessage(five.id, 'hello five')
-  await wait(() => ends(five.id) >= 1, 'Codex at its limit', 90000)
+  // the first "idle" can come before Codex announces its turn: the stop itself is what counts
+  await wait(() => Boolean(meta(five.id).limit), 'Codex at its limit', 90000)
+  console.log('   codex statuses:', events.flatMap((e) => (e.type === 'status' && e.sessionId === five.id ? [e.status] : [])).join(' > '))
   check(Boolean(meta(five.id).limit), `Codex says it is out of usage (${jolty.history(five.id).map((i) => (i.kind === 'notice' ? i.text : '')).filter(Boolean).join(' | ').slice(0, 160)})`)
   const back = (await jolty.limitTargets(five.id)).find((y) => y.profileId === a)
   check(Boolean(back), 'A is offered to it')
   if (back) await jolty.limitContinue(five.id, back)
   await wait(() => answered(five.id), 'five answered on A')
   check(meta(five.id).engine === 'claude' && requests('sk-aaa').some((r) => r.handoff && r.all_text.includes('hello five')), 'from Codex to Claude Code with the brief')
+
+  // by itself from Codex: its stop is told once, so there is one move
+  store.saveSettings({ limitAuto: true, limitAutoProfiles: [a] })
+  ;(jolty.limits as any).empty.clear()
+  const six = await start(x)
+  await jolty.sendMessage(six.id, 'hello six')
+  await wait(() => answered(six.id) && events.some((e) => e.type === 'status' && e.sessionId === six.id && e.status === 'idle' && meta(six.id).profileId === a), 'six answered on A', 90000)
+  check(requests('sk-aaa').filter((r) => r.all_text.includes('hello six')).length === 1 && !events.some((e) => e.type === 'status' && e.sessionId === six.id && e.status === 'error'), 'from Codex by itself: once, with no error in between')
+  store.saveSettings({ limitAuto: false })
 
   // 5. a started session, resumed at the reset by the scheduler
   limited({ 'sk-aaa': 'all' })

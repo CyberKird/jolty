@@ -38,7 +38,7 @@ function rig(o: { auto?: boolean; targets?: LimitTarget[]; refresh?: RateLimitSn
       limits.sent(meta, { id: `auto${log.sent.length}` })
     },
     notice: (_id, text) => void log.notices.push(text),
-    turnEnded: () => void log.ends++,
+    turnEnded: (e) => void (limits.ended(e, false) || log.ends++),
     auto: () => state.auto,
     working: () => state.working,
     stops: () => state.stops,
@@ -198,6 +198,21 @@ test('on: a place that fails is passed over; with none left the chat ends its tu
   assert.equal(r.log.plans.get('s'), at + RESET_MARGIN_MS)
   assert.equal(r.meta.limit?.resumeAt, at + RESET_MARGIN_MS)
   assert.equal(r.log.sent.length, 0)
+})
+
+test('an engine that reports the same stop twice does not start a second move', async () => {
+  const r = rig({ auto: true, targets: [target('b')] })
+  let open!: () => void
+  r.state.gate = new Promise((ok) => (open = ok))
+  r.ask('u1', 'x')
+  assert.equal(r.end({}), true)
+  await tick()
+  assert.equal(r.end({}), true)
+  open()
+  await tick()
+  assert.deepEqual(r.log.moves, ['b'])
+  assert.equal(r.log.sent.length, 1)
+  assert.equal(r.log.ends, 0)
 })
 
 test('Stop while it is being moved: nothing is sent, the card stays', async () => {
