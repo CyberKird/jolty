@@ -5,6 +5,7 @@ import { tr, trn } from '@shared/i18n'
 import type { SessionMeta } from '@shared/types'
 import { useInbox } from '../components/InboxBadge'
 import { BranchButton } from '../components/MergePanel'
+import { LimitStrip } from '../components/LimitStrip'
 import { RequestCard } from '../components/RequestCard'
 import { sendChat } from '../outbox'
 import { api, basename, errMsg, resetIn, timeAgo, useStore } from '../store'
@@ -164,6 +165,7 @@ function Row({ e, kind }: { e: Entry; kind: Kind }) {
     setLeaving(true)
     window.setTimeout(() => void seen(newsIds([e])).finally(() => setLeaving(false)), exitMs() + 20)
   }
+  const atLimit = kind === 'stopped' && Boolean(s.limit)
   const Icon = kind === 'finished' ? Check : kind === 'asks' ? CircleHelp : o.end === 'cut' ? Power : CircleAlert
   return (
     <article className={`inbox-row ${kind}`} data-state={leaving ? 'closed' : 'open'}>
@@ -173,12 +175,14 @@ function Row({ e, kind }: { e: Entry; kind: Kind }) {
           <X size={14} />
         </button>
       </div>
-      <div className="inbox-say">
+      {/* stopped by a usage limit: the chat's own card, with its ways to go on */}
+      {atLimit && <LimitStrip session={s} />}
+      {!atLimit && <div className="inbox-say">
         <Icon size={14} className="inbox-icon" aria-hidden />
         <div className="inbox-text">
           {kind === 'stopped' ? <Stopped s={s} o={o} /> : <span dir="auto">{(kind === 'asks' && o.asks) || s.lastSnippet || tr("Gata")}</span>}
         </div>
-      </div>
+      </div>}
       {(o.files || kids.length > 0) && (
         <div className="inbox-facts">
           {o.files ? <Files s={s} o={o} /> : null}
@@ -197,7 +201,7 @@ function Row({ e, kind }: { e: Entry; kind: Kind }) {
           ))}
         </div>
       )}
-      {kind !== 'finished' && <Reply s={s} hint={kind === 'asks' ? tr("Răspunde aici...") : tr("Scrie ca să continue...")} />}
+      {kind !== 'finished' && !atLimit && <Reply s={s} hint={kind === 'asks' ? tr("Răspunde aici...") : tr("Scrie ca să continue...")} />}
     </article>
   )
 }

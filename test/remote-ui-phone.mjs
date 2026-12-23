@@ -19,7 +19,7 @@ export async function openPhone({ port, prefix = 'jolty-remote-phone-', lang = '
   for (const [name, from] of Object.entries(files)) fs.copyFileSync(from, path.join(data, name))
   fs.writeFileSync(path.join(data, 'profiles.json'), JSON.stringify([{ id: 'p1', name: 'Tools', engine: 'claude', auth: 'subscription', color: '#d97757' }, { id: 'p2', name: 'NanoGPT', engine: 'claude', auth: 'endpoint', baseUrl: 'https://nano-gpt.com/api', models: ['zai-org/glm-5'], color: '#7aa2ff' }]))
   fs.writeFileSync(path.join(data, 'sessions.json'), JSON.stringify([{ id: 's1', profileId: 'p2', model: 'zai-org/glm-5', engine: 'claude', cwd: data, title: long, permissionMode: 'ask', createdAt: 1, updatedAt: 100 }, ...Array.from({ length: 6 }, (_, i) => ({ id: `o${i}`, profileId: 'p1', engine: 'claude', cwd: data, title: `Older ${i}`, permissionMode: 'ask', createdAt: 1, updatedAt: 50 - i }))]))
-  fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: lang, lastCwd: data }))
+  fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: lang, newChatFolder: 'last', lastCwd: data }))
   fs.writeFileSync(path.join(data, 'remote.json'), JSON.stringify({ enabled: true, port, devices: [] }))
   fs.mkdirSync(path.join(data, 'transcripts'))
   fs.writeFileSync(path.join(data, 'transcripts', 's1.json'), JSON.stringify(transcript))

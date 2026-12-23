@@ -1,6 +1,7 @@
 import { Coffee, Cpu, Trash2, Keyboard, ExternalLink, UserRound, Eye, FolderOpen, Gauge, Globe, Info, Languages, RefreshCw, Save, ShieldCheck, Sparkles, SlidersHorizontal, ZoomIn } from 'lucide-react'
 import { Spin } from '../components/Spin'
 import { useEffect, useState } from 'react'
+import { COSTLY_CHOICES, costlyFrom } from '@shared/resume-cost'
 import type { AppSettings } from '@shared/types'
 import { isAcp } from '@shared/types'
 import { AccountSettings } from './AccountSettings'
@@ -11,8 +12,10 @@ import { DiskCareCard } from './DiskCareCard'
 import { PhoneSettings } from './PhoneSettings'
 import { ThemeSettings } from './ThemeSettings'
 import { ComputerSettings } from './ComputerSettings'
+import { ConnectorsSettings } from './ConnectorsSettings'
 import { ImagePathsSettings } from './ImagePathsSettings'
 import { ChildSessionsSettings } from './ChildSessionsSettings'
+import { LimitSettings } from './LimitSettings'
 import { ProjectsSettings } from './ProjectsSettings'
 import { DictationSettings } from './DictationSettings'
 import { api, errMsg, timeAgo, useStore } from '../store'
@@ -309,6 +312,7 @@ export function SettingsPage() {
                   {tr("Gemini folosește contul tău Google din browserul Jolty, e mai lent (cam un minut) și, dacă nu merge, imaginea e descrisă de profilul automat.")}
                 </p>
               </div>
+              <LimitSettings s={s} setS={setS} />
               <ChildSessionsSettings s={s} setS={setS} />
               <label className="card row" style={{ marginBottom: 14, cursor: 'pointer' }}>
                 <input type="checkbox" checked={s.compactAhead !== false} onChange={async (e) => setS(await api.app.saveSettings({ compactAhead: e.target.checked }))} />
@@ -319,6 +323,30 @@ export function SettingsPage() {
                   </span>
                 </span>
               </label>
+              <div className="card row" style={{ marginBottom: 14, gap: 14, flexWrap: 'wrap' }}>
+                <label className="row" style={{ flex: '1 1 260px', cursor: 'pointer' }}>
+                  <input type="checkbox" checked={s.costlyChats !== false} onChange={async (e) => setS(await api.app.saveSettings({ costlyChats: e.target.checked }))} />
+                  <span>
+                    <b>{tr("Întreabă înainte de mesajele scumpe")}</b>
+                    <span className="muted small" style={{ display: 'block' }}>
+                      {tr("Când scrii într-o conversație mare după o pauză lungă, modelul o citește din nou pe toată, la preț întreg. Jolty îți propune atunci un chat nou care o are ca referință. Apare doar unde se știe cât ține cache-ul, acum la Claude.")}
+                    </span>
+                  </span>
+                </label>
+                <Select
+                  className="select"
+                  style={{ width: 'auto' }}
+                  aria-label={tr("De la câți tokeni")}
+                  title={tr("De la câți tokeni")}
+                  disabled={s.costlyChats === false}
+                  value={String(costlyFrom(s))}
+                  onChange={async (e) => setS(await api.app.saveSettings({ costlyChatTokens: Number(e.target.value) }))}
+                >
+                  {[...new Set([...COSTLY_CHOICES, costlyFrom(s)])].sort((a, b) => a - b).map((n) => (
+                    <option key={n} value={String(n)}>{tr("peste {n} tokeni", { n: `${n / 1000}k` })}</option>
+                  ))}
+                </Select>
+              </div>
               <label className="card row" style={{ marginBottom: 14, cursor: 'pointer' }}>
                 <input type="checkbox" checked={s.learningLoop !== false} onChange={async (e) => setS(await api.app.saveSettings({ learningLoop: e.target.checked }))} />
                 <span>
@@ -363,6 +391,7 @@ export function SettingsPage() {
             <>
               <BrowserSettings s={s} setS={setS} />
               <ComputerSettings s={s} setS={setS} />
+              <ConnectorsSettings setS={setS} />
             </>
           )}
           {tab === 'privacy' && (

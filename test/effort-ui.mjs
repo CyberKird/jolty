@@ -23,7 +23,7 @@ const MODELS = [
 ]
 fs.writeFileSync(path.join(data, 'profiles.json'), JSON.stringify([{ id: 'p1', name: 'Local', engine: 'claude', auth: 'endpoint', baseUrl: 'http://127.0.0.1:9', local: true, models: MODELS.map((m) => m.id), color: '#d97757' }]))
 fs.writeFileSync(path.join(data, 'sessions.json'), JSON.stringify([{ id: 's1', profileId: 'p1', engine: 'claude', model: 'five', cwd: data, title: 'Effort', permissionMode: 'ask', createdAt: 1, updatedAt: 2 }]))
-fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: 'en', lastCwd: data, theme: THEMES[0], mascot: false, lowPower: 'off' }))
+fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: 'en', newChatFolder: 'last', lastCwd: data, theme: THEMES[0], mascot: false, lowPower: 'off' }))
 fs.mkdirSync(path.join(data, 'transcripts'))
 fs.writeFileSync(path.join(data, 'transcripts', 's1.json'), JSON.stringify([{ kind: 'user', id: 'u1', text: 'Hello', at: Date.now() }, { kind: 'assistant', id: 'a1', text: 'Hi.' }]))
 

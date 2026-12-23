@@ -8,7 +8,7 @@ import fs from 'fs'
 import os from 'os'
 import path from 'path'
 import { fileURLToPath } from 'url'
-import { engineDir, type ChatEvent } from '@shared/types'
+import { engineDir, opensAuto, type ChatEvent } from '@shared/types'
 import { effortKey } from '@shared/effort-choice'
 import type { AgentViewRequest } from '@shared/agents'
 import { activeBrowser, BROWSER_EXTENSION_URL, BROWSER_TOKEN_KEY, browsers, cleanToken } from './browser'
@@ -47,7 +47,7 @@ import { RemoteScreen } from './remote-screen'
 import { stepScale, zoomFor } from './ui-scale'
 import { nativeScreenInput, nativeScreenSource } from './remote-screen-native'
 import { ScreenVideoAuto } from './remote-ffmpeg'
-import { userServerNames } from './mcp-share'
+import { cleanNames } from '@shared/connectors'
 import * as github from './github'
 import * as devInfo from './dev-info'
 import { getLang, setLang, tr } from '@shared/i18n'
@@ -135,7 +135,10 @@ function send(e: ChatEvent): void {
   if (e.type === 'status' && e.status !== 'running' && st.notifyDone !== false) head = e.status === 'error' ? tr("Jolty: s-a oprit cu o eroare") : tr("Jolty: gata")
   else if (e.type === 'permission' && st.notifyAttention !== false) head = e.request.plan ? tr("Jolty: planul așteaptă aprobarea ta") : e.request.questions ? tr("Jolty: are o întrebare pentru tine") : tr("Jolty: are nevoie de acordul tău")
   if (!head || (e.type !== 'status' && e.type !== 'permission')) return
-  const title = jolty.sessions().find((s) => s.id === e.sessionId)?.title || tr("Conversație")
+  const chat = jolty.sessions().find((s) => s.id === e.sessionId)
+  const title = chat?.title || tr("Conversație")
+  // it did not finish: its account is out of usage
+  if (e.type === 'status' && chat?.limit) head = tr("Jolty: contul a ajuns la limită")
   const n = new Notification({ title: head, body: title, silent: st.notifySound === false })
   n.on('click', background.reveal)
   n.show()
@@ -348,8 +351,10 @@ function registerIpc(): void {
   handle('sessions:forkAt', (id: string, itemId: string) => jolty.forkAt(String(id), String(itemId)))
   handle('sessions:setBrowser', (id: string, on: boolean) => jolty.setBrowser(id, on === true))
   handle('sessions:setComputer', (id: string, on: boolean) => jolty.setComputer(id, on === true))
-  handle('sessions:setMcpOff', (id: string, names: string[]) => jolty.setMcpOff(id, Array.isArray(names) ? names : []))
-  handle('sessions:connectors', () => userServerNames())
+  handle('sessions:setMcpOff', (id: string, names: unknown, enable?: unknown) => jolty.setMcpOff(String(id), names === null ? null : cleanNames(names), cleanNames([enable])[0]))
+  handle('sessions:setMcpAlways', (id: string, names: unknown) => jolty.setMcpAlways(String(id), cleanNames(names)))
+  handle('sessions:connectors', (id: string) => jolty.connectors(String(id)))
+  handle('sessions:knownConnectors', () => jolty.knownConnectors())
   // the folder comes from the chat, never from the window
   const cwdOf = (id: string): string => {
     const cwd = jolty.sessions().find((s) => s.id === id)?.cwd
@@ -441,9 +446,17 @@ function registerIpc(): void {
   handle('sessions:respond', (id: string, requestId: string, decision, answers) =>
     jolty.respond(id, requestId, decision as never, answers && typeof answers === 'object' ? (answers as Record<string, string>) : undefined)
   )
+  handle('sessions:limitTargets', (id: string) => jolty.offerTargets(String(id)))
+  handle('sessions:limitContinue', (id: string, target) => jolty.limitContinue(String(id), target && typeof target === 'object' ? target : undefined))
+  handle('sessions:limitResume', (id: string, on: unknown) => jolty.limits.resumeAtReset(String(id), on === true))
+  handle('sessions:limitDismiss', (id: string) => jolty.limits.leave(String(id)))
   handle('sessions:handoff', (id: string, target: string, model?: string, effort?: string, fresh?: boolean) =>
     jolty.handoff(id, target, typeof model === 'string' ? model : undefined, typeof effort === 'string' ? effort : undefined, fresh === true)
   )
+  handle('sessions:continueFresh', (id: string) => jolty.continueFresh(String(id)))
+  handle('sessions:resumeChoice', (id: string, choice: unknown) => {
+    if (choice === 'continue' || choice === 'mute') jolty.resumeChoice(String(id), choice)
+  })
   // a conversation removed, archived, pinned or brought back on the PC or on a phone: every window and phone reads the list again
   const listChanged = <T>(v: T): T => (send({ type: 'sessionsChanged' }), v)
   handle('sessions:remove', async (id: string) => listChanged(await jolty.removeSession(id)))
@@ -580,7 +593,11 @@ function registerIpc(): void {
     if (patch && typeof patch === 'object') delete (patch as { imageFolders?: unknown }).imageFolders
     // the same for the general Jolty folder (app:setProjectsFolder)
     if (patch && typeof patch === 'object') delete (patch as { projectsDir?: unknown }).projectsDir
+    // a list of names only, whatever the window or the phone sends
+    const lists = patch && typeof patch === 'object' ? (['mcpOffDefault', 'mcpAlwaysDefault'] as const).filter((k) => k in patch) : []
+    for (const k of lists) (patch as Record<string, unknown>)[k] = cleanNames((patch as Record<string, unknown>)[k])
     const saved = store.saveSettings(patch as never)
+    if (lists.length) void jolty.connectorDefaultsChanged()
     if (patch && typeof patch === 'object' && 'language' in patch) setLang(saved.language)
     if (patch && typeof patch === 'object' && 'remoteScreen' in patch && saved.remoteScreen !== true) remote.stopScreen()
     if (patch && typeof patch === 'object' && 'autoUpdate' in patch) updater.setAuto(saved.autoUpdate !== false)
@@ -779,7 +796,8 @@ if (!app.requestSingleInstanceLock()) {
         const effort = (engine && last?.model ? st.modelEfforts?.[effortKey(engine, last.model)] : undefined) ?? last?.effort
         // the new chat's defaults (renderer ModelPicker DEFAULT_MODE), on the model this profile used last
         const meta = await jolty.startSession({ profileId, cwd, autoProject: !cwd, model: last?.model, effort: effort || undefined, permissionMode: 'autoEdit' })
-        store.saveSettings({ lastProfileId: profileId, lastCwd: cwd })
+        // no folder chosen for this one chat does not forget the last one chosen, unless new chats open on that
+        store.saveSettings({ lastProfileId: profileId, ...(cwd || !opensAuto(st) ? { lastCwd: cwd } : {}) })
         send({ type: 'meta', sessionId: meta.id, meta })
         void jolty.sendMessage(meta.id, text).catch((err) => send({ type: 'status', sessionId: meta.id, status: 'error', error: err instanceof Error ? err.message : String(err) }))
         return meta

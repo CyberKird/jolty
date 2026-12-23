@@ -25,7 +25,7 @@ const cwd = path.join(data, 'project')
 fs.mkdirSync(cwd)
 fs.writeFileSync(path.join(data, 'profiles.json'), JSON.stringify([{ id: 'p1', name: 'Claude', engine: 'claude', auth: 'subscription', color: '#d97757' }]))
 fs.writeFileSync(path.join(data, 'sessions.json'), JSON.stringify([{ id: 's1', profileId: 'p1', engine: 'claude', engineSessionId: SID, cwd, title: 'Research run', permissionMode: 'ask', createdAt: 2, updatedAt: 2 }, { id: 's2', profileId: 'p1', engine: 'claude', cwd, title: 'Plain chat', permissionMode: 'ask', createdAt: 1, updatedAt: 1 }]))
-fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: lang, lastCwd: cwd, theme, mascot: false }))
+fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: lang, newChatFolder: 'last', lastCwd: cwd, theme, mascot: false }))
 fs.mkdirSync(path.join(data, 'transcripts'))
 fs.writeFileSync(
   path.join(data, 'transcripts', 's1.json'),

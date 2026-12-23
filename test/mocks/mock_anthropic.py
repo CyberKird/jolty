@@ -13,6 +13,27 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 LOG = sys.argv[2] if len(sys.argv) > 2 else None
 
 
+def out_of_usage(handler, tail):
+    """LIMIT_FILE: {"sk-a": "all" | "tool"} names the keys that are out of usage: at once, or after the first tool of a turn."""
+    try:
+        with open(os.environ["LIMIT_FILE"], encoding="utf8") as f:
+            limited = json.load(f)
+    except (KeyError, OSError, ValueError):
+        return False
+    auth = (handler.headers.get("authorization") or "") + (handler.headers.get("x-api-key") or "")
+    how = next((v for k, v in limited.items() if auth.endswith(k)), None)
+    if how != "all" and not (how == "tool" and "TOOL_RESULT:" in tail):
+        return False
+    body = json.dumps({"type": "error", "error": {"type": "rate_limit_error", "message": "You've hit your usage limit"}}).encode()
+    handler.send_response(429)
+    handler.send_header("content-type", "application/json")
+    handler.send_header("x-should-retry", "false")
+    handler.send_header("content-length", str(len(body)))
+    handler.end_headers()
+    handler.wfile.write(body)
+    return True
+
+
 def sse(handler, event, data):
     handler.wfile.write(f"event: {event}\ndata: {json.dumps(data)}\n\n".encode())
     handler.wfile.flush()
@@ -45,8 +66,8 @@ class H(BaseHTTPRequestHandler):
         all_text = "\n".join(flatten(m.get("content")) for m in msgs)
         if LOG:
             with open(LOG, "a") as f:
-                f.write(json.dumps({"compact": "Your task is to create a detailed summary" in last, "added": "Additional Instructions:" in last, "n_msgs": len(msgs), "from_summary": "This session is being continued from a previous" in all_text, "all_text": all_text if os.environ.get("LOG_ALL") else None, "path": path, "model": req.get("model"), "auth": (self.headers.get("authorization") or self.headers.get("x-api-key") or "")[:14],
-                                    "stream": req.get("stream"), "thinking": req.get("thinking"), "output_config": req.get("output_config"), "n_tools": len(req.get("tools") or []), "last": last[:200], "has_image": "IMAGE_BLOCK" in all_text, "desc_in_prompt": "Attached image" in all_text, "handoff": "You are taking over a conversation" in all_text,
+                f.write(json.dumps({"msg_chars": len(json.dumps(msgs)), "compact": "Your task is to create a detailed summary" in last, "added": "Additional Instructions:" in last, "n_msgs": len(msgs), "from_summary": "This session is being continued from a previous" in all_text, "all_text": all_text if os.environ.get("LOG_ALL") else None, "path": path, "model": req.get("model"), "auth": (self.headers.get("authorization") or self.headers.get("x-api-key") or "")[:14],
+                                    "stream": req.get("stream"), "thinking": req.get("thinking"), "output_config": req.get("output_config"), "n_tools": len(req.get("tools") or []), "mcp_defs": [t["name"] for t in req.get("tools") or [] if str(t.get("name")).startswith("mcp__")], "last": last[:200], "has_image": "IMAGE_BLOCK" in all_text, "desc_in_prompt": "Attached image" in all_text, "handoff": "You are taking over a conversation" in all_text,
                                     "dash_rule": "U+2014" in json.dumps(req.get("system")),
                                     "browser_tools": "jolty-browser__browser_navigate" in json.dumps(req), "unsafe_tool": "browser_run_code_unsafe" in json.dumps(req),
                                     "browser_rule": "jolty-browser tools" in json.dumps(req.get("system"))}) + "\n")
@@ -77,12 +98,16 @@ class H(BaseHTTPRequestHandler):
         # the user's turn = every message after the last assistant message
         idx = max([i for i, m in enumerate(msgs) if m.get("role") == "assistant"], default=-1)
         tail = "\n".join(flatten(m.get("content")) for m in msgs[idx + 1:])
+        if out_of_usage(self, tail):
+            return
         # WAIT_FIRST: three seconds of silence before the first word, like a model that thinks
         if "WAIT_FIRST" in tail and "TOOL_RESULT:" not in tail:
             time.sleep(3)
         # RUN_MCP=<tool name> MCP_ARGS=<json>: call any tool (an MCP tool of the app) once
         want_mcp = re.search(r"RUN_MCP=(\S+)", tail) if "TOOL_RESULT:" not in tail and req.get("tools") else None
-        want_tool = "RUN_TOOL" in tail and "TOOL_RESULT:" not in tail and req.get("tools")
+        # a model that is told what was already done does not do it again
+        told = "Actions the stopped turn already took" in tail
+        want_tool = "RUN_TOOL" in tail and "TOOL_RESULT:" not in tail and not told and req.get("tools")
         want_write = "RUN_WRITE" in tail and "TOOL_RESULT:" not in tail and req.get("tools")
         want_todo = "RUN_TODO" in tail and "TOOL_RESULT:" not in tail and req.get("tools")
         want_stream = re.search(r"RUN_STREAM=(\d+)", tail) if "TOOL_RESULT:" not in tail else None
@@ -103,8 +128,12 @@ class H(BaseHTTPRequestHandler):
         mid = "msg_mock_%d" % (abs(hash(all_text)) % 10**8)
         # BIG_CONTEXT: this answer says the context is nearly full
         size = 72000 if "BIG_CONTEXT" in tail else 100
+        # CACHED=n: this answer wrote n tokens to the one hour cache
+        cached = re.search(r"CACHED=(\d+)", tail)
+        cached = int(cached.group(1)) if cached else 0
         sse(self, "message_start", {"type": "message_start", "message": {"id": mid, "type": "message", "role": "assistant", "model": model, "content": [],
-            "stop_reason": None, "stop_sequence": None, "usage": {"input_tokens": size, "output_tokens": 1, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0}}})
+            "stop_reason": None, "stop_sequence": None, "usage": {"input_tokens": size, "output_tokens": 1, "cache_read_input_tokens": 0, "cache_creation_input_tokens": cached,
+                      **({"cache_creation": {"ephemeral_1h_input_tokens": cached, "ephemeral_5m_input_tokens": 0}} if cached else {})}}})
         if want_mcp:
             args = re.search(r"MCP_ARGS=(\{.*\})", tail)
             sse(self, "content_block_start", {"type": "content_block_start", "index": 0, "content_block": {"type": "tool_use", "id": "toolu_m" + mid, "name": want_mcp.group(1), "input": {}}})

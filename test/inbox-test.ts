@@ -2,7 +2,6 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { ChatEvent, ChatItem } from '../src/shared/types'
 import { inboxOf, needsYou, newsIds, outcomeOf, questionIn, seenWith, type TurnOutcome } from '../src/shared/inbox'
-import { isLimitError } from '../src/shared/limits'
 import { Outcomes, type OutcomeFile } from '../src/main/outcomes'
 
 const user = (id: string, extra = {}): ChatItem => ({ kind: 'user', id, text: 'go', ...extra })
@@ -51,8 +50,8 @@ test('outcome: files since the user last looked, over several turns', () => {
 })
 
 test('outcome: failures and limits, also when the engine says idle', () => {
-  assert.deepEqual(outcomeOf([user('u')], '', 1, undefined, 'socket hang up'), { at: 1, from: 'u', end: 'error', why: 'socket hang up' })
-  assert.equal(outcomeOf([user('u')], '', 1, undefined, '').end, 'error')
+  assert.deepEqual(outcomeOf([user('u')], '', 1, undefined, { error: 'socket hang up' }), { at: 1, from: 'u', end: 'error', why: 'socket hang up' })
+  assert.equal(outcomeOf([user('u')], '', 1, undefined, { error: '' }).end, 'error')
   assert.equal(outcomeOf([user('u'), notice('n', "You've hit your usage limit.", 'error')], '', 1).end, 'limit')
   // Claude: the notice, then a short answer that says the same, then idle
   const claude = [user('u'), notice('n', 'Ai atins limita abonamentului Claude pentru acest profil.', 'error'), say('a', "You've hit your limit · resets 3am")]
@@ -62,8 +61,9 @@ test('outcome: failures and limits, also when the engine says idle', () => {
   assert.equal(outcomeOf([user('u'), notice('n', 'Retry', 'warn'), say('a', 'Done.')], '', 1).end, undefined)
   assert.equal(outcomeOf([user('u'), say('a', 'Working'), notice('n', 'Claude s-a oprit: error_max_turns', 'warn')], '', 1).end, 'error')
   // a failed turn asks nothing
-  assert.equal(outcomeOf([user('u'), say('a', 'Shall I go on?')], '', 1, undefined, 'boom').asks, undefined)
-  assert.ok(isLimitError('429 Too Many Requests') && !isLimitError('file not found'))
+  assert.equal(outcomeOf([user('u'), say('a', 'Shall I go on?')], '', 1, undefined, { error: 'boom' }).asks, undefined)
+  // the engine told Jolty about the limit and left no words in the chat
+  assert.equal(outcomeOf([user('u'), say('a', 'Shall I go on?')], '', 1, undefined, { limit: true }).end, 'limit')
 })
 
 const sess = (id: string, createdAt: number, extra: { parentId?: string; archived?: boolean } = {}) => ({ id, createdAt, ...extra })
@@ -84,6 +84,9 @@ test('groups: waiting, decisions, stopped, finished; started sessions fold under
   assert.deepEqual(box.finished.map((e) => [e.session.id, e.kids.map((k) => k.id)]), [['lead', ['k1', 'k2']], ['fin', []]])
   assert.equal(box.running, 1)
   assert.equal(needsYou(box), 4)
+  // a chat that goes on by itself at the reset is shown, but does not need anyone
+  const planned = inboxOf({ sessions: [{ ...sess('p', 1), limit: { at: 1, profileId: 'x', resumeAt: 9 } }], status: {}, permissions: {}, outcomes: { p: o(1, { end: 'limit' }) } })
+  assert.deepEqual([planned.stopped.length, needsYou(planned)], [1, 0])
   assert.deepEqual(newsIds(box.finished), ['lead', 'k1', 'k2', 'fin'])
 })
 

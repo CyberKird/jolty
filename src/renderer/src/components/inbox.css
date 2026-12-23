@@ -256,6 +256,10 @@
   padding: 0;
   justify-content: center;
 }
+.inbox-row .limit-strip {
+  max-width: none;
+  margin: 12px 0 0;
+}
 html.reduce-motion :is(.inbox-row, .inbox-ask, .inbox-chev) {
   transition: none;
 }

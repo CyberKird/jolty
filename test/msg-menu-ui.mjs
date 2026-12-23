@@ -21,7 +21,7 @@ const t0 = new Date(now)
 t0.setHours(14, 5, 0, 0)
 fs.writeFileSync(path.join(data, 'profiles.json'), JSON.stringify([{ id: 'p1', name: 'Local', engine: 'claude', auth: 'endpoint', baseUrl: 'http://127.0.0.1:9', local: true, models: ['m'], color: '#d97757' }]))
 fs.writeFileSync(path.join(data, 'sessions.json'), JSON.stringify([{ id: 's1', profileId: 'p1', engine: 'claude', cwd: data, title: 'Menus', permissionMode: 'ask', createdAt: 1, updatedAt: 1 }]))
-fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: process.env.LANG_UI || 'en', lastCwd: data, theme }))
+fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: process.env.LANG_UI || 'en', newChatFolder: 'last', lastCwd: data, theme }))
 fs.mkdirSync(path.join(data, 'transcripts'))
 fs.writeFileSync(path.join(data, 'transcripts', 's1.json'), JSON.stringify([
   { kind: 'user', id: 'u1', text: 'Make the header sticky on every page', at: t0.getTime() - 3600_000 },

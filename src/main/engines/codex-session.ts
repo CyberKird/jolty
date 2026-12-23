@@ -11,6 +11,10 @@ import { codexItem, planItemSteps, saveImages } from './codex-items'
 import { JsonRpcProcess, type RpcRequest } from './jsonrpc'
 import { COPY_RULE, IMAGE_RULE, LANGUAGE_RULE, PLAN_RULES, STEER_RULE, WRITING_RULES } from './prompt'
 import type { EngineHost, EngineSession } from './types'
+import { statusOf, type ConnectorInfo } from '@shared/connectors'
+import { offFor } from '../connector-off'
+import { sharedNames } from '../connectors'
+import { isLimitError } from '@shared/limit-stop'
 import { tr } from '@shared/i18n'
 
 type Any = any
@@ -37,6 +41,39 @@ interface Usage {
   cachedInputTokens: number
   cacheWriteInputTokens: number
   outputTokens: number
+}
+
+/** The MCP servers of Codex's own configuration (config.toml of the profile and of the project), by name; empty when it cannot be read. */
+export async function codexOwnServers(rpc: JsonRpcProcess, cwd: string): Promise<Map<string, { enabled: boolean }>> {
+  try {
+    const r = await rpc.request<Any>('config/read', { cwd, includeLayers: false }, 10000)
+    return new Map(Object.entries((r?.config?.mcp_servers || {}) as Record<string, Any>).map(([n, s]) => [n, { enabled: s?.enabled !== false }]))
+  } catch {
+    return new Map()
+  }
+}
+
+/** What a Codex thread's configuration can name: its keys are dotted, so a name with a dot or a space would be read as a path. */
+const KEY = /^[A-Za-z0-9_-]+$/
+
+/** The connectors of Codex: its own, and the user's shared ones it does not already have. */
+export function codexConnectors(own: Map<string, { enabled: boolean }>): ConnectorInfo[] {
+  return [
+    ...[...own].filter(([, s]) => s.enabled).map(([name]): ConnectorInfo => ({ name, source: 'engine', status: 'unknown', ...(KEY.test(name) ? {} : { locked: true }) })),
+    ...sharedNames().filter((n) => !n.includes('.') && !own.has(n)).map((name): ConnectorInfo => ({ name, source: 'user', status: 'unknown' }))
+  ]
+}
+
+/**
+ * The thread's connector settings. A shared server Codex has under the same name in its own configuration stays Codex's: the two would be
+ * merged into one entry with a command and an address, which Codex refuses ("url is not supported for stdio") together with the whole chat.
+ * Off: an entry of its own configuration gets `enabled = false`; a plugin's server is replaced by a disabled entry of the same name.
+ */
+export function codexConnectorConfig(own: Map<string, unknown>, off: string[]): Record<string, unknown> {
+  return {
+    ...Object.fromEntries(Object.entries(codexSharedServers((n) => own.has(n) || off.includes(n))).map(([n, s]) => [`mcp_servers.${n}`, s])),
+    ...Object.fromEntries(off.filter((n) => KEY.test(n)).map((n) => (own.has(n) ? [`mcp_servers.${n}.enabled`, false] : [`mcp_servers.${n}`, { url: 'http://127.0.0.1:9/', enabled: false }])))
+  }
 }
 
 export interface ThreadListener {
@@ -96,6 +133,11 @@ export class CodexSession implements EngineSession, ThreadListener {
 
   private notice(text: string, level: 'info' | 'warn' | 'error'): void {
     this.host.emit({ type: 'item', sessionId: this.meta.id, item: { kind: 'notice', id: randomUUID(), text, level } })
+  }
+
+  /** Codex names the reason (codexErrorInfo); older ones only say it in words. The reset time comes with the account's limits. */
+  private checkLimit(error: Any): void {
+    if (error?.codexErrorInfo === 'usageLimitExceeded' || isLimitError(error?.message)) this.host.limitHit?.(this.meta.id, {})
   }
 
   private setStatus(status: 'idle' | 'running' | 'error', error?: string): void {
@@ -196,13 +238,38 @@ export class CodexSession implements EngineSession, ThreadListener {
 
   /** whether the thread's computer tools were configured for Manual mode */
   private startedManual = false
+  /** the servers of the thread changed (browser, computer, connectors): it is let go and resumed before the next turn */
+  private reload = false
+  /** the connectors that were off when the thread was loaded */
+  private loadedOff = ''
+
+  /**
+   * Codex reads a thread's configuration when it loads the thread; resuming one that is still loaded keeps the old servers (checked on
+   * 0.179). So the thread is let go first; the conversation is on disk and the resume brings it back.
+   */
+  private async letGo(rpc: JsonRpcProcess): Promise<void> {
+    this.reload = false
+    const threadId = this.threadId
+    if (!threadId) return
+    this.threadId = undefined
+    this.server.sessions.delete(threadId)
+    // the resumed thread starts on the model's own level: the chat's goes with the next turn again
+    this.effortSent = false
+    await rpc.request('thread/unsubscribe', { threadId }, 5000).catch(() => undefined)
+  }
 
   private async startThread(): Promise<JsonRpcProcess> {
     const rpc = await this.server.get()
     // computer tools are approved in the thread's config: crossing the Manual mode line needs the thread started again
     const manual = this.meta.permissionMode === 'ask'
-    if (this.threadId && !(this.meta.computer && this.startedManual !== manual)) return rpc
+    if (this.threadId && !this.reload && !(this.meta.computer && this.startedManual !== manual)) return rpc
+    // a temporary thread is nowhere on disk: once let go it could not come back
+    if (this.threadId && this.meta.temporary) return rpc
+    await this.letGo(rpc)
     this.startedManual = manual
+    const off = offFor(this.meta)
+    this.loadedOff = off.join('\n')
+    const own = await codexOwnServers(rpc, engineDir(this.meta))
     const mode = MODES[this.meta.permissionMode]
     const common = {
       cwd: engineDir(this.meta),
@@ -211,14 +278,14 @@ export class CodexSession implements EngineSession, ThreadListener {
       sandbox: mode.sandbox,
       developerInstructions: [LANGUAGE_RULE, WRITING_RULES, PLAN_RULES, STEER_RULE, COPY_RULE, IMAGE_RULE, this.meta.parentId || this.meta.scheduled ? NOBODY_WATCHING : askRule('ask_user tool of the "jolty" MCP server'), JOLTY_TOOLS_PROMPT, this.learnRule(), this.meta.browser ? browserPrompt() : '', this.meta.computer ? computerPrompt() : ''].filter(Boolean).join(' '),
       // one dotted key per server: the user's own MCP servers from config.toml stay next to them
-      config: Object.fromEntries(
-        Object.entries({
-          ...codexSharedServers(),
+      config: {
+        ...codexConnectorConfig(own, off),
+        ...Object.fromEntries(Object.entries({
           ...codexJoltyServer(this.meta.id, this.meta.permissionMode === 'ask'),
           ...(this.meta.browser ? { [BROWSER_SERVER]: this.browserConfig() } : {}),
           ...(this.meta.computer ? codexComputerServer(this.meta.id, this.meta.permissionMode === 'ask') : {})
-        }).map(([name, server]) => [`mcp_servers.${name}`, server])
-      )
+        }).map(([name, server]) => [`mcp_servers.${name}`, server]))
+      }
     }
     const resp = this.meta.engineSessionId
       ? await rpc.request<Any>('thread/resume', { threadId: this.meta.engineSessionId, ...common })
@@ -325,9 +392,18 @@ export class CodexSession implements EngineSession, ThreadListener {
           this.finishTurn()
           this.endTurn('idle')
         } else if (p.status?.type === 'systemError') {
-          this.finishTurn()
-          if (this.held.length) this.notice(tr("Conversația Codex s-a oprit cu o eroare."), 'error')
-          this.endTurn('error', tr("Conversația Codex s-a oprit cu o eroare."))
+          const fail = (): void => {
+            this.finishTurn()
+            if (this.held.length) this.notice(tr("Conversația Codex s-a oprit cu o eroare."), 'error')
+            this.endTurn('error', tr("Conversația Codex s-a oprit cu o eroare."))
+          }
+          // the turn's own end says why (a usage limit) and comes a moment later: one stop is told once, with its reason
+          const turnId = this.turnId
+          if (!turnId || this.stopRequested) return fail()
+          clearTimeout(this.endTimer)
+          this.endTimer = setTimeout(() => {
+            if (this.turnId === turnId) fail()
+          }, 1500)
         }
         return
       case 'turn/started':
@@ -347,6 +423,7 @@ export class CodexSession implements EngineSession, ThreadListener {
         if (this.completedTurns.has(t?.id) && (this.startPending || this.turnId)) return
         if (this.turnId && t?.id !== this.turnId) return
         if (t?.status === 'failed' && t.error) this.notice(t.error.message, 'error')
+        if (t?.status === 'failed') this.checkLimit(t.error)
         if (t?.status === 'interrupted') this.notice('Oprit.', 'info')
         if (this.turnUsage.totalTokens > 0) {
           this.host.recordUsage({
@@ -445,6 +522,7 @@ export class CodexSession implements EngineSession, ThreadListener {
         return
       }
       case 'error':
+        if (!p.willRetry) this.checkLimit(p.error)
         this.notice(p.willRetry ? tr("Reîncerc: {v0}", { v0: p.error?.message }) : p.error?.message || tr("Eroare Codex"), p.willRetry ? 'warn' : 'error')
         return
       default:
@@ -600,13 +678,43 @@ export class CodexSession implements EngineSession, ThreadListener {
     if (Boolean(this.meta.browser) === on) return
     this.meta.browser = on
     // thread config is fixed at start: the next message resumes the same thread with the new servers
-    if (!this.turnId) this.threadId = undefined
+    this.reload = true
   }
 
   async setComputer(on: boolean): Promise<void> {
     if (Boolean(this.meta.computer) === on) return
     this.meta.computer = on
-    if (!this.turnId) this.threadId = undefined
+    this.reload = true
+  }
+
+  /** Connectors on or off: the next turn runs on the thread resumed with the new list. */
+  async connectorsChanged(): Promise<void> {
+    if (offFor(this.meta).join('\n') !== this.loadedOff) this.reload = true
+  }
+
+  /** What the loaded thread has: this also names the servers of Codex's plugins, which are in no configuration file. */
+  async connectorStatus(): Promise<ConnectorInfo[] | undefined> {
+    const rpc = this.server.rpc
+    if (!this.threadId || !rpc || rpc.exited || this.reload) return undefined
+    try {
+      const own = await codexOwnServers(rpc, engineDir(this.meta))
+      const shared = sharedNames()
+      const off = offFor(this.meta)
+      const r = await rpc.request<Any>('mcpServerStatus/list', { threadId: this.threadId, detail: 'toolsAndAuthOnly' }, 4000)
+      return ((r?.data || []) as Any[])
+        // the disabled entries Jolty adds for connectors that are off are listed too, also the ones Codex never had
+        .filter((s) => typeof s?.name === 'string' && (own.has(s.name) || !off.includes(s.name)))
+        .map((s): ConnectorInfo => ({
+          name: s.name,
+          source: own.has(s.name) ? 'engine' : shared.includes(s.name) ? 'user' : 'plugin',
+          status: s.authStatus === 'notLoggedIn' ? 'needs-auth' : statusOf(s.serverCapabilities ? 'connected' : undefined),
+          tools: Object.keys(s.tools || {}).length,
+          // the apps of the ChatGPT account have no switch per chat
+          ...(s.name === 'codex_apps' || !KEY.test(s.name) ? { locked: true } : {})
+        }))
+    } catch {
+      return undefined
+    }
   }
 
   async setPermissionMode(mode: PermissionMode): Promise<void> {

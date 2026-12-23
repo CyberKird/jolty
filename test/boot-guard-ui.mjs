@@ -11,7 +11,7 @@ const data = fs.mkdtempSync(path.join(os.tmpdir(), 'jolty-boot-guard-'))
 const PORT = Number(process.env.BOOT_GUARD_PORT) || 47827
 fs.writeFileSync(path.join(data, 'profiles.json'), JSON.stringify([{ id: 'p1', name: 'Tools', engine: 'claude', auth: 'subscription', color: '#d97757' }]))
 fs.writeFileSync(path.join(data, 'sessions.json'), '[]')
-fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: 'en', lastCwd: data }))
+fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: 'en', newChatFolder: 'last', lastCwd: data }))
 fs.writeFileSync(path.join(data, 'remote.json'), JSON.stringify({ enabled: true, port: PORT, devices: [] }))
 
 const env = { ...process.env, JOLTY_TEST: '1', JOLTY_DATA_DIR: data }

@@ -354,7 +354,7 @@ async function run(h: ToolHost, sid: string, name: string, a: Record<string, unk
         .map((k) => {
           const problem = h.busy(k.id) ? '' : h.problem(k.id)
           // a session that failed looks idle with no answer: say why, and that a bigger model is the way out
-          const note = problem ? `\n  ENDED WITH A PROBLEM: ${problem}\n  If the model could not carry this job, start it again with complexity normal (the model of this chat).` : ''
+          const note = problem.startsWith('Stopped at the usage limit') ? `\n  NOT FINISHED: ${problem}` : problem ? `\n  ENDED WITH A PROBLEM: ${problem}\n  If the model could not carry this job, start it again with complexity normal (the model of this chat).` : ''
           return `- ${k.title} (id: ${k.id}) ${h.busy(k.id) ? 'RUNNING' : 'idle'}${k.worktree ? `, branch ${k.worktree.branch}, folder ${k.worktree.path}` : ''}\n  last answer: ${h.lastAnswer(k.id) || '(none yet)'}${note}`
         })
         .join('\n')

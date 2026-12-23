@@ -19,7 +19,7 @@ fs.writeFileSync(
   ])
 )
 fs.writeFileSync(path.join(data, 'sessions.json'), JSON.stringify([{ id: 's1', profileId: 'long', engine: 'claude', cwd: data, title: 'Uses the PC', permissionMode: 'ask', computer: true, browser: true, createdAt: 1, updatedAt: 1 }]))
-fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: 'en', lastCwd: path.join(data, 'Cursor joltarise website'), lastProfileId: process.env.PROFILE || 'long', lastComposer: { computer: true, browser: true } }))
+fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: 'en', newChatFolder: 'last', lastCwd: path.join(data, 'Cursor joltarise website'), lastProfileId: process.env.PROFILE || 'long', lastComposer: { computer: true, browser: true } }))
 fs.mkdirSync(path.join(data, 'Cursor joltarise website'), { recursive: true })
 
 const env = { ...process.env, JOLTY_TEST: '1', JOLTY_DATA_DIR: data, HOME: data, APPDATA: path.join(data, 'appdata') }

@@ -9,7 +9,7 @@ import { execFile } from 'child_process'
 import os from 'os'
 import type { ChatEvent, PowerAction, PowerPlan, PowerState, RateLimitSnapshot } from '@shared/types'
 import { tr } from '@shared/i18n'
-import { isLimitError } from '@shared/limits'
+import { isLimitError } from '@shared/limit-stop'
 import { ACTION_WHAT, DEFAULT_PLAN, DESTRUCTIVE, dueAt, sanitizePlan } from '@shared/power'
 
 export const GRACE_MS = 30_000

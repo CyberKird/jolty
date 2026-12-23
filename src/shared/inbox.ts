@@ -2,7 +2,7 @@
 // Jolty already has (events, transcripts); no model is asked.
 import type { ChatItem, PermissionRequest, SessionMeta } from './types'
 import { changesOf } from './changes'
-import { isLimitError } from './limits'
+import { isLimitError } from './limit-stop'
 import { liveRows, type LiveState } from './live'
 
 /** What is kept of a conversation from the moment a turn ends until somebody looks at it. */
@@ -81,7 +81,8 @@ const lastUser = (items: ChatItem[], written: boolean): number => {
 }
 
 /** How a turn that just ended is kept. `prev`: what nobody has looked at yet from before. */
-export function outcomeOf(items: ChatItem[], cwd: string, now: number, prev?: TurnOutcome, error?: string): TurnOutcome {
+export function outcomeOf(items: ChatItem[], cwd: string, now: number, prev?: TurnOutcome, how: { error?: string; limit?: boolean } = {}): TurnOutcome {
+  const { error, limit } = how
   const start = Math.max(0, lastUser(items, false))
   const unseen = prev?.from ? items.findIndex((i) => i.id === prev.from) : -1
   // a message the user wrote means they were here: nothing before it is news
@@ -89,12 +90,12 @@ export function outcomeOf(items: ChatItem[], cwd: string, now: number, prev?: Tu
   const turn = items.slice(start)
   const why = (error || trouble(turn)).trim()
   const answer = [...turn].reverse().find((i) => i.kind === 'assistant' && i.text.trim())
-  const asks = !why && answer?.kind === 'assistant' ? questionIn(answer.text) : ''
+  const asks = !why && !limit && answer?.kind === 'assistant' ? questionIn(answer.text) : ''
   const changes = changesOf(items.slice(from), cwd)
   return {
     at: now,
     ...(items[from] ? { from: items[from].id } : {}),
-    ...(why || error !== undefined ? { end: isLimitError(why) ? ('limit' as const) : ('error' as const), ...(why ? { why: clip(why.replace(/\s+/g, ' '), 300) } : {}) } : {}),
+    ...(why || limit || error !== undefined ? { end: limit || isLimitError(why) ? ('limit' as const) : ('error' as const), ...(why ? { why: clip(why.replace(/\s+/g, ' '), 300) } : {}) } : {}),
     ...(asks ? { asks } : {}),
     ...(changes.length
       ? {
@@ -129,7 +130,7 @@ export interface Inbox<S> {
   running: number
 }
 
-type InboxSession = Pick<SessionMeta, 'id' | 'parentId' | 'createdAt' | 'archived'>
+type InboxSession = Pick<SessionMeta, 'id' | 'parentId' | 'createdAt' | 'archived' | 'limit'>
 
 /** Sorts the conversations into the page's groups. The states are those of the Live list (live.ts). */
 export function inboxOf<S extends InboxSession>(i: {
@@ -176,8 +177,8 @@ export function inboxOf<S extends InboxSession>(i: {
   return box
 }
 
-/** The badge: how many conversations cannot go on without the user. Finished ones are only news. */
-export const needsYou = (b: Inbox<unknown>): number => b.waiting.length + b.asks.length + b.stopped.length
+/** The badge: how many conversations cannot go on without the user (one that goes on by itself at the reset can). Finished ones are only news. */
+export const needsYou = (b: Inbox<Pick<SessionMeta, 'limit'>>): number => b.waiting.length + b.asks.length + b.stopped.filter((e) => !e.session.limit?.resumeAt).length
 
 /** Every conversation the page shows as news: what "mark all as seen" clears (approvals and questions stay). */
 export const newsIds = <S extends InboxSession>(entries: InboxEntry<S>[]): string[] => entries.flatMap((e) => [e.session.id, ...e.kids.map((k) => k.id)])

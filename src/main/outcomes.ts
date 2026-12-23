@@ -51,11 +51,11 @@ export class Outcomes {
   }
 
   /** `stopped`: the user pressed Stop, so there is nothing to tell them. */
-  ended(meta: Pick<SessionMeta, 'id' | 'cwd' | 'sideOf'>, items: ChatItem[], how: { stopped?: boolean; error?: string } = {}): void {
+  ended(meta: Pick<SessionMeta, 'id' | 'cwd' | 'sideOf'>, items: ChatItem[], how: { stopped?: boolean; error?: string; limit?: boolean } = {}): void {
     delete this.running[meta.id]
     if (meta.sideOf) return
     if (how.stopped) return this.patch({ [meta.id]: null })
-    this.patch({ [meta.id]: outcomeOf(items, meta.cwd, Date.now(), this.outcomes[meta.id], how.error) })
+    this.patch({ [meta.id]: outcomeOf(items, meta.cwd, Date.now(), this.outcomes[meta.id], how) })
   }
 
   /** Somebody looked at it (or it is gone): a lead takes the finished sessions it started with it. */

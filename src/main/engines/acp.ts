@@ -5,6 +5,9 @@ import { JsonRpcProcess } from './jsonrpc'
 import { collectHistory, AcpEvents, list, object, str, type AcpObject } from './acp-events'
 import { AcpSession, initializeAcp, type AcpLaunch } from './acp-session'
 import { HERMES, type AcpAgent } from './acp-agent'
+import { hermesHome } from './hermes-runtime'
+import type { ConnectorInfo } from '@shared/connectors'
+import { acpConnectors } from '../connectors'
 import { tr } from '@shared/i18n'
 
 /** Drives an external agent that speaks ACP (Hermes, OpenCode): its own model, key, tools and approvals. */
@@ -21,6 +24,10 @@ export class AcpDriver implements EngineDriver {
     rpc.on('request', (r) => rpc.respondError(r.id, tr("Cerere indisponibilă în timpul verificării")))
     try { return await run(rpc, await initializeAcp(rpc)) }
     finally { this.probes.delete(rpc); rpc.kill() }
+  }
+
+  async connectors(_profile: Profile, cwd: string): Promise<ConnectorInfo[]> {
+    return acpConnectors(this.agent.engine, cwd, hermesHome())
   }
 
   createSession(profile: Profile, meta: SessionMeta, host: EngineHost): EngineSession {

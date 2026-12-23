@@ -13,12 +13,17 @@ import type {
   SessionMeta,
   TurnUsage
 } from '@shared/types'
+import type { LimitHint } from '@shared/limit-stop'
+
+import type { ConnectorInfo } from '@shared/connectors'
 
 /** What an engine session needs from the rest of the app. */
 export interface EngineHost {
   emit(e: ChatEvent): void
   recordUsage(u: TurnUsage): void
   recordLimits(s: RateLimitSnapshot): void
+  /** the running turn cannot go on: the account is out of usage. Said before the turn's last status */
+  limitHit?(sessionId: string, hint: LimitHint): void
   /** questions with choices for the user; undefined when dismissed or stopped */
   askUser?(sessionId: string, questions: AskQuestion[], signal?: AbortSignal): Promise<Record<string, string> | undefined>
 }
@@ -53,8 +58,10 @@ export interface EngineSession {
   setBrowser(on: boolean): Promise<void>
   /** computer use: the screen, mouse and keyboard of the PC as MCP tools */
   setComputer(on: boolean): Promise<void>
-  /** connectors switched off for this chat (Claude only) */
-  setMcpOff?(names: string[]): Promise<void>
+  /** the chat's list of connectors that are off (meta.mcpOff, or the default from the settings) changed: apply it, now or as soon as nothing runs */
+  connectorsChanged?(): Promise<void>
+  /** the connectors the running engine has now, with their status; undefined when it does not run */
+  connectorStatus?(): Promise<ConnectorInfo[] | undefined>
   respond(requestId: string, decision: PermissionDecision): void
   close(): Promise<void>
 }
@@ -82,5 +89,7 @@ export interface EngineDriver {
   /** puts away an engine conversation an undo replaced (archived, so it can still be found) */
   retire?(profile: Profile, engineSessionId: string, cwd: string): Promise<void>
   limits(profile: Profile): Promise<RateLimitSnapshot | undefined>
+  /** the connectors a chat in `cwd` gets, from the configuration; engines that load none leave it out */
+  connectors?(profile: Profile, cwd: string): Promise<ConnectorInfo[]>
   shutdown(): Promise<void>
 }

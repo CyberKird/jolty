@@ -34,6 +34,7 @@ const list = [
   mk('ask', 'Alege baza de date', 'crm'),
   mk('dec', 'Pregătește publicarea 0.44', 'jolty', { lastSnippet: 'Totul e pregătit.' }),
   mk('lim', 'Traduce documentația', 'docs', { profileId: 'p2', engine: 'codex' }),
+  mk('lim2', 'Sortează facturile', 'facturi', { limit: { at: now - 4 * H, profileId: 'p1', resetsAt: now + H } }),
   mk('cut', 'Reindexează biblioteca foto', 'poze'),
   mk('fin', 'Repară autentificarea', 'website', { lastSnippet: 'Am reparat reînnoirea tokenului și am adăugat un test pentru ea.' }),
   mk('lead', 'Raport de dimineață', 'rapoarte', { scheduled: true, lastSnippet: 'Cele două părți sunt gata și îmbinate.' }),
@@ -46,6 +47,7 @@ write('outcomes.json', {
   outcomes: {
     dec: { at: now - 3 * H, asks: 'Vrei să public versiunea 0.44.0 acum sau aștept până după testul pe telefon?', files: 3, add: 41, del: 12, names: ['package.json', 'CHANGELOG.md', 'src/main/updater.ts'] },
     lim: { at: now - 4 * H, end: 'limit', why: "You've hit your usage limit. Try again at 6:00 AM." },
+    lim2: { at: now - 4.5 * H, end: 'limit' },
     fin: { at: now - 2 * H, files: 7, add: 184, del: 63, names: ['src/auth/refresh.ts', 'src/auth/session.ts'] },
     lead: { at: now - 1 * H },
     k1: { at: now - 1.5 * H, files: 2, add: 20, del: 1, names: ['vanzari.md'] },
@@ -54,7 +56,7 @@ write('outcomes.json', {
   running: { cut: now - 5 * H }
 })
 fs.mkdirSync(path.join(data, 'transcripts'))
-for (const s of list.slice(0, 9)) write(`transcripts/${s.id}.json`, [{ kind: 'user', id: `u-${s.id}`, text: s.title }, { kind: 'assistant', id: `a-${s.id}`, text: s.lastSnippet || 'Lucrez.' }])
+for (const s of list.slice(0, 10)) write(`transcripts/${s.id}.json`, [{ kind: 'user', id: `u-${s.id}`, text: s.title }, { kind: 'assistant', id: `a-${s.id}`, text: s.lastSnippet || 'Lucrez.' }])
 const ts = path.join(data, 'fake-ts.json')
 write('fake-ts.json', { state: 'Running', dns: 'pc.example.ts.net', serve: {} })
 
@@ -92,7 +94,7 @@ try {
   }
   await size(1440, 900)
   const count = win.locator('.inbox-count')
-  assert.equal((await count.innerText()).trim(), '3', 'a decision, a limit and a cut off chat')
+  assert.equal((await count.innerText()).trim(), '4', 'a decision, two limits and a cut off chat')
   assert.match(await win.locator('.nav-item').first().innerText(), /Te așteaptă/, 'first in the list')
   ok('the night is still there after a restart, counted in the sidebar')
 
@@ -101,6 +103,7 @@ try {
   const row = (t) => win.locator('.inbox-row', { hasText: t }).first()
   assert.match(await row('Pregătește publicarea').innerText(), /Vrei să public versiunea 0\.44\.0 acum/)
   assert.match(await row('Traduce documentația').innerText(), /Limita contului a fost atinsă/)
+  assert.ok(await row('Sortează facturile').locator('.limit-strip').getByText('Reia la resetare').count(), 'the ways to go on after a limit')
   assert.match(await row('Reindexează').innerText(), /Jolty s-a închis în timp ce lucra/)
   assert.match(await row('Repară autentificarea').innerText(), /7 fișiere modificate\s*\+184\s*-63/)
   assert.equal(await win.locator('.inbox-row.finished').count(), 2, 'the sessions of the lead are folded under it')
@@ -114,7 +117,7 @@ try {
   await win.waitForSelector('.inbox-ask .permission', { timeout: 60000 })
   await say('ask', `RUN_MCP=AskUserQuestion MCP_ARGS=${JSON.stringify({ questions: [{ question: 'Ce bază de date folosim?', header: 'Stocare', multiSelect: false, options: [{ label: 'SQLite', description: 'Un fișier, fără server' }, { label: 'Postgres', description: 'Server separat' }] }] })}`)
   await win.waitForSelector('.inbox-ask .question', { timeout: 60000 })
-  assert.equal((await count.innerText()).trim(), '5')
+  assert.equal((await count.innerText()).trim(), '6')
   for (const theme of ['volt', 'glass', 'frost']) {
     await win.evaluate((t) => window.jolty.app.saveSettings({ theme: t }).then(() => window.dispatchEvent(new Event('jolty:settings'))), theme)
     await pause(400)
@@ -178,6 +181,8 @@ try {
   assert.ok(!fs.existsSync(proof), 'nothing ran before the yes')
   const first = win.locator('.inbox-ask', { hasText: 'Curăță build-urile' }).locator('.permission .btn.primary')
   await first.scrollIntoViewIfNeeded()
+  // the cards let clicks through again a moment after the list changed
+  await pause(700)
   const at = await first.boundingBox()
   const click = () => win.mouse.click(at.x + at.width / 2, at.y + at.height / 2)
   await click()
@@ -234,7 +239,7 @@ try {
   await win.locator('.nav-item').first().click()
   await win.waitForSelector('.inbox-bar .btn')
   await win.locator('.inbox-row.stopped .inbox-x').first().click()
-  await win.waitForFunction(() => document.querySelectorAll('.inbox-row.stopped').length === 1)
+  await win.waitForFunction(() => document.querySelectorAll('.inbox-row.stopped').length === 2)
   await win.locator('.inbox-bar .btn').click()
   await win.waitForSelector('.inbox-empty')
   assert.equal(await win.locator('.inbox-count, .inbox-news').count(), 0)

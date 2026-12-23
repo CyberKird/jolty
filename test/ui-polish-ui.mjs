@@ -21,7 +21,7 @@ fs.writeFileSync(path.join(data, 'profiles.json'), JSON.stringify([{ id: 'p1', n
 const good = [{ id: 's1', profileId: 'p1', engine: 'claude', cwd: data, title: 'Recovered chat', permissionMode: 'ask', createdAt: 1, updatedAt: 1 }]
 fs.writeFileSync(path.join(data, 'sessions.json.bak'), JSON.stringify(good))
 fs.writeFileSync(path.join(data, 'sessions.json'), '[{"id":"s1","tit')
-fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: LANG, lastCwd: data, theme: THEME, reduceMotion: CALM, mascot: false, lowPower: 'off' }))
+fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: LANG, newChatFolder: 'last', lastCwd: data, theme: THEME, reduceMotion: CALM, mascot: false, lowPower: 'off' }))
 fs.mkdirSync(path.join(data, 'transcripts'))
 fs.writeFileSync(path.join(data, 'transcripts', 's1.json'), JSON.stringify([{ kind: 'user', id: 'u1', text: 'Hello' }, { kind: 'assistant', id: 'a1', text: 'Hi' }]))
 

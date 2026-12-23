@@ -16,7 +16,7 @@ const project = path.join(root, 'project')
 for (const d of [data, project, path.join(root, 'home'), path.join(root, 'appdata')]) fs.mkdirSync(d, { recursive: true })
 fs.writeFileSync(path.join(data, 'profiles.json'), JSON.stringify([{ id: 'mock', name: 'Mock', engine: 'claude', auth: 'endpoint', isDefaultDir: true, baseUrl: `http://127.0.0.1:${port}`, models: ['mock-model'], vision: false, color: '#e0a23b' }]))
 fs.writeFileSync(path.join(data, 'secrets.json'), JSON.stringify({ mock: { enc: false, value: 'sk-mock' } }))
-fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: 'ro', lastCwd: project, lastProfileId: 'mock', keepInBackground: true, quickKey: KEY }))
+fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: 'ro', newChatFolder: 'last', lastCwd: project, lastProfileId: 'mock', keepInBackground: true, quickKey: KEY }))
 
 const log = path.join(root, 'mock.log')
 const mock = spawn('python', [path.resolve('test/mocks/mock_anthropic.py'), String(port), log], { stdio: 'ignore', windowsHide: true })

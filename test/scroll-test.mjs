@@ -11,7 +11,7 @@ fs.writeFileSync(path.join(data, 'sessions.json'), JSON.stringify([
   { id: 's1', profileId: 'p1', engine: 'claude', cwd: data, title: 'Scroll', permissionMode: 'ask', createdAt: 2, updatedAt: 2 },
   { id: 's2', profileId: 'p1', engine: 'claude', cwd: data, title: 'Long', permissionMode: 'ask', createdAt: 1, updatedAt: 1 }
 ]))
-fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: 'en', lastCwd: data }))
+fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: 'en', newChatFolder: 'last', lastCwd: data }))
 fs.mkdirSync(path.join(data, 'transcripts'))
 const items = Array.from({ length: 60 }, (_, i) => ({ kind: i % 2 ? 'assistant' : 'user', id: `i${i}`, text: `Message ${i}\n\n` + 'Some longer text to make the message tall. '.repeat(12) }))
 fs.writeFileSync(path.join(data, 'transcripts', 's1.json'), JSON.stringify(items))

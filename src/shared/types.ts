@@ -1,6 +1,7 @@
 // Types shared by the main process, the preload bridge and the renderer.
 import type { CompactEvent } from './compaction'
 import type { TurnOutcome } from './inbox'
+import type { LimitStop, LimitTarget } from './limit-stop'
 import type { DeliveryState } from './outbox'
 import type { ScheduledTask, TaskInput } from './schedule'
 import type { PicData, PicInfo } from './image-paths'
@@ -8,6 +9,8 @@ import type { ModelScore } from './scores'
 import type { PrivacySummary } from './nanogpt'
 import type { ClaudeResets, ClaudeWebInfo } from './claude-resets'
 import type { RemoteStatus, WakeConfig, WakeStatus, WakeTest } from './remote'
+
+import type { ChatConnectors } from './connectors'
 
 export type EngineKind = 'claude' | 'codex' | 'hermes' | 'opencode' | 'gemini'
 
@@ -142,6 +145,16 @@ export interface Attachment {
   size?: number
 }
 
+/** How big a conversation was after its last call to the model, and how long the provider keeps it cached (shared/resume-cost.ts). */
+export interface ChatContext {
+  used: number
+  window?: number
+  /** when that call ended (ms) */
+  at: number
+  /** how long the prompt cache lives (ms), as the engine reports it; missing where it says nothing */
+  ttl?: number
+}
+
 export interface SessionMeta {
   id: string
   profileId: string
@@ -160,8 +173,14 @@ export interface SessionMeta {
   browser?: boolean
   /** Computer use: the model may see the screen and operate the user's PC (mouse, keyboard, windows) */
   computer?: boolean
-  /** MCP servers (connectors) switched off for this chat, by name; Claude only */
+  /** MCP servers (connectors) switched off for this chat, by name; unset: the default from the settings (AppSettings.mcpOffDefault) applies */
   mcpOff?: string[]
+  /** connectors switched off in Claude Code itself for this folder that the user switched on here: lifted there when the engine starts */
+  mcpEnable?: string[]
+  /** connectors whose tools are in the context from the first message (all others: when the model needs them); unset: the default (AppSettings.mcpAlwaysDefault) */
+  mcpAlways?: string[]
+  /** connectors the model has used in this chat: the first use of each is told in the chat */
+  mcpUsed?: string[]
   /** temporary chat: lives only in memory, never listed or written to disk, and its engine files are wiped when it ends */
   temporary?: boolean
   /** side chat of this main session: temporary, read-only, never listed in the sidebar */
@@ -174,6 +193,12 @@ export interface SessionMeta {
   handoffFrom?: string
   /** moved here but not sent yet: the history goes out with the user's first message */
   handoffPending?: boolean
+  /** a new chat that points at this earlier one (which stays as it is): its first message carries a brief of it, built on this PC */
+  refFrom?: string
+  /** the last known size of the conversation and when it was read; kept so a chat opened days later still knows it */
+  ctx?: ChatContext
+  /** what the person answered when asked about resuming this big old chat: never ask here again, or go on (and when) */
+  resumeAsk?: { muted?: boolean; continuedAt?: number }
   /** `computer` was taken over from the lead session: its questions follow the lead's permission mode when that one is stricter */
   computerFromLead?: boolean
   /** the lead session that started this one with start_session */
@@ -188,6 +213,10 @@ export interface SessionMeta {
   scheduled?: boolean
   /** first line of the last answer as plain text, kept when a turn ends: the second line of the sidebar row (older sessions have none) */
   lastSnippet?: string
+  /** its last turn stopped at the account's usage limit, and nothing was sent since (shared/limit-stop.ts) */
+  limit?: LimitStop
+  /** engine conversations this chat had on other accounts: part of it, so never imported as chats of their own */
+  pastEngineIds?: string[]
 }
 
 /** A conversation the user removed this run: Jolty keeps it until it closes so it can be reopened. */
@@ -284,6 +313,9 @@ export interface AskQuestion {
   multiSelect?: boolean
 }
 
+/** A new chat opens without a folder, on the automatic project, whatever folder was chosen last. */
+export const opensAuto = (s: Pick<AppSettings, 'autoProject' | 'newChatFolder'>): boolean => s.autoProject !== false && s.newChatFolder !== 'last'
+
 /** The folder the chat's engine runs in and files its history under. */
 export const engineDir = (m: Pick<SessionMeta, 'cwd' | 'engineCwd'>): string => m.engineCwd ?? m.cwd
 /** The chat has no project yet: the model still has to pick one. */
@@ -363,7 +395,7 @@ export type ChatEvent =
   /** output tokens the running turn has produced so far, as the engine reports them (Claude: at the end of each model message; Codex: with its token updates) */
   | { type: 'turnOut'; sessionId: string; out: number }
   /** how full the model's context window is after the last request */
-  | { type: 'context'; sessionId: string; used: number; window?: number }
+  | { type: 'context'; sessionId: string; used: number; window?: number; /** when the call behind it ended (now, when missing) */ at?: number; /** the cache's lifetime, when the engine says it */ ttl?: number }
   /** a conversation is being compacted (active) or just was (before and after are context tokens when the engine says) */
   | ({ type: 'compacting'; sessionId: string } & CompactEvent)
   /** where a message of the user is: Jolty has it, it waits for the running turn to take it, or the model has it */
@@ -484,10 +516,12 @@ export interface AppSettings {
   seenModels?: string[]
   hermesPath?: string
   opencodePath?: string
-  /** the folder chosen by hand for new chats; empty: none, the model picks a project in the general Jolty folder (autoProject) */
+  /** the folder chosen by hand last: new chats open on it when newChatFolder is 'last' (or autoProject is off) */
   lastCwd?: string
   /** a chat without a chosen folder starts in the general Jolty folder; off: Jolty asks for a folder first, as before; on unless false */
   autoProject?: boolean
+  /** where a new chat opens while autoProject is on: on the automatic project ('auto', unless set) or on the folder chosen last */
+  newChatFolder?: 'auto' | 'last'
   /** the general Jolty folder, picked in the PC's folder dialog; Documents\\Jolty when empty */
   projectsDir?: string
   lastProfileId?: string
@@ -501,6 +535,10 @@ export interface AppSettings {
   modelEfforts?: Record<string, string>
   /** the first message to a model asks for its thinking level; on unless false */
   askEffort?: boolean
+  /** before a message to a big chat whose cache has expired, the box offers a new chat that points at it; on unless false */
+  costlyChats?: boolean
+  /** from how many tokens; COSTLY_TOKENS when unset */
+  costlyChatTokens?: number
   /** the permission mode, Browser and Computer switches as the user left them: a new chat opens on them (set in the bar of a new chat or of an open one) */
   /** the browser tabs Jolty opened for a chat close when the chat is done with them; on unless false */
   browserAutoClose?: boolean
@@ -553,6 +591,10 @@ export interface AppSettings {
   browserOverlay?: boolean
   /** the user's own MCP servers run once for all chats and engines instead of once per chat; on unless false */
   shareMcp?: boolean
+  /** connectors (MCP servers) off in every chat that has no list of its own */
+  mcpOffDefault?: string[]
+  /** connectors always in the context, in every chat that has no list of its own */
+  mcpAlwaysDefault?: string[]
   /** auto: the extension opens a tab of its own; pick: the user chooses one of their open tabs; own: a separate Jolty window with its own profile (no extension) */
   browserMode?: BrowserMode
   /** page actions of a model in the browser: ask every time, once per site (default), or never */
@@ -567,6 +609,10 @@ export interface AppSettings {
   protectSecretFiles?: boolean
   /** every few messages the model saves what it learned to memory and skills (main/learning.ts); on unless false */
   learningLoop?: boolean
+  /** a chat stopped by a usage limit goes on by itself on another account of the same company, or at the reset; off unless true */
+  limitAuto?: boolean
+  /** accounts of other companies it may also go on with (profile ids the user ticked); never one paid per use */
+  limitAutoProfiles?: string[]
   /** a full chat is compacted while the user reads or writes, not after the next message is sent (Claude Code); on unless false */
   compactAhead?: boolean
   /** closing the window hides Jolty to the tray and chats, tasks and sessions keep running; unset: on in the installed app, off in dev and test runs */
@@ -754,9 +800,14 @@ export interface JoltyApi {
     setPermissionMode(sessionId: string, mode: PermissionMode): Promise<void>
     setBrowser(sessionId: string, on: boolean): Promise<void>
     setComputer(sessionId: string, on: boolean): Promise<void>
-    /** names of the user's MCP servers (connectors) and which of them are off for this chat */
-    setMcpOff(sessionId: string, names: string[]): Promise<void>
-    connectors(): Promise<string[]>
+    /** the connectors (MCP servers) off for this chat; null: follow the default from the settings. `enable`: one switched off in Claude Code to switch on there */
+    setMcpOff(sessionId: string, names: string[] | null, enable?: string): Promise<void>
+    /** the connectors whose tools are in the context from the first message in this chat */
+    setMcpAlways(sessionId: string, names: string[]): Promise<void>
+    /** every connector the chat has (user, project, plugin, account, the engine's own), its status, and which are off */
+    connectors(sessionId: string): Promise<ChatConnectors>
+    /** every connector known on this PC, for the default list in Settings */
+    knownConnectors(): Promise<ChatConnectors>
     githubOverview(sessionId: string, force?: boolean): Promise<GithubOverview>
     /** the issue as text to put in a message */
     githubIssue(sessionId: string, number: number): Promise<string>
@@ -779,7 +830,18 @@ export interface JoltyApi {
     forkAt(sessionId: string, itemId: string): Promise<BranchResult & { meta: SessionMeta }>
     /** `answers`: for a question card, the answer to each question, keyed by the question text */
     respond(sessionId: string, requestId: string, decision: PermissionDecision, answers?: Record<string, string>): Promise<void>
+    /** where a chat stopped by a usage limit can go on now, best first */
+    limitTargets(sessionId: string): Promise<LimitTarget[]>
+    /** goes on now: on the target, or on the same account when none is given (its limit has reset) */
+    limitContinue(sessionId: string, target?: Pick<LimitTarget, 'profileId' | 'model' | 'keeps'>): Promise<void>
+    /** goes on by itself when the limit resets, or no longer does */
+    limitResume(sessionId: string, on: boolean): Promise<void>
+    limitDismiss(sessionId: string): Promise<void>
     handoff(sessionId: string, targetProfileId: string, model?: string, effort?: string, fresh?: boolean): Promise<SessionMeta>
+    /** a new chat, set up like this one, whose first message carries a short brief of it and where to read the rest; no model is asked for anything */
+    continueFresh(sessionId: string): Promise<SessionMeta>
+    /** the answer to "this chat is expensive to resume": go on here this time, or do not ask here again */
+    resumeChoice(sessionId: string, choice: 'continue' | 'mute'): Promise<void>
     /** a read-only review of the current changes by a model from the other family */
     review(sessionId: string): Promise<void>
     /** the composer text rewritten clearer by the cheapest model there is, in the same language; `question` instead of `text` when it cannot tell what the message is about; rejects when it fails */

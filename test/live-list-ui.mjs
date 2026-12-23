@@ -22,7 +22,7 @@ const list = [
 ]
 list.forEach((s, i) => (s.updatedAt = 5000 - i))
 fs.writeFileSync(path.join(data, 'sessions.json'), JSON.stringify(list))
-fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: 'ro', lastCwd: data }))
+fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: 'ro', newChatFolder: 'last', lastCwd: data }))
 
 const env = { ...process.env, JOLTY_TEST: '1', JOLTY_DATA_DIR: data, HOME: data, APPDATA: path.join(data, 'appdata') }
 delete env.ELECTRON_RUN_AS_NODE
