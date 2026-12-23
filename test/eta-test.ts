@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { clock } from '../src/shared/eta'
 import { TaskBoard } from '../src/shared/tasks'
-import { addLocales, pickLang, setLang, tr } from '../src/shared/i18n'
+import { addLocales, pickLang, setLang, startLang, tr } from '../src/shared/i18n'
 import { LOCALES } from '../src/shared/locales'
 
 addLocales(LOCALES)
@@ -18,6 +18,22 @@ test('translations: the chosen language, the Romanian original, placeholders, sy
   assert.equal(pickLang('ro', 'ja-JP'), 'ro')
   // the remaining tests read the Romanian labels
   setLang('ro')
+})
+
+test('the language of a start: a new install keeps following the system after its first use, everyone else keeps what they have', () => {
+  // the first start, then the next ones with an account and a folder saved
+  const first = startLang({}, 'fr-FR')
+  assert.deepEqual(first, { lang: 'fr', mark: true })
+  assert.deepEqual(startLang({ systemLang: true, lastProfileId: 'p', lastCwd: 'C:\\work' }, 'fr-FR'), { lang: 'fr', mark: false })
+  assert.equal(startLang({ systemLang: true, lastCwd: 'C:\\work' }, 'sv-SE').lang, 'en')
+  // in use since before this mark existed: Romanian today, Romanian tomorrow
+  assert.deepEqual(startLang({ lastProfileId: 'p' }, 'fr-FR'), { lang: 'ro', mark: false })
+  assert.deepEqual(startLang({ lastCwd: 'C:\\work' }, 'en-US'), { lang: 'ro', mark: false })
+  // chosen in Settings: always that
+  assert.deepEqual(startLang({ language: 'de', lastCwd: 'C:\\work' }, 'fr-FR'), { lang: 'de', mark: false })
+  assert.deepEqual(startLang({ language: 'ro', systemLang: true }, 'fr-FR'), { lang: 'ro', mark: false })
+  // opened before and never used: it follows the system today, and goes on doing so
+  assert.deepEqual(startLang({}, 'ja-JP'), { lang: 'ja', mark: true })
 })
 
 test('the task list is rebuilt from a saved conversation, and goes on from there', () => {

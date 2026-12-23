@@ -528,6 +528,8 @@ export interface AppSettings {
   obsidianBackupDir?: string
   /** interface language code (see shared/i18n.ts); unset follows the system */
   language?: string
+  /** set at the first start of an install that began with languages: with none chosen it follows the system (shared/i18n.ts, startLang) */
+  systemLang?: boolean
   /** Chrome profile folder for Jolty in Chrome ("Default", "Profile 1"); the last used one when empty */
   browserProfileDir?: string
   /** which Chromium browser Jolty in Chrome drives; the Windows default when empty */

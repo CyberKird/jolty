@@ -31,6 +31,7 @@
 - Small phones with the keyboard open: the whole message box stays in view, with its send button.
 - Dictation from the phone works. The recording reached the PC in a form it refused without saying anything. On a slow line it now goes in pieces, and after a cut only the rest is sent.
 - Pressing Stop during the 3 second warning before computer control starts really stops it, and a zoomed screenshot is really enlarged, so clicks after a zoom land where they should.
+- A new Jolty on a PC that is not in Romanian no longer turns Romanian at its second start. Nobody's current language changes; you can pick another one in Settings, General.
 - Turning Remote off no longer waits half a minute for a phone that is asleep.
 - Tailscale is found where Windows installs it.
 - Conversations with very long tool results no longer stay in memory for as long as Jolty runs.
