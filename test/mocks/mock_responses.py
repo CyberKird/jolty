@@ -43,7 +43,21 @@ class H(BaseHTTPRequestHandler):
         has_output = any(isinstance(i, dict) and i.get("type") in ("function_call_output", "custom_tool_call_output") for i in inp)
         if LOG:
             with open(LOG, "a") as f:
-                f.write(json.dumps({"path": self.path, "model": req.get("model"), "tools": tool_names, "has_output": has_output, "stream": req.get("stream"), "dash_rule": b"U+2014" in raw, "general": "works in the general folder" in text, "project_tool": "project_folder" in json.dumps(tools)}) + "\n")
+                f.write(json.dumps({"path": self.path, "model": req.get("model"), "tools": tool_names, "has_output": has_output, "stream": req.get("stream"), "dash_rule": b"U+2014" in raw, "general": "works in the general folder" in text, "project_tool": "project_folder" in json.dumps(tools), **({"text": text} if os.environ.get("LOG_ALL") else {})}) + "\n")
+        # LIMIT_FILE: {"codex": "all"}: the plan is used up, as ChatGPT says it
+        try:
+            with open(os.environ["LIMIT_FILE"], encoding="utf8") as f:
+                limited = "codex" in json.load(f)
+        except (KeyError, OSError, ValueError):
+            limited = False
+        if limited:
+            body = json.dumps({"error": {"type": "usage_limit_reached", "message": "The usage limit has been reached", "plan_type": "plus", "resets_at": int(time.time()) + 3600}}).encode()
+            self.send_response(429)
+            self.send_header("content-type", "application/json")
+            self.send_header("content-length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
         COUNTER[0] += 1
         rid = f"resp_{COUNTER[0]}"
         self.send_response(200)
@@ -73,7 +87,7 @@ class H(BaseHTTPRequestHandler):
             sse(self, {"type": "response.completed", "response": {"id": rid, "object": "response", "status": "completed", "model": req.get("model"), "output": [call],
                 "usage": {"input_tokens": 120, "input_tokens_details": {"cached_tokens": 20}, "output_tokens": 15, "output_tokens_details": {"reasoning_tokens": 0}, "total_tokens": 135}}})
             return
-        if "RUN_TOOL" in text and not has_output and shell:
+        if "RUN_TOOL" in text and not has_output and shell and "Actions the stopped turn already took" not in text:
             name = shell["name"]
             params = shell.get("parameters", {}).get("properties", {})
             if "cmd" in params:

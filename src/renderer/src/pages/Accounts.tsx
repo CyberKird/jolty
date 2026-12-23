@@ -552,7 +552,7 @@ export function AccountsPage() {
           </button>
         </div>
         <p className="lead">
-         {tr("Fiecare abonament are profilul lui, cu login-ul oficial Anthropic sau OpenAI. Comuți tu între ele din conversație; Jolty nu le folosește prin rotație automată. Pentru al doilea cont Claude: Adaugă profil → Claude Code → Abonament.")}
+         {tr("Fiecare abonament are profilul lui, cu login-ul oficial Anthropic sau OpenAI. Comuți tu între ele din conversație; Jolty trece singur de la unul la altul doar dacă pornești asta în Setări. Pentru al doilea cont Claude: Adaugă profil → Claude Code → Abonament.")}
         </p>
         <div className="grid two">
           {profiles.map((p) => (

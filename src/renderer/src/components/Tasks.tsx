@@ -4,7 +4,6 @@ import { Check, ChevronUp, CircleAlert, Square } from 'lucide-react'
 import { Spin } from './Spin'
 import { useEffect, useState } from 'react'
 import { capability } from '@shared/complexity'
-import { sameProvider } from '@shared/provider'
 import type { ChatItem, PlanStep, SessionMeta } from '@shared/types'
 import { api, errMsg, fmtTokens, useStore } from '../store'
 import { useAllModels } from './ModelPicker'
@@ -127,68 +126,6 @@ export function TaskStrip({ sessionId }: { sessionId: string }) {
         {running && <StripClock sessionId={sessionId} />}
         <ChevronUp size={14} className="tasks-chev" aria-hidden />
       </button>
-    </div>
-  )
-}
-
-const LIMIT_HIT = /limita abonamentului/i
-
-/**
- * The account ran out mid-task: one click carries the same chat to another account of the same
- * provider (same files, full context) and lets it pick up where it stopped.
- */
-export function LimitStrip({ session }: { session: SessionMeta }) {
-  const items = useStore((s) => s.transcripts[session.id]) || NONE_ITEMS
-  const running = useStore((s) => s.status[session.id] === 'running')
-  const profiles = useStore((s) => s.profiles)
-  const limits = useStore((s) => s.limits)
-  const { loadSessions, toast } = useStore(useShallow(({ loadSessions, toast }) => ({ loadSessions, toast })))
-  const [busy, setBusy] = useState(false)
-  if (running) return null
-  let hit = false
-  for (let i = items.length - 1; i >= 0 && !hit; i--) {
-    const it = items[i]
-    if (it.kind === 'user') break
-    hit = it.kind === 'notice' && LIMIT_HIT.test(it.text)
-  }
-  const me = profiles.find((p) => p.id === session.profileId)
-  if (!hit || !me) return null
-  const worst = (id: string): number => Math.max(0, ...(limits[id]?.windows || []).map((w) => w.usedPercent))
-  const next = profiles.filter((p) => sameProvider(me, p) && worst(p.id) < 100).sort((a, b) => worst(a.id) - worst(b.id))[0]
-  const used = useStore.getState().contexts[session.id]?.used ?? 0
-  // the full chat on the other account reads the whole context there with a cold cache: say how big that is
-  const go = async (fresh: boolean): Promise<void> => {
-    if (!next) return
-    setBusy(true)
-    try {
-      const moved = await api.sessions.handoff(session.id, next.id, session.model, session.effort, fresh)
-      await loadSessions()
-      if (fresh) await useStore.getState().openSession(moved.id)
-      // shown as working at once, like a message sent from the composer
-      useStore.getState().onEvent({ type: 'status', sessionId: moved.id, status: 'running' })
-      await api.sessions.send(moved.id, tr("Continuă de unde ai rămas: contul {me} a atins limita, acum lucrezi pe {next}.", { me: me.name, next: next.name }))
-    } catch (err) {
-      toast(errMsg(err), true)
-    } finally {
-      setBusy(false)
-    }
-  }
-  return (
-    <div className="verification-strip" role="status">
-      <span className="verification-text">{tr("Limita contului {name} e atinsă", { name: me.name })}</span>
-      {next ? (
-        <>
-          <span className="verification-cost">{tr("Rezumat compact, câțiva mii de tokeni")}</span>
-          <button disabled={busy} onClick={() => void go(true)}>
-            {tr("Continuă pe {name} · {pct}% folosit", { name: next.name, pct: Math.round(worst(next.id)) })}
-          </button>
-          <button disabled={busy} title={tr("Același chat, cu tot contextul citit de la zero pe celălalt cont")} onClick={() => void go(false)}>
-            {tr("Tot contextul ({k}k)", { k: Math.round(used / 1000) })}
-          </button>
-        </>
-      ) : (
-        <span className="verification-cost">{tr("Niciun alt cont liber la același furnizor: folosește Continuă în")}</span>
-      )}
     </div>
   )
 }

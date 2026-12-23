@@ -13,6 +13,7 @@ import { ThemeSettings } from './ThemeSettings'
 import { ComputerSettings } from './ComputerSettings'
 import { ImagePathsSettings } from './ImagePathsSettings'
 import { ChildSessionsSettings } from './ChildSessionsSettings'
+import { LimitSettings } from './LimitSettings'
 import { ProjectsSettings } from './ProjectsSettings'
 import { DictationSettings } from './DictationSettings'
 import { api, errMsg, timeAgo, useStore } from '../store'
@@ -309,6 +310,7 @@ export function SettingsPage() {
                   {tr("Gemini folosește contul tău Google din browserul Jolty, e mai lent (cam un minut) și, dacă nu merge, imaginea e descrisă de profilul automat.")}
                 </p>
               </div>
+              <LimitSettings s={s} setS={setS} />
               <ChildSessionsSettings s={s} setS={setS} />
               <label className="card row" style={{ marginBottom: 14, cursor: 'pointer' }}>
                 <input type="checkbox" checked={s.compactAhead !== false} onChange={async (e) => setS(await api.app.saveSettings({ compactAhead: e.target.checked }))} />

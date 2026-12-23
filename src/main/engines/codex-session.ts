@@ -11,6 +11,7 @@ import { codexItem, planItemSteps, saveImages } from './codex-items'
 import { JsonRpcProcess, type RpcRequest } from './jsonrpc'
 import { COPY_RULE, IMAGE_RULE, LANGUAGE_RULE, PLAN_RULES, STEER_RULE, WRITING_RULES } from './prompt'
 import type { EngineHost, EngineSession } from './types'
+import { isLimitError } from '@shared/limit-stop'
 import { tr } from '@shared/i18n'
 
 type Any = any
@@ -96,6 +97,11 @@ export class CodexSession implements EngineSession, ThreadListener {
 
   private notice(text: string, level: 'info' | 'warn' | 'error'): void {
     this.host.emit({ type: 'item', sessionId: this.meta.id, item: { kind: 'notice', id: randomUUID(), text, level } })
+  }
+
+  /** Codex names the reason (codexErrorInfo); older ones only say it in words. The reset time comes with the account's limits. */
+  private checkLimit(error: Any): void {
+    if (error?.codexErrorInfo === 'usageLimitExceeded' || isLimitError(error?.message)) this.host.limitHit?.(this.meta.id, {})
   }
 
   private setStatus(status: 'idle' | 'running' | 'error', error?: string): void {
@@ -347,6 +353,7 @@ export class CodexSession implements EngineSession, ThreadListener {
         if (this.completedTurns.has(t?.id) && (this.startPending || this.turnId)) return
         if (this.turnId && t?.id !== this.turnId) return
         if (t?.status === 'failed' && t.error) this.notice(t.error.message, 'error')
+        if (t?.status === 'failed') this.checkLimit(t.error)
         if (t?.status === 'interrupted') this.notice('Oprit.', 'info')
         if (this.turnUsage.totalTokens > 0) {
           this.host.recordUsage({
@@ -445,6 +452,7 @@ export class CodexSession implements EngineSession, ThreadListener {
         return
       }
       case 'error':
+        if (!p.willRetry) this.checkLimit(p.error)
         this.notice(p.willRetry ? tr("Reîncerc: {v0}", { v0: p.error?.message }) : p.error?.message || tr("Eroare Codex"), p.willRetry ? 'warn' : 'error')
         return
       default:

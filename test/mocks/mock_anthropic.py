@@ -13,6 +13,27 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 LOG = sys.argv[2] if len(sys.argv) > 2 else None
 
 
+def out_of_usage(handler, tail):
+    """LIMIT_FILE: {"sk-a": "all" | "tool"} names the keys that are out of usage: at once, or after the first tool of a turn."""
+    try:
+        with open(os.environ["LIMIT_FILE"], encoding="utf8") as f:
+            limited = json.load(f)
+    except (KeyError, OSError, ValueError):
+        return False
+    auth = (handler.headers.get("authorization") or "") + (handler.headers.get("x-api-key") or "")
+    how = next((v for k, v in limited.items() if auth.endswith(k)), None)
+    if how != "all" and not (how == "tool" and "TOOL_RESULT:" in tail):
+        return False
+    body = json.dumps({"type": "error", "error": {"type": "rate_limit_error", "message": "You've hit your usage limit"}}).encode()
+    handler.send_response(429)
+    handler.send_header("content-type", "application/json")
+    handler.send_header("x-should-retry", "false")
+    handler.send_header("content-length", str(len(body)))
+    handler.end_headers()
+    handler.wfile.write(body)
+    return True
+
+
 def sse(handler, event, data):
     handler.wfile.write(f"event: {event}\ndata: {json.dumps(data)}\n\n".encode())
     handler.wfile.flush()
@@ -77,12 +98,16 @@ class H(BaseHTTPRequestHandler):
         # the user's turn = every message after the last assistant message
         idx = max([i for i, m in enumerate(msgs) if m.get("role") == "assistant"], default=-1)
         tail = "\n".join(flatten(m.get("content")) for m in msgs[idx + 1:])
+        if out_of_usage(self, tail):
+            return
         # WAIT_FIRST: three seconds of silence before the first word, like a model that thinks
         if "WAIT_FIRST" in tail and "TOOL_RESULT:" not in tail:
             time.sleep(3)
         # RUN_MCP=<tool name> MCP_ARGS=<json>: call any tool (an MCP tool of the app) once
         want_mcp = re.search(r"RUN_MCP=(\S+)", tail) if "TOOL_RESULT:" not in tail and req.get("tools") else None
-        want_tool = "RUN_TOOL" in tail and "TOOL_RESULT:" not in tail and req.get("tools")
+        # a model that is told what was already done does not do it again
+        told = "Actions the stopped turn already took" in tail
+        want_tool = "RUN_TOOL" in tail and "TOOL_RESULT:" not in tail and not told and req.get("tools")
         want_write = "RUN_WRITE" in tail and "TOOL_RESULT:" not in tail and req.get("tools")
         want_todo = "RUN_TODO" in tail and "TOOL_RESULT:" not in tail and req.get("tools")
         want_stream = re.search(r"RUN_STREAM=(\d+)", tail) if "TOOL_RESULT:" not in tail else None

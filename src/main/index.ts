@@ -132,7 +132,10 @@ function send(e: ChatEvent): void {
   if (e.type === 'status' && e.status !== 'running' && st.notifyDone !== false) head = e.status === 'error' ? tr("Jolty: s-a oprit cu o eroare") : tr("Jolty: gata")
   else if (e.type === 'permission' && st.notifyAttention !== false) head = e.request.plan ? tr("Jolty: planul așteaptă aprobarea ta") : e.request.questions ? tr("Jolty: are o întrebare pentru tine") : tr("Jolty: are nevoie de acordul tău")
   if (!head || (e.type !== 'status' && e.type !== 'permission')) return
-  const title = jolty.sessions().find((s) => s.id === e.sessionId)?.title || tr("Conversație")
+  const chat = jolty.sessions().find((s) => s.id === e.sessionId)
+  const title = chat?.title || tr("Conversație")
+  // it did not finish: its account is out of usage
+  if (e.type === 'status' && chat?.limit) head = tr("Jolty: contul a ajuns la limită")
   const n = new Notification({ title: head, body: title, silent: st.notifySound === false })
   n.on('click', background.reveal)
   n.show()
@@ -438,6 +441,10 @@ function registerIpc(): void {
   handle('sessions:respond', (id: string, requestId: string, decision, answers) =>
     jolty.respond(id, requestId, decision as never, answers && typeof answers === 'object' ? (answers as Record<string, string>) : undefined)
   )
+  handle('sessions:limitTargets', (id: string) => jolty.limitTargets(String(id)))
+  handle('sessions:limitContinue', (id: string, target) => jolty.limitContinue(String(id), target && typeof target === 'object' ? target : undefined))
+  handle('sessions:limitResume', (id: string, on: unknown) => jolty.limits.resumeAtReset(String(id), on === true))
+  handle('sessions:limitDismiss', (id: string) => jolty.limits.leave(String(id)))
   handle('sessions:handoff', (id: string, target: string, model?: string, effort?: string, fresh?: boolean) =>
     jolty.handoff(id, target, typeof model === 'string' ? model : undefined, typeof effort === 'string' ? effort : undefined, fresh === true)
   )

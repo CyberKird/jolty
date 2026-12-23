@@ -1,5 +1,6 @@
 // Types shared by the main process, the preload bridge and the renderer.
 import type { CompactEvent } from './compaction'
+import type { LimitStop, LimitTarget } from './limit-stop'
 import type { DeliveryState } from './outbox'
 import type { ScheduledTask, TaskInput } from './schedule'
 import type { PicData, PicInfo } from './image-paths'
@@ -187,6 +188,10 @@ export interface SessionMeta {
   scheduled?: boolean
   /** first line of the last answer as plain text, kept when a turn ends: the second line of the sidebar row (older sessions have none) */
   lastSnippet?: string
+  /** its last turn stopped at the account's usage limit, and nothing was sent since (shared/limit-stop.ts) */
+  limit?: LimitStop
+  /** engine conversations this chat had on other accounts: part of it, so never imported as chats of their own */
+  pastEngineIds?: string[]
 }
 
 /** A conversation the user removed this run: Jolty keeps it until it closes so it can be reopened. */
@@ -564,6 +569,10 @@ export interface AppSettings {
   protectSecretFiles?: boolean
   /** every few messages the model saves what it learned to memory and skills (main/learning.ts); on unless false */
   learningLoop?: boolean
+  /** a chat stopped by a usage limit goes on by itself on another account of the same company, or at the reset; off unless true */
+  limitAuto?: boolean
+  /** accounts of other companies it may also go on with (profile ids the user ticked); never one paid per use */
+  limitAutoProfiles?: string[]
   /** a full chat is compacted while the user reads or writes, not after the next message is sent (Claude Code); on unless false */
   compactAhead?: boolean
   /** closing the window hides Jolty to the tray and chats, tasks and sessions keep running; unset: on in the installed app, off in dev and test runs */
@@ -776,6 +785,13 @@ export interface JoltyApi {
     forkAt(sessionId: string, itemId: string): Promise<BranchResult & { meta: SessionMeta }>
     /** `answers`: for a question card, the answer to each question, keyed by the question text */
     respond(sessionId: string, requestId: string, decision: PermissionDecision, answers?: Record<string, string>): Promise<void>
+    /** where a chat stopped by a usage limit can go on now, best first */
+    limitTargets(sessionId: string): Promise<LimitTarget[]>
+    /** goes on now: on the target, or on the same account when none is given (its limit has reset) */
+    limitContinue(sessionId: string, target?: Pick<LimitTarget, 'profileId' | 'model' | 'keeps'>): Promise<void>
+    /** goes on by itself when the limit resets, or no longer does */
+    limitResume(sessionId: string, on: boolean): Promise<void>
+    limitDismiss(sessionId: string): Promise<void>
     handoff(sessionId: string, targetProfileId: string, model?: string, effort?: string, fresh?: boolean): Promise<SessionMeta>
     /** a read-only review of the current changes by a model from the other family */
     review(sessionId: string): Promise<void>
