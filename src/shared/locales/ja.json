@@ -2051,5 +2051,15 @@
  "Telefoanele au fost deconectate din Jolty de pe PC. Telefonul rămâne împerecheat.": "PCのJoltyからスマートフォンが切断されました。ペアリングは維持されています。",
  "Reconectează": "再接続",
  "Prea multe încercări greșite. Așteaptă un minut, apoi scrie codul din nou.": "間違いが続いたため受け付けを停止しています。1分待ってから、もう一度コードを入力してください。",
- "Aplicația de pe ecranul principal se împerechează separat de browser, o singură dată.": "ホーム画面のアプリは、ブラウザとは別に一度だけペアリングします。"
+ "Aplicația de pe ecranul principal se împerechează separat de browser, o singură dată.": "ホーム画面のアプリは、ブラウザとは別に一度だけペアリングします。",
+ "Deschide imaginea {name}": "画像 {name} を開く",
+ "Imaginea nu mai poate fi citită.": "画像を読み込めなくなりました。",
+ "Arată în folder": "フォルダーで表示",
+ "Arată imaginile din acest folder...": "このフォルダーの画像を表示...",
+ "Previzualizează imaginile din căi": "パスから画像をプレビュー",
+ "Când un răspuns scrie calea unei imagini, o vezi mică sub acel rând. Se citesc doar imagini din folderul proiectului, din memoria ta, din fișierele temporare Jolty și din folderele de mai jos.": "回答に画像のパスが書かれると、その行の下に小さく表示されます。読み込まれるのは、プロジェクトフォルダー、メモリフォルダー、Jolty の一時ファイル、下のフォルダーにある画像だけです。",
+ "Nu mai arăta imagini din acest folder": "このフォルダーの画像を表示しない",
+ "Alege un folder din care Jolty are voie să arate imagini": "Jolty が画像を表示してよいフォルダーを選択",
+ "Adaugă un folder": "フォルダーを追加",
+ "Folderele de pe rețea nu pot fi folosite pentru previzualizări.": "ネットワークフォルダーはプレビューに使用できません。"
 }

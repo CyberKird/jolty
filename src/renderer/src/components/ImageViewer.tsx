@@ -2,14 +2,17 @@
 // 3x. With fingers (any touch screen): a pinch zooms around the fingers, one finger moves a zoomed image, a double tap zooms where it
 // lands. On the phone it also has a bar with Save and Close, and Back closes it. Images of a Markdown reply, which are plain HTML,
 // open it through openViewer().
-import { Download, X } from 'lucide-react'
+import { Check, Copy, Download, FolderOpen, X } from 'lucide-react'
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { create } from 'zustand'
 import { tr } from '@shared/i18n'
 import { fullImage, imageFile, onPhone, saveOnPhone } from '../remote/save-image'
+import { copyText } from '../copy'
+import { useStore } from '../store'
 import { usePresence } from '../usePresence'
 import { imageMenu } from './ContextMenu'
+import { showInFolder } from './path-pics'
 
 const MAX_ZOOM = 16
 /** a double tap: two taps this close in time (ms) and place (px) */
@@ -263,13 +266,46 @@ export function ImageViewer({ open, src, name, onClose, extra }: { open: boolean
   )
 }
 
-const useViewer = create<{ src: string; name: string; open: boolean }>(() => ({ src: '', name: '', open: false }))
-export const openViewer = (src: string, name: string): void => useViewer.setState({ src, name, open: true })
+interface Shown { src: string; name: string; path?: string; open: boolean }
+const useViewer = create<Shown>(() => ({ src: '', name: '', open: false }))
+/** Opens the preview. `src` may still be on its way: the window opens at once and the picture comes in. `path`: the file, for the buttons. */
+export function openViewer(src: string | Promise<string>, name: string, path?: string): void {
+  const now: Shown = { src: typeof src === 'string' ? src : '', name, path, open: true }
+  useViewer.setState(now, true)
+  if (typeof src === 'string') return
+  src.then(
+    (url) => useViewer.getState() === now && useViewer.setState({ src: url }),
+    () => {
+      if (useViewer.getState() !== now) return
+      useViewer.setState({ open: false })
+      useStore.getState().toast(tr("Imaginea nu mai poate fi citită."), true)
+    }
+  )
+}
+
+/** The file behind the picture, at the PC: its path, and its place in Explorer. */
+function FileButtons({ path }: { path: string }) {
+  return (
+    <>
+      <button className="lightbox-btn" title={path} onClick={(e) => copyText(path, e.currentTarget, tr("Cale copiată"))}>
+        <span className="lightbox-swap" aria-hidden="true">
+          <Copy size={16} strokeWidth={1.8} />
+          <Check size={16} strokeWidth={2.2} />
+        </span>
+        {tr("Copiază calea")}
+      </button>
+      <button className="lightbox-btn" title={tr("Arată în Explorer")} onClick={() => showInFolder(path)}>
+        <FolderOpen size={16} strokeWidth={1.8} />
+        {tr("Arată în folder")}
+      </button>
+    </>
+  )
+}
 
 /** Once in the app: the preview for images that are not components (a Markdown reply). */
 export function ViewerHost() {
-  const { src, name, open } = useViewer()
-  return <ImageViewer open={open} src={src} name={name} onClose={() => useViewer.setState({ open: false })} />
+  const { src, name, path, open } = useViewer()
+  return <ImageViewer open={open} src={src} name={name} onClose={() => useViewer.setState({ open: false })} extra={path && !onPhone() ? <FileButtons path={path} /> : undefined} />
 }
 
 /** A chat image: click opens a large preview, right-click offers copy, save and open. */

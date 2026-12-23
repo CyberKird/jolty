@@ -11,6 +11,7 @@ import { DiskCareCard } from './DiskCareCard'
 import { PhoneSettings } from './PhoneSettings'
 import { ThemeSettings } from './ThemeSettings'
 import { ComputerSettings } from './ComputerSettings'
+import { ImagePathsSettings } from './ImagePathsSettings'
 import { ChildSessionsSettings } from './ChildSessionsSettings'
 import { DictationSettings } from './DictationSettings'
 import { api, errMsg, timeAgo, useStore } from '../store'
@@ -159,6 +160,7 @@ export function SettingsPage() {
                   </span>
                 </span>
               </label>
+              <ImagePathsSettings s={s} />
               <div className="card" style={{ marginBottom: 14 }}>
                 <div className="row" style={{ marginBottom: 10 }}>
                   <Gauge size={16} color="var(--volt)" />

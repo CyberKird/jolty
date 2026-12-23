@@ -2060,5 +2060,15 @@
  "Telefoanele au fost deconectate din Jolty de pe PC. Telefonul rămâne împerecheat.": "Les téléphones ont été déconnectés depuis Jolty sur le PC. Ce téléphone reste appairé.",
  "Reconectează": "Se reconnecter",
  "Prea multe încercări greșite. Așteaptă un minut, apoi scrie codul din nou.": "Trop de tentatives erronées. Attendez une minute, puis saisissez de nouveau le code.",
- "Aplicația de pe ecranul principal se împerechează separat de browser, o singură dată.": "L'application de l'écran d'accueil s'appaire séparément du navigateur, une seule fois."
+ "Aplicația de pe ecranul principal se împerechează separat de browser, o singură dată.": "L'application de l'écran d'accueil s'appaire séparément du navigateur, une seule fois.",
+ "Deschide imaginea {name}": "Ouvrir l'image {name}",
+ "Imaginea nu mai poate fi citită.": "L'image ne peut plus être lue.",
+ "Arată în folder": "Afficher dans le dossier",
+ "Arată imaginile din acest folder...": "Afficher les images de ce dossier...",
+ "Previzualizează imaginile din căi": "Aperçu des images à partir des chemins",
+ "Când un răspuns scrie calea unei imagini, o vezi mică sub acel rând. Se citesc doar imagini din folderul proiectului, din memoria ta, din fișierele temporare Jolty și din folderele de mai jos.": "Quand une réponse écrit le chemin d'une image, tu la vois en petit sous cette ligne. Seules les images du dossier du projet, de ton dossier de mémoire, des fichiers temporaires de Jolty et des dossiers ci-dessous sont lues.",
+ "Nu mai arăta imagini din acest folder": "Ne plus afficher les images de ce dossier",
+ "Alege un folder din care Jolty are voie să arate imagini": "Choisis un dossier dont Jolty peut afficher les images",
+ "Adaugă un folder": "Ajouter un dossier",
+ "Folderele de pe rețea nu pot fi folosite pentru previzualizări.": "Les dossiers réseau ne peuvent pas servir aux aperçus."
 }

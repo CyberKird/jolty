@@ -2051,5 +2051,15 @@
  "Telefoanele au fost deconectate din Jolty de pe PC. Telefonul rămâne împerecheat.": "PC의 Jolty에서 휴대폰 연결을 끊었습니다. 이 휴대폰의 페어링은 유지됩니다.",
  "Reconectează": "다시 연결",
  "Prea multe încercări greșite. Așteaptă un minut, apoi scrie codul din nou.": "잘못된 시도가 너무 많습니다. 1분 기다린 다음 코드를 다시 입력하세요.",
- "Aplicația de pe ecranul principal se împerechează separat de browser, o singură dată.": "홈 화면 앱은 브라우저와 별도로 한 번만 페어링합니다."
+ "Aplicația de pe ecranul principal se împerechează separat de browser, o singură dată.": "홈 화면 앱은 브라우저와 별도로 한 번만 페어링합니다.",
+ "Deschide imaginea {name}": "이미지 {name} 열기",
+ "Imaginea nu mai poate fi citită.": "이미지를 더 이상 읽을 수 없습니다.",
+ "Arată în folder": "폴더에서 보기",
+ "Arată imaginile din acest folder...": "이 폴더의 이미지 표시...",
+ "Previzualizează imaginile din căi": "경로의 이미지 미리보기",
+ "Când un răspuns scrie calea unei imagini, o vezi mică sub acel rând. Se citesc doar imagini din folderul proiectului, din memoria ta, din fișierele temporare Jolty și din folderele de mai jos.": "답변에 이미지 경로가 나오면 그 줄 아래에 작게 표시됩니다. 프로젝트 폴더, 메모리 폴더, Jolty 임시 파일, 아래 폴더에 있는 이미지만 읽습니다.",
+ "Nu mai arăta imagini din acest folder": "이 폴더의 이미지를 더 이상 표시하지 않기",
+ "Alege un folder din care Jolty are voie să arate imagini": "Jolty가 이미지를 표시할 수 있는 폴더 선택",
+ "Adaugă un folder": "폴더 추가",
+ "Folderele de pe rețea nu pot fi folosite pentru previzualizări.": "네트워크 폴더는 미리보기에 사용할 수 없습니다."
 }

@@ -1,0 +1,200 @@
+/* Thumbnails of image files a chat mentions (PathPics.tsx), the bigger look on hover (PicPeek.tsx) and the folder list in Settings.
+   Every tile has the same size before and after its picture arrives, so nothing in the chat moves. Colours are theme tokens. */
+.pics {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(168px, 100%), 240px));
+  gap: 10px;
+  user-select: none;
+}
+/* on the grid, not on its box: a box whose files turned out not to be pictures is empty and takes no room (no :has() here, it would be
+   looked at again on every streamed change of the page) */
+.md-pics > .pics {
+  margin: 10px 0 14px;
+}
+.pics-spot {
+  display: block;
+  height: 0;
+}
+:is(.tool, .steps) > .pics {
+  padding: 4px 10px 10px;
+}
+.pics > .pic {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: min(var(--radius, 6px), 12px);
+  background: var(--s1);
+  color: var(--grey);
+  font: inherit;
+  text-align: start;
+  cursor: zoom-in;
+  transition: transform 0.22s var(--ease), border-color 0.18s, box-shadow 0.22s;
+}
+.pics > .pic:is(:hover, :focus-visible) {
+  border-color: var(--volt-line);
+  box-shadow: 0 6px 18px var(--volt-dim);
+  transform: translateY(-2px);
+}
+.pics > .pic:focus-visible {
+  outline: 2px solid var(--volt);
+  outline-offset: 1px;
+}
+.pic-box {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 150px;
+  overflow: hidden;
+  color: var(--grey-2);
+}
+.pic-box img {
+  display: block;
+  width: 100%;
+  height: 150px;
+  object-fit: scale-down;
+  transition: opacity 0.24s var(--ease), transform 0.3s var(--ease);
+}
+.pic:hover .pic-box img {
+  transform: scale(1.025);
+}
+/* a soft light passes over an empty tile until its picture is read (a transform: the page is not painted again for it) */
+.pic[data-state='wait'] .pic-box::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 20%, var(--volt-dim) 50%, transparent 80%);
+  transform: translateX(-100%);
+  animation: pic-wait 1.5s linear infinite;
+}
+@keyframes pic-wait {
+  to {
+    transform: translateX(100%);
+  }
+}
+.pic-name {
+  padding: 6px 9px 7px;
+  overflow: hidden;
+  border-top: 1px solid var(--line);
+  font-family: var(--code);
+  font-size: 11px;
+  line-height: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pic-name::before {
+  content: attr(data-t);
+}
+.pic:is(:hover, :focus-visible) .pic-name {
+  color: var(--white);
+}
+
+.pic-peek {
+  position: fixed;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  box-sizing: content-box;
+  overflow: hidden;
+  border: 1px solid var(--volt-line);
+  border-radius: min(var(--radius, 8px), 14px);
+  background: var(--pic-peek-bg, var(--black));
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+  color: var(--grey);
+  font-family: var(--code);
+  font-size: 11.5px;
+  pointer-events: none;
+  transition: opacity 0.14s ease, transform 0.2s var(--ease);
+}
+.pic-peek[data-state='closed'] {
+  opacity: 0;
+}
+@starting-style {
+  .pic-peek {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+.pic-peek img {
+  display: block;
+  width: 100%;
+  object-fit: contain;
+}
+.pic-peek span {
+  height: 32px;
+  padding: 0 12px;
+  border-top: 1px solid var(--line);
+  line-height: 31px;
+}
+/* solid under the picture: a see-through pane would mix the chat into it */
+html[data-theme='glass'] .pic-peek {
+  --pic-peek-bg: #17171f;
+}
+html[data-theme='frost'] .pic-peek {
+  --pic-peek-bg: #f6f7fc;
+  box-shadow: 0 18px 50px rgba(30, 36, 70, 0.28);
+}
+
+/* the copy button of the big preview ticks when the path is on the clipboard */
+.lightbox-swap {
+  display: grid;
+}
+.lightbox-swap > svg {
+  grid-area: 1 / 1;
+  transition: opacity 0.16s, transform 0.2s var(--ease);
+}
+.lightbox-swap > svg:last-child,
+[data-copied] > .lightbox-swap > svg:first-child {
+  opacity: 0;
+  transform: scale(0.6);
+}
+[data-copied] > .lightbox-swap > svg:last-child {
+  opacity: 1;
+  transform: none;
+}
+
+.pic-folders {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 12px 0 10px;
+}
+.pic-folder {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 4px 4px 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: min(var(--radius, 6px), 10px);
+  font-family: var(--code);
+  font-size: 12px;
+}
+.pic-folder > .ellipsis {
+  flex: 1;
+  min-width: 0;
+}
+
+@media (max-width: 560px) {
+  .pics {
+    grid-template-columns: repeat(auto-fill, minmax(min(132px, 100%), 1fr));
+    gap: 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pics > .pic,
+  .pic-box img,
+  .pic-peek {
+    transition: none;
+    transform: none !important;
+  }
+  .pic[data-state='wait'] .pic-box::before {
+    animation: none;
+    transform: none;
+    opacity: 0.6;
+  }
+}

@@ -2061,5 +2061,15 @@
  "Telefoanele au fost deconectate din Jolty de pe PC. Telefonul rămâne împerecheat.": "Os celulares foram desconectados pelo Jolty no PC. Este celular continua pareado.",
  "Reconectează": "Reconectar",
  "Prea multe încercări greșite. Așteaptă un minut, apoi scrie codul din nou.": "Muitas tentativas erradas. Espere um minuto e digite o código de novo.",
- "Aplicația de pe ecranul principal se împerechează separat de browser, o singură dată.": "O app da tela inicial é pareado separadamente do navegador, uma única vez."
+ "Aplicația de pe ecranul principal se împerechează separat de browser, o singură dată.": "O app da tela inicial é pareado separadamente do navegador, uma única vez.",
+ "Deschide imaginea {name}": "Abrir a imagem {name}",
+ "Imaginea nu mai poate fi citită.": "A imagem não pode mais ser lida.",
+ "Arată în folder": "Mostrar na pasta",
+ "Arată imaginile din acest folder...": "Mostrar imagens desta pasta...",
+ "Previzualizează imaginile din căi": "Pré-visualizar imagens a partir de caminhos",
+ "Când un răspuns scrie calea unei imagini, o vezi mică sub acel rând. Se citesc doar imagini din folderul proiectului, din memoria ta, din fișierele temporare Jolty și din folderele de mai jos.": "Quando uma resposta escreve o caminho de uma imagem, você a vê em tamanho pequeno abaixo dessa linha. Só são lidas imagens da pasta do projeto, da sua pasta de memória, dos arquivos temporários do Jolty e das pastas abaixo.",
+ "Nu mai arăta imagini din acest folder": "Parar de mostrar imagens desta pasta",
+ "Alege un folder din care Jolty are voie să arate imagini": "Escolha uma pasta da qual o Jolty pode mostrar imagens",
+ "Adaugă un folder": "Adicionar uma pasta",
+ "Folderele de pe rețea nu pot fi folosite pentru previzualizări.": "Pastas de rede não podem ser usadas para pré-visualizações."
 }

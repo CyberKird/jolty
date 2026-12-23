@@ -1,5 +1,6 @@
 // Types shared by the main process, the preload bridge and the renderer.
 import type { ScheduledTask, TaskInput } from './schedule'
+import type { PicData, PicInfo } from './image-paths'
 import type { ModelScore } from './scores'
 import type { PrivacySummary } from './nanogpt'
 import type { ClaudeResets, ClaudeWebInfo } from './claude-resets'
@@ -489,6 +490,10 @@ export interface AppSettings {
   glassClear?: number
   /** a second line under each conversation in the sidebar (what it does or its last answer), a waiting and a finished mark and the elapsed time; on unless false */
   sessionSubtitles?: boolean
+  /** image files a message mentions by path are shown under it; on unless false */
+  imagePreview?: boolean
+  /** more folders those images may be read from, each picked by the user in the PC's folder dialog (addImageFolder) */
+  imageFolders?: string[]
   /** calmer UI: no entrance animations or panel slides (independent of the Windows setting) */
   reduceMotion?: boolean
   /** flat look and a lighter mascot for weak PCs; 'auto' (the default) turns on for 4 cores or fewer, or 4 GB of memory or less */
@@ -969,6 +974,13 @@ export interface JoltyApi {
     openLink(url: string): Promise<void>
     /** an image an answer embeds (https or a local image file) as a data: URL */
     chatImage(src: string): Promise<string>
+    /** which image files mentioned in a conversation can be shown: only in its folder, the memory folder, Jolty's temp folders and the approved ones */
+    pathImages(sessionId: string, paths: string[]): Promise<PicInfo[]>
+    /** one of those images; checked again */
+    pathImage(sessionId: string, path: string): Promise<PicData>
+    /** the folder dialog at the PC: the folder picked there may be read for image previews from now on */
+    addImageFolder(start?: string): Promise<AppSettings>
+    removeImageFolder(dir: string): Promise<AppSettings>
     version(): Promise<string>
     /** null in an installed build; in a dev build the branch and short hash of the repo it runs from */
     devBuild(): Promise<{ branch?: string; hash?: string } | null>

@@ -2060,5 +2060,15 @@
  "Telefoanele au fost deconectate din Jolty de pe PC. Telefonul rămâne împerecheat.": "Die Handys wurden in Jolty auf dem PC getrennt. Dieses Handy bleibt gekoppelt.",
  "Reconectează": "Neu verbinden",
  "Prea multe încercări greșite. Așteaptă un minut, apoi scrie codul din nou.": "Zu viele falsche Versuche. Warte eine Minute und gib den Code dann erneut ein.",
- "Aplicația de pe ecranul principal se împerechează separat de browser, o singură dată.": "Die App auf dem Startbildschirm wird getrennt vom Browser gekoppelt, nur einmal."
+ "Aplicația de pe ecranul principal se împerechează separat de browser, o singură dată.": "Die App auf dem Startbildschirm wird getrennt vom Browser gekoppelt, nur einmal.",
+ "Deschide imaginea {name}": "Bild {name} öffnen",
+ "Imaginea nu mai poate fi citită.": "Das Bild kann nicht mehr gelesen werden.",
+ "Arată în folder": "Im Ordner anzeigen",
+ "Arată imaginile din acest folder...": "Bilder aus diesem Ordner anzeigen...",
+ "Previzualizează imaginile din căi": "Bilder aus Pfaden als Vorschau zeigen",
+ "Când un răspuns scrie calea unei imagini, o vezi mică sub acel rând. Se citesc doar imagini din folderul proiectului, din memoria ta, din fișierele temporare Jolty și din folderele de mai jos.": "Wenn eine Antwort den Pfad eines Bildes nennt, siehst du es klein unter dieser Zeile. Gelesen werden nur Bilder aus dem Projektordner, deinem Memory-Ordner, den temporären Dateien von Jolty und den Ordnern unten.",
+ "Nu mai arăta imagini din acest folder": "Keine Bilder mehr aus diesem Ordner anzeigen",
+ "Alege un folder din care Jolty are voie să arate imagini": "Wähle einen Ordner, aus dem Jolty Bilder anzeigen darf",
+ "Adaugă un folder": "Ordner hinzufügen",
+ "Folderele de pe rețea nu pot fi folosite pentru previzualizări.": "Netzwerkordner können nicht für die Vorschau verwendet werden."
 }

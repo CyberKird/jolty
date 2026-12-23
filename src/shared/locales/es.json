@@ -2061,5 +2061,15 @@
  "Telefoanele au fost deconectate din Jolty de pe PC. Telefonul rămâne împerecheat.": "Los teléfonos se han desconectado desde Jolty en el PC. Este teléfono sigue emparejado.",
  "Reconectează": "Volver a conectar",
  "Prea multe încercări greșite. Așteaptă un minut, apoi scrie codul din nou.": "Demasiados intentos fallidos. Espera un minuto y vuelve a escribir el código.",
- "Aplicația de pe ecranul principal se împerechează separat de browser, o singură dată.": "La aplicación de la pantalla de inicio se empareja aparte del navegador, una sola vez."
+ "Aplicația de pe ecranul principal se împerechează separat de browser, o singură dată.": "La aplicación de la pantalla de inicio se empareja aparte del navegador, una sola vez.",
+ "Deschide imaginea {name}": "Abrir la imagen {name}",
+ "Imaginea nu mai poate fi citită.": "La imagen ya no se puede leer.",
+ "Arată în folder": "Mostrar en la carpeta",
+ "Arată imaginile din acest folder...": "Mostrar imágenes de esta carpeta...",
+ "Previzualizează imaginile din căi": "Vista previa de imágenes a partir de rutas",
+ "Când un răspuns scrie calea unei imagini, o vezi mică sub acel rând. Se citesc doar imagini din folderul proiectului, din memoria ta, din fișierele temporare Jolty și din folderele de mai jos.": "Cuando una respuesta escribe la ruta de una imagen, la ves en pequeño debajo de esa línea. Solo se leen imágenes de la carpeta del proyecto, de tu carpeta de memoria, de los archivos temporales de Jolty y de las carpetas de abajo.",
+ "Nu mai arăta imagini din acest folder": "Dejar de mostrar imágenes de esta carpeta",
+ "Alege un folder din care Jolty are voie să arate imagini": "Elige una carpeta de la que Jolty pueda mostrar imágenes",
+ "Adaugă un folder": "Añadir una carpeta",
+ "Folderele de pe rețea nu pot fi folosite pentru previzualizări.": "Las carpetas de red no se pueden usar para las vistas previas."
 }

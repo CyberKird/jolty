@@ -12,6 +12,7 @@ import { tr } from '@shared/i18n'
 import { api, errMsg, useStore } from '../store'
 import { usePresence } from '../usePresence'
 import { MessageItem } from './Messages'
+import { PicScope } from './PathPics'
 import { ModelPicker, useAllModels } from './ModelPicker'
 import './side-chat.css'
 
@@ -233,9 +234,11 @@ export function SideChat({ session }: { session: SessionMeta }) {
           </div>
         )}
         {side && !items.length && <div className="side-empty">{tr("Întreabă ceva despre conversație. Răspunsul nu ajunge în ea și nu costă contextul ei.")}</div>}
-        {items.map((it) => (
-          <MessageItem key={it.id} item={it} live={running} streaming={running && it === items[items.length - 1]} />
-        ))}
+        <PicScope.Provider value={mainId}>
+          {items.map((it) => (
+            <MessageItem key={it.id} item={it} live={running} streaming={running && it === items[items.length - 1]} />
+          ))}
+        </PicScope.Provider>
         {running && <div className="side-empty"><Spin size={14} /></div>}
         {answer && (
           <div className="side-actions">

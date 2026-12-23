@@ -12,6 +12,7 @@ import { MsgBar } from './MsgBar'
 import { TurnFooter } from './TurnFooter'
 import { UserMsg } from './UserMsgActions'
 import { ChatImage } from './ImageViewer'
+import { ToolPics, type ReadImage } from './PathPics'
 import { DiffView, Markdown, plainDashes } from './Rich'
 import { msgMenuProps } from './MsgMenu'
 import { RefChips } from './MsgRefs'
@@ -19,6 +20,7 @@ import { tr } from '@shared/i18n'
 import { Collapse } from './Collapse'
 import { useSessionStep } from './SessionStep'
 import { toolKind, type ToolKind } from '@shared/steps'
+import { asImagePath } from '@shared/image-paths'
 import './chat-cards.css'
 import { exitMs } from '../usePresence'
 
@@ -65,6 +67,15 @@ function toolFile(t: Tool): string | undefined {
   return typeof p === 'string' && /^([a-z]:[\/]|\/)/i.test(p) ? p : undefined
 }
 
+/** A finished call that read image files: what its card shows as thumbnails. */
+export function readImages(t: ChatItem): ReadImage[] {
+  if (t.kind !== 'tool' || t.status !== 'done' || toolKind(t.name) !== 'read') return []
+  const i = (t.input || {}) as Record<string, unknown>
+  const raw = i.file_path ?? i.path
+  const path = typeof raw === 'string' ? asImagePath(raw) : undefined
+  return path ? [{ id: t.id, path, src: t.images?.[0] }] : []
+}
+
 const FOLD_OUTPUT = 14
 
 /** Long output shows its first lines with a fade; the button opens the rest. Copy always takes all of it. */
@@ -95,6 +106,7 @@ const ToolRow = memo(function ToolRow({ item }: { item: Tool }) {
   const command = kind === 'run' ? (typeof input.command === 'string' && input.command) || target : ''
   const fresh = item.diffs?.length || kind === 'write' || kind === 'edit' ? newContent(item.input, item.diffs) : ''
   const err = item.status === 'error'
+  const reads = useMemo(() => readImages(item), [item])
   // the tool's own path is read here, not from `file` (that one only knows forward slashes)
   const changed = useMemo(() => {
     if (kind !== 'write' && kind !== 'edit' && !item.diffs?.length) return []
@@ -119,6 +131,7 @@ const ToolRow = memo(function ToolRow({ item }: { item: Tool }) {
         </span>
       </div>
       {item.status === 'done' && changed.length ? <FileChips itemId={item.id} paths={changed} /> : null}
+      {reads.length ? <ToolPics reads={reads} /> : null}
       <Collapse open={open && hasBody}>
         <div className="tool-body">
           {err && item.output ? (

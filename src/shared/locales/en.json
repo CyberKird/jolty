@@ -2060,5 +2060,15 @@
  "Telefoanele au fost deconectate din Jolty de pe PC. Telefonul rămâne împerecheat.": "The phones were disconnected from Jolty on the PC. This phone stays paired.",
  "Reconectează": "Reconnect",
  "Prea multe încercări greșite. Așteaptă un minut, apoi scrie codul din nou.": "Too many wrong tries. Wait a minute, then type the code again.",
- "Aplicația de pe ecranul principal se împerechează separat de browser, o singură dată.": "The home screen app is paired separately from the browser, only once."
+ "Aplicația de pe ecranul principal se împerechează separat de browser, o singură dată.": "The home screen app is paired separately from the browser, only once.",
+ "Deschide imaginea {name}": "Open image {name}",
+ "Imaginea nu mai poate fi citită.": "The image can no longer be read.",
+ "Arată în folder": "Show in folder",
+ "Arată imaginile din acest folder...": "Show images from this folder...",
+ "Previzualizează imaginile din căi": "Preview images from paths",
+ "Când un răspuns scrie calea unei imagini, o vezi mică sub acel rând. Se citesc doar imagini din folderul proiectului, din memoria ta, din fișierele temporare Jolty și din folderele de mai jos.": "When an answer writes the path of an image, you see it small under that line. Images are read only from the project folder, your memory folder, Jolty's temporary files and the folders below.",
+ "Nu mai arăta imagini din acest folder": "Stop showing images from this folder",
+ "Alege un folder din care Jolty are voie să arate imagini": "Choose a folder Jolty may show images from",
+ "Adaugă un folder": "Add a folder",
+ "Folderele de pe rețea nu pot fi folosite pentru previzualizări.": "Network folders cannot be used for previews."
 }

@@ -6,6 +6,8 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const MAX_BYTES = 12 * 1024 * 1024
+/** an image file of this PC: the same limit as for the previews of paths (path-images.ts) */
+export const MAX_FILE = 30 * 1024 * 1024
 const TIMEOUT_MS = 15000
 const LOCAL_EXT = /\.(png|jpe?g|gif|webp)$/i
 
@@ -22,6 +24,8 @@ export function sniff(b: Uint8Array): ImageKind | undefined {
 
 /** A local image path from chat text: Windows paths, /E:/... forms and file:// URLs. */
 export function localImagePath(src: string): string | undefined {
+  // a server's file is never opened: touching it already sends the Windows sign-in to that server
+  if (/^[\\/]{2}/.test(src)) return undefined
   let p = src
   try {
     if (/^file:/i.test(p)) p = fileURLToPath(p)
@@ -30,7 +34,7 @@ export function localImagePath(src: string): string | undefined {
     // keep the text as written
   }
   p = path.normalize(p.replace(/^\/(?=[a-z]:)/i, ''))
-  if (!path.isAbsolute(p) || p.replace(/^[a-z]:/i, '').includes(':') || !LOCAL_EXT.test(p)) return undefined
+  if (/^[\\/]{2}/.test(p) || !path.isAbsolute(p) || p.replace(/^[a-z]:/i, '').includes(':') || !LOCAL_EXT.test(p)) return undefined
   return p
 }
 
@@ -68,10 +72,10 @@ async function fetchWeb(src: string): Promise<string> {
   return toData(kind, bytes)
 }
 
-function readLocal(file: string): string {
-  const st = fs.statSync(file)
-  if (!st.isFile() || st.size > MAX_BYTES) throw new Error('too large')
-  const bytes = fs.readFileSync(file)
+async function readLocal(file: string): Promise<string> {
+  const st = await fs.promises.stat(file)
+  if (!st.isFile() || st.size > MAX_FILE) throw new Error('too large')
+  const bytes = await fs.promises.readFile(file)
   const kind = sniff(bytes)
   if (!kind) throw new Error('not an image')
   return toData(kind, bytes)
@@ -92,7 +96,7 @@ export function chatImage(src: unknown): Promise<string> {
   if (/^https:\/\//i.test(src)) job = fetchWeb(src)
   else {
     const file = localImagePath(src)
-    job = file ? Promise.resolve().then(() => readLocal(file)) : Promise.reject(new Error('bad image'))
+    job = file ? readLocal(file) : Promise.reject(new Error('bad image'))
   }
   cache.set(src, job)
   // a failure is not kept: the next render may try again

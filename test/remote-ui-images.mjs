@@ -14,7 +14,7 @@ const table = '| Part | Length of the deck | Total price |\n|---|---|--:|\n| Dec
 const transcript = [
   { kind: 'user', id: 'u1', text: 'What is on this screenshot?', images: [{ dataUrl: image, name: 'Screenshot 1.png' }] },
   { kind: 'tool', id: 't1', name: 'Screenshot', title: 'Screenshot', status: 'done', images: [image] },
-  { kind: 'assistant', id: 'a1', text: `Here it is:\n\n![The icon](${file})\n\nAnd the costs:\n\n${table}\n\nThat is all.` }
+  { kind: 'assistant', id: 'a1', text: `Here it is:\n\n![The icon](${file})\n\nThe file: \`icon.png\`\n\nAnd the costs:\n\n${table}\n\nThat is all.` }
 ]
 
 // before the page's own scripts: on request an iPhone home screen app, with or without a share sheet
@@ -33,7 +33,7 @@ const init = () => {
   Object.defineProperty(screen, 'height', { get: () => 844 })
 }
 
-const p = await openPhone({ port: 47841, prefix: 'jolty-remote-images-', transcript, init, size: [390, 844] })
+const p = await openPhone({ port: 47841, prefix: 'jolty-remote-images-', transcript, files: { 'icon.png': path.resolve('browser-extension/icon-128.png') }, init, size: [390, 844] })
 const { phone, cdp } = p
 phone.on('pageerror', (e) => check(false, `page error: ${e}`))
 const failures = []
@@ -141,6 +141,13 @@ try {
   await phone.evaluate(() => history.back())
   await wait(500)
   check(!(await isOpen()) && (await phone.locator('.composer').count()) === 1, 'Back closes the preview and stays in the app')
+  await phone.locator('.md .pic[data-state=ready]').waitFor()
+  await tapOn('.md .pic')
+  await phone.waitForFunction(() => document.querySelector('.lightbox img')?.naturalWidth === 128, null, { timeout: 5000 }).catch(() => undefined)
+  check((await phone.locator('.lightbox img').evaluate((i) => i.naturalWidth)) === 128, 'an image file written as a path: a thumbnail that opens in the same preview')
+  check((await phone.locator('.lightbox-bar button').count()) === 2, 'with only Save and Close on the phone')
+  await tapOn('.lightbox-close')
+  await wait(300)
   if (!(await phone.locator('.chat-image').count())) await tapOn('.tool-head, .tool-row, .tool button')
   if (await phone.locator('.chat-image').count()) {
     await tapOn('.chat-image')
