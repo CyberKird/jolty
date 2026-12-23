@@ -54,8 +54,8 @@ export function redact(text: string, code = false): { text: string; hidden: numb
 export interface CouncilContext {
   draft: Omit<CouncilDraft, 'picks' | 'told'>
   images: Attachment[]
-  /** the message for the other model; `blind`: it was not given the pictures */
-  prompt(without: readonly string[], blind: boolean): string
+  /** the message for the other model and the files that did not fit in it; `blind`: it was not given the pictures; `room`: characters it can take */
+  prompt(without: readonly string[], blind: boolean, room?: number): { text: string; left: string[] }
 }
 
 /** The messages of the user this answer replies to: the last one before it, with those written right before that one. */
@@ -171,10 +171,10 @@ export function councilContext(items: readonly ChatItem[], itemId: string, cwd: 
   })
   const attached = asked.flatMap((a) => a.files ?? []).map((f) => f.name)
 
-  const prompt = (without: readonly string[], blind: boolean): string => {
-    const send = files.filter((f) => !without.includes(f.name))
+  const write = (send: typeof files, left: string[], blind: boolean): string => {
     const missing = [
       ...(attached.length ? [`The user attached files you cannot see: ${attached.join(', ')}.`] : []),
+      ...(left.length ? [`These project files were too long to include: ${left.join(', ')}.`] : []),
       ...(blind && images.length ? [`The user attached ${images.length} picture(s) you cannot see.`] : [])
     ]
     return [
@@ -199,6 +199,19 @@ export function councilContext(items: readonly ChatItem[], itemId: string, cwd: 
       'Answer in the language the question is written in. Do not use em dashes or en dashes as punctuation.'
     ].join('\n')
   }
+  const prompt = (without: readonly string[], blind: boolean, room = Infinity): { text: string; left: string[] } => {
+    const send = files.filter((f) => !without.includes(f.name))
+    const left: string[] = []
+    let text = write(send, left, blind)
+    // the longest goes first, so that most of them stay
+    while (text.length > room && send.length) {
+      const long = send.reduce((a, b) => (b.text.length > a.text.length ? b : a))
+      send.splice(send.indexOf(long), 1)
+      left.push(long.name)
+      text = write(send, left, blind)
+    }
+    return { text, left }
+  }
 
   // for the user's eyes: what was taken out of their own words
   const shown = q.text.replaceAll(GONE, '•••')
@@ -206,7 +219,7 @@ export function councilContext(items: readonly ChatItem[], itemId: string, cwd: 
     draft: {
       question: shown.length > 280 ? `${shown.slice(0, 280)}…` : shown,
       messages: items.slice(0, first).filter((i) => (i.kind === 'user' && !i.auto) || (i.kind === 'assistant' && i.text.trim())).length - before.dropped,
-      tokens: roughTokens(prompt(files.map((f) => f.name), false)),
+      tokens: roughTokens(prompt(files.map((f) => f.name), false).text),
       files: files.map(({ text: _text, ...f }) => f),
       skipped,
       images: images.length,
@@ -220,8 +233,9 @@ export function councilContext(items: readonly ChatItem[], itemId: string, cwd: 
 
 export const clip = (s: string, n = ANSWER_CHARS): string => (s.length > n ? `${s.slice(0, Math.floor(n * 0.7))}\n[... ${s.length - n} characters left out ...]\n${s.slice(-Math.floor(n * 0.3))}` : s)
 
-/** The comparison: the question and the answers under letters, so the names do not weigh in. `mine`: the letter of the model that is asked. */
-export function comparePrompt(question: string, answers: string[], mine: number): string {
+/** The comparison: the question and the answers under letters, so the names do not weigh in. `mine`: the letter of the model that is asked; `room`: characters it can take. */
+export function comparePrompt(question: string, answers: string[], mine: number, room = Infinity): string {
+  const each = Math.min(ANSWER_CHARS, Math.floor((room - 6000) / answers.length))
   return [
     `Below are a question and ${answers.length} answers to it by different AI models. Tell the user where the answers disagree. Answer ${LETTERS[mine]} is your own: treat it like the others.`,
     '',
@@ -234,7 +248,7 @@ export function comparePrompt(question: string, answers: string[], mine: number)
     '<question>',
     clip(question, 4000),
     '</question>',
-    ...answers.flatMap((a, i) => ['', `<answer name="${LETTERS[i]}">`, clip(redact(a).text), '</answer>'])
+    ...answers.flatMap((a, i) => ['', `<answer name="${LETTERS[i]}">`, clip(redact(a).text, each), '</answer>'])
   ].join('\n')
 }
 
@@ -245,7 +259,7 @@ export function pickNote(question: string, picked: { who: string; text: string }
   return [
     `[Note from the app: the user also asked another model (${picked.who}) about ${about} and chose to go on from its answer instead of yours. Take it as the answer this conversation continues from. That model had no tools: nothing in it has been done or checked yet, and it may have missed things you know. If it is wrong or clashes with work already done, say so briefly.]`,
     '<chosen_answer>',
-    clip(picked.text, brief ? 6000 : 30000),
+    clip(picked.text, brief ? 6000 : 20000),
     '</chosen_answer>'
   ].join('\n')
 }

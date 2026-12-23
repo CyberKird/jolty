@@ -7,7 +7,7 @@ import path from 'node:path'
 import { test } from 'node:test'
 import type { AppSettings, ChatItem, Profile } from '../src/shared/types'
 import { companyOf, nameNote, pendingPick, readNote, sumUsage, type Council } from '../src/shared/council'
-import { councilContext, redact } from '../src/main/council-context'
+import { comparePrompt, councilContext, redact } from '../src/main/council-context'
 import { CouncilDesk, type CouncilHost, type CouncilTarget } from '../src/main/council'
 
 const P = (id: string, engine: Profile['engine'], extra: Partial<Profile> = {}): Profile => ({ id, name: id, engine, auth: 'subscription', isDefaultDir: true, color: '#fff', ...extra })
@@ -93,12 +93,17 @@ test('what goes out: the question, what was said before, the project files of th
     assert.equal(c.draft.hidden, 1)
     assert.equal(c.draft.messages, 2)
     assert.deepEqual([c.draft.images, c.draft.attached], [1, ['note.pdf']])
-    const p = c.prompt([], true)
+    const p = c.prompt([], true).text
     assert.ok(p.includes('Ce bază de date aleg?') && p.includes('Fă un magazin') && p.includes('data.sqlite') && p.includes('note.pdf') && p.includes('1 picture(s) you cannot see'))
     assert.ok(!/hunter2|TOPSECRET|OUTSIDE_TEXT|LATER_MESSAGE/.test(p), 'no secret, nothing from outside, nothing said later')
     assert.ok(!p.includes('Rămâi pe SQLite.'), 'the first answer is not shown: the other one stays independent')
     assert.ok(!p.includes(dir) && !p.includes(os.homedir()), 'no path of this PC')
-    assert.ok(!c.prompt(['src/db.ts'], false).includes('data.sqlite'), 'a file the user unticked stays here')
+    assert.ok(!c.prompt(['src/db.ts'], false).text.includes('data.sqlite'), 'a file the user unticked stays here')
+    fs.writeFileSync(path.join(dir, 'src', 'new.ts'), 'NEW'.repeat(9000))
+    const tight = councilContext(chat(dir), 'a2', dir)!.prompt([], false, 20000)
+    assert.deepEqual(tight.left, ['src/new.ts'], 'a message box with a limit: the longest file stays out')
+    assert.ok(tight.text.length <= 20000 && tight.text.includes('data.sqlite') && tight.text.includes('too long to include: src/new.ts') && !tight.text.includes('NEWNEW'))
+    assert.ok(comparePrompt('q', ['x'.repeat(50000), 'y'.repeat(50000)], 1, 30000).length < 30000)
     assert.equal(councilContext(chat(dir), 'nope', dir), undefined)
     assert.equal(councilContext([{ kind: 'assistant', id: 'x', text: 'hi' }], 'x', dir), undefined)
   } finally {

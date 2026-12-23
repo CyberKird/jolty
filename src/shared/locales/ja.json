@@ -2175,5 +2175,6 @@
  "Textul ajunge la: {company}.": "テキストの送り先: {company}。",
  "Textul rămâne pe acest PC.": "テキストはこの PC から出ません。",
  "Încă nu pleacă nimic. Aici scrie cine primește textul.": "まだ何も送られていません。誰がテキストを受け取るかはここに表示されます。",
- "De acord, trimite la {company}": "同意して {company} に送る"
+ "De acord, trimite la {company}": "同意して {company} に送る",
+ "Nu a primit {names}: nu mai încăpea în mesaj.": "{names} は渡していません。メッセージに入りきりませんでした。"
 }

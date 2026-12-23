@@ -129,6 +129,7 @@ function AnswerPanel({ sessionId, itemId, a, name, council, tabbed, labelledBy, 
       {a.status === 'done' && (
         <>
           {a.blind ? <p className="council-blind">{tr("Nu a văzut imaginile din întrebare.")}</p> : null}
+          {a.left?.length ? <p className="council-blind">{tr("Nu a primit {names}: nu mai încăpea în mesaj.", { names: a.left.join(', ') })}</p> : null}
           <Fold dep={a.text || ''}>
             <Markdown text={a.text || ''} />
           </Fold>

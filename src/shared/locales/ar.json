@@ -2175,5 +2175,6 @@
  "Textul ajunge la: {company}.": "يصل النص إلى: {company}.",
  "Textul rămâne pe acest PC.": "يبقى النص على هذا الكمبيوتر.",
  "Încă nu pleacă nimic. Aici scrie cine primește textul.": "لم يُرسَل شيء بعد. سيظهر هنا من يتلقى النص.",
- "De acord, trimite la {company}": "موافق، أرسل إلى {company}"
+ "De acord, trimite la {company}": "موافق، أرسل إلى {company}",
+ "Nu a primit {names}: nu mai încăpea în mesaj.": "لم يتلقَّ {names}: لم يبقَ مكان في الرسالة."
 }

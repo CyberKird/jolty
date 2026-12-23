@@ -33,6 +33,8 @@ export interface CouncilHost {
 }
 
 const TIMEOUT = 10 * 60e3
+/** Gemini's message box stops at 32,000 characters; the others take far more than what is ever sent here */
+const roomOf = (p: Pick<Profile, 'engine'>): number | undefined => (p.engine === 'gemini' ? 30000 : undefined)
 
 const text = (v: unknown): string => (typeof v === 'string' ? v : '')
 const texts = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])
@@ -100,8 +102,11 @@ export class CouncilDesk {
       ...(picks.every(again) ? {} : { councilPicks: picks })
     })
     const without = texts(input.without)
+    const prompts: string[] = []
     const fresh = targets.map((t, i): CouncilAnswer => {
       const blind = ctx.images.length && !accepts(t.profile, t.model, 'image') ? ctx.images.length : undefined
+      const p = ctx.prompt(without, Boolean(blind), roomOf(t.profile))
+      prompts.push(p.text)
       return {
         id: randomUUID(),
         profileId: t.profile.id,
@@ -111,12 +116,13 @@ export class CouncilDesk {
         color: t.profile.color,
         company: companyOf(t.profile, t.model?.id),
         status: 'running',
-        ...(blind ? { blind } : {})
+        ...(blind ? { blind } : {}),
+        ...(p.left.length ? { left: p.left } : {})
       }
     })
     this.jobs.get(`${sessionId}|${itemId}|note`)?.abort()
     this.change(sessionId, itemId, (c) => ({ ...c, note: undefined, answers: [...c.answers.filter((a) => kept.some((k) => k.id === a.id)), ...fresh] }))
-    fresh.forEach((a, i) => void this.answer(sessionId, itemId, a, targets[i], ctx.prompt(without, Boolean(a.blind)), a.blind ? [] : ctx.images))
+    fresh.forEach((a, i) => void this.answer(sessionId, itemId, a, targets[i], prompts[i], a.blind ? [] : ctx.images))
   }
 
   private async answer(sessionId: string, itemId: string, a: CouncilAnswer, t: CouncilTarget, prompt: string, images: Attachment[]): Promise<void> {
@@ -129,11 +135,12 @@ export class CouncilDesk {
   }
 
   /** One question, one answer, no tools. Never throws: the message says what went wrong. */
-  private async run(key: string, find: () => CouncilTarget | Promise<CouncilTarget>, prompt: string, images: Attachment[]): Promise<{ text?: string; error?: string; stopped?: boolean; usage?: CouncilUsage }> {
+  private async run(key: string, find: () => CouncilTarget | Promise<CouncilTarget>, ask: string | ((t: CouncilTarget) => string), images: Attachment[]): Promise<{ text?: string; error?: string; stopped?: boolean; usage?: CouncilUsage }> {
     const ctl = new AbortController()
     this.jobs.set(key, ctl)
     let usage: CouncilUsage | undefined
     let t: CouncilTarget
+    let prompt = ''
     const count = (u: Parameters<NonNullable<OneShotOpts['usage']>>[0], rough?: true): void => {
       const r = this.host.record({ ...u, profileId: t.profile.id, engine: t.profile.engine, model: t.model?.id ?? t.profile.name, ts: Date.now() })
       usage = { in: r.inputTokens + r.cacheWriteTokens, out: r.outputTokens, cached: r.cacheReadTokens, ...(r.costUsd !== undefined ? { costUsd: r.costUsd } : {}), ...(rough ? { rough } : {}) }
@@ -142,6 +149,7 @@ export class CouncilDesk {
     aborted.catch(() => undefined)
     try {
       t = await Promise.race([find(), aborted])
+      prompt = typeof ask === 'string' ? ask : ask(t)
       const asked = this.host.ask(t, prompt, images, { sealed: true, signal: ctl.signal, timeoutMs: TIMEOUT, usage: (u) => count(u) })
       asked.catch(() => undefined)
       const out = (await Promise.race([asked, aborted])).trim()
@@ -170,7 +178,7 @@ export class CouncilDesk {
     }
     const items = this.host.items(sessionId)
     const question = questionText(items, items.findIndex((i) => i.id === itemId)).text
-    const r = await this.run(`${sessionId}|${itemId}|note`, () => this.host.resolve(by), comparePrompt(question, [it.text, ...done.map((a) => a.text ?? '')], 1), [])
+    const r = await this.run(`${sessionId}|${itemId}|note`, () => this.host.resolve(by), (t) => comparePrompt(question, [it.text, ...done.map((a) => a.text ?? '')], 1, roomOf(t.profile)), [])
     if (!mine()) return
     this.change(sessionId, itemId, (c) => ({
       ...c,

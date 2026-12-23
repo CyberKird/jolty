@@ -2188,5 +2188,6 @@
  "{n} mesaje dinainte#one": "{n} message précédent",
  "{n} fișiere din proiect#one": "{n} fichier du projet",
  "{n} imagini#one": "{n} image",
- "{n} chei sau parole sunt scoase din text înainte.#one": "{n} clé ou mot de passe est d'abord retiré du texte."
+ "{n} chei sau parole sunt scoase din text înainte.#one": "{n} clé ou mot de passe est d'abord retiré du texte.",
+ "Nu a primit {names}: nu mai încăpea în mesaj.": "N'a pas reçu {names} : il n'y avait plus de place dans le message."
 }

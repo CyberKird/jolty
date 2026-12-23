@@ -2184,5 +2184,6 @@
  "{n} mesaje dinainte#one": "पहले का {n} संदेश",
  "{n} fișiere din proiect#one": "प्रोजेक्ट की {n} फ़ाइल",
  "{n} imagini#one": "{n} तस्वीर",
- "{n} chei sau parole sunt scoase din text înainte.#one": "{n} कुंजी या पासवर्ड पहले टेक्स्ट से हटा दिया जाता है।"
+ "{n} chei sau parole sunt scoase din text înainte.#one": "{n} कुंजी या पासवर्ड पहले टेक्स्ट से हटा दिया जाता है।",
+ "Nu a primit {names}: nu mai încăpea în mesaj.": "{names} नहीं मिला: संदेश में और जगह नहीं थी।"
 }

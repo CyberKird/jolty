@@ -2175,5 +2175,6 @@
  "Textul ajunge la: {company}.": "Teks dikirim ke: {company}.",
  "Textul rămâne pe acest PC.": "Teks tetap di PC ini.",
  "Încă nu pleacă nimic. Aici scrie cine primește textul.": "Belum ada yang dikirim. Penerima teks akan tampil di sini.",
- "De acord, trimite la {company}": "Setuju, kirim ke {company}"
+ "De acord, trimite la {company}": "Setuju, kirim ke {company}",
+ "Nu a primit {names}: nu mai încăpea în mesaj.": "Tidak menerima {names}: tidak muat lagi di pesan."
 }

@@ -43,6 +43,8 @@ export interface CouncilAnswer {
   usage?: CouncilUsage
   /** pictures of the question this model could not be given */
   blind?: number
+  /** project files left out because its message box could not take them */
+  left?: string[]
 }
 
 export type CouncilVerdict = 'same' | 'partly' | 'different'

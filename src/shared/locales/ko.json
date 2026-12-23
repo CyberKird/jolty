@@ -2175,5 +2175,6 @@
  "Textul ajunge la: {company}.": "텍스트를 받는 곳: {company}.",
  "Textul rămâne pe acest PC.": "텍스트는 이 PC에 남습니다.",
  "Încă nu pleacă nimic. Aici scrie cine primește textul.": "아직 아무것도 보내지 않았습니다. 텍스트를 받는 곳이 여기에 표시됩니다.",
- "De acord, trimite la {company}": "동의하고 {company}(으)로 보내기"
+ "De acord, trimite la {company}": "동의하고 {company}(으)로 보내기",
+ "Nu a primit {names}: nu mai încăpea în mesaj.": "{names}을(를) 받지 못했습니다. 메시지에 더 넣을 자리가 없었습니다."
 }
