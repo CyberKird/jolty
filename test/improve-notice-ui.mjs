@@ -27,6 +27,8 @@ try {
   await win.waitForSelector('.brand-name', { timeout: 60000 })
   await win.keyboard.press('Escape')
   await win.locator('.session-item').first().click()
+  // the box of the new chat is still there for a moment
+  await win.waitForSelector('.chat-title')
   const box = win.locator('.composer textarea')
   const improve = win.locator('.composer-bar button:has(svg.lucide-sparkles)')
   const notice = win.locator('.composer-notice')
