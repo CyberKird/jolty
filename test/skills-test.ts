@@ -146,9 +146,23 @@ test('a skill folder that is a clone is pulled, and refused when it has local ch
   await assert.rejects(api.update('claude:cloned'), /has-local-changes/)
   fs.rmSync(path.join(skills, 'cloned', 'notes.txt'))
 
+  // ignored files: one the pull leaves alone (what the skill built), one the new commits bring too (git writes over it)
+  write(path.join(skills, 'cloned', '.git', 'info', 'exclude'), 'dist/\nlocal.txt\n')
+  write(path.join(skills, 'cloned', 'dist', 'tool.bin'), 'built')
+  write(path.join(skills, 'cloned', 'local.txt'), 'mine')
+  write(path.join(repo, 'local.txt'), 'theirs')
+  git(repo, 'add', '-A')
+  git(repo, 'commit', '-qm', 'three')
+
   s = await api.update('claude:cloned')
   assert.equal(s.status, 'ok')
   assert.match(fs.readFileSync(path.join(skills, 'cloned', 'SKILL.md'), 'utf8'), /v2/)
+  assert.equal(fs.readFileSync(path.join(skills, 'cloned', 'dist', 'tool.bin'), 'utf8'), 'built')
+  const all = path.join(tmp, 'data', 'skill-backups')
+  const kept = path.join(all, fs.readdirSync(all).find((n) => n.includes('cloned'))!)
+  assert.match(fs.readFileSync(path.join(kept, 'SKILL.md'), 'utf8'), /v1/)
+  assert.equal(fs.readFileSync(path.join(kept, 'local.txt'), 'utf8'), 'mine', 'a file the pull replaces is in the backup')
+  assert.equal(fs.existsSync(path.join(kept, 'dist')), false, 'what the pull cannot touch is not copied')
 })
 
 test('an unreachable source leaves the last result alone', async () => {
