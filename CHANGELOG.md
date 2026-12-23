@@ -14,6 +14,7 @@
 
 - A message shows in the conversation the moment you press Enter, with a line that says where it is: sending, received, waiting for the current step, with the model. One that did not go stays there with the reason and "Send again", and it can never arrive twice.
 - Computer control is faster. Every action answers with the new screen instead of needing another screenshot, several known steps run in one go, and buttons are clicked by their number or name instead of a guessed position. A series stops at the first surprise, with the same questions and limits as before.
+- Gemini is faster. Its page opens while you write the message, the text goes in at once instead of line by line, and the answer shows as it is written and ends as soon as Gemini is done.
 - The Library and the search through old conversations no longer freeze the window. The Library fills in from the newest conversation while the older ones are still being read.
 - Starting Jolty writes far less to the disk, looking through your skills no longer holds the window, and switching between conversations is quicker.
 - Phone: when Tailscale loses the address, Jolty puts it back by itself. The Phone panel says what is wrong and has a Repair button, and it never replaces something else you share or opens the address to the internet.
@@ -23,6 +24,7 @@
 
 ### Fixed
 
+- Gemini works again on Google's new page. Google rebuilt gemini.google.com, and Jolty no longer found the message box there and said you were not signed in. The page some accounts still have works as before.
 - Dictation from the phone works. The recording reached the PC in a form it refused without saying anything. On a slow line it now goes in pieces, and after a cut only the rest is sent.
 - Pressing Stop during the 3 second warning before computer control starts really stops it, and a zoomed screenshot is really enlarged, so clicks after a zoom land where they should.
 - Turning Remote off no longer waits half a minute for a phone that is asleep.
