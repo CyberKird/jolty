@@ -25,7 +25,7 @@ fs.writeFileSync(
     { id: 's2', profileId: 'p1', engine: 'claude', cwd: data, title: 'Beta', permissionMode: 'ask', createdAt: 1, updatedAt: 1 }
   ])
 )
-fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: 'ro', lastCwd: data }))
+fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: 'ro', newChatFolder: 'last', lastCwd: data }))
 fs.writeFileSync(path.join(data, 'backup-config.json'), JSON.stringify({ google: { clientId: 'cid' } }))
 fs.writeFileSync(path.join(data, 'secrets.json'), JSON.stringify({ 'backup:google:field:clientSecret': { enc: false, value: 'sec' } }))
 for (const id of ['s1', 's2']) fs.writeFileSync(path.join(data, 'transcripts', `${id}.json`), JSON.stringify([{ kind: 'user', id: 'u', text: 'hi' }, { kind: 'assistant', id: 'a', text: 'hello' }]))

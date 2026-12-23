@@ -25,7 +25,7 @@ const sessions = ['Alpha chat', 'Beta chat', 'Gamma chat'].map((title, i) => ({ 
 fs.writeFileSync(path.join(data, 'profiles.json'), JSON.stringify([{ id: 'mock', name: 'Mock', engine: 'claude', auth: 'endpoint', isDefaultDir: true, baseUrl: `http://127.0.0.1:${PORT}`, models: ['mock-model'], vision: false, color: '#e0a23b' }]))
 fs.writeFileSync(path.join(data, 'secrets.json'), JSON.stringify({ mock: { enc: false, value: 'sk-mock' } }))
 fs.writeFileSync(path.join(data, 'sessions.json'), JSON.stringify(sessions))
-fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ lastCwd: project, lastProfileId: 'mock', seenVersion: JSON.parse(fs.readFileSync('package.json', 'utf8')).version }))
+fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ newChatFolder: 'last', lastCwd: project, lastProfileId: 'mock', seenVersion: JSON.parse(fs.readFileSync('package.json', 'utf8')).version }))
 for (const s of sessions) fs.writeFileSync(path.join(data, 'transcripts', `${s.id}.json`), JSON.stringify(items))
 
 const mock = spawn('python', ['test/mocks/mock_anthropic.py', String(PORT)], { stdio: 'ignore' })

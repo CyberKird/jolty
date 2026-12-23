@@ -15,7 +15,7 @@ fs.mkdirSync(ext, { recursive: true })
 fs.cpSync(path.resolve('browser-extension'), ext, { recursive: true })
 const cwd = path.join(root, 'proj')
 fs.mkdirSync(cwd)
-fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: 'ro', lastCwd: cwd }))
+fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: 'ro', newChatFolder: 'last', lastCwd: cwd }))
 
 const site = http.createServer((req, res) => {
   const page = req.url === '/second' ? '<title>Second</title><h1>Second page reached</h1>' : '<title>Jolty e2e</title><h1>Zebra-4471 landing</h1><a href="/second">Continue to the second page</a><button onclick="document.body.append(\'CLICKED-OK\')">Press me</button>'

@@ -2099,5 +2099,8 @@
  "O conversație fără folder ales lucrează în folderul Jolty: modelul folosește un proiect potrivit de acolo sau creează unul nou, iar conversația apare la acel proiect. Debifat, Jolty îți cere întâi un folder.": "المحادثة التي لم يُختر لها مجلد تعمل في مجلد Jolty: يستخدم النموذج مشروعًا مناسبًا هناك أو ينشئ مشروعًا جديدًا، وتظهر المحادثة تحت ذلك المشروع. عند إلغاء التحديد، يطلب منك Jolty مجلدًا أولًا.",
  "Alege unde stau proiectele noi. Cele de acum rămân unde sunt.": "اختر مكان المشاريع الجديدة. تبقى المشاريع الحالية في مكانها.",
  "Schimbă folderul": "تغيير المجلد",
- "Înapoi la folderul implicit": "العودة إلى المجلد الافتراضي"
+ "Înapoi la folderul implicit": "العودة إلى المجلد الافتراضي",
+ "O conversație nouă pornește pe": "تبدأ المحادثة الجديدة في",
+ "Ultimul folder ales": "آخر مجلد تم اختياره",
+ "Oricum ai lăsa aici, poți alege alt folder pentru o conversație din caseta de mesaj": "أيًا كان هذا الإعداد، يمكنك اختيار مجلد آخر لمحادثة واحدة من مربع الرسالة"
 }

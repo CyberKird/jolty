@@ -19,7 +19,7 @@ const round = (n, d = 0) => Math.round(n * 10 ** d) / 10 ** d
 
 fs.writeFileSync(path.join(data, 'profiles.json'), JSON.stringify([{ id: 'mock', name: 'Mock', engine: 'claude', auth: 'endpoint', baseUrl: `http://127.0.0.1:${port}`, models: ['mock-model'], vision: false, color: '#e0a23b' }]))
 fs.writeFileSync(path.join(data, 'secrets.json'), JSON.stringify({ mock: { enc: false, value: 'sk-mock' } }))
-fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: 'en', lastCwd: project, lastProfileId: 'mock', mascot: process.env.BENCH_MASCOT !== '0', ...(process.env.BENCH_SETTINGS ? JSON.parse(process.env.BENCH_SETTINGS) : {}) }))
+fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: 'en', newChatFolder: 'last', lastCwd: project, lastProfileId: 'mock', mascot: process.env.BENCH_MASCOT !== '0', ...(process.env.BENCH_SETTINGS ? JSON.parse(process.env.BENCH_SETTINGS) : {}) }))
 const meta = (id, title, t) => ({ id, profileId: 'mock', engine: 'claude', cwd: project, title, permissionMode: 'ask', createdAt: t, updatedAt: t })
 fs.writeFileSync(path.join(data, 'sessions.json'), JSON.stringify([meta('small', 'Small chat', 2), meta('big', 'Big chat', 1)]))
 fs.mkdirSync(path.join(data, 'transcripts'))

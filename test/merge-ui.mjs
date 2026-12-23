@@ -53,7 +53,7 @@ fs.writeFileSync(
     s('c3', 'Header', { cwd: dirty.path, parentId: 'lead', worktree: dirty })
   ])
 )
-fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: 'ro', lastCwd: root }))
+fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: 'ro', newChatFolder: 'last', lastCwd: root }))
 fs.mkdirSync(path.join(data, 'transcripts'))
 
 // a temp HOME has no git identity, and the merge commit needs one

@@ -14,7 +14,7 @@ fs.mkdirSync(shots, { recursive: true })
 const port = 8861
 fs.writeFileSync(path.join(data, 'profiles.json'), JSON.stringify([{ id: 'p1', name: 'Mock', engine: 'claude', auth: 'endpoint', isDefaultDir: true, baseUrl: `http://127.0.0.1:${port}`, models: ['mock-model'], vision: true, color: '#e0a23b' }]))
 fs.writeFileSync(path.join(data, 'secrets.json'), JSON.stringify({ p1: { enc: false, value: 'sk-mock' } }))
-fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: 'en', lastCwd: data, lastProfileId: 'p1' }))
+fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: 'en', newChatFolder: 'last', lastCwd: data, lastProfileId: 'p1' }))
 const meta = (id, title, at) => ({ id, profileId: 'p1', engine: 'claude', cwd: data, title, permissionMode: 'ask', createdAt: at, updatedAt: at })
 fs.writeFileSync(path.join(data, 'sessions.json'), JSON.stringify([meta('s1', 'Alpha chat', 2), meta('s2', 'Beta chat', 1)]))
 fs.mkdirSync(path.join(data, 'transcripts'))

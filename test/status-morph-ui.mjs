@@ -29,7 +29,7 @@ fs.writeFileSync(
 const s1 = { id: 's1', profileId: 'p1', engine: 'claude', cwd: data, title: 'Cards', permissionMode: 'ask', createdAt: 3, updatedAt: 3, model: 'deepseek-chat', effort: 'low' }
 const s2 = { id: 's2', profileId: 'p1', engine: 'claude', cwd: data, title: 'Other chat', permissionMode: 'ask', createdAt: 1, updatedAt: 1 }
 fs.writeFileSync(path.join(data, 'sessions.json'), JSON.stringify([s1, s2]))
-fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: process.env.LANG_UI || 'en', lastCwd: data, theme, mascot: false, reduceMotion: calm, lowPower: lowPower ? 'on' : 'off' }))
+fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: process.env.LANG_UI || 'en', newChatFolder: 'last', lastCwd: data, theme, mascot: false, reduceMotion: calm, lowPower: lowPower ? 'on' : 'off' }))
 fs.mkdirSync(path.join(data, 'transcripts'))
 fs.writeFileSync(
   path.join(data, 'transcripts', 's1.json'),

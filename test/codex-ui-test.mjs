@@ -13,7 +13,7 @@ const write = (file, value) => fs.writeFileSync(path.join(data, file), JSON.stri
 write('profiles.json', [{ id: 'mock', name: 'Local Codex test', engine: 'codex', auth: 'apiKey', isDefaultDir: false, color: '#123456' }])
 write('secrets.json', { mock: { enc: false, value: 'sk-mock' } })
 write('sessions.json', [{ id: 'chat', profileId: 'mock', engine: 'codex', cwd: project, title: 'Compaction regression', model: 'mock-model', permissionMode: 'ask', createdAt: 1, updatedAt: 1 }])
-write('settings.json', { lastCwd: project, lastProfileId: 'mock' })
+write('settings.json', { newChatFolder: 'last', lastCwd: project, lastProfileId: 'mock' })
 fs.writeFileSync(path.join(config, 'config.toml'), [
   'model = "mock-model"', 'model_provider = "mock"', '[model_providers.mock]',
   'name = "Local Responses"', `base_url = "${process.env.MOCK_RESPONSES || 'http://127.0.0.1:8767'}/v1"`,

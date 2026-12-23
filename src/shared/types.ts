@@ -283,6 +283,9 @@ export interface AskQuestion {
   multiSelect?: boolean
 }
 
+/** A new chat opens without a folder, on the automatic project, whatever folder was chosen last. */
+export const opensAuto = (s: Pick<AppSettings, 'autoProject' | 'newChatFolder'>): boolean => s.autoProject !== false && s.newChatFolder !== 'last'
+
 /** The folder the chat's engine runs in and files its history under. */
 export const engineDir = (m: Pick<SessionMeta, 'cwd' | 'engineCwd'>): string => m.engineCwd ?? m.cwd
 /** The chat has no project yet: the model still has to pick one. */
@@ -481,10 +484,12 @@ export interface AppSettings {
   seenModels?: string[]
   hermesPath?: string
   opencodePath?: string
-  /** the folder chosen by hand for new chats; empty: none, the model picks a project in the general Jolty folder (autoProject) */
+  /** the folder chosen by hand last: new chats open on it when newChatFolder is 'last' (or autoProject is off) */
   lastCwd?: string
   /** a chat without a chosen folder starts in the general Jolty folder; off: Jolty asks for a folder first, as before; on unless false */
   autoProject?: boolean
+  /** where a new chat opens while autoProject is on: on the automatic project ('auto', unless set) or on the folder chosen last */
+  newChatFolder?: 'auto' | 'last'
   /** the general Jolty folder, picked in the PC's folder dialog; Documents\\Jolty when empty */
   projectsDir?: string
   lastProfileId?: string

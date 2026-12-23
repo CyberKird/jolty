@@ -16,7 +16,7 @@ fs.mkdirSync(project)
 for (let i = 0; i < 12; i++) fs.copyFileSync(`shots/mascot-0${(i % 6) + 1}-${['home', 'typing', 'permission', 'cheer', 'held', 'dropped'][i % 6]}.png`, path.join(project, `F${i}.png`))
 fs.writeFileSync(path.join(base, 'profiles.json'), JSON.stringify([{ id: 'p1', name: 'Local', engine: 'claude', auth: 'endpoint', baseUrl: 'http://127.0.0.1:9', local: true, models: ['m'], color: '#d97757' }]))
 fs.writeFileSync(path.join(base, 'sessions.json'), JSON.stringify([{ id: 's1', profileId: 'p1', engine: 'claude', cwd: project, title: 'Bench', permissionMode: 'ask', createdAt: 1, updatedAt: 1 }]))
-fs.writeFileSync(path.join(base, 'settings.json'), JSON.stringify({ language: 'en', lastCwd: project, mascot: false }))
+fs.writeFileSync(path.join(base, 'settings.json'), JSON.stringify({ language: 'en', newChatFolder: 'last', lastCwd: project, mascot: false }))
 fs.writeFileSync(path.join(base, 'transcripts', 's1.json'), JSON.stringify([{ kind: 'user', id: 'u1', text: 'go' }]))
 
 const words = 'The quick change keeps the look and **saves** work, see `store.ts` and `src/main/index.ts` for more of it. '

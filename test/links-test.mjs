@@ -45,7 +45,7 @@ fs.writeFileSync(path.join(data, 'sessions.json'), JSON.stringify([
 fs.writeFileSync(path.join(data, 'transcripts/links.json'), JSON.stringify([
   { id: 'message', kind: 'assistant', text }
 ]))
-fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ lastCwd: project, lastProfileId: 'test' }))
+fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ newChatFolder: 'last', lastCwd: project, lastProfileId: 'test' }))
 
 const env = { ...process.env, JOLTY_DATA_DIR: data, JOLTY_TEST: '1' }
 delete env.ELECTRON_RUN_AS_NODE

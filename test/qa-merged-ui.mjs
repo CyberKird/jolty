@@ -63,7 +63,7 @@ fs.writeFileSync(path.join(data, 'sessions.json'), JSON.stringify([
   { id: 's1', profileId: 'p1', engine: 'claude', cwd: data, title: 'Auth split', permissionMode: 'ask', createdAt: 1, updatedAt: 2 },
   { id: 's2', profileId: 'p1', engine: 'claude', cwd: data, title: 'Quick question', permissionMode: 'ask', createdAt: 1, updatedAt: 1 }
 ]))
-fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: LANG, lastCwd: data, theme: THEME, mascot: false, lowPower: process.env.LOWPOWER || 'off', reduceMotion: process.env.REDUCE === '1' }))
+fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: LANG, newChatFolder: 'last', lastCwd: data, theme: THEME, mascot: false, lowPower: process.env.LOWPOWER || 'off', reduceMotion: process.env.REDUCE === '1' }))
 fs.mkdirSync(path.join(data, 'transcripts'))
 fs.writeFileSync(path.join(data, 'transcripts', 's1.json'), JSON.stringify(items))
 fs.writeFileSync(path.join(data, 'transcripts', 's2.json'), JSON.stringify([{ kind: 'user', id: 'q1', text: 'What does guard.ts return?', at: now - 60_000 }, { kind: 'assistant', id: 'b1', text: 'The user, or undefined' }]))

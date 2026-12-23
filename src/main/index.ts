@@ -8,7 +8,7 @@ import fs from 'fs'
 import os from 'os'
 import path from 'path'
 import { fileURLToPath } from 'url'
-import { engineDir, type ChatEvent } from '@shared/types'
+import { engineDir, opensAuto, type ChatEvent } from '@shared/types'
 import { effortKey } from '@shared/effort-choice'
 import type { AgentViewRequest } from '@shared/agents'
 import { activeBrowser, BROWSER_EXTENSION_URL, BROWSER_TOKEN_KEY, browsers, cleanToken } from './browser'
@@ -770,7 +770,8 @@ if (!app.requestSingleInstanceLock()) {
         const effort = (engine && last?.model ? st.modelEfforts?.[effortKey(engine, last.model)] : undefined) ?? last?.effort
         // the new chat's defaults (renderer ModelPicker DEFAULT_MODE), on the model this profile used last
         const meta = await jolty.startSession({ profileId, cwd, autoProject: !cwd, model: last?.model, effort: effort || undefined, permissionMode: 'autoEdit' })
-        store.saveSettings({ lastProfileId: profileId, lastCwd: cwd })
+        // no folder chosen for this one chat does not forget the last one chosen, unless new chats open on that
+        store.saveSettings({ lastProfileId: profileId, ...(cwd || !opensAuto(st) ? { lastCwd: cwd } : {}) })
         send({ type: 'meta', sessionId: meta.id, meta })
         void jolty.sendMessage(meta.id, text).catch((err) => send({ type: 'status', sessionId: meta.id, status: 'error', error: err instanceof Error ? err.message : String(err) }))
         return meta

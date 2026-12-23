@@ -2109,5 +2109,8 @@
  "O conversație fără folder ales lucrează în folderul Jolty: modelul folosește un proiect potrivit de acolo sau creează unul nou, iar conversația apare la acel proiect. Debifat, Jolty îți cere întâi un folder.": "Una conversación sin carpeta elegida trabaja en la carpeta Jolty: el modelo usa un proyecto de allí que encaje o crea uno nuevo, y la conversación aparece en ese proyecto. Sin marcar, Jolty te pide primero una carpeta.",
  "Alege unde stau proiectele noi. Cele de acum rămân unde sunt.": "Elige dónde van los proyectos nuevos. Los que ya tienes se quedan donde están.",
  "Schimbă folderul": "Cambiar carpeta",
- "Înapoi la folderul implicit": "Volver a la carpeta predeterminada"
+ "Înapoi la folderul implicit": "Volver a la carpeta predeterminada",
+ "O conversație nouă pornește pe": "Una conversación nueva se abre en",
+ "Ultimul folder ales": "Última carpeta elegida",
+ "Oricum ai lăsa aici, poți alege alt folder pentru o conversație din caseta de mesaj": "Sea cual sea este ajuste, puedes elegir otra carpeta para una conversación desde el cuadro de mensaje"
 }

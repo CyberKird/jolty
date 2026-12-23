@@ -16,7 +16,7 @@ const lang = process.env.LANG_UI || 'en'
 const say = lang === 'ro' ? { fix: 'Repară', code: 'Cod nou', pair: 'Împerechează un telefon', cut: 'Deconectează telefoanele acum', back: 'Reconectează', phone: 'Telefon' } : { fix: 'Repair', code: 'New code', pair: 'Pair a phone', cut: 'Disconnect phones now', back: 'Reconnect' }
 fs.writeFileSync(path.join(data, 'profiles.json'), JSON.stringify([{ id: 'p1', name: 'Tools', engine: 'claude', auth: 'subscription', color: '#d97757' }]))
 fs.writeFileSync(path.join(data, 'sessions.json'), JSON.stringify([{ id: 's1', profileId: 'p1', engine: 'claude', cwd: data, title: 'Blender bridge', permissionMode: 'ask', createdAt: 1, updatedAt: 100 }]))
-fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: lang, lastCwd: data, theme: process.env.THEME || 'volt' }))
+fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: lang, newChatFolder: 'last', lastCwd: data, theme: process.env.THEME || 'volt' }))
 fs.writeFileSync(path.join(data, 'remote.json'), JSON.stringify({ enabled: true, port: PORT, devices: [] }))
 const ts = path.join(data, 'fake-ts.json')
 const tailscale = (s) => fs.writeFileSync(ts, JSON.stringify({ state: 'Running', dns: DNS, serve: {}, ...s }))

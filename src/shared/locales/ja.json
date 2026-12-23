@@ -2099,5 +2099,8 @@
  "O conversație fără folder ales lucrează în folderul Jolty: modelul folosește un proiect potrivit de acolo sau creează unul nou, iar conversația apare la acel proiect. Debifat, Jolty îți cere întâi un folder.": "フォルダーを選んでいない会話は Jolty フォルダーで作業します。モデルはそこにある合うプロジェクトを使うか新しく作り、会話はそのプロジェクトの下に表示されます。オフにすると、Jolty は先にフォルダーをたずねます。",
  "Alege unde stau proiectele noi. Cele de acum rămân unde sunt.": "新しいプロジェクトの置き場所を選びます。今あるものは移動しません。",
  "Schimbă folderul": "フォルダーを変更",
- "Înapoi la folderul implicit": "既定のフォルダーに戻す"
+ "Înapoi la folderul implicit": "既定のフォルダーに戻す",
+ "O conversație nouă pornește pe": "新しい会話を始める場所",
+ "Ultimul folder ales": "最後に選んだフォルダー",
+ "Oricum ai lăsa aici, poți alege alt folder pentru o conversație din caseta de mesaj": "この設定にかかわらず、メッセージ欄から会話ごとに別のフォルダーを選べます"
 }
