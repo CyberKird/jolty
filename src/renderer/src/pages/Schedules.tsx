@@ -92,6 +92,32 @@ export function SchedulesPage() {
         )}
         {tasks.map((t) => {
           const profile = profiles.find((p) => p.id === t.profileId)
+          // a chat that goes on when its limit resets: it can be opened or cancelled, there is nothing to edit
+          if (t.resumes) {
+            return (
+              <div className="card" key={t.id} style={{ marginBottom: 12 }}>
+                <div className="row" style={{ marginBottom: 8 }}>
+                  <ProfileDot profile={profile} size={10} />
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontWeight: 600 }} className="ellipsis">
+                      {t.name}
+                    </div>
+                    <div className="faint small">
+                      {tr("Conversația continuă la resetarea limitei")} · {describeSchedule(t.schedule)} · {profile?.name || tr("profil șters")}
+                    </div>
+                  </div>
+                </div>
+                <div className="row wrap">
+                  <button className="btn small" onClick={() => void act(() => open(t.resumes!))}>
+                    <MessageSquare size={14} /> {tr("Deschide conversația")}
+                  </button>
+                  <button className="btn small" title={tr("Conversația rămâne oprită până continui tu")} onClick={() => void act(() => api.schedules.remove(t.id))}>
+                    {tr("Anulează reluarea")}
+                  </button>
+                </div>
+              </div>
+            )
+          }
           const next = nextRun(t)
           const mode = modesFor(profile?.engine).find((m) => m.id === t.permissionMode)
           return (

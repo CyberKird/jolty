@@ -86,6 +86,9 @@ import { learnedFiles, learnedSince, learningNudge } from './learning'
 import { reviewChat, setHelper } from './gemini-learning'
 import { forgetTranscript } from './transcript-query'
 import { Scheduler } from './scheduler'
+import { LimitContinue } from './limit-continue'
+import { autoAllowed, isFull, isLimitError, isPaid, pickModel, rankTargets, staysWithProvider, type LimitTarget } from '@shared/limit-stop'
+import { chosenEffort } from '@shared/effort-choice'
 import * as modelWatch from './model-watch'
 import { modelScore } from '@shared/scores'
 import { isNanoGptProfile, summarizePrivacy, UNKNOWN_PRIVACY, type PrivacySummary } from '@shared/nanogpt'
@@ -136,14 +139,16 @@ const isHelper = (s: { title: string; firstPrompt?: string }): boolean =>
   HELPER_PROMPT.test(s.title.trim()) || (s.firstPrompt !== undefined && HELPER_PROMPT.test(s.firstPrompt.trim()))
 
 /** Copies a Claude Code conversation (transcript, subagents, file checkpoints) into another profile's folder so it resumes there. */
-function copyClaudeSession(from: Profile, to: Profile, id: string): void {
+function copyClaudeSession(from: Profile, to: Profile, id: string): boolean {
   const src = claudeHome(from)
   const dst = claudeHome(to)
-  if (path.resolve(src).toLowerCase() === path.resolve(dst).toLowerCase()) return
+  if (path.resolve(src).toLowerCase() === path.resolve(dst).toLowerCase()) return true
   const projects = path.join(src, 'projects')
+  let found = false
   for (const dir of fs.existsSync(projects) ? fs.readdirSync(projects) : []) {
     const file = path.join(projects, dir, `${id}.jsonl`)
     if (!fs.existsSync(file)) continue
+    found = true
     fs.mkdirSync(path.join(dst, 'projects', dir), { recursive: true })
     fs.copyFileSync(file, path.join(dst, 'projects', dir, `${id}.jsonl`))
     const sub = path.join(projects, dir, id)
@@ -151,6 +156,7 @@ function copyClaudeSession(from: Profile, to: Profile, id: string): void {
   }
   const history = path.join(src, 'file-history', id)
   if (fs.existsSync(history)) fs.cpSync(history, path.join(dst, 'file-history', id), { recursive: true })
+  return found
 }
 
 /** The brief for a conversation moving to another provider (see handoff.ts). */
@@ -225,9 +231,37 @@ export class Jolty {
   private wakeTimers = new Map<string, NodeJS.Timeout>()
   readonly scheduler = new Scheduler({
     run: (t) => this.runTask(t),
-    busy: (id) => this.busy.has(id),
+    // a run that goes on elsewhere, or at the reset of its account, is not over: the next one waits for it
+    busy: (id) => this.busy.has(id) || this.limits.goesOn(id),
     profileExists: (id) => store.loadProfiles().some((p) => p.id === id),
-    changed: () => this.send({ type: 'schedules' })
+    changed: () => this.send({ type: 'schedules' }),
+    dropped: (id) => this.limits.unscheduled(id)
+  })
+
+  /** chats stopped by a usage limit: see limit-continue.ts */
+  readonly limits: LimitContinue = new LimitContinue({
+    meta: (id) => this.live.get(id)?.meta ?? this.findMeta(id),
+    save: (meta) => {
+      this.saveMeta(meta)
+      this.send({ type: 'meta', sessionId: meta.id, meta })
+    },
+    items: (id) => this.transcript(id),
+    profile: (id) => store.loadProfiles().find((p) => p.id === id),
+    limits: (id) => store.loadLimits()[id],
+    refresh: (id) => this.refreshLimits(id),
+    targets: (id) => this.limitTargets(id),
+    move: (id, to) => this.moveForLimit(id, to),
+    send: (id, prompt, attachments, display) => this.accept(id, prompt, attachments, display, false, true),
+    notice: (id, text, level) => this.onEngineEvent({ type: 'item', sessionId: id, item: { kind: 'notice', id: randomUUID(), text, level } }),
+    turnEnded: (e) => this.onEngineEvent(e),
+    auto: () => store.loadSettings().limitAuto === true,
+    working: (id) => this.busy.has(id) || this.announced.has(id) || this.handing.has(id),
+    stops: (id) => this.stopCount.get(id) ?? 0,
+    schedule: (id, at) => {
+      const meta = this.findMeta(id)
+      if (meta) this.scheduler.addResume(meta, at)
+    },
+    unschedule: (id) => this.scheduler.dropResume(id)
   })
 
   /** the claude.ai sign-ins of the Claude profiles (limit resets and promotions) */
@@ -268,7 +302,11 @@ export class Jolty {
     // the list is cleaned at start, not only when the user refreshes it
     const all = store.loadSessions()
     const clean = this.withoutProbes(all)
-    if (clean.length !== all.length) store.saveSessions(clean)
+    // a continuation whose entry is gone (Jolty stopped right as it started): the chat offers to go on instead of promising it
+    const planned = new Set(this.scheduler.list().filter((t) => t.enabled).map((t) => t.resumes))
+    const broken = clean.filter((m) => m.limit?.resumeAt && !planned.has(m.id))
+    for (const m of broken) m.limit = { ...m.limit!, resumeAt: undefined }
+    if (clean.length !== all.length || broken.length) store.saveSessions(clean)
     // the Computer switch stays as the user left it, across restarts and updates: it only says the model may ask for the PC, each action still goes through the
     // chat's permission mode, and Ctrl+Alt+Esc (or the switch itself) turns it off for good
     nativeComputer.bind({
@@ -497,6 +535,7 @@ export class Jolty {
       emit: (e) => this.onEngineEvent(e),
       recordUsage: (u) => this.recordUsage(u),
       recordLimits: (s) => this.recordLimits(s),
+      limitHit: (sid, hint) => this.limits.hit(sid, hint),
       askUser: (sid, questions, signal) => this.askUser(sid, questions, signal)
     }
   }
@@ -640,6 +679,14 @@ export class Jolty {
       if (!afterStop(e, (id) => this.transcript(e.sessionId).find((x) => x.id === id))) return
       if (e.type === 'status') this.stopped.delete(e.sessionId)
     }
+    if (e.type === 'delivery' && e.state === 'read') this.limits.read(e.sessionId, e.itemId)
+    if ((e.type === 'delta' || (e.type === 'item' && !e.late && (e.item.kind === 'assistant' || e.item.kind === 'reasoning'))) && 'sessionId' in e) this.limits.progress(e.sessionId)
+    if (e.type === 'status' && e.status !== 'running') {
+      // engines without a word of their own for it only say so in the error
+      if (e.status === 'error' && isLimitError(e.error)) this.limits.hit(e.sessionId)
+      // Jolty goes on by itself elsewhere: for everyone the chat still works
+      if (this.limits.ended(e, this.stopping.has(e.sessionId))) return
+    }
     if (e.type === 'item' && e.late) {
       // the chat may have gone back to before this answer; the mark of its turn stays on it
       const old = this.transcript(e.sessionId).find((x) => x.id === e.item.id)
@@ -653,7 +700,8 @@ export class Jolty {
         this.busy.add(e.sessionId)
       } else {
         this.busy.delete(e.sessionId)
-        this.stampTurn(e.sessionId, e.status === 'error' ? 'error' : this.stopping.has(e.sessionId) ? 'stopped' : undefined)
+        // a turn cut off by a usage limit did not finish, whatever its engine calls it
+        this.stampTurn(e.sessionId, e.status === 'error' || (!this.stopping.has(e.sessionId) && this.findMeta(e.sessionId)?.limit) ? 'error' : this.stopping.has(e.sessionId) ? 'stopped' : undefined)
       }
       this.power.onStatus(e.status, e.error)
       if (e.status !== 'running') for (const w of [...this.idleWaiters]) w(e.sessionId)
@@ -732,7 +780,7 @@ export class Jolty {
 
   async externalSessions(profileId: string, cwd?: string): Promise<ExternalSession[]> {
     const p = this.profile(profileId)
-    const known = new Set([...store.loadSessions(), ...this.temps.values()].map((s) => s.engineSessionId).filter(Boolean))
+    const known = new Set([...store.loadSessions(), ...this.temps.values()].flatMap((s) => [s.engineSessionId, ...(s.pastEngineIds ?? [])]).filter(Boolean))
     const list = await this.driver(p.engine).externalSessions(p, cwd)
     return list.filter((s) => !known.has(s.engineSessionId) && !isHelper(s) && !(s.engine === 'opencode' && isProbe(s)))
   }
@@ -826,7 +874,7 @@ export class Jolty {
    */
   async importAll(): Promise<{ imported: number; failed: string[] }> {
     const metas = this.withoutProbes(store.loadSessions())
-    const known = new Set([...metas, ...this.temps.values()].map((s) => s.engineSessionId).filter(Boolean))
+    const known = new Set([...metas, ...this.temps.values()].flatMap((s) => [s.engineSessionId, ...(s.pastEngineIds ?? [])]).filter(Boolean))
     const dirs = new Set<string>()
     const failed: string[] = []
     let imported = 0
@@ -875,6 +923,9 @@ export class Jolty {
       // its late "idle" must not overwrite the new session's state, so only the live one speaks for the chat
       const own: EngineSession = this.driver(p.engine).createSession(p, meta, {
         ...host,
+        limitHit: (sid, hint) => {
+          if (this.live.get(sessionId) === own) host.limitHit?.(sid, hint)
+        },
         emit: (e) => {
           if ('sessionId' in e && e.sessionId === sessionId && this.live.get(sessionId) !== own) return
           host.emit(e)
@@ -968,6 +1019,13 @@ export class Jolty {
 
   /** A message to a chat, at any moment: every engine takes it into the turn that runs or sends it itself as soon as it can (EngineSession.send). */
   async sendMessage(sessionId: string, text: string, attachments: Attachment[] = [], display?: string, parallel = false, auto = false, itemId?: unknown): Promise<void> {
+    // the chat is being moved to another account: the message goes there, after the word that takes the work over
+    const moving = this.limits.settled(sessionId)
+    if (moving) await moving.catch(() => undefined)
+    return this.accept(sessionId, text, attachments, display, parallel, auto, itemId)
+  }
+
+  private async accept(sessionId: string, text: string, attachments: Attachment[], display?: string, parallel = false, auto = false, itemId?: unknown): Promise<void> {
     // the window's own id for the message; one that is already in the chat is a repeat (the answer to it was lost with the phone's line)
     const userId = typeof itemId === 'string' && MESSAGE_ID.test(itemId) ? itemId : randomUUID()
     if (userId === itemId && this.transcript(sessionId).some((i) => i.id === userId)) return
@@ -1005,12 +1063,14 @@ export class Jolty {
     // only a moved chat's first message reads the history as it was before it
     const before = s.meta.handoffPending ? [...this.transcript(sessionId)] : []
     this.stopped.delete(sessionId)
+    this.limits.sent(s.meta, { id: userId, ...(display !== undefined && display !== text ? { text } : {}), ...(prepared.files.length ? { files: prepared.files } : {}) })
     this.onEngineEvent({
       type: 'item',
       sessionId,
       item: { kind: 'user', id: userId, text: display ?? text,
-        images: prepared.images.map((a) => ({ name: a.name, dataUrl: `data:${a.mime};base64,${a.data}` })),
-        files: prepared.files.map((f) => ({ name: f.name, mime: f.mime })), ...(auto ? { auto: true } : {}), at: Date.now() }
+        // what Jolty hands to a new model again is already shown on the user's own message
+        images: (auto ? [] : prepared.images).map((a) => ({ name: a.name, dataUrl: `data:${a.mime};base64,${a.data}` })),
+        files: (auto ? [] : prepared.files).map((f) => ({ name: f.name, mime: f.mime })), ...(auto ? { auto: true } : {}), at: Date.now() }
     })
     this.onEngineEvent({ type: 'delivery', sessionId, itemId: userId, state: queued ? 'queued' : 'received' })
     // the user writes again after a Stop: their started sessions may wake this chat again
@@ -1020,10 +1080,12 @@ export class Jolty {
     if (s.meta.computer) await nativeComputer.setEnabled(sessionId, true).catch(() => undefined)
     if (s.meta.handoffPending) {
       // a moved chat's first message carries the history it came with
-      const from = this.findMeta(s.meta.handoffFrom ?? '') || s.meta
+      const from = this.cameFrom.get(sessionId) || this.findMeta(s.meta.handoffFrom ?? '') || s.meta
+      this.cameFrom.delete(sessionId)
       const fromProfile = store.loadProfiles().find((p) => p.id === from.profileId)
       display ??= text
-      text = brief(from, fromProfile, before, await gitState(s.meta.cwd), text)
+      const skip = this.limits.leftOut(sessionId)
+      text = brief(from, fromProfile, before.filter((i) => !skip.has(i.id)), await gitState(s.meta.cwd), text)
       s.meta.handoffPending = undefined
       this.saveMeta(s.meta)
     }
@@ -1121,7 +1183,8 @@ export class Jolty {
       const n = mine.findIndex((i) => i.id === itemId)
       const ids = await this.claude.promptIds(this.profile(s.meta.profileId), s.meta.engineSessionId, engineDir(s.meta))
       const offset = ids.length - mine.length
-      target = ids[n + Math.max(0, offset)] || itemId
+      // a chat that went on with a brief on another account: its engine's conversation starts later than the chat, so the ends line up
+      target = ids[n + (s.meta.pastEngineIds?.length ? offset : Math.max(0, offset))] || itemId
     }
     return s.meta.engine === 'claude' || s.meta.engine === 'gemini' ? await s.rewind(target, dryRun) : await rewindFolder(store.dataDir(), sessionId, s.meta.cwd, itemId, !dryRun)
   }
@@ -1167,6 +1230,7 @@ export class Jolty {
   /** The chat goes back to right before the user message: what came after is dropped, files too when asked. */
   async undoTo(sessionId: string, itemId: string, files: boolean): Promise<BranchResult> {
     await this.dropAhead(sessionId)
+    if (this.branchable(sessionId).limit && !this.busy.has(sessionId)) this.limits.leave(sessionId)
     const meta = this.branchable(sessionId)
     if (this.busy.has(sessionId)) throw new Error(tr("Oprește răspunsul curent înainte să revii la un mesaj."))
     const cut = cutBefore(this.transcript(sessionId), itemId)
@@ -1261,6 +1325,7 @@ export class Jolty {
     const idle = !this.busy.has(sessionId)
     const mine = Promise.resolve()
     if (idle) {
+      this.limits.compactOnly(sessionId)
       this.stopped.delete(sessionId)
       this.announced.set(sessionId, mine)
       this.send({ type: 'status', sessionId, status: 'running' })
@@ -1383,6 +1448,13 @@ export class Jolty {
     const busy = (x: string): boolean => this.busy.has(x)
     const meta = this.findMeta(lead)
     if (!meta || this.wiped.has(lead) || !this.leadWake.ready(lead, busy)) return
+    // its account is out of usage: the word would only hit the limit again, so it is kept until the reset (or until the lead goes on)
+    const wait = this.limits.blockedFor(lead)
+    if (wait) {
+      clearTimeout(this.wakeTimers.get(lead))
+      this.wakeTimers.set(lead, setTimeout(() => (this.wakeTimers.delete(lead), void this.wakeLead(lead)), Math.min(wait, 2 ** 31 - 1)))
+      return
+    }
     const ids = this.leadWake.take(lead, busy)
     const kids = store.loadSessions().filter((k) => k.parentId === lead)
     const done: KidReport[] = kids
@@ -1406,6 +1478,14 @@ export class Jolty {
 
   /** A session whose last item is a warning or an error did not finish its job (Claude Code stops one that keeps refilling its context). */
   private lastProblem(sessionId: string): string {
+    const stop = this.findMeta(sessionId)?.limit
+    if (stop) {
+      const at = (t: number): string => new Date(t).toString().slice(0, 21)
+      return [
+        `Stopped at the usage limit of its account${stop.resetsAt ? `, which resets at ${at(stop.resetsAt)}` : ''}; its job is not finished.`,
+        stop.resumeAt ? `Jolty goes on with it by itself at ${at(stop.resumeAt)}: do not do its job yourself and do not start it again.` : 'The user can go on with it on another account from its chat; tell them. Do not start the same job twice.'
+      ].join(' ')
+    }
     const t = this.transcript(sessionId)
     const last = t[t.length - 1]
     return last && last.kind === 'notice' && last.level !== 'info' ? last.text.slice(0, 400) : ''
@@ -1549,12 +1629,13 @@ export class Jolty {
    * Profiles that can answer a question now, for list_models and ask_model: signed in, key set, not at their limit.
    * Unlike the helpers this keeps local models and Gemini, because here the caller or the user picks, nothing is ranked.
    */
-  private async askProfiles(): Promise<{ profile: Profile; models: ModelOption[] }[]> {
+  private async askProfiles(full?: (p: Profile) => boolean): Promise<{ profile: Profile; models: ModelOption[] }[]> {
     const limits = store.loadLimits()
+    const atLimit = full ?? ((p: Profile): boolean => Boolean(limits[p.id]?.windows.some((w) => w.usedPercent >= FULL_PERCENT)))
     const found = await Promise.all(
       store
         .loadProfiles()
-        .filter((p) => p.engine !== 'hermes' && (p.auth !== 'endpoint' || store.getSecret(p.id)) && !limits[p.id]?.windows.some((w) => w.usedPercent >= FULL_PERCENT))
+        .filter((p) => p.engine !== 'hermes' && (p.auth !== 'endpoint' || store.getSecret(p.id)) && !atLimit(p))
         .map(async (profile) => {
           try {
             const d = this.driver(profile.engine)
@@ -1974,6 +2055,7 @@ export class Jolty {
    */
   async handoff(sessionId: string, targetProfileId: string, model?: string, effort?: string, fresh = false): Promise<SessionMeta> {
     await this.dropAhead(sessionId)
+    if (this.meta(sessionId).limit && !this.busy.has(sessionId)) this.limits.leave(sessionId)
     const src = this.meta(sessionId)
     if (src.temporary) throw new Error(tr("O conversație temporară nu poate fi mutată pe alt cont: nu se salvează nimic din ea."))
     const srcProfile = store.loadProfiles().find((p) => p.id === src.profileId)
@@ -2094,22 +2176,122 @@ export class Jolty {
     }
   }
 
+  /** Where a chat stopped by a usage limit can go on right now (shared/limit-stop.ts has the order and the rules). */
+  async limitTargets(sessionId: string): Promise<LimitTarget[]> {
+    const meta = this.meta(sessionId)
+    const st = store.loadSettings()
+    const from = store.loadProfiles().find((p) => p.id === meta.profileId)
+    if (!from || meta.temporary) return []
+    const limits = store.loadLimits()
+    const now = Date.now()
+    const scope = meta.limit?.scope
+    const all = await this.askProfiles((p) => (p.id === meta.limit?.profileId && !scope) || this.limits.isEmpty(p.id, now) || isFull(limits[p.id], now))
+    const iq = meta.model ? modelScore(from, { id: meta.model, label: meta.model })?.iq : undefined
+    const list: LimitTarget[] = []
+    for (const { profile: p, models } of all) {
+      const spent = limits[p.id]?.windows.filter((w) => w.scope && w.usedPercent >= 99 && (!w.resetsAt || w.resetsAt > now)).map((w) => w.scope!) ?? []
+      const same = p.id === from.id
+      const out = same && scope ? [...spent, scope] : spent
+      const free = models.filter((m) => !out.some((s) => m.label.toLowerCase().startsWith(s.toLowerCase()) || m.id.toLowerCase().includes(s.toLowerCase())))
+      const kin = same || sameProvider(from, p)
+      const m = pickModel(free, { model: kin ? meta.model : undefined, iq }, (x) => modelScore(p, x)?.iq, st.lastModels?.[p.id]?.model)
+      if (!m && p.engine !== 'gemini') continue
+      // the long-context variant of the same model is not in the list, but an account of the same provider has it
+      const long = kin && m && meta.model?.startsWith(`${m.id}[`) ? meta.model : undefined
+      const stays = Boolean(meta.model && m && (m.id === meta.model || m.alias === meta.model || long))
+      const used = Math.max(0, ...(limits[p.id]?.windows ?? []).filter((w) => !w.scope && !w.extra && (!w.resetsAt || w.resetsAt > now)).map((w) => w.usedPercent))
+      list.push({
+        profileId: p.id,
+        profileName: p.name,
+        engine: p.engine,
+        model: long ?? m?.id,
+        modelLabel: m?.label,
+        effort: hasEffort(p.engine) ? (stays ? meta.effort : chosenEffort(st.modelEfforts, p.engine, m)) : undefined,
+        keeps: kin && meta.engineSessionId ? 'full' : 'brief',
+        otherProvider: !staysWithProvider(from, p),
+        paid: isPaid(p),
+        auto: autoAllowed(from, p, st.limitAutoProfiles),
+        ...(limits[p.id]?.windows.length ? { usedPercent: used } : {})
+      })
+    }
+    const local = new Set(all.filter((x) => x.profile.local).map((x) => x.profile.id))
+    return rankTargets(list, (t) => t.model === meta.model, (t) => local.has(t.profileId))
+  }
+
+  /** what the card of a chat offered last: a click takes it from here, without asking every account again */
+  private offered = new Map<string, { at: number; list: LimitTarget[] }>()
+
+  async offerTargets(sessionId: string): Promise<LimitTarget[]> {
+    const list = await this.limitTargets(sessionId)
+    this.offered.set(sessionId, { at: Date.now(), list })
+    return list
+  }
+
+  /** One click in the card. The window only names the place: whether it is one, and what it means, is worked out here. */
+  async limitContinue(sessionId: string, pick?: { profileId?: unknown; model?: unknown; keeps?: unknown }): Promise<void> {
+    if (!pick) return this.limits.continueNow(sessionId)
+    const wanted = (x: LimitTarget): boolean => x.profileId === pick.profileId && (pick.model === undefined || x.model === pick.model)
+    const shown = this.offered.get(sessionId)
+    this.offered.delete(sessionId)
+    const fresh = shown && Date.now() - shown.at < 120_000 ? shown.list.find(wanted) : undefined
+    const still = fresh && !this.limits.isEmpty(fresh.profileId) && !isFull(store.loadLimits()[fresh.profileId], Date.now()) && store.loadProfiles().some((p) => p.id === fresh.profileId)
+    const t = still ? fresh : (await this.limitTargets(sessionId)).find(wanted)
+    if (!t) throw new Error(tr("Contul ales nu mai e liber. Alege altul din listă."))
+    return this.limits.continueNow(sessionId, pick.keeps === 'brief' ? { ...t, keeps: 'brief' } : t)
+  }
+
+  /** The same chat, pointed at the account and model it goes on with; its id, folder, worktree, lead and schedule stay. */
+  private async moveForLimit(sessionId: string, to: LimitTarget): Promise<'full' | 'brief'> {
+    const meta = this.live.get(sessionId)?.meta ?? this.meta(sessionId)
+    const from = store.loadProfiles().find((p) => p.id === meta.profileId)
+    const target = this.profile(to.profileId)
+    // the engine writes the last lines of its history a moment after the turn; nothing of it may be missing in the copy
+    await this.live.get(sessionId)?.close().catch(() => undefined)
+    this.live.delete(sessionId)
+    await new Promise((r) => setTimeout(r, 500))
+    const kin = from && (from.id === target.id || sameProvider(from, target))
+    let full = Boolean(to.keeps === 'full' && kin && meta.engineSessionId)
+    if (full && from!.id !== target.id && target.engine === 'claude') full = copyClaudeSession(from!, target, meta.engineSessionId!)
+    if (!full) {
+      if (meta.engineSessionId) meta.pastEngineIds = [...(meta.pastEngineIds ?? []), meta.engineSessionId]
+      if (from) this.cameFrom.set(sessionId, { ...meta })
+      meta.engineSessionId = undefined
+      meta.handoffFrom = undefined
+      meta.handoffPending = true
+      // like any new engine conversation: right in the project, once there is one
+      if (!awaitsProject(meta)) meta.engineCwd = undefined
+    }
+    this.pointAt(meta, target, to.model, to.effort)
+    // nobody approves the steps of a started session or a scheduled run
+    if (isAcp(target.engine) && meta.permissionMode === 'ask' && (meta.parentId || meta.scheduled) && this.cameFrom.get(sessionId)?.permissionMode === 'auto') meta.permissionMode = 'autoEdit'
+    this.saveMeta(meta)
+    this.send({ type: 'meta', sessionId, meta })
+    return full ? 'full' : 'brief'
+  }
+
+  /** chats moved with a brief: the record they had before, for the brief to name */
+  private cameFrom = new Map<string, SessionMeta>()
+
+  private pointAt(meta: SessionMeta, to: Profile, model?: string, effort?: string): void {
+    meta.profileId = to.id
+    meta.engine = to.engine
+    meta.model = model
+    meta.effort = !hasEffort(to.engine) ? undefined : model ? effort : meta.effort
+    if (isAcp(to.engine)) {
+      if (meta.permissionMode === 'auto' || (meta.permissionMode === 'plan' && to.engine === 'hermes')) meta.permissionMode = 'ask'
+      if (!hasJoltyBrowser(to.engine)) meta.browser = undefined
+      if (!hasJoltyComputer(to.engine)) meta.computer = undefined
+    }
+  }
+
   /** The same chat, on another profile: the engine picks the conversation up from its own files. */
   private async retarget(meta: SessionMeta, from: Profile | undefined, to: Profile, model?: string, effort?: string): Promise<SessionMeta> {
     if (this.busy.has(meta.id)) throw new Error(tr("Oprește răspunsul curent înainte să schimbi contul."))
     if (meta.engineSessionId && from && to.engine === 'claude') copyClaudeSession(from, to, meta.engineSessionId)
     await this.live.get(meta.id)?.close()
     this.live.delete(meta.id)
-    meta.profileId = to.id
-    meta.engine = to.engine
-    meta.model = model
-    meta.effort = !hasEffort(to.engine) ? undefined : model ? effort : meta.effort
+    this.pointAt(meta, to, model, effort)
     if (model) this.remember(to.id, { model, effort: meta.effort || '' })
-    if (isAcp(to.engine)) {
-      if (meta.permissionMode === 'auto' || (meta.permissionMode === 'plan' && to.engine === 'hermes')) meta.permissionMode = 'ask'
-      if (!hasJoltyBrowser(to.engine)) meta.browser = undefined
-      if (!hasJoltyComputer(to.engine)) meta.computer = undefined
-    }
     this.saveMeta(meta)
     this.onEngineEvent({ type: 'item', sessionId: meta.id, item: { kind: 'notice', id: randomUUID(), level: 'info', text: tr("Continuă în {name}.", { name: to.name }) } })
     this.send({ type: 'meta', sessionId: meta.id, meta })
@@ -2401,6 +2583,7 @@ export class Jolty {
 
   async removeSession(sessionId: string): Promise<void> {
     this.leadWake.forget(sessionId)
+    this.scheduler.dropResume(sessionId)
     clearTimeout(this.wakeTimers.get(sessionId))
     this.wakeTimers.delete(sessionId)
     void nativeBrowser.release(sessionId)
@@ -2495,6 +2678,10 @@ export class Jolty {
 
   /** One run of a scheduled task: a new conversation that gets the task's prompt, as if the user had sent it. */
   private async runTask(t: ScheduledTask): Promise<string> {
+    if (t.resumes) {
+      await this.limits.resume(t.resumes)
+      return t.resumes
+    }
     const meta = await this.startSession({ profileId: t.profileId, cwd: t.cwd, model: t.model, effort: t.effort, permissionMode: t.permissionMode, title: t.name }, { unwatched: true })
     meta.scheduled = true
     this.saveMeta(meta)

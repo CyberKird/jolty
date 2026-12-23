@@ -14,6 +14,7 @@ import type { EngineHost, EngineSession } from './types'
 import { statusOf, type ConnectorInfo } from '@shared/connectors'
 import { offFor } from '../connector-off'
 import { sharedNames } from '../connectors'
+import { isLimitError } from '@shared/limit-stop'
 import { tr } from '@shared/i18n'
 
 type Any = any
@@ -132,6 +133,11 @@ export class CodexSession implements EngineSession, ThreadListener {
 
   private notice(text: string, level: 'info' | 'warn' | 'error'): void {
     this.host.emit({ type: 'item', sessionId: this.meta.id, item: { kind: 'notice', id: randomUUID(), text, level } })
+  }
+
+  /** Codex names the reason (codexErrorInfo); older ones only say it in words. The reset time comes with the account's limits. */
+  private checkLimit(error: Any): void {
+    if (error?.codexErrorInfo === 'usageLimitExceeded' || isLimitError(error?.message)) this.host.limitHit?.(this.meta.id, {})
   }
 
   private setStatus(status: 'idle' | 'running' | 'error', error?: string): void {
@@ -386,9 +392,18 @@ export class CodexSession implements EngineSession, ThreadListener {
           this.finishTurn()
           this.endTurn('idle')
         } else if (p.status?.type === 'systemError') {
-          this.finishTurn()
-          if (this.held.length) this.notice(tr("Conversația Codex s-a oprit cu o eroare."), 'error')
-          this.endTurn('error', tr("Conversația Codex s-a oprit cu o eroare."))
+          const fail = (): void => {
+            this.finishTurn()
+            if (this.held.length) this.notice(tr("Conversația Codex s-a oprit cu o eroare."), 'error')
+            this.endTurn('error', tr("Conversația Codex s-a oprit cu o eroare."))
+          }
+          // the turn's own end says why (a usage limit) and comes a moment later: one stop is told once, with its reason
+          const turnId = this.turnId
+          if (!turnId || this.stopRequested) return fail()
+          clearTimeout(this.endTimer)
+          this.endTimer = setTimeout(() => {
+            if (this.turnId === turnId) fail()
+          }, 1500)
         }
         return
       case 'turn/started':
@@ -408,6 +423,7 @@ export class CodexSession implements EngineSession, ThreadListener {
         if (this.completedTurns.has(t?.id) && (this.startPending || this.turnId)) return
         if (this.turnId && t?.id !== this.turnId) return
         if (t?.status === 'failed' && t.error) this.notice(t.error.message, 'error')
+        if (t?.status === 'failed') this.checkLimit(t.error)
         if (t?.status === 'interrupted') this.notice('Oprit.', 'info')
         if (this.turnUsage.totalTokens > 0) {
           this.host.recordUsage({
@@ -506,6 +522,7 @@ export class CodexSession implements EngineSession, ThreadListener {
         return
       }
       case 'error':
+        if (!p.willRetry) this.checkLimit(p.error)
         this.notice(p.willRetry ? tr("Reîncerc: {v0}", { v0: p.error?.message }) : p.error?.message || tr("Eroare Codex"), p.willRetry ? 'warn' : 'error')
         return
       default:

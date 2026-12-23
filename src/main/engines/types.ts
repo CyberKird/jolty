@@ -13,6 +13,7 @@ import type {
   SessionMeta,
   TurnUsage
 } from '@shared/types'
+import type { LimitHint } from '@shared/limit-stop'
 
 import type { ConnectorInfo } from '@shared/connectors'
 
@@ -21,6 +22,8 @@ export interface EngineHost {
   emit(e: ChatEvent): void
   recordUsage(u: TurnUsage): void
   recordLimits(s: RateLimitSnapshot): void
+  /** the running turn cannot go on: the account is out of usage. Said before the turn's last status */
+  limitHit?(sessionId: string, hint: LimitHint): void
   /** questions with choices for the user; undefined when dismissed or stopped */
   askUser?(sessionId: string, questions: AskQuestion[], signal?: AbortSignal): Promise<Record<string, string> | undefined>
 }
