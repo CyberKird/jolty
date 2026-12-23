@@ -201,7 +201,8 @@
   position: absolute;
   width: 20px;
   height: 20px;
-  border: 0 solid var(--black);
+  /* always dark: the frame is white in every theme, and the page colour of the light one is white too */
+  border: 0 solid #060709;
   z-index: 2;
   animation: ph-corner 0.7s 0.5s var(--ease) both;
 }
