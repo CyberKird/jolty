@@ -45,7 +45,7 @@ export const SHOW_TOOL: ToolDef = {
   async run(svc, s, a) {
     await svc.begin(s, 'read')
     // eslint-disable-next-line no-control-regex
-    const said = typeof a.text === 'string' ? a.text.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, 140) : ''
+    const said = typeof a.text === 'string' ? a.text.replace(/[\u0000-\u0020\u007f]+/g, ' ').trim().slice(0, 140) : ''
     const placed = [a.x, a.y, a.ref, a.name].some((v) => v !== undefined)
     if (a.mark !== undefined && !KINDS.includes(String(a.mark))) throw new UserError(`"mark" is ${KINDS.join(', ')}`)
     if (!said && !placed) throw new UserError('Give "text", or "mark" with a place.')
