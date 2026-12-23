@@ -8,7 +8,8 @@ import fs from 'fs'
 import os from 'os'
 import path from 'path'
 import { fileURLToPath } from 'url'
-import type { ChatEvent } from '@shared/types'
+import { engineDir, type ChatEvent } from '@shared/types'
+import { effortKey } from '@shared/effort-choice'
 import type { AgentViewRequest } from '@shared/agents'
 import { activeBrowser, BROWSER_EXTENSION_URL, BROWSER_TOKEN_KEY, browsers, cleanToken } from './browser'
 import { BrowserLive } from './browser-live'
@@ -22,6 +23,7 @@ import * as updater from './updater'
 import * as local from './local'
 import * as modelWatch from './model-watch'
 import * as signinWatch from './signin-watch'
+import { projectsRoot, refuseRoot } from './projects'
 import * as store from './store'
 import { isFat, libraryImage, listLibrary } from './transcript-query'
 import * as skills from './skills'
@@ -275,7 +277,7 @@ function agentsReader(): AgentsReader {
       if (!meta || meta.engine !== 'claude' || !meta.engineSessionId) return undefined
       const profile = store.loadProfiles().find((p) => p.id === meta.profileId)
       if (!profile) return undefined
-      return { configDir: store.profileDir(profile) ?? path.join(os.homedir(), '.claude'), engineSessionId: meta.engineSessionId, cwd: meta.cwd }
+      return { configDir: store.profileDir(profile) ?? path.join(os.homedir(), '.claude'), engineSessionId: meta.engineSessionId, cwd: engineDir(meta) }
     },
     // the default Claude folder and the folders of Jolty's own profiles; nothing else on the disk
     roots: () => [path.join(os.homedir(), '.claude', 'projects'), ...store.loadProfiles().flatMap((p) => { const d = store.profileDir(p); return d ? [path.join(d, 'projects')] : [] })]
@@ -567,6 +569,8 @@ function registerIpc(): void {
   handle('app:saveSettings', async (patch) => {
     // the folders images may be read from change only through the PC's folder dialog (app:addImageFolder)
     if (patch && typeof patch === 'object') delete (patch as { imageFolders?: unknown }).imageFolders
+    // the same for the general Jolty folder (app:setProjectsFolder)
+    if (patch && typeof patch === 'object') delete (patch as { projectsDir?: unknown }).projectsDir
     const saved = store.saveSettings(patch as never)
     if (patch && typeof patch === 'object' && 'language' in patch) setLang(saved.language)
     if (patch && typeof patch === 'object' && 'remoteScreen' in patch && saved.remoteScreen !== true) remote.stopScreen()
@@ -581,6 +585,19 @@ function registerIpc(): void {
   handle('app:pickFolder', async () => {
     const r = await dialog.showOpenDialog(win!, { properties: ['openDirectory'] })
     return r.canceled ? undefined : r.filePaths[0]
+  })
+  handle('app:projectsFolder', () => projectsRoot())
+  handle('app:setProjectsFolder', async (how: unknown) => {
+    if (how === 'default') store.saveSettings({ projectsDir: undefined })
+    else {
+      const r = await dialog.showOpenDialog(win!, { properties: ['openDirectory', 'createDirectory'], defaultPath: projectsRoot() })
+      if (r.canceled || !r.filePaths[0]) return projectsRoot()
+      const no = refuseRoot(r.filePaths[0])
+      if (no) throw new Error(no)
+      store.saveSettings({ projectsDir: r.filePaths[0] })
+    }
+    send({ type: 'settingsChanged' })
+    return projectsRoot()
   })
   handle('app:openExternal', (url: string) => openWeb(url))
   // files found damaged at start: the window says so once (store.ts moved them aside, restored the last good copy when it had one)
@@ -746,9 +763,13 @@ if (!app.requestSingleInstanceLock()) {
     background.init({ window: () => win, focus: (sessionId) => send({ type: 'focus', open: sessionId }), quickEntry: quick.open, quickKeyBusy: quick.keyBusy }, icon)
     quick.init({
       start: async ({ profileId, cwd, text }) => {
-        const last = store.loadSettings().lastModels?.[profileId]
+        const st = store.loadSettings()
+        const last = st.lastModels?.[profileId]
+        const engine = store.loadProfiles().find((p) => p.id === profileId)?.engine
+        // nobody is asked here: the level chosen for this model, else the last one used
+        const effort = (engine && last?.model ? st.modelEfforts?.[effortKey(engine, last.model)] : undefined) ?? last?.effort
         // the new chat's defaults (renderer ModelPicker DEFAULT_MODE), on the model this profile used last
-        const meta = await jolty.startSession({ profileId, cwd, model: last?.model, effort: last?.effort || undefined, permissionMode: 'autoEdit' })
+        const meta = await jolty.startSession({ profileId, cwd, autoProject: !cwd, model: last?.model, effort: effort || undefined, permissionMode: 'autoEdit' })
         store.saveSettings({ lastProfileId: profileId, lastCwd: cwd })
         send({ type: 'meta', sessionId: meta.id, meta })
         void jolty.sendMessage(meta.id, text).catch((err) => send({ type: 'status', sessionId: meta.id, status: 'error', error: err instanceof Error ? err.message : String(err) }))

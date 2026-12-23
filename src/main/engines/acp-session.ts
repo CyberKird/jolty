@@ -1,5 +1,5 @@
 import { randomUUID } from 'crypto'
-import { noQuestions, type Attachment, type PermissionDecision, type PermissionMode, type Profile, type SessionMeta } from '@shared/types'
+import { engineDir, noQuestions, type Attachment, type PermissionDecision, type PermissionMode, type Profile, type SessionMeta } from '@shared/types'
 import { loadSettings } from '../store'
 import { touchesSecretFile } from './secret-files'
 import type { EngineHost, EngineSession } from './types'
@@ -98,7 +98,7 @@ export class AcpSession implements EngineSession {
     this.sessionId = this.meta.engineSessionId
     this.loading = true
     try {
-      const params = { cwd: this.meta.cwd, mcpServers: [...acpSharedServers(), ...(browser ? acpBrowserServers(this.meta.id) : []), ...(computer ? acpComputerServers(this.meta.id) : []), ...(this.agent.joltyTools ? acpJoltyServers(this.meta.id) : [])] }
+      const params = { cwd: engineDir(this.meta), mcpServers: [...acpSharedServers(), ...(browser ? acpBrowserServers(this.meta.id) : []), ...(computer ? acpComputerServers(this.meta.id) : []), ...(this.agent.joltyTools ? acpJoltyServers(this.meta.id) : [])] }
       const response = this.sessionId
         ? await rpc.request('session/load', { ...params, sessionId: this.sessionId })
         : await rpc.request('session/new', params)

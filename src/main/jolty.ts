@@ -29,7 +29,8 @@ import type {
   TurnUsage,
   UsageSummary
 } from '@shared/types'
-import { hasEffort, hasJoltyBrowser, hasJoltyComputer, hasJoltyTools, isAcp } from '@shared/types'
+import { awaitsProject, engineDir, hasEffort, hasJoltyBrowser, hasJoltyComputer, hasJoltyTools, isAcp } from '@shared/types'
+import { autoProjectOn, ensureProjectsRoot, listProjects, oldHelperDir, pickProject, projectInstruction, projectOfEdits, projectReply } from './projects'
 import { activeBrowser, BROWSER_EXTENSION_URL, BROWSER_TOKEN_KEY, browserMode, browsers } from './browser'
 import { nativeBrowser } from './jbrowser/native'
 import { nativeComputer } from './computer/native'
@@ -249,6 +250,7 @@ export class Jolty {
       sendTo: (lead, id, text) => this.sendToChild(lead, id, text),
       askable: () => this.askable(),
       ask: (input) => this.askModel(input),
+      project: (sid, name, create) => this.setProject(sid, name, create),
       askUser: (sid, questions, signal) => this.askUser(sid, questions, signal)
     })
     // the list is cleaned at start, not only when the user refreshes it
@@ -681,8 +683,13 @@ export class Jolty {
     return list.filter((s) => !known.has(s.engineSessionId) && !isHelper(s) && !(s.engine === 'opencode' && isProbe(s)))
   }
 
-  async startSession(input: StartSessionInput): Promise<SessionMeta> {
+  /**
+   * `engineCwd`: the engine's folder of a chat this one continues (the general Jolty folder). `unwatched`: started by Jolty or a model,
+   * so what it runs on is not "what the user used last".
+   */
+  async startSession(input: StartSessionInput, from: { engineCwd?: string; unwatched?: boolean } = {}): Promise<SessionMeta> {
     const p = this.profile(input.profileId)
+    if (input.autoProject && !autoProjectOn()) throw new Error(tr("Alege întâi folderul proiectului."))
     if (isAcp(p.engine)) {
       if (p.engine !== 'gemini') AGENTS[p.engine as 'hermes' | 'opencode'].modeId(input.permissionMode)
       if (input.browser && !hasJoltyBrowser(p.engine)) throw new Error(tr("Conectarea la browserul Jolty nu este disponibilă pentru {agent}.", { agent: ENGINE_NAMES[p.engine] }))
@@ -693,11 +700,13 @@ export class Jolty {
       if (input.resumeEngineSessionId) throw new Error(tr("O sesiune existentă nu poate deveni temporară."))
     }
     const now = Date.now()
+    const general = input.autoProject ? ensureProjectsRoot() : undefined
     const meta: SessionMeta = {
       id: randomUUID(),
       profileId: p.id,
       engine: p.engine,
-      cwd: input.cwd,
+      cwd: general ?? input.cwd,
+      engineCwd: general ?? from.engineCwd,
       title: input.title || tr("Conversație nouă"),
       model: input.model,
       effort: hasEffort(p.engine) ? input.effort : undefined,
@@ -720,7 +729,7 @@ export class Jolty {
     }
     if (meta.temporary) this.temps.set(meta.id, meta)
     this.saveMeta(meta)
-    if (!input.resumeEngineSessionId && input.model && !meta.temporary) this.remember(p.id, { model: input.model, effort: input.effort || '' })
+    if (!input.resumeEngineSessionId && input.model && !meta.temporary && !from.unwatched) this.remember(p.id, { model: input.model, effort: input.effort || '' })
     if (input.computer) {
       await this.setComputer(meta.id, true).catch((err) => this.onEngineEvent({ type: 'item', sessionId: meta.id, item: { kind: 'notice', id: randomUUID(), level: 'error', text: err instanceof Error ? err.message : String(err) } }))
       meta.computer = this.findMeta(meta.id)?.computer
@@ -739,7 +748,7 @@ export class Jolty {
     if (t.length || !meta?.engineSessionId || meta.temporary || this.live.has(sessionId)) return t
     try {
       const p = this.profile(meta.profileId)
-      const items = await this.driver(p.engine).history(p, meta.engineSessionId, meta.cwd)
+      const items = await this.driver(p.engine).history(p, meta.engineSessionId, engineDir(meta))
       this.transcripts.set(sessionId, items)
       store.saveTranscript(sessionId, items)
       return items
@@ -979,7 +988,9 @@ export class Jolty {
     const nudge = s.meta.temporary || store.loadSettings().learningLoop === false ? undefined : learningNudge(s.meta.engine, this.transcript(sessionId).filter((i) => i.kind === 'user').length)
     // Gemini cannot open a path on this PC: every file goes up to its page, video and audio included
     const web = s.meta.engine === 'gemini'
-    let prompt = [text, web ? '' : filePrompt(prepared.files), nudge].filter(Boolean).join('\n\n')
+    // the engine's conversation starts with this message: it hears where its project goes, or which one it has
+    const place = s.meta.engineCwd && !s.meta.engineSessionId && !web ? projectInstruction(s.meta.engineCwd, listProjects(s.meta.engineCwd), s.meta.cwd) : ''
+    let prompt = [text, web ? '' : filePrompt(prepared.files), nudge, place].filter(Boolean).join('\n\n')
     // for the model only: the chat and the title keep the user's words (Hermes has no Jolty tools)
     if (parallel && hasJoltyTools(s.meta.engine)) prompt = withParallelInstruction(prompt)
     let images = web ? [...prepared.images, ...prepared.files.map((f, i): Attachment => ({ id: `file-${i}`, name: f.name, mime: f.mime, path: f.path }))] : prepared.images
@@ -993,7 +1004,7 @@ export class Jolty {
       }
     }
     // Claude Code keeps its own file copies per message; for the other engines the folder is saved here, so the message can be undone
-    if (!s.meta.temporary && s.meta.engine !== 'claude' && s.meta.engine !== 'gemini') await snapshot(store.dataDir(), sessionId, s.meta.cwd, userId)
+    if (!s.meta.temporary && s.meta.engine !== 'claude' && s.meta.engine !== 'gemini' && !awaitsProject(s.meta)) await snapshot(store.dataDir(), sessionId, s.meta.cwd, userId)
     await earlier
     if (this.stopCount.get(sessionId) !== stops) return
     const sent = s.send(prompt || 'Look at the attached image.', images, userId)
@@ -1042,7 +1053,7 @@ export class Jolty {
       // Claude Code names messages itself: the Nth prompt of Jolty's transcript is its Nth prompt
       const mine = this.transcript(sessionId).filter((i) => i.kind === 'user')
       const n = mine.findIndex((i) => i.id === itemId)
-      const ids = await this.claude.promptIds(this.profile(s.meta.profileId), s.meta.engineSessionId, s.meta.cwd)
+      const ids = await this.claude.promptIds(this.profile(s.meta.profileId), s.meta.engineSessionId, engineDir(s.meta))
       const offset = ids.length - mine.length
       target = ids[n + Math.max(0, offset)] || itemId
     }
@@ -1078,7 +1089,7 @@ export class Jolty {
     const d = this.driver(meta.engine)
     if (d.forkBefore) {
       try {
-        const id = await d.forkBefore(this.profile(meta.profileId), meta.engineSessionId, meta.cwd, cut.keepPrompts, cut.totalPrompts)
+        const id = await d.forkBefore(this.profile(meta.profileId), meta.engineSessionId, engineDir(meta), cut.keepPrompts, cut.totalPrompts)
         if (id !== undefined) return { id: id || undefined, exact: true }
       } catch (err) {
         console.warn('[branch] engine fork failed, starting over with a brief:', err instanceof Error ? err.message : err)
@@ -1109,7 +1120,7 @@ export class Jolty {
     this.send({ type: 'meta', sessionId, meta })
     if (old && r.exact && r.id !== old) {
       const d = this.driver(meta.engine)
-      void d.retire?.(this.profile(meta.profileId), old, meta.cwd).catch((err) => console.warn('[branch] could not archive the old engine conversation:', err instanceof Error ? err.message : err))
+      void d.retire?.(this.profile(meta.profileId), old, engineDir(meta)).catch((err) => console.warn('[branch] could not archive the old engine conversation:', err instanceof Error ? err.message : err))
     }
     return { text: cut.text, files: restored, exact: r.exact }
   }
@@ -1128,7 +1139,7 @@ export class Jolty {
       model: src.model,
       effort: src.effort,
       title: tr("{title} (ramură)", { title: src.title })
-    })
+    }, { engineCwd: src.engineCwd })
     meta.engineSessionId = r.id
     meta.titled = true
     meta.handoffPending = !r.exact && cut.keep.some((i) => i.kind === 'user' || i.kind === 'assistant') ? true : undefined
@@ -1284,6 +1295,7 @@ export class Jolty {
    * its turn reads the result with wait_for_sessions, or gets it when its turn ends. Nothing runs while it waits.
    */
   private onTurnEnd(id: string): void {
+    this.settleProject(id)
     const lead = this.leadWake.turnEnded(id, this.findMeta(id)?.parentId, (x) => this.busy.has(x))
     if (!lead) return
     clearTimeout(this.wakeTimers.get(lead))
@@ -1378,7 +1390,7 @@ export class Jolty {
       permissionMode: st.childMode ?? 'full',
       browser: st.childBrowser !== false && hasJoltyBrowser(engine),
       title: input.title
-    }).catch((err) => {
+    }, { unwatched: true }).catch((err) => {
       // the engine refused the start: the worktree made for it must not stay behind
       if (tree) void removeWorktree(tree.info)
       throw err
@@ -1424,9 +1436,15 @@ export class Jolty {
   async startSetupHelper(profileId: unknown, model: unknown): Promise<SessionMeta> {
     const profile = store.loadProfiles().find((p) => p.id === profileId)
     if (!profile || !canHelpSetup(profile.engine)) throw new Error('This account cannot run the setup helper.')
-    const cwd = path.join(os.homedir(), 'Jolty')
-    fs.mkdirSync(cwd, { recursive: true })
-    const meta = await this.startSession({ profileId: profile.id, cwd, model: typeof model === 'string' ? model : undefined, permissionMode: 'full', title: tr("Configurare Jolty") })
+    const start = (cwd: string): Promise<SessionMeta> =>
+      this.startSession({ profileId: profile.id, cwd, autoProject: !cwd, model: typeof model === 'string' ? model : undefined, permissionMode: 'full', title: tr("Configurare Jolty") })
+    const home = (): Promise<SessionMeta> => {
+      fs.mkdirSync(oldHelperDir(), { recursive: true })
+      return start(oldHelperDir())
+    }
+    // the general Jolty folder, so what the person asks for next gets its project there too; ~/Jolty when that is off or Windows
+    // keeps programs out of Documents: the helper is what fixes a PC, so it must start
+    const meta = autoProjectOn() ? await start('').catch(home) : await home()
     meta.titled = true
     this.saveMeta(meta)
     void this.sendMessage(meta.id, setupHelperBrief(LANG_ENGLISH_NAME[getLang()]), [], tr("Pregătește-mi PC-ul pentru Jolty.")).catch((err) =>
@@ -1574,7 +1592,7 @@ export class Jolty {
     const meta = s?.meta || this.meta(sessionId)
     meta.model = model
     this.saveMeta(meta)
-    this.remember(meta.profileId, { model })
+    this.remember(meta.profileId, { model }, !meta.sideOf)
   }
 
   async setEffort(sessionId: string, effort: string): Promise<void> {
@@ -1584,7 +1602,8 @@ export class Jolty {
     const meta = s?.meta || this.meta(sessionId)
     meta.effort = effort || undefined
     this.saveMeta(meta)
-    this.remember(meta.profileId, { effort })
+    // with the model it belongs to: another chat of this account may have used a different one since
+    this.remember(meta.profileId, { model: meta.model, effort }, !meta.sideOf)
   }
 
   /** The mode and the Browser / Computer switches the user set last, for the next new chat (a new chat opens on them, whatever happened since). */
@@ -1592,12 +1611,12 @@ export class Jolty {
     store.saveSettings({ lastComposer: { ...store.loadSettings().lastComposer, ...patch } })
   }
 
-  /** What a profile used last, for the next new chat. */
-  private remember(profileId: string, patch: { model?: string; effort?: string }): void {
+  /** What a profile used last, for the next new chat, which also opens on that profile (`last`: not after a side question). */
+  private remember(profileId: string, patch: { model?: string; effort?: string }, last = true): void {
     const all = store.loadSettings().lastModels || {}
     const prev = all[profileId]
     all[profileId] = { model: patch.model ?? prev?.model ?? '', effort: patch.effort ?? prev?.effort }
-    store.saveSettings({ lastModels: all })
+    store.saveSettings({ lastModels: all, ...(last ? { lastProfileId: profileId } : {}) })
   }
 
   async setPermissionMode(sessionId: string, mode: PermissionMode): Promise<void> {
@@ -1801,7 +1820,8 @@ export class Jolty {
       // effort names differ between models; a picked model starts on its own default
       effort: model ? effort : src.effort,
       title: `${src.title} (continuare)`
-    })
+      // a new engine conversation starts right in the project, once there is one
+    }, awaitsProject(src) ? { engineCwd: src.engineCwd } : {})
     meta.handoffFrom = src.id
     meta.handoffPending = true
     this.saveMeta(meta)
@@ -1847,6 +1867,7 @@ export class Jolty {
     meta.engine = to.engine
     meta.model = model
     meta.effort = !hasEffort(to.engine) ? undefined : model ? effort : meta.effort
+    if (model) this.remember(to.id, { model, effort: meta.effort || '' })
     if (isAcp(to.engine)) {
       if (meta.permissionMode === 'auto' || (meta.permissionMode === 'plan' && to.engine === 'hermes')) meta.permissionMode = 'ask'
       if (!hasJoltyBrowser(to.engine)) meta.browser = undefined
@@ -1864,7 +1885,7 @@ export class Jolty {
     this.trackedTemps.add(meta.engineSessionId)
     const list = store.loadTempLeftovers()
     if (list.some((x) => x.engineSessionId === meta.engineSessionId)) return
-    store.saveTempLeftovers([...list, { profileId: meta.profileId, engineSessionId: meta.engineSessionId, cwd: meta.cwd }])
+    store.saveTempLeftovers([...list, { profileId: meta.profileId, engineSessionId: meta.engineSessionId, cwd: engineDir(meta) }])
   }
 
   private async wipeTemp(sessionId: string): Promise<void> {
@@ -1880,7 +1901,7 @@ export class Jolty {
     if (p && meta.engine === 'claude' && meta.engineSessionId) {
       // the engine process exits a moment after close(): give it time to let go of its files
       await new Promise((r) => setTimeout(r, 400))
-      await this.claude.wipeSession(p, meta.engineSessionId, meta.cwd)
+      await this.claude.wipeSession(p, meta.engineSessionId, engineDir(meta))
       store.saveTempLeftovers(store.loadTempLeftovers().filter((x) => x.engineSessionId !== meta.engineSessionId))
     }
   }
@@ -2204,9 +2225,40 @@ export class Jolty {
     }
   }
 
+  /** The model picked the project of a chat that started without one (the project_folder tool); the text is its answer. */
+  private async setProject(sessionId: string, name: unknown, create: boolean): Promise<{ text: string; ok: boolean }> {
+    const meta = this.live.get(sessionId)?.meta ?? this.meta(sessionId)
+    if (!meta.engineCwd) return { ok: false, text: `The user chose the project folder of this chat: ${meta.cwd}. Work there.` }
+    if (create && meta.permissionMode === 'plan') return { ok: false, text: 'This chat is in plan mode, so no folder is made yet: name the new project folder in your plan and call this again once the plan is approved. An existing folder can be picked now (without create).' }
+    const picked = pickProject(meta.engineCwd, name, create)
+    if ('error' in picked) return { ok: false, text: picked.error }
+    if (picked.dir !== meta.cwd) {
+      // the copy for undo, taken here: the general folder is never copied, it holds the work of other chats
+      const asked = [...this.transcript(sessionId)].reverse().find((i) => i.kind === 'user')
+      if (asked && !meta.temporary && meta.engine !== 'claude' && meta.engine !== 'gemini') await snapshot(store.dataDir(), sessionId, picked.dir, asked.id)
+      this.moveToProject(meta, picked.dir)
+    }
+    return { ok: true, text: projectReply(picked.dir, picked.created) }
+  }
+
+  /** A model that edited files in one project folder and never said so: the chat goes under that project when the turn ends. */
+  private settleProject(sessionId: string): void {
+    const meta = this.live.get(sessionId)?.meta ?? this.findMeta(sessionId)
+    if (!meta?.engineCwd || !awaitsProject(meta)) return
+    const files = this.transcript(sessionId).flatMap((i) => (i.kind === 'tool' ? (i.diffs ?? []).map((d) => d.path) : []))
+    const dir = files.length ? projectOfEdits(meta.engineCwd, files) : undefined
+    if (dir) this.moveToProject(meta, dir)
+  }
+
+  private moveToProject(meta: SessionMeta, dir: string): void {
+    meta.cwd = dir
+    this.saveMeta(meta)
+    this.send({ type: 'meta', sessionId: meta.id, meta })
+  }
+
   /** One run of a scheduled task: a new conversation that gets the task's prompt, as if the user had sent it. */
   private async runTask(t: ScheduledTask): Promise<string> {
-    const meta = await this.startSession({ profileId: t.profileId, cwd: t.cwd, model: t.model, effort: t.effort, permissionMode: t.permissionMode, title: t.name })
+    const meta = await this.startSession({ profileId: t.profileId, cwd: t.cwd, model: t.model, effort: t.effort, permissionMode: t.permissionMode, title: t.name }, { unwatched: true })
     meta.scheduled = true
     this.saveMeta(meta)
     this.send({ type: 'meta', sessionId: meta.id, meta })

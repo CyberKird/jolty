@@ -2093,5 +2093,20 @@
  "Mesaj trimis. E la sfârșitul conversației.": "Message sent. It is at the end of the conversation.",
  "Compactează din timp conversațiile pline": "Compact full conversations ahead of time",
  "Claude Code rezumă o conversație plină după ce trimiți mesajul următor, iar tu aștepți. Bifat, același rezumat se face cât citești sau scrii în ea. Costă în plus doar dacă nu mai trimiți nimic acolo: un rezumat, o singură dată.": "Claude Code summarizes a full conversation after you send the next message, and you wait. Ticked, the same summary is made while you read or write in it. It costs extra only if you never send anything there again: one summary, once.",
- "Pleacă imediat ce sunt scrise ultimele cuvinte dictate": "Goes out as soon as the last dictated words are written"
+ "Pleacă imediat ce sunt scrise ultimele cuvinte dictate": "Goes out as soon as the last dictated words are written",
+ "Nu pot folosi folderul Jolty {path}: {v0}. Alege alt folder în Setări.": "The Jolty folder {path} cannot be used: {v0}. Choose another folder in Settings.",
+ "Alege un folder mai mic: modelul poate modifica tot ce e în folderul general, deci nu poate fi un disc întreg sau folderul tău de utilizator.": "Choose a smaller folder: the model can change everything in the general folder, so it cannot be a whole drive or your user folder.",
+ "Modelul alege sau creează proiectul în folderul Jolty. Clic ca să alegi tu un folder.": "The model picks or creates the project in the Jolty folder. Click to choose a folder yourself.",
+ "Proiect automat": "Automatic project",
+ "Modelul alege sau creează proiectul în folderul Jolty": "The model picks or creates the project in the Jolty folder",
+ "Scrie ce vrei, iar {profile} alege sau creează proiectul în folderul Jolty.": "Write what you want, and {profile} picks or creates the project in the Jolty folder.",
+ "Cât să gândească {model}?": "How much should {model} think?",
+ "Alege și mesajul pleacă.": "Choose and the message goes out.",
+ "Întreb o singură dată pentru fiecare model.": "Asked only once for each model.",
+ "Întreabă nivelul de gândire": "Ask for the thinking level",
+ "La primul mesaj către un model, alegi tu cât să gândească, iar Jolty ține minte alegerea pentru acel model. Debifat, folosește nivelul ales ultima dată sau pe cel implicit al modelului.": "With the first message to a model you choose how much it thinks, and Jolty remembers the choice for that model. Unchecked, it uses the level chosen last, or the model's own default.",
+ "O conversație fără folder ales lucrează în folderul Jolty: modelul folosește un proiect potrivit de acolo sau creează unul nou, iar conversația apare la acel proiect. Debifat, Jolty îți cere întâi un folder.": "A chat with no folder chosen works in the Jolty folder: the model uses a project there that fits or creates a new one, and the chat shows under that project. Unchecked, Jolty asks you for a folder first.",
+ "Alege unde stau proiectele noi. Cele de acum rămân unde sunt.": "Choose where new projects go. The ones you have stay where they are.",
+ "Schimbă folderul": "Change folder",
+ "Înapoi la folderul implicit": "Back to the default folder"
 }

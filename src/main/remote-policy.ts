@@ -14,6 +14,7 @@ const ALLOWED = new Set([
   'app:settings',
   'app:saveSettings',
   'app:version',
+  'app:projectsFolder',
   'app:sendBugReport',
   'app:notificationsBlocked',
   // images inside answers: the phone shows the same chat
@@ -40,7 +41,7 @@ const REFUSED = new Set([
 ])
 
 /** Preferences a phone may not change: where the PC's own doors are. */
-const SETTINGS_REFUSED = new Set(['remoteScreen', 'dataDir', 'uiScale', 'imageFolders'])
+const SETTINGS_REFUSED = new Set(['remoteScreen', 'dataDir', 'uiScale', 'imageFolders', 'projectsDir'])
 
 function plain(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v)

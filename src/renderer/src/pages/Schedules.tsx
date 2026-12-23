@@ -1,5 +1,6 @@
 import { CalendarClock, FolderOpen, MessageSquare, Pencil, Play, Plus, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { effortKey } from '@shared/effort-choice'
 import type { AppSettings, Profile } from '@shared/types'
 import { MIN_EVERY_MINUTES, nextRun, TASK_MODES, type ScheduledTask, type TaskInput, type TaskSchedule } from '@shared/schedule'
 import { ProfileDot } from '../components/Chat'
@@ -190,7 +191,7 @@ function TaskForm({ task, profiles, settings, onSave, onCancel }: { task?: Sched
         permissionMode: modes.some((m) => m.id === mode) ? mode : 'autoEdit',
         schedule,
         model: sameProfile ? task?.model : last?.model,
-        effort: sameProfile ? task?.effort : last?.effort
+        effort: sameProfile ? task?.effort : ((engine && last?.model ? settings.modelEfforts?.[effortKey(engine, last.model)] : undefined) ?? last?.effort)
       })
     } finally {
       setBusy(false)

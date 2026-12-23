@@ -16,8 +16,11 @@ import { ASK_USER_SCHEMA, ASK_USER_TOOL, formatAnswers, NOBODY_WATCHING, parseQu
 
 export const JOLTY_SERVER = 'jolty'
 
-/** Tools that only read, or only touch Jolty's own notes: they run without asking, except in Manual mode. */
-export const JOLTY_READ_TOOLS = ['search_conversations', 'read_conversation', 'list_scheduled_tasks', 'list_sessions', 'wait_for_sessions', 'ledger_read', 'ledger_write', 'list_models', 'find_skills']
+/** Tools that only read, or only touch Jolty's own notes and folder (project_folder makes one empty folder there): they run without asking, except in Manual mode. */
+export const JOLTY_READ_TOOLS = ['search_conversations', 'read_conversation', 'list_scheduled_tasks', 'list_sessions', 'wait_for_sessions', 'ledger_read', 'ledger_write', 'list_models', 'find_skills', 'project_folder']
+
+/** Offered only to a chat that started without a project (main/projects.ts). */
+const PROJECT_TOOL = 'project_folder'
 
 export const JOLTY_TOOLS_PROMPT =
   'Jolty tools (MCP server "jolty"): search_conversations and read_conversation find and read the user\'s earlier conversations in Jolty on this PC; use them on your own, without asking, when the user refers to earlier work, a past decision or "what we talked about", or continues a project and you lack its context: search before asking the user to repeat it, and not on every message. schedule_task runs a prompt later or on a repeat, each run in a new conversation, while Jolty is open; list_scheduled_tasks and cancel_scheduled_task manage them. Schedule only when the user asks for it. Several jobs at once: start_session gives each job its own session (own git worktree and branch when the project is a repository) with a short brief that stands on its own; wait_for_sessions returns when they end, list_sessions shows their state and last answer, send_to_session talks to one. You stay in charge while they run: work on your own part meanwhile; when only waiting is left, tell the user in a line what runs and end your turn (do not loop on wait_for_sessions or sleep to wait: each return costs a model call). Jolty wakes you with the result each time one of them ends, and the chat shows that you are waiting. Then check it, merge their branches and tell the user what came in. ledger_read and ledger_write keep one shared notes file for the project: read it first when you start, and write decisions, state and open work there instead of re-exploring the codebase. list_models shows the other profiles and models you can ask or start sessions on, with their intelligence and speed (start_session takes a profile, model and effort from it); ask_model sends one question (and files) to the profile and model you or the user chose and returns its answer, with no tools: use it for a second opinion or when the user names a model, and never pick a model for them. Start sessions only when the user asked for parallel work or the task clearly splits into independent jobs.'
@@ -48,6 +51,8 @@ export interface ToolHost {
   ask(input: AskInput): Promise<{ who: string; answer: string }>
   /** questions with choices, as a card in the chat; undefined when the user dismisses them */
   askUser(sessionId: string, questions: AskQuestion[], signal?: AbortSignal): Promise<Record<string, string> | undefined>
+  /** picks or makes the project folder of a chat that started in the general Jolty folder */
+  project(sessionId: string, name: unknown, create: boolean): Promise<{ text: string; ok: boolean }>
 }
 
 let host: ToolHost | undefined
@@ -207,6 +212,19 @@ const TOOLS = [
     annotations: { readOnlyHint: true }
   },
   {
+    name: PROJECT_TOOL,
+    description:
+      'Sets the project folder of this chat, which started in the general Jolty folder because the user chose no project. Call it once, before you create or edit files or start sessions: with the name of an existing project folder when the request belongs to it, or with create: true and a short descriptive name for a new one (it fails when that name is taken). The chat then shows under that project. Call it again only if the first choice was wrong.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        name: { type: 'string', description: 'the name of one folder directly in the general Jolty folder, not a path. For a new project: 1 to 4 words that say what it is, lowercase with dashes ("recipe-website")' },
+        create: { type: 'boolean', description: 'true: make a new, empty project folder with this name' }
+      },
+      required: ['name']
+    }
+  },
+  {
     name: 'cancel_scheduled_task',
     description: 'Deletes a scheduled task. Conversations of runs that already happened stay.',
     inputSchema: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] }
@@ -359,6 +377,10 @@ async function run(h: ToolHost, sid: string, name: string, a: Record<string, unk
     writeLedger(projectOf(meta), text, a.mode === 'replace' ? 'replace' : 'append', meta.title)
     return ok('Written to the ledger.')
   }
+  if (name === PROJECT_TOOL) {
+    const r = await h.project(sid, a.name, a.create === true)
+    return r.ok ? ok(r.text) : fail(r.text)
+  }
   if (name === 'find_skills') {
     const query = String(a.query || '').trim()
     if (!query) return fail('query is empty')
@@ -408,7 +430,7 @@ export async function handleJoltyTools(sid: string, msg: Record<string, unknown>
     const child = Boolean(host?.meta(sid)?.parentId)
     // Claude Code asks with its own AskUserQuestion; nobody answers a scheduled run or a job of a lead
     const noAsk = unattended(sid) || host?.meta(sid)?.engine === 'claude'
-    const tools = TOOLS.filter((t) => !(child && (t.name === 'start_session' || t.name === 'send_to_session')) && !(noAsk && t.name === ASK_USER_TOOL))
+    const tools = TOOLS.filter((t) => !(child && (t.name === 'start_session' || t.name === 'send_to_session')) && !(noAsk && t.name === ASK_USER_TOOL) && !(t.name === PROJECT_TOOL && !(host?.meta(sid)?.engineCwd && host.meta(sid)?.engine !== 'gemini')))
     return reply({ tools })
   }
   if (method === 'tools/call') {

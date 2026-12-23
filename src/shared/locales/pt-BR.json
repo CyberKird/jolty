@@ -2094,5 +2094,20 @@
  "Mesaj trimis. E la sfârșitul conversației.": "Mensagem enviada. Ela está no fim da conversa.",
  "Compactează din timp conversațiile pline": "Compactar conversas cheias com antecedência",
  "Claude Code rezumă o conversație plină după ce trimiți mesajul următor, iar tu aștepți. Bifat, același rezumat se face cât citești sau scrii în ea. Costă în plus doar dacă nu mai trimiți nimic acolo: un rezumat, o singură dată.": "O Claude Code resume uma conversa cheia depois que você envia a próxima mensagem, e você espera. Marcado, o mesmo resumo é feito enquanto você lê ou escreve nela. Só custa a mais se você não enviar mais nada ali: um resumo, uma única vez.",
- "Pleacă imediat ce sunt scrise ultimele cuvinte dictate": "Sai assim que as últimas palavras ditadas forem escritas"
+ "Pleacă imediat ce sunt scrise ultimele cuvinte dictate": "Sai assim que as últimas palavras ditadas forem escritas",
+ "Nu pot folosi folderul Jolty {path}: {v0}. Alege alt folder în Setări.": "Não é possível usar a pasta Jolty {path}: {v0}. Escolha outra pasta em Configurações.",
+ "Alege un folder mai mic: modelul poate modifica tot ce e în folderul general, deci nu poate fi un disc întreg sau folderul tău de utilizator.": "Escolha uma pasta menor: o modelo pode alterar tudo o que está na pasta geral, então ela não pode ser um disco inteiro nem a sua pasta de usuário.",
+ "Modelul alege sau creează proiectul în folderul Jolty. Clic ca să alegi tu un folder.": "O modelo escolhe ou cria o projeto na pasta Jolty. Clique para escolher você mesmo uma pasta.",
+ "Proiect automat": "Projeto automático",
+ "Modelul alege sau creează proiectul în folderul Jolty": "O modelo escolhe ou cria o projeto na pasta Jolty",
+ "Scrie ce vrei, iar {profile} alege sau creează proiectul în folderul Jolty.": "Escreva o que você quer, e {profile} escolhe ou cria o projeto na pasta Jolty.",
+ "Cât să gândească {model}?": "Quanto {model} deve pensar?",
+ "Alege și mesajul pleacă.": "Escolha e a mensagem é enviada.",
+ "Întreb o singură dată pentru fiecare model.": "Perguntado uma única vez para cada modelo.",
+ "Întreabă nivelul de gândire": "Perguntar o nível de raciocínio",
+ "La primul mesaj către un model, alegi tu cât să gândească, iar Jolty ține minte alegerea pentru acel model. Debifat, folosește nivelul ales ultima dată sau pe cel implicit al modelului.": "Na primeira mensagem para um modelo, você escolhe quanto ele pensa, e o Jolty guarda a escolha para esse modelo. Desmarcado, usa o último nível escolhido ou o padrão do modelo.",
+ "O conversație fără folder ales lucrează în folderul Jolty: modelul folosește un proiect potrivit de acolo sau creează unul nou, iar conversația apare la acel proiect. Debifat, Jolty îți cere întâi un folder.": "Uma conversa sem pasta escolhida trabalha na pasta Jolty: o modelo usa um projeto adequado que já está lá ou cria um novo, e a conversa aparece nesse projeto. Desmarcado, o Jolty pede uma pasta primeiro.",
+ "Alege unde stau proiectele noi. Cele de acum rămân unde sunt.": "Escolha onde ficam os novos projetos. Os que você já tem ficam onde estão.",
+ "Schimbă folderul": "Mudar pasta",
+ "Înapoi la folderul implicit": "Voltar à pasta padrão"
 }

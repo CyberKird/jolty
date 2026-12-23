@@ -1,5 +1,5 @@
 import { randomUUID } from 'crypto'
-import { noQuestions, type Attachment, type FileDiff, type PermissionDecision, type PermissionMode, type Profile, type SessionMeta } from '@shared/types'
+import { engineDir, noQuestions, type Attachment, type FileDiff, type PermissionDecision, type PermissionMode, type Profile, type SessionMeta } from '@shared/types'
 import { BROWSER_ACT_TOOLS, BROWSER_BLOCKED_TOOLS, browserPrompt, BROWSER_READ_TOOLS, BROWSER_SERVER } from '../browser'
 import { codexBrowserServer, codexComputerServer, codexJoltyServer, codexSharedServers } from '../browser-mcp'
 import { computerPrompt } from '../computer/names'
@@ -205,7 +205,7 @@ export class CodexSession implements EngineSession, ThreadListener {
     this.startedManual = manual
     const mode = MODES[this.meta.permissionMode]
     const common = {
-      cwd: this.meta.cwd,
+      cwd: engineDir(this.meta),
       model: this.meta.model || null,
       approvalPolicy: mode.approvalPolicy,
       sandbox: mode.sandbox,
@@ -612,7 +612,7 @@ export class CodexSession implements EngineSession, ThreadListener {
   async setPermissionMode(mode: PermissionMode): Promise<void> {
     this.meta.permissionMode = mode
     this.overrides.approvalPolicy = MODES[mode].approvalPolicy
-    this.overrides.sandboxPolicy = sandboxPolicy(mode, this.meta.cwd)
+    this.overrides.sandboxPolicy = sandboxPolicy(mode, engineDir(this.meta))
   }
 
   onServerExit(reason: string): void {

@@ -2084,5 +2084,20 @@
  "Mesaj trimis. E la sfârșitul conversației.": "メッセージを送信しました。会話の最後にあります。",
  "Compactează din timp conversațiile pline": "いっぱいになった会話を先に圧縮する",
  "Claude Code rezumă o conversație plină după ce trimiți mesajul următor, iar tu aștepți. Bifat, același rezumat se face cât citești sau scrii în ea. Costă în plus doar dacă nu mai trimiți nimic acolo: un rezumat, o singură dată.": "Claude Codeは、次のメッセージを送った後にいっぱいの会話を要約するため、待ち時間が生じます。オンにすると、読んでいる間や書いている間に同じ要約を作ります。追加の費用がかかるのは、その後何も送らなかった場合だけで、要約1回分です。",
- "Pleacă imediat ce sunt scrise ultimele cuvinte dictate": "最後に話した言葉が書き終わり次第、送信されます"
+ "Pleacă imediat ce sunt scrise ultimele cuvinte dictate": "最後に話した言葉が書き終わり次第、送信されます",
+ "Nu pot folosi folderul Jolty {path}: {v0}. Alege alt folder în Setări.": "Jolty フォルダー {path} を使えません: {v0}。設定で別のフォルダーを選んでください。",
+ "Alege un folder mai mic: modelul poate modifica tot ce e în folderul general, deci nu poate fi un disc întreg sau folderul tău de utilizator.": "もっと小さいフォルダーを選んでください。モデルは共通フォルダー内のすべてを変更できるため、ドライブ全体やユーザーフォルダーは指定できません。",
+ "Modelul alege sau creează proiectul în folderul Jolty. Clic ca să alegi tu un folder.": "モデルが Jolty フォルダー内のプロジェクトを選ぶか、新しく作ります。クリックすると自分でフォルダーを選べます。",
+ "Proiect automat": "自動プロジェクト",
+ "Modelul alege sau creează proiectul în folderul Jolty": "モデルが Jolty フォルダー内のプロジェクトを選ぶか、新しく作ります",
+ "Scrie ce vrei, iar {profile} alege sau creează proiectul în folderul Jolty.": "やりたいことを書くと、{profile} が Jolty フォルダー内のプロジェクトを選ぶか、新しく作ります。",
+ "Cât să gândească {model}?": "{model} にどのくらい考えさせますか?",
+ "Alege și mesajul pleacă.": "選ぶとメッセージが送信されます。",
+ "Întreb o singură dată pentru fiecare model.": "確認はモデルごとに一度だけです。",
+ "Întreabă nivelul de gândire": "思考レベルを確認する",
+ "La primul mesaj către un model, alegi tu cât să gândească, iar Jolty ține minte alegerea pentru acel model. Debifat, folosește nivelul ales ultima dată sau pe cel implicit al modelului.": "モデルに最初のメッセージを送るとき、どのくらい考えさせるかを選びます。Jolty はその選択をモデルごとに記憶します。オフにすると、最後に選んだレベルか、モデルの既定のレベルを使います。",
+ "O conversație fără folder ales lucrează în folderul Jolty: modelul folosește un proiect potrivit de acolo sau creează unul nou, iar conversația apare la acel proiect. Debifat, Jolty îți cere întâi un folder.": "フォルダーを選んでいない会話は Jolty フォルダーで作業します。モデルはそこにある合うプロジェクトを使うか新しく作り、会話はそのプロジェクトの下に表示されます。オフにすると、Jolty は先にフォルダーをたずねます。",
+ "Alege unde stau proiectele noi. Cele de acum rămân unde sunt.": "新しいプロジェクトの置き場所を選びます。今あるものは移動しません。",
+ "Schimbă folderul": "フォルダーを変更",
+ "Înapoi la folderul implicit": "既定のフォルダーに戻す"
 }

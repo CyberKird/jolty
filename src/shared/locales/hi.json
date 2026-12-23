@@ -2089,5 +2089,20 @@
  "Mesaj trimis. E la sfârșitul conversației.": "संदेश भेज दिया गया। वह बातचीत के अंत में है।",
  "Compactează din timp conversațiile pline": "भरी हुई बातचीत को पहले से संक्षिप्त करें",
  "Claude Code rezumă o conversație plină după ce trimiți mesajul următor, iar tu aștepți. Bifat, același rezumat se face cât citești sau scrii în ea. Costă în plus doar dacă nu mai trimiți nimic acolo: un rezumat, o singură dată.": "Claude Code भरी हुई बातचीत का सारांश आपके अगला संदेश भेजने के बाद बनाता है और आपको इंतज़ार करना पड़ता है। चालू होने पर वही सारांश तब बनता है जब आप उसमें पढ़ या लिख रहे होते हैं। अतिरिक्त खर्च तभी होता है जब आप वहाँ फिर कुछ न भेजें: एक सारांश, सिर्फ़ एक बार।",
- "Pleacă imediat ce sunt scrise ultimele cuvinte dictate": "बोले गए आखिरी शब्द लिखे जाते ही चला जाएगा"
+ "Pleacă imediat ce sunt scrise ultimele cuvinte dictate": "बोले गए आखिरी शब्द लिखे जाते ही चला जाएगा",
+ "Nu pot folosi folderul Jolty {path}: {v0}. Alege alt folder în Setări.": "Jolty फ़ोल्डर {path} इस्तेमाल नहीं हो सकता: {v0}. सेटिंग्स में कोई दूसरा फ़ोल्डर चुनें.",
+ "Alege un folder mai mic: modelul poate modifica tot ce e în folderul general, deci nu poate fi un disc întreg sau folderul tău de utilizator.": "कोई छोटा फ़ोल्डर चुनें: मॉडल सामान्य फ़ोल्डर की हर चीज़ बदल सकता है, इसलिए यह पूरी ड्राइव या आपका यूज़र फ़ोल्डर नहीं हो सकता.",
+ "Modelul alege sau creează proiectul în folderul Jolty. Clic ca să alegi tu un folder.": "मॉडल Jolty फ़ोल्डर में प्रोजेक्ट चुनता या बनाता है. खुद फ़ोल्डर चुनने के लिए क्लिक करें.",
+ "Proiect automat": "ऑटोमैटिक प्रोजेक्ट",
+ "Modelul alege sau creează proiectul în folderul Jolty": "मॉडल Jolty फ़ोल्डर में प्रोजेक्ट चुनता या बनाता है",
+ "Scrie ce vrei, iar {profile} alege sau creează proiectul în folderul Jolty.": "जो चाहिए वह लिखें, और {profile} Jolty फ़ोल्डर में प्रोजेक्ट चुनेगा या बनाएगा.",
+ "Cât să gândească {model}?": "{model} कितना सोचे?",
+ "Alege și mesajul pleacă.": "चुनें और मैसेज चला जाएगा.",
+ "Întreb o singură dată pentru fiecare model.": "हर मॉडल के लिए सिर्फ़ एक बार पूछा जाता है.",
+ "Întreabă nivelul de gândire": "सोच का स्तर पूछें",
+ "La primul mesaj către un model, alegi tu cât să gândească, iar Jolty ține minte alegerea pentru acel model. Debifat, folosește nivelul ales ultima dată sau pe cel implicit al modelului.": "किसी मॉडल को पहला मैसेज भेजते समय आप चुनते हैं कि वह कितना सोचे, और Jolty उस मॉडल के लिए यह पसंद याद रखता है. बंद होने पर, पिछली बार चुना गया स्तर या मॉडल का डिफ़ॉल्ट स्तर इस्तेमाल होता है.",
+ "O conversație fără folder ales lucrează în folderul Jolty: modelul folosește un proiect potrivit de acolo sau creează unul nou, iar conversația apare la acel proiect. Debifat, Jolty îți cere întâi un folder.": "बिना फ़ोल्डर चुने शुरू हुई बातचीत Jolty फ़ोल्डर में काम करती है: मॉडल वहाँ का सही प्रोजेक्ट इस्तेमाल करता है या नया बनाता है, और बातचीत उसी प्रोजेक्ट के नीचे दिखती है. बंद होने पर, Jolty पहले फ़ोल्डर पूछता है.",
+ "Alege unde stau proiectele noi. Cele de acum rămân unde sunt.": "चुनें कि नए प्रोजेक्ट कहाँ रहें. मौजूदा प्रोजेक्ट अपनी जगह पर रहेंगे.",
+ "Schimbă folderul": "फ़ोल्डर बदलें",
+ "Înapoi la folderul implicit": "डिफ़ॉल्ट फ़ोल्डर पर लौटें"
 }

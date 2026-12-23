@@ -145,7 +145,10 @@ export interface SessionMeta {
   id: string
   profileId: string
   engine: EngineKind
+  /** the project folder: what the chat shows, is grouped under and works on */
   cwd: string
+  /** a chat started without a project: the general Jolty folder its engine runs in (main/projects.ts). `cwd` is the same folder until the model picks the project */
+  engineCwd?: string
   title: string
   /** the title was named (by the user or by the auto-namer): the first words of a message no longer replace it */
   titled?: boolean
@@ -279,6 +282,11 @@ export interface AskQuestion {
   options: { label: string; description?: string }[]
   multiSelect?: boolean
 }
+
+/** The folder the chat's engine runs in and files its history under. */
+export const engineDir = (m: Pick<SessionMeta, 'cwd' | 'engineCwd'>): string => m.engineCwd ?? m.cwd
+/** The chat has no project yet: the model still has to pick one. */
+export const awaitsProject = (m: Pick<SessionMeta, 'cwd' | 'engineCwd'>): boolean => Boolean(m.engineCwd) && m.engineCwd === m.cwd
 
 export type PermissionDecision = 'allow' | 'allowSession' | 'deny'
 
@@ -473,7 +481,12 @@ export interface AppSettings {
   seenModels?: string[]
   hermesPath?: string
   opencodePath?: string
+  /** the folder chosen by hand for new chats; empty: none, the model picks a project in the general Jolty folder (autoProject) */
   lastCwd?: string
+  /** a chat without a chosen folder starts in the general Jolty folder; off: Jolty asks for a folder first, as before; on unless false */
+  autoProject?: boolean
+  /** the general Jolty folder, picked in the PC's folder dialog; Documents\\Jolty when empty */
+  projectsDir?: string
   lastProfileId?: string
   /** the "add your own key" suggestion after the first free chat was closed: it does not come back */
   ownKeyHintDismissed?: boolean
@@ -481,6 +494,10 @@ export interface AppSettings {
   localModels?: boolean
   /** the model and thinking level each profile used last: a new chat opens on them, not on the default */
   lastModels?: Record<string, { model: string; effort?: string }>
+  /** the thinking level the user chose for each model (shared/effort-choice.ts): '' is the model's own; a model that is not here was never asked about */
+  modelEfforts?: Record<string, string>
+  /** the first message to a model asks for its thinking level; on unless false */
+  askEffort?: boolean
   /** the permission mode, Browser and Computer switches as the user left them: a new chat opens on them (set in the bar of a new chat or of an open one) */
   /** the browser tabs Jolty opened for a chat close when the chat is done with them; on unless false */
   browserAutoClose?: boolean
@@ -622,6 +639,8 @@ export interface BrowserInfo {
 export interface StartSessionInput {
   profileId: string
   cwd: string
+  /** no folder was chosen: `cwd` is ignored, the chat starts in the general Jolty folder */
+  autoProject?: boolean
   model?: string
   effort?: string
   permissionMode: PermissionMode
@@ -952,6 +971,10 @@ export interface JoltyApi {
     settings(): Promise<AppSettings>
     saveSettings(patch: Partial<AppSettings>): Promise<AppSettings>
     pickFolder(): Promise<string | undefined>
+    /** the general Jolty folder as it is set now */
+    projectsFolder(): Promise<string>
+    /** changes it: the PC's folder dialog, or back to the default one; answers with the folder in use */
+    setProjectsFolder(how: 'pick' | 'default'): Promise<string>
     openExternal(url: string): Promise<void>
     /** mails a bug report to Jolty through its site; rejects when it could not be delivered */
     sendBugReport(message: string, facts: string): Promise<void>

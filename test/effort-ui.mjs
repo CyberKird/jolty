@@ -46,15 +46,18 @@ const waitSaved = async (want) => {
 }
 
 try {
+  const win = await app.firstWindow()
   await app.evaluate(({ ipcMain }, models) => {
     ipcMain.removeHandler('profiles:models')
     ipcMain.handle('profiles:models', () => models)
   }, MODELS)
-  const win = await app.firstWindow()
   win.setDefaultTimeout(20000)
   await (await win.context().newCDPSession(win)).send('Emulation.setFocusEmulationEnabled', { enabled: true })
   const cdp = await win.context().newCDPSession(win)
   await win.waitForSelector('.brand-name', { timeout: 60000 })
+  // the models may have been read before the stub was in place
+  await win.reload()
+  await win.waitForSelector('.brand-name')
   await win.keyboard.press('Escape')
   await win.locator('.session-item').first().click()
   await win.waitForSelector('.msg-assistant[data-item="a1"]')
@@ -337,12 +340,17 @@ try {
 
   // calm modes: the look per level stays, nothing animates
   for (const cls of ['reduce-motion', 'low-power']) {
+    // the setting, not only the class: remembering a level makes the window apply its settings again
+    await win.evaluate((c) => window.jolty.app.saveSettings(c === 'low-power' ? { lowPower: 'on' } : { reduceMotion: true }), cls)
+    await pause(300)
     await win.evaluate((c) => document.documentElement.classList.add(c), cls)
     await win.keyboard.press('End')
     const n = await win.evaluate(async () => { await new Promise((res) => requestAnimationFrame(res)); return document.querySelector('.es').getAnimations({ subtree: true }).length })
     const s = await st()
     check(n === 0 && s.tier === '4' && Math.abs(s.plateX - s.ticks[5]) < 1.5, `${cls}: ${n} animations, tier ${s.tier}, thumb on the notch at once`)
     await win.keyboard.press('Home')
+    await win.evaluate(() => window.jolty.app.saveSettings({ lowPower: 'off', reduceMotion: false }))
+    await pause(300)
     await win.evaluate((c) => document.documentElement.classList.remove(c), cls)
   }
 

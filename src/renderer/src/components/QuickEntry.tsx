@@ -14,7 +14,9 @@ export function QuickEntry() {
   const [profiles, setProfiles] = useState<Profile[]>([])
   const [projects, setProjects] = useState<string[]>([])
   const [profileId, setProfileId] = useState('')
+  // '': the model picks the project in the general Jolty folder, offered while that setting is on
   const [cwd, setCwd] = useState('')
+  const [auto, setAuto] = useState(false)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
   const toast = useStore((s) => s.toasts.at(-1))
@@ -27,7 +29,10 @@ export function QuickEntry() {
     setProfiles(list)
     setProjects(dirs)
     setProfileId((cur) => (list.some((p) => p.id === cur) ? cur : list.find((p) => p.id === s.lastProfileId)?.id || list[0]?.id || ''))
-    setCwd((cur) => (dirs.includes(cur) ? cur : dirs[0] || ''))
+    const autoOn = s.autoProject !== false
+    setAuto(autoOn)
+    // the folder chosen for new chats; none chosen: the automatic project
+    setCwd((cur) => (dirs.includes(cur) ? cur : autoOn && !s.lastCwd ? '' : dirs[0] || ''))
   }, [])
 
   useEffect(() => {
@@ -46,7 +51,7 @@ export function QuickEntry() {
     // Enter while dictating ends it and sends once the final words are in
     if (sending || live.hold() || !text.trim()) return
     if (!profileId) return setError(tr("Adaugă întâi un cont în Jolty."))
-    if (!cwd) return setError(tr("Deschide Jolty și alege întâi folderul proiectului."))
+    if (!cwd && !auto) return setError(tr("Deschide Jolty și alege întâi folderul proiectului."))
     setSending(true)
     setError('')
     try {
@@ -80,7 +85,8 @@ export function QuickEntry() {
             </option>
           ))}
         </select>
-        <select className="quick-pick" value={cwd} onChange={(e) => setCwd(e.target.value)} aria-label={tr("Proiect")} title={cwd}>
+        <select className="quick-pick" value={cwd} onChange={(e) => setCwd(e.target.value)} aria-label={tr("Proiect")} title={cwd || (auto ? tr("Modelul alege sau creează proiectul în folderul Jolty") : tr("Proiect"))}>
+          {auto && <option value="">{tr("Proiect automat")}</option>}
           {projects.map((d) => (
             <option key={d} value={d}>
               {basename(d)}
