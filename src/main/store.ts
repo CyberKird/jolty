@@ -159,11 +159,31 @@ export function getSecret(profileId: string): string | undefined {
 // Sessions and transcripts
 // ---------------------------------------------------------------------------
 export function loadSessions(): SessionMeta[] {
-  return readJson<SessionMeta[]>('sessions.json', [])
+/** sessions.json as last read, with what the file looked like then: thousands of conversations were parsed again several times per turn */
+let sessionList: { key: string; list: SessionMeta[] } | undefined
+
+/** Copies, so a caller that changes one of its own changes nothing here until it saves. */
+  const at = file('sessions.json')
+  let key: string | undefined
+  try {
+    if (unsavedText(at) === undefined) {
+      const st = fs.statSync(at)
+      key = `${at}:${st.ino}:${st.mtimeMs}:${st.size}`
+    }
+  } catch {
+    // missing or out of reach: readJson decides
+  }
+  if (!key || sessionList?.key !== key) {
+    const list = readJson<SessionMeta[]>('sessions.json', [])
+    sessionList = key && Array.isArray(list) ? { key, list } : undefined
+    if (!sessionList) return list
+  }
+  return sessionList!.list.map((s) => ({ ...s, ...(s.mcpOff && { mcpOff: [...s.mcpOff] }), ...(s.worktree && { worktree: { ...s.worktree } }) }))
 }
 
 export function saveSessions(sessions: SessionMeta[]): void {
   writeJson('sessions.json', sessions)
+  sessionList = undefined
 }
 
 // A tool result can be megabytes (a Read of a big file, a browser screenshot). The engine keeps the
