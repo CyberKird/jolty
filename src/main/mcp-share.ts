@@ -54,15 +54,6 @@ export function userStdioServers(file = claudeJsonPath()): Record<string, StdioS
   }
 }
 
-/** Every MCP server name of ~/.claude.json (the user scope), whatever its type: the connectors a chat can switch off. */
-export function userServerNames(file = claudeJsonPath()): string[] {
-  try {
-    return Object.keys((JSON.parse(fs.readFileSync(file, 'utf8')) as { mcpServers?: Record<string, unknown> }).mcpServers || {})
-  } catch {
-    return []
-  }
-}
-
 // ------------------------------------------------------------------ starting a server
 /** Windows: `npx` is npx.cmd, which only cmd.exe can run; a plain name is looked up in PATH with PATHEXT like cmd does. */
 function resolveWindows(command: string, env: NodeJS.ProcessEnv): string {
@@ -90,11 +81,18 @@ function launch(cfg: StdioServer): ChildProcess {
   return spawn(exe, cfg.args, { env, stdio, windowsHide: true })
 }
 
-/** npx and cmd.exe start the real server as a child, so the whole tree goes. */
-function killTree(proc: ChildProcess): void {
-  if (!proc.pid || proc.exitCode !== null) return
-  if (process.platform === 'win32') execFile('taskkill.exe', ['/PID', String(proc.pid), '/T', '/F'], { windowsHide: true, timeout: 5000 }, () => {})
-  else proc.kill('SIGTERM')
+/**
+ * npx and cmd.exe start the real server as a child, so the whole tree goes. The end of its input comes first: that is how MCP ends a stdio
+ * server, and it reaches the last one in the chain. On a busy PC taskkill /T takes longer than a few seconds, and one that was cut off
+ * left the whole tree behind (six copies of one server were found running), so it gets time and a second try.
+ */
+function killTree(proc: ChildProcess, tries = 2): void {
+  if (!proc.pid || proc.exitCode !== null || proc.signalCode !== null) return
+  proc.stdin?.end()
+  if (process.platform !== 'win32') return void proc.kill('SIGTERM')
+  execFile('taskkill.exe', ['/PID', String(proc.pid), '/T', '/F'], { windowsHide: true, timeout: 60_000 }, (err) => {
+    if (err && tries > 1) killTree(proc, tries - 1)
+  })
 }
 
 interface Pending {

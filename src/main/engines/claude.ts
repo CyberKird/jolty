@@ -46,6 +46,9 @@ import { emailIn } from '../signin-watch-core'
 import { claudeToolDiffs, claudeToolTitle, toolResultImages, toolResultText, truncate } from './format'
 import { learnNowRule } from '../learning'
 import { COPY_RULE, IMAGE_RULE, LANGUAGE_RULE, PLAN_RULES, STEER_RULE, WRITING_RULES } from './prompt'
+import type { ConnectorInfo } from '@shared/connectors'
+import { claudeConnectors, fromStatus, type RawStatus } from '../connectors'
+import { offFor } from '../connector-off'
 import { SECRET_FILE_RULES, touchesSecretFile } from './secret-files'
 import { ProfileProcesses } from './profile-processes'
 import type { EngineDriver, EngineHost, EngineSession } from './types'
@@ -371,6 +374,8 @@ interface Pending {
   site?: string
 }
 
+type McpServers = NonNullable<Options['mcpServers']>
+
 class ClaudeSession implements EngineSession {
   private q?: Query
   private starting?: Promise<void>
@@ -415,6 +420,15 @@ class ClaudeSession implements EngineSession {
   /** this Claude Code tells what it does with each message; an older one, chosen by the user, does not */
   private tellsWhenRead = false
   private limitWindows = new Map<string, LimitWindow>()
+  /** the connectors denied when the process started: a denied one can come back only in a new process */
+  private denied: string[] = []
+  /** the connector list changed in a way the running process cannot follow: it is closed as soon as nothing runs in it */
+  private mcpRestart = false
+  private lastStatus?: ConnectorInfo[]
+  /** the MCP servers Jolty gave the process: all of them, and the ones named in a setMcpServers call (only those can be taken away again) */
+  private given: McpServers = {}
+  private named: McpServers = {}
+  private serversTurn: Promise<unknown> = Promise.resolve()
 
   constructor(
     readonly meta: SessionMeta,
@@ -439,6 +453,10 @@ class ClaudeSession implements EngineSession {
     const sdk = await loadSdk()
     prepareProfileDir(this.profile)
     const canUseTool: CanUseTool = (toolName, input, opts) => this.ask(toolName, input, opts)
+    this.denied = offFor(this.meta)
+    this.mcpRestart = false
+    this.given = this.mcpServers()
+    this.named = {}
     const options: Options = {
       ...baseOptions(this.profile, this.meta.cwd, this.meta.model),
       model: this.meta.model || undefined,
@@ -456,11 +474,12 @@ class ClaudeSession implements EngineSession {
       enableFileCheckpointing: true,
       settingSources: ['user', 'project', 'local'],
       systemPrompt: { type: 'preset', preset: 'claude_code', append: [APPEND_PROMPT, this.unattended ? NOBODY_WATCHING : askRule('AskUserQuestion'), JOLTY_TOOLS_PROMPT, this.meta.temporary || loadSettings().learningLoop === false ? '' : learnNowRule('claude'), this.meta.browser ? browserPrompt() : '', this.meta.computer ? computerPrompt() : ''].filter(Boolean).join(' ') },
-      mcpServers: this.mcpServers(),
+      mcpServers: this.given,
       // a scheduled run or a job of a lead session has nobody to answer: it decides on its own
       disallowedTools: [...(this.unattended ? ['AskUserQuestion'] : []), ...BROWSER_BLOCKED_TOOLS.map((t) => `mcp__${BROWSER_SERVER}__${t}`)],
       settings: {
-        ...(this.meta.mcpOff?.length ? { deniedMcpServers: this.meta.mcpOff.map((serverName) => ({ serverName })) } : {}),
+        // a denied server of any scope (user, project, plugin, account) is never started: no process, no tools
+        ...(this.denied.length ? { deniedMcpServers: this.denied.map((serverName) => ({ serverName })) } : {}),
         permissions: {
           ...(loadSettings().protectSecretFiles !== false ? { ask: SECRET_FILE_RULES } : {}),
           ...(this.meta.permissionMode === 'full' ? { deny: NEVER_RUN } : {})
@@ -479,6 +498,7 @@ class ClaudeSession implements EngineSession {
     this.keepAlive = false
     this.q = sdk.query({ prompt: this.input, options })
     void this.pump(this.q)
+    void this.liftDisabled()
   }
 
   private async pump(q: Query): Promise<void> {
@@ -502,6 +522,7 @@ class ClaudeSession implements EngineSession {
   }
 
   private armClose(): void {
+    if (this.restartForConnectors()) return
     clearTimeout(this.closeTimer)
     this.closeTimer = setTimeout(() => {
       if (this.q && !this.turn && !this.backgroundRunning() && !this.pending.size && !this.keepAlive) void this.close()
@@ -842,6 +863,7 @@ class ClaudeSession implements EngineSession {
 
   async send(text: string, images: Attachment[] = [], clientId?: string): Promise<void> {
     this.stopRequested = false
+    if (this.restartForConnectors()) await this.close()
     clearTimeout(this.closeTimer)
     await this.ensureStarted()
     if (this.stopRequested) {
@@ -963,27 +985,104 @@ class ClaudeSession implements EngineSession {
     if (Boolean(this.meta.browser) === on) return
     this.meta.browser = on
     // the running process swaps its dynamic MCP servers; the prompt addition comes with the next start
-    await this.q?.setMcpServers(this.mcpServers())
+    await this.applyServers()
   }
 
   async setComputer(on: boolean): Promise<void> {
     if (Boolean(this.meta.computer) === on) return
     this.meta.computer = on
-    await this.q?.setMcpServers(this.mcpServers())
+    await this.applyServers()
   }
 
-  /** Connectors on or off from the composer: the running process drops or takes them now, a new one gets deniedMcpServers. */
-  async setMcpOff(names: string[]): Promise<void> {
-    const before = this.meta.mcpOff || []
-    this.meta.mcpOff = names.length ? names : undefined
-    await this.q?.setMcpServers(this.mcpServers())
-    const changed = [...names.filter((n) => !before.includes(n)).map((n) => [n, false] as const), ...before.filter((n) => !names.includes(n)).map((n) => [n, true] as const)]
-    for (const [n, on] of changed) await this.q?.toggleMcpServer(n, on).catch(() => undefined)
+  /**
+   * Gives the running process the servers the chat has now. Claude Code leaves a server that came with the start options running when a
+   * later call omits it, "unless an earlier call named that server" (SDK docs, checked on 2.1.353): so what goes is named first, then
+   * left out. Servers that stay are not named again: that would reconnect them, under a tool call that may be running.
+   */
+  private applyServers(): Promise<void> {
+    const run = this.serversTurn.then(async () => {
+      const q = this.q
+      if (!q) return
+      const next = this.mcpServers()
+      const same = (n: string): boolean => JSON.stringify(this.given[n]) === JSON.stringify(next[n])
+      const gone = Object.keys(this.given).filter((n) => !(n in next))
+      const fresh = Object.keys(next).filter((n) => !same(n))
+      if (!gone.length && !fresh.length) return
+      if (gone.some((n) => !(n in this.named))) await q.setMcpServers({ ...this.named, ...Object.fromEntries(gone.map((n) => [n, this.given[n]])) })
+      const named = { ...Object.fromEntries(Object.entries(this.named).filter(([n]) => n in next)), ...Object.fromEntries(fresh.map((n) => [n, next[n]])) }
+      await q.setMcpServers(named)
+      if (this.q !== q) return
+      this.named = named
+      this.given = next
+    })
+    this.serversTurn = run.catch(() => undefined)
+    return run
+  }
+
+  /**
+   * Connectors on or off. The ones Jolty hands over itself go at once, even while the model works. For all others the list is read only
+   * when Claude Code starts (deniedMcpServers), so the process is closed as soon as nothing runs in it and the next message resumes the
+   * same conversation. Never toggleMcpServer(name, false): it writes the choice into .claude.json for the whole folder, so one chat used to
+   * switch a connector off in every other chat there, and in the terminal.
+   */
+  async connectorsChanged(): Promise<void> {
+    if (!this.q) return
+    const off = offFor(this.meta)
+    const live = Object.keys(this.given)
+    this.mcpRestart = this.denied.some((n) => !off.includes(n)) || off.some((n) => !this.denied.includes(n) && !live.includes(n) && this.hasServer(n))
+    await this.applyServers().catch(() => {
+      this.mcpRestart = true
+    })
+    await this.liftDisabled()
+    this.restartForConnectors()
+  }
+
+  /** Whether the process may have this server; one from another folder's default list is no reason to restart. */
+  private hasServer(name: string): boolean {
+    return !this.lastStatus || this.lastStatus.some((c) => c.name === name) || claudeConnectors(this.profile, this.meta.cwd).some((c) => c.name === name)
+  }
+
+  /** Switches connectors back on in Claude Code's own list of the folder: only the ones the user switched on by hand (meta.mcpEnable). */
+  private async liftDisabled(): Promise<void> {
+    const q = this.q
+    const names = this.meta.mcpEnable
+    if (!q || !names?.length) return
+    this.meta.mcpEnable = undefined
+    this.host.emit({ type: 'meta', sessionId: this.meta.id, meta: this.meta })
+    await Promise.all(names.map((n) => q.toggleMcpServer(n, true).catch(() => undefined)))
+  }
+
+  /** Closes the process for a changed connector list when nothing runs in it; true when it will. */
+  private restartForConnectors(): boolean {
+    const free = (): boolean => this.mcpRestart && Boolean(this.q) && !this.turn && !this.starting && !this.early && !this.waiting.size && !this.backgroundRunning() && !this.pending.size && !this.keepAlive
+    if (!free()) return false
+    // a moment for the process to finish writing the conversation; a message sent meanwhile restarts it itself (send)
+    clearTimeout(this.closeTimer)
+    this.closeTimer = setTimeout(() => {
+      if (free()) void this.close()
+    }, 1500)
+    return true
+  }
+
+  /** The connectors the process has and how each is doing; the last answer when none runs. */
+  async connectorStatus(): Promise<ConnectorInfo[] | undefined> {
+    const q = this.q
+    if (!q || this.starting) return this.lastStatus
+    let timer: NodeJS.Timeout | undefined
+    try {
+      const list = await Promise.race([q.mcpServerStatus(), new Promise<undefined>((r) => (timer = setTimeout(() => r(undefined), 4000)))])
+      if (list) this.lastStatus = fromStatus(list as RawStatus[])
+    } catch {
+      // a process that is closing: the last answer stands
+    } finally {
+      clearTimeout(timer)
+    }
+    return this.lastStatus
   }
 
   /** Jolty's own tools always, the browser and the computer when they are on. */
-  private mcpServers(): NonNullable<Options['mcpServers']> {
-    const off = this.meta.mcpOff || []
+  private mcpServers(): McpServers {
+    const off = offFor(this.meta)
     return {
       ...Object.fromEntries(Object.entries(claudeSharedServers()).filter(([n]) => !off.includes(n))),
       ...claudeJoltyServer(this.meta.id),
@@ -1055,6 +1154,10 @@ function openLoginWindow(profileId: string, exe: string, args: string[], env: Re
 
 export class ClaudeDriver implements EngineDriver {
   private modelCache = new Map<string, { at: number; models: ModelOption[] }>()
+
+  async connectors(profile: Profile, cwd: string): Promise<ConnectorInfo[]> {
+    return claudeConnectors(profile, cwd)
+  }
 
   createSession(profile: Profile, meta: SessionMeta, host: EngineHost): EngineSession {
     return new ClaudeSession(meta, profile, host, async () => {
