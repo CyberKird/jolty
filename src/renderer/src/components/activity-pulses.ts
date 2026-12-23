@@ -129,6 +129,11 @@ export function usePulses(o: { target: Node | null; /** the places at work now, 
       c.getContext('2d')?.clearRect(0, 0, c.width, c.height)
       return
     }
+    // nothing moves: the canvas is cleared, and the page is not asked for its styles (that made it lay out twice on every chat switch)
+    if (!s.target && !s.packets.length) {
+      c.getContext('2d')?.clearRect(0, 0, c.width, c.height)
+      return
+    }
     // the theme's light, read once per run (a theme change restarts it through the class change on <html>)
     const cs = getComputedStyle(c)
     s.ink = cs.getPropertyValue('--ag-pulse').trim() || '#ffffff'

@@ -113,7 +113,8 @@ async function act(fn, done, settle = 700) {
   await pause(settle)
   const b = await tasks()
   const gap = await win.evaluate(() => { window.__f.on = false; return Math.round(window.__f.max) })
-  return { wall, task: Math.round((b.TaskDuration - a.TaskDuration) * 1000), gap }
+  const ms = (k) => Math.round((b[k] - a[k]) * 1000)
+  return { wall, task: ms('TaskDuration'), script: ms('ScriptDuration'), style: ms('RecalcStyleDuration'), layout: ms('LayoutDuration'), gap }
 }
 /** BENCH_CPUPROF: profiles of both processes, started without a name and written with one */
 async function profile(name) {
