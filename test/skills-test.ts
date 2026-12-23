@@ -75,6 +75,12 @@ test('list: problems found offline, attention only for what needs it', async () 
   await assert.rejects(api.update('claude:good'), /no-source/)
 })
 
+test('the scan hashes a folder as the packs do, big files included', async () => {
+  write(path.join(skills, 'good', 'tools', 'big.bin'), 'ab\0c'.repeat(900_000))
+  write(path.join(skills, 'good', 'tools', 'empty'), '')
+  assert.equal((await api.list()).find((s) => s.id === 'claude:good')!.hash, hashSkillDir(path.join(skills, 'good')))
+})
+
 test('setSource refuses a source that could inject git flags', async () => {
   for (const source of [{ kind: 'git', url: '--upload-pack=x' }, { kind: 'git', url: 'https://github.com/a/b.git', ref: '-x' }, { kind: 'git', url: 'https://github.com/a/b.git', subdir: '../x' }, { kind: 'pack' }, { kind: 'git', url: 'git@h:a/b' }])
     await assert.rejects(api.setSource('claude:good', source as never), /bad-source/)

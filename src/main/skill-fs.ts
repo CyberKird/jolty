@@ -36,6 +36,20 @@ export function hashSkillDir(dir: string): string {
   return h.digest('hex')
 }
 
+/** The same hash, letting the main process answer other things in between: big files come in pieces, `breathe` is asked between files. */
+export async function hashSkillDirInTurns(dir: string, breathe: () => Promise<void>): Promise<string> {
+  const h = createHash('sha1')
+  for (const f of skillFiles(dir)) {
+    const at = path.join(dir, f)
+    h.update(f).update('\0')
+    if (fs.statSync(at).size > 1024 * 1024) for await (const piece of fs.createReadStream(at, { highWaterMark: 1024 * 1024 })) h.update(piece as Buffer)
+    else h.update(fs.readFileSync(at))
+    h.update('\0')
+    await breathe()
+  }
+  return h.digest('hex')
+}
+
 const SOURCES = 'skill-sources.json'
 
 export function readSources(): Record<string, SkillSource> {
