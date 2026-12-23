@@ -2,12 +2,13 @@
 // message, or a long press on a touch screen. It keeps what the spot under the pointer offers by itself (a link, a path, a code
 // block, the selected text: ContextMenu.tsx itemsAt), then adds what can be done with the message: reply, mention, ask in the
 // side chat, copy, and on the user's own messages fork, undo and edit (off while the agent runs, with the same hint as the row).
-import { AtSign, FileCode, FileText, GitBranch, MessagesSquare, Pencil, Reply, TextSelect, Undo2 } from 'lucide-react'
+import { AtSign, FileCode, FileText, GitBranch, MessagesSquare, Pencil, Reply, Scale, TextSelect, Undo2 } from 'lucide-react'
 import type { KeyboardEvent, MouseEvent, PointerEvent } from 'react'
 import { tr } from '@shared/i18n'
 import { lastCodeBlock, shownText } from '../copy'
 import { useStore } from '../store'
 import { copyItem, itemsAt, ownImageMenu, showMenu, type Entry } from './ContextMenu'
+import { councilHint, openCouncil } from './Council'
 import { mentionActive } from './MsgRefs'
 import { quoteActive } from './Quote'
 import { plainDashes } from './Rich'
@@ -64,6 +65,7 @@ export function messageEntries(row: HTMLElement, target: Element, kind: Kind, id
   if (main) {
     if (!agent) out.push({ label: tr("Menționează mesajul"), title: tr("Menționează mesajul: următorul tău mesaj se va referi la acesta"), icon: AtSign, run: () => mentionActive(id) })
     if (activeId) out.push({ label: tr("Întreabă în conversația laterală"), icon: MessagesSquare, run: () => askInSide(activeId, quoted) })
+    if (activeId && kind === 'agent' && !agent) out.push({ label: tr("Întreabă alt model"), title: councilHint(), icon: Scale, run: () => openCouncil(id) })
   }
   out.push('sep')
   if (plain) out.push(copyItem(tr("Copiază mesajul"), plain))

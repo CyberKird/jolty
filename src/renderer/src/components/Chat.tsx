@@ -55,6 +55,8 @@ import { OwnKeyStrip } from './Welcome'
 import { usePresence, useSettled } from '../usePresence'
 import { useShallow } from 'zustand/shallow'
 import { SideChat, SideChatButton } from './SideChat'
+import { CouncilCard, CouncilStrip } from './Council'
+import { CouncilPicker } from './CouncilPicker'
 import { MachineChip } from './MachineChip'
 import { BranchContext, type BranchCtx } from './UserMsgActions'
 import { attachmentUrl, clearDraft, draftAtts, draftTextKey, draftView, setDraftAtts, setDraftView } from '../drafts'
@@ -1000,6 +1002,7 @@ export function ChatView({ session }: { session: SessionMeta }) {
                   <MessageItem item={it} live={running && it.id === lastReasoning && i === items.length - 1} streaming={running && i === items.length - 1} />
                 )}
                 </BranchContext.Provider>
+                {it.kind === 'assistant' && it.council && <CouncilCard sessionId={session.id} itemId={it.id} council={it.council} />}
                 {it.kind === 'user' && (
                   <MessageDelivery
                     sessionId={session.id}
@@ -1037,6 +1040,7 @@ export function ChatView({ session }: { session: SessionMeta }) {
             <CompactStrip sessionId={session.id} onStop={() => stopRun()} />
             <TaskStrip sessionId={session.id} />
             <VerificationStrip session={session} />
+            <CouncilStrip session={session} items={saved} />
           </>
         }
         sessionId={session.id}
@@ -1100,6 +1104,7 @@ export function ChatView({ session }: { session: SessionMeta }) {
         restore={restore}
       />
       <SideChat session={session} />
+      <CouncilPicker session={session} />
     </>
   )
 }

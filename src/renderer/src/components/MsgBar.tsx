@@ -5,6 +5,7 @@ import { tr } from '@shared/i18n'
 import { CopyButton } from './CopyField'
 import { quoteActive } from './Quote'
 import { mentionActive } from './MsgRefs'
+import { CouncilButton } from './Council'
 import { plainDashes } from './Rich'
 
 /**
@@ -29,6 +30,7 @@ export function MsgBar({ id, text, markdown }: { id?: string; text: string; mark
           <AtSign size={13} aria-hidden />
         </button>
       )}
+      {id && markdown && <CouncilButton id={id} />}
     </div>
   )
 }

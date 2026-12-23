@@ -337,7 +337,13 @@ export const useStore = create<State>((set, get) => ({
   onEvent: (e) => {
     switch (e.type) {
       case 'item':
-        if (e.item.kind === 'assistant') noteStamp(e.item.turn)
+        if (e.item.kind === 'assistant') {
+          const id = e.item.id
+          const was = e.item.council ? get().transcripts[e.sessionId]?.find((x) => x.id === id) : undefined
+          // other models' answers arrive on a message whose turn ended long ago: its footer does not play its end again
+          if (was?.kind === 'assistant' && was.turn) e.item.turn = was.turn
+          else noteStamp(e.item.turn)
+        }
         set((s) => ({
           transcripts: { ...s.transcripts, [e.sessionId]: upsert(s.transcripts[e.sessionId] || [], e.item) },
           // the main process has the message: its own copy takes the place of the one shown until now

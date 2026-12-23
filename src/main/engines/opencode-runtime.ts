@@ -9,6 +9,7 @@ import { JOLTY_READ_TOOLS, JOLTY_SERVER, JOLTY_TOOLS_PROMPT } from '../jolty-too
 import { ASK_USER_TOOL, askRule } from '../ask-user'
 import { dataDir, loadSettings } from '../store'
 import { JsonRpcProcess } from './jsonrpc'
+import type { OneShotOpts } from './types'
 import { installOpencode } from './opencode-install'
 import { COPY_RULE, IMAGE_RULE, LANGUAGE_RULE, STEER_RULE } from './prompt'
 import { tr } from '@shared/i18n'
@@ -142,7 +143,7 @@ export function opencodeVariants(): Promise<Map<string, string[]>> {
  * One question to one OpenCode model, no tools: for the composer's "Improve message". OpenCode has no ACP call for a
  * single answer without a chat, so `opencode run` does it and the session it leaves behind is deleted again.
  */
-export async function opencodeOnce(prompt: string, model: string): Promise<string> {
+export async function opencodeOnce(prompt: string, model: string, opts: OneShotOpts = {}): Promise<string> {
   await ensureOpencode2()
   const exe = opencodeExecutable()
   if (!exe) return Promise.reject(new Error(tr("OpenCode nu este instalat. Instalează-l din Verificare sistem sau alege opencode.exe în Setări.")))
@@ -150,27 +151,39 @@ export async function opencodeOnce(prompt: string, model: string): Promise<strin
   for (const [key, value] of Object.entries(process.env)) if (value !== undefined && !/^(CLAUDECODE|CLAUDE_.*|ANTHROPIC_.*|CODEX_.*|OPENAI_.*|ELECTRON_RUN_AS_NODE)$/i.test(key)) env[key] = value
   // the user's ~/.claude rules and memory are for coding agents, they would leak into the rewrite
   env.OPENCODE_DISABLE_CLAUDE_CODE = '1'
-  env.OPENCODE_CONFIG_CONTENT = JSON.stringify({ autoupdate: false, permission: { edit: 'deny', bash: 'deny', webfetch: 'deny' } })
+  env.OPENCODE_CONFIG_CONTENT = JSON.stringify({ autoupdate: false, permission: opts.sealed ? { '*': 'deny' } : { edit: 'deny', bash: 'deny', webfetch: 'deny' } })
   return new Promise((resolve, reject) => {
     // OpenCode 2 dropped `--dir`: the same thing is the working directory of the command
-    const child = execFile(exe, ['run', '-m', model, '--format', 'json', prompt], { cwd: os.tmpdir(), windowsHide: true, timeout: 120000, maxBuffer: 16 * 1024 * 1024, env }, (error, stdout) => {
+    // Windows takes about 32,000 characters on a command line: a longer question goes in through stdin, which `run` adds to the message
+    const long = prompt.length > 20000
+    const child = execFile(exe, ['run', '-m', model, '--format', 'json', long ? 'Answer the request that follows.' : prompt], { cwd: os.tmpdir(), windowsHide: true, timeout: opts.timeoutMs ?? 120000, signal: opts.signal, maxBuffer: 16 * 1024 * 1024, env }, (error, stdout) => {
       let text = ''
       let session = ''
       let failure = ''
+      const spent = { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 }
       for (const line of String(stdout).split(/\r?\n/)) {
         try {
           const event = JSON.parse(line)
           session = session || event.sessionID || ''
           if (event.type === 'text' && typeof event.part?.text === 'string') text += event.part.text
+          const used = event.type === 'step_finish' ? event.part?.tokens : undefined
+          if (used) {
+            spent.inputTokens += used.input || 0
+            spent.outputTokens += (used.output || 0) + (used.reasoning || 0)
+            spent.cacheReadTokens += used.cache?.read || 0
+            spent.cacheWriteTokens += used.cache?.write || 0
+          }
           if (event.type === 'error') failure = event.error?.data?.message || event.error?.message || JSON.stringify(event.error || event).slice(0, 200)
         } catch { /* not an event line */ }
       }
       if (session) execFile(exe, ['session', 'delete', session], { windowsHide: true, timeout: 30000, env }, () => undefined)
-      if (text.trim()) return resolve(text.trim())
+      if (spent.inputTokens || spent.outputTokens) opts.usage?.(spent)
+      if (text.trim() && !opts.signal?.aborted) return resolve(text.trim())
       reject(new Error(failure || error?.message || tr("descrierea nu a primit răspuns")))
     })
     // `opencode run` reads a piped stdin to the end before it starts: with the pipe left open it waits for ever
-    child.stdin?.end()
+    child.stdin?.on('error', () => undefined)
+    child.stdin?.end(long ? prompt : undefined)
   })
 }
 

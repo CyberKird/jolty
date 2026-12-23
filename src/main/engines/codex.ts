@@ -14,7 +14,7 @@ import type {
 import { CODEX_PRIVATE_ARGS, codexEnv, codexExecutable, prepareProfileDir } from '../runtime'
 import { getSecret } from '../store'
 import { JsonRpcProcess, type RpcNotification, type RpcRequest } from './jsonrpc'
-import type { EngineDriver, EngineHost, EngineSession } from './types'
+import type { EngineDriver, EngineHost, EngineSession, OneShotOpts } from './types'
 import { codexItem, saveImages } from './codex-items'
 import { CodexSession, type ThreadListener } from './codex-session'
 import { tr } from '@shared/i18n'
@@ -49,14 +49,25 @@ export function codexLimitSnapshot(profileId: string, snap: Any): RateLimitSnaps
   return { profileId, windows, note: notes.join(' · ') || undefined, updatedAt: Date.now() }
 }
 
+const TOOL_ITEMS = new Set(['commandExecution', 'fileChange', 'mcpToolCall', 'dynamicToolCall', 'collabAgentToolCall', 'webSearch', 'imageView', 'imageGeneration'])
+
+/** What a sealed question switches off, on top of the read-only sandbox: the shell, the web, apps, hooks and helpers (the user's MCP servers are named one by one). */
+const SEALED = {
+  ...Object.fromEntries(
+    ['shell_tool', 'unified_exec', 'apps', 'plugins', 'hooks', 'view_image', 'browser_use', 'computer_use', 'goals', 'image_generation', 'multi_agent', 'tool_suggest', 'skill_mcp_dependency_install', 'code_mode_host', 'in_app_browser'].map((f) => [`features.${f}`, false])
+  ),
+  web_search: 'disabled'
+}
+
 /** Collects the answer of a one-off, tool-less thread (used to describe images). */
 class OneShot implements ThreadListener {
   text = ''
   done: Promise<string>
   private resolve!: (t: string) => void
   private reject!: (e: Error) => void
+  private spent = { input: 0, cached: 0, written: 0, output: 0 }
 
-  constructor() {
+  constructor(private opts: OneShotOpts = {}) {
     this.done = new Promise((res, rej) => {
       this.resolve = res
       this.reject = rej
@@ -64,11 +75,33 @@ class OneShot implements ThreadListener {
   }
 
   onNotification(method: string, p: Any): void {
+    // a sealed question has no tools to call; should a Codex to come bring one anyway, the answer is given up, not the promise
+    if (this.opts.sealed && method === 'item/started' && TOOL_ITEMS.has(p.item?.type)) return this.fail(new Error(tr("Modelul a încercat să folosească o unealtă, deci l-am oprit: aici doar răspunde.")))
+    if (method === 'thread/tokenUsage/updated') {
+      const last = p.tokenUsage?.last
+      this.spent.input += last?.inputTokens ?? 0
+      this.spent.cached += last?.cachedInputTokens ?? 0
+      this.spent.written += last?.cacheWriteInputTokens ?? 0
+      this.spent.output += last?.outputTokens ?? 0
+    }
     if (method === 'item/completed' && p.item?.type === 'agentMessage') this.text += (this.text ? '\n' : '') + (p.item.text || '')
     if (method === 'turn/completed') {
+      this.tell()
       if (p.turn?.status === 'failed') this.reject(new Error(p.turn.error?.message || tr("descrierea a eșuat")))
       else this.resolve(this.text.trim())
     }
+  }
+
+  /** ends the wait; what was used until then still counts */
+  fail(e: Error): void {
+    this.tell()
+    this.reject(e)
+  }
+
+  private tell(): void {
+    const s = this.spent
+    if (s.input || s.output) this.opts.usage?.({ inputTokens: Math.max(0, s.input - s.cached - s.written), outputTokens: s.output, cacheReadTokens: s.cached, cacheWriteTokens: s.written, netInput: true })
+    this.spent = { input: 0, cached: 0, written: 0, output: 0 }
   }
 
   onRequest(): boolean {
@@ -341,19 +374,39 @@ export class CodexDriver implements EngineDriver {
   }
 
   /** Asks a Codex model to describe images for a model that cannot see them. */
-  async describe(profile: Profile, images: Attachment[], prompt: string, model?: string): Promise<string> {
+  async describe(profile: Profile, images: Attachment[], prompt: string, model?: string, opts: OneShotOpts = {}): Promise<string> {
     const server = this.server(profile)
     const rpc = await server.get()
-    const t = await rpc.request<Any>('thread/start', { cwd: os.tmpdir(), model: model || null, ephemeral: true, approvalPolicy: 'never', sandbox: 'read-only' })
+    let config: Any
+    if (opts.sealed) {
+      // the user's own MCP servers could act on files and accounts: each is off for this thread (a config that cannot be read ends it here)
+      const own = await rpc.request<Any>('config/read', { includeLayers: false })
+      config = { ...SEALED, ...Object.fromEntries(Object.keys(own?.config?.mcp_servers || {}).map((s) => [`mcp_servers.${s}.enabled`, false])) }
+    }
+    const t = await rpc.request<Any>('thread/start', { cwd: os.tmpdir(), model: model || null, ephemeral: true, approvalPolicy: 'never', sandbox: 'read-only', ...(config ? { config } : {}) })
     const threadId = t.thread.id as string
-    const shot = new OneShot()
+    const shot = new OneShot(opts)
     server.sessions.set(threadId, shot)
+    let turnId: string | undefined
+    let timer: NodeJS.Timeout | undefined
+    const stop = (): void => shot.fail(new Error(tr("Oprit.")))
+    opts.signal?.addEventListener('abort', stop, { once: true })
+    // a stop while the turn is still being started: nobody waits on it yet
+    shot.done.catch(() => undefined)
+    let finished = false
     try {
+      if (opts.signal?.aborted) stop()
       const input = [...saveImages(images).map((p) => ({ type: 'localImage', path: p })), { type: 'text', text: prompt, text_elements: [] }]
-      await rpc.request('turn/start', { threadId, input })
-      return await Promise.race([shot.done, new Promise<string>((_, rej) => setTimeout(() => rej(new Error(tr("descrierea a expirat"))), 180000))])
+      turnId = (await rpc.request<Any>('turn/start', { threadId, input }))?.turn?.id
+      const text = await Promise.race([shot.done, new Promise<string>((_, rej) => (timer = setTimeout(() => rej(new Error(tr("descrierea a expirat"))), opts.timeoutMs ?? 180000)))])
+      finished = true
+      return text
     } finally {
+      clearTimeout(timer)
+      opts.signal?.removeEventListener('abort', stop)
       server.sessions.delete(threadId)
+      // stopped, timed out or refused: the turn must not go on spending
+      if (!finished && turnId) void rpc.request('turn/interrupt', { threadId, turnId }).catch(() => undefined)
     }
   }
 
