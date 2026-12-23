@@ -4,7 +4,7 @@ import { BROWSER_ACT_TOOLS, BROWSER_BLOCKED_TOOLS, BROWSER_READ_TOOLS, BROWSER_R
 import { COMPUTER_ACT_TOOLS, COMPUTER_READ_TOOLS, COMPUTER_RULES, COMPUTER_SERVER } from '../computer/names'
 import { nativeComputer } from '../computer/native'
 import { nativeBrowser } from '../jbrowser/native'
-import { handleJoltyTools, JOLTY_READ_TOOLS, JOLTY_SERVER, JOLTY_TOOLS_PROMPT } from '../jolty-tools'
+import { handleJoltyTools, JOLTY_READ_TOOLS, JOLTY_SELF_TOOLS, JOLTY_SERVER, joltyToolsPrompt } from '../jolty-tools'
 import { ASK_USER_TOOL, askRule } from '../ask-user'
 import { loadSettings } from '../store'
 import type { GeminiTools } from './gemini-web'
@@ -35,8 +35,10 @@ const joltySet: ToolSet = {
   server: JOLTY_SERVER,
   mcp: { handle: (sid, msg) => handleJoltyTools(sid, msg) },
   expose: () => true,
-  kind: (n) => (JOLTY_READ_TOOLS.includes(n) || n === ASK_USER_TOOL ? 'read' : 'self'),
-  rules: `${askRule(ASK_USER_TOOL)} ${JOLTY_TOOLS_PROMPT}`
+  kind: (n) => (n !== ASK_USER_TOOL && JOLTY_SELF_TOOLS.includes(n) ? 'asks' : JOLTY_READ_TOOLS.includes(n) || n === ASK_USER_TOOL ? 'read' : 'self'),
+  get rules() {
+    return `${askRule(ASK_USER_TOOL)} ${joltyToolsPrompt()}`
+  }
 }
 
 export const realTools: GeminiTools = {

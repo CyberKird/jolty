@@ -97,6 +97,24 @@ function register(key: string): boolean {
 
 export const keyBusy = (): boolean => busy
 
+/** Checks, registers and saves the shortcut ('' or nothing turns it off); throws the reason when it cannot be used. */
+export function setKey(input: unknown): void {
+  let key = ''
+  if (typeof input === 'string' && input.trim()) {
+    const parsed = parseHotkey(input)
+    if ('error' in parsed) throw new Error(HOTKEY_ERRORS[parsed.error]())
+    key = parsed.key
+  }
+  const previous = registered
+  if (!register(key)) {
+    // the old one keeps working: a taken combination never leaves the user without a shortcut
+    register(previous)
+    throw new Error(tr("{key} e folosită deja de alt program. Alege altă combinație.", { key }))
+  }
+  busy = false
+  store.saveSettings({ quickKey: key })
+}
+
 export function init(h: QuickHost): void {
   host = h
   busy = !register(quickKeyOf(store.loadSettings()))
@@ -108,20 +126,7 @@ export function init(h: QuickHost): void {
   })
   ipcMain.handle('background:setQuickKey', (e, input: unknown) => {
     if (!host.isMain(e)) throw new Error('not allowed')
-    let key = ''
-    if (typeof input === 'string' && input.trim()) {
-      const parsed = parseHotkey(input)
-      if ('error' in parsed) throw new Error(HOTKEY_ERRORS[parsed.error]())
-      key = parsed.key
-    }
-    const previous = registered
-    if (!register(key)) {
-      // the old one keeps working: a taken combination never leaves the user without a shortcut
-      register(previous)
-      throw new Error(tr("{key} e folosită deja de alt program. Alege altă combinație.", { key }))
-    }
-    busy = false
-    store.saveSettings({ quickKey: key })
+    setKey(input)
     return host.state()
   })
   ipcMain.handle('quick:close', (e) => {

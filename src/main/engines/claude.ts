@@ -33,7 +33,7 @@ import { claudeEnv, claudeExecutable, prepareProfileDir } from '../runtime'
 import { activeBrowserExe, BROWSER_ACT_TOOLS, BROWSER_BLOCKED_TOOLS, browserPrompt, BROWSER_READ_TOOLS, BROWSER_SERVER, pageHost } from '../browser'
 import { claudeBrowserServer, claudeComputerServer, claudeJoltyServer, claudeSharedServers } from '../browser-mcp'
 import { COMPUTER_SERVER, computerPrompt } from '../computer/names'
-import { JOLTY_READ_TOOLS, JOLTY_SERVER, JOLTY_TOOLS_PROMPT } from '../jolty-tools'
+import { JOLTY_READ_TOOLS, JOLTY_SELF_TOOLS, JOLTY_SERVER, joltyToolsPrompt } from '../jolty-tools'
 import { modelInfo } from '../local'
 import { noThinkingUrl } from '../thinking-proxy'
 import { endpointEfforts, endpointThinking } from './thinking'
@@ -485,7 +485,7 @@ class ClaudeSession implements EngineSession {
       // a backup before every edit, so any message can be undone with rewind()
       enableFileCheckpointing: true,
       settingSources: ['user', 'project', 'local'],
-      systemPrompt: { type: 'preset', preset: 'claude_code', append: [APPEND_PROMPT, this.unattended ? NOBODY_WATCHING : askRule('AskUserQuestion'), JOLTY_TOOLS_PROMPT, this.meta.temporary || loadSettings().learningLoop === false ? '' : learnNowRule('claude'), this.meta.browser ? browserPrompt() : '', this.meta.computer ? computerPrompt() : ''].filter(Boolean).join(' ') },
+      systemPrompt: { type: 'preset', preset: 'claude_code', append: [APPEND_PROMPT, this.unattended ? NOBODY_WATCHING : askRule('AskUserQuestion'), joltyToolsPrompt(), this.meta.temporary || loadSettings().learningLoop === false ? '' : learnNowRule('claude'), this.meta.browser ? browserPrompt() : '', this.meta.computer ? computerPrompt() : ''].filter(Boolean).join(' ') },
       mcpServers: this.given,
       // a scheduled run or a job of a lead session has nobody to answer: it decides on its own
       disallowedTools: [...(this.unattended ? ['AskUserQuestion'] : []), ...BROWSER_BLOCKED_TOOLS.map((t) => `mcp__${BROWSER_SERVER}__${t}`)],
@@ -831,6 +831,8 @@ class ClaudeSession implements EngineSession {
     if (loadSettings().protectSecretFiles === false && (this.meta.permissionMode === 'full' || touchesSecretFile(input))) return Promise.resolve({ behavior: 'allow', updatedInput: input })
     // reading pages is not an action on the user's behalf: only Manual mode asks for it
     const [, server, tool] = /^mcp__(.+?)__(.+)$/.exec(toolName) || []
+    // these ask the user themselves, with a card that says exactly what changes (model-changes.ts): never two questions for one change
+    if (server === JOLTY_SERVER && JOLTY_SELF_TOOLS.includes(tool)) return Promise.resolve({ behavior: 'allow', updatedInput: input })
     // computer use: outside Manual mode the server itself asks the user, per application, the same for every engine
     if (server === COMPUTER_SERVER && this.meta.permissionMode !== 'ask') return Promise.resolve({ behavior: 'allow', updatedInput: input })
     const reads = (server === BROWSER_SERVER && BROWSER_READ_TOOLS.includes(tool)) || (server === JOLTY_SERVER && JOLTY_READ_TOOLS.includes(tool))

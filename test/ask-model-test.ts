@@ -5,7 +5,7 @@ import path from 'node:path'
 import { test } from 'node:test'
 import type { Profile } from '../src/shared/types'
 import { accepts, fileKind, fileKindsOf, formatAskable, parseAskInput, readAskFiles } from '../src/main/ask-model'
-import { bindJoltyTools, handleJoltyTools, JOLTY_READ_TOOLS, JOLTY_TOOLS_PROMPT, type ToolHost } from '../src/main/jolty-tools'
+import { bindJoltyTools, handleJoltyTools, JOLTY_READ_TOOLS, joltyToolsPrompt, type ToolHost } from '../src/main/jolty-tools'
 import type { GeminiBrowser, GeminiPage } from '../src/main/engines/gemini-web'
 import { GeminiWebDriver } from '../src/main/engines/gemini-web'
 import { geminiOnce } from '../src/main/engines/gemini-once'
@@ -108,7 +108,7 @@ test('both tools are offered; looking is free, asking is not; a bad question nev
   assert.deepEqual(list.result.tools.find((t) => t.name === 'ask_model')!.inputSchema.required, ['profile', 'question'])
   assert.ok(JOLTY_READ_TOOLS.includes('list_models'))
   assert.ok(!JOLTY_READ_TOOLS.includes('ask_model'), 'ask_model sends data to another account: it is asked about like any action')
-  assert.match(JOLTY_TOOLS_PROMPT, /list_models.*ask_model/)
+  assert.match(joltyToolsPrompt(), /list_models.*ask_model/)
 
   assert.match((await call('list_models', {})).text, /No profile can answer/)
   const bad = await call('ask_model', { profile: 'codex', question: '' })

@@ -3,7 +3,8 @@
 // several sessions at once (start_session, worktrees, a shared ledger). Like Hermes' session_search
 // and cronjob tools, for Claude Code and Codex.
 import { parseChildPick, type ChildPickInput } from './child-pick'
-import type { AskQuestion, ChatItem, PermissionMode, SessionMeta } from '@shared/types'
+import type { AppSettings, AskQuestion, ChatItem, PermissionMode, SessionMeta } from '@shared/types'
+import { accessOn, groupOf, type AccessGroup } from '@shared/model-access'
 import type { ScheduledTask } from '@shared/schedule'
 import { pageOf, turnsOf } from './recall'
 import { savedTurns, searchConversations } from './transcript-query'
@@ -12,6 +13,8 @@ import { projectOf, readLedger, writeLedger } from './workers'
 import { formatAskable, parseAskInput, type AskInput, type AskProfile } from './ask-model'
 import { formatFinds, hubSearch, localMatches, type HubSkill } from './skill-finder'
 import { list as listSkills } from './skills'
+import { loadSettings } from './store'
+import { MODEL_TOOLS, modelToolsPrompt, runModelTool, SELF_TOOLS } from './model-tools'
 import { ASK_USER_SCHEMA, ASK_USER_TOOL, formatAnswers, NOBODY_WATCHING, parseQuestions } from './ask-user'
 
 export const JOLTY_SERVER = 'jolty'
@@ -19,14 +22,47 @@ export const JOLTY_SERVER = 'jolty'
 /** Tools that only read, or only touch Jolty's own notes and folder (project_folder makes one empty folder there): they run without asking, except in Manual mode. */
 export const JOLTY_READ_TOOLS = ['search_conversations', 'read_conversation', 'list_scheduled_tasks', 'list_sessions', 'wait_for_sessions', 'ledger_read', 'ledger_write', 'list_models', 'find_skills', 'project_folder', 'show_phone_link']
 
+/** Tools no engine asks about, in any mode: they are the question (ask_user) or put their own card in the chat (model-changes.ts). */
+export const JOLTY_SELF_TOOLS = [ASK_USER_TOOL, ...SELF_TOOLS]
+
 /** Offered only to a chat that started without a project (main/projects.ts). */
 const PROJECT_TOOL = 'project_folder'
 
 /** The QR code that opens Jolty on a phone, as a card. */
 const PHONE_TOOL = 'show_phone_link'
 
-export const JOLTY_TOOLS_PROMPT =
-  'Jolty tools (MCP server "jolty"): search_conversations and read_conversation find and read the user\'s earlier conversations in Jolty on this PC; use them on your own, without asking, when the user refers to earlier work, a past decision or "what we talked about", or continues a project and you lack its context: search before asking the user to repeat it, and not on every message. schedule_task runs a prompt later or on a repeat, each run in a new conversation, while Jolty is open; list_scheduled_tasks and cancel_scheduled_task manage them. Schedule only when the user asks for it. Several jobs at once: start_session gives each job its own session (own git worktree and branch when the project is a repository) with a short brief that stands on its own; wait_for_sessions returns when they end, list_sessions shows their state and last answer, send_to_session talks to one. You stay in charge while they run: work on your own part meanwhile; when only waiting is left, tell the user in a line what runs and end your turn (do not loop on wait_for_sessions or sleep to wait: each return costs a model call). Jolty wakes you with the result each time one of them ends, and the chat shows that you are waiting. Then check it, merge their branches and tell the user what came in. ledger_read and ledger_write keep one shared notes file for the project: read it first when you start, and write decisions, state and open work there instead of re-exploring the codebase. list_models shows the other profiles and models you can ask or start sessions on, with their intelligence and speed (start_session takes a profile, model and effort from it); ask_model sends one question (and files) to the profile and model you or the user chose and returns its answer, with no tools: use it for a second opinion or when the user names a model, and never pick a model for them. Start sessions only when the user asked for parallel work or the task clearly splits into independent jobs. When the user wants to open Jolty on their phone (the link, the QR code), call show_phone_link: it shows a card, and the code stays out of this conversation.'
+/** What the model is told about the tools, by the group the user can switch off (Settings, "Model access"). */
+const PROMPT: [AccessGroup | undefined, string][] = [
+  [undefined, 'Jolty tools (MCP server "jolty"):'],
+  ['recall', 'search_conversations and read_conversation find and read the user\'s earlier conversations in Jolty on this PC; use them on your own, without asking, when the user refers to earlier work, a past decision or "what we talked about", or continues a project and you lack its context: search before asking the user to repeat it, and not on every message.'],
+  ['schedule', 'schedule_task runs a prompt later or on a repeat, each run in a new conversation, while Jolty is open; list_scheduled_tasks and cancel_scheduled_task manage them. Schedule only when the user asks for it.'],
+  ['sessions', 'Several jobs at once: start_session gives each job its own session (own git worktree and branch when the project is a repository) with a short brief that stands on its own; wait_for_sessions returns when they end, list_sessions shows their state and last answer, send_to_session talks to one. You stay in charge while they run: work on your own part meanwhile; when only waiting is left, tell the user in a line what runs and end your turn (do not loop on wait_for_sessions or sleep to wait: each return costs a model call). Jolty wakes you with the result each time one of them ends, and the chat shows that you are waiting. Then check it, merge their branches and tell the user what came in.'],
+  ['ledger', 'ledger_read and ledger_write keep one shared notes file for the project: read it first when you start, and write decisions, state and open work there instead of re-exploring the codebase.'],
+  ['models', 'list_models shows the other profiles and models you can ask or start sessions on, with their intelligence and speed (start_session takes a profile, model and effort from it); ask_model sends one question (and files) to the profile and model you or the user chose and returns its answer, with no tools: use it for a second opinion or when the user names a model, and never pick a model for them.'],
+  ['sessions', 'Start sessions only when the user asked for parallel work or the task clearly splits into independent jobs.'],
+  ['app', 'When the user wants to open Jolty on their phone (the link, the QR code), call show_phone_link: it shows a card, and the code stays out of this conversation.']
+]
+
+export const joltyToolsPrompt = (): string => {
+  const s = settings()
+  // with parallel sessions off, the models are only there to be asked
+  const alone = (t: string): string => (accessOn(s, 'sessions') ? t : t.replace(' or start sessions on', '').replace(/ \(start_session [^)]*\)/, ''))
+  return PROMPT.filter(([g]) => !g || accessOn(s, g)).map(([, t]) => alone(t)).concat(modelToolsPrompt((g) => accessOn(s, g))).filter(Boolean).join(' ')
+}
+
+function settings(): Pick<AppSettings, 'modelAccess'> {
+  try {
+    return loadSettings()
+  } catch {
+    return {}
+  }
+}
+
+/** Off in the settings: neither listed nor run. */
+export const toolOff = (name: string): boolean => {
+  const g = groupOf(name)
+  return Boolean(g && !accessOn(settings(), g))
+}
 
 export interface ToolHost {
   /** saved conversations (never temporary ones) */
@@ -86,6 +122,7 @@ const SCHEDULE_SCHEMA = {
 
 const TOOLS = [
   ASK_USER_SCHEMA,
+  ...MODEL_TOOLS,
   {
     name: 'search_conversations',
     description:
@@ -264,6 +301,8 @@ export function taskMode(mode: PermissionMode): PermissionMode {
 }
 
 async function run(h: ToolHost, sid: string, name: string, a: Record<string, unknown>): Promise<ToolResult> {
+  if (toolOff(name)) return fail('The user switched this off in Settings, Model access. Go on without it.')
+  if (SELF_TOOLS.includes(name)) return ok(await runModelTool(sid, name, a))
   if (name === ASK_USER_TOOL) {
     if (unattended(sid)) return fail(NOBODY_WATCHING)
     const questions = parseQuestions(a)
@@ -455,7 +494,7 @@ export async function handleJoltyTools(sid: string, msg: Record<string, unknown>
     const child = Boolean(host?.meta(sid)?.parentId)
     // Claude Code asks with its own AskUserQuestion; nobody answers a scheduled run or a job of a lead
     const noAsk = unattended(sid) || host?.meta(sid)?.engine === 'claude'
-    const tools = TOOLS.filter((t) => !(child && (t.name === 'start_session' || t.name === 'send_to_session')) && !(noAsk && t.name === ASK_USER_TOOL) && !(t.name === PHONE_TOOL && unattended(sid)) && !(t.name === PROJECT_TOOL && !(host?.meta(sid)?.engineCwd && host.meta(sid)?.engine !== 'gemini')))
+    const tools = TOOLS.filter((t) => !toolOff(t.name) && !(child && (t.name === 'start_session' || t.name === 'send_to_session')) && !(noAsk && t.name === ASK_USER_TOOL) && !(t.name === PHONE_TOOL && unattended(sid)) && !(t.name === PROJECT_TOOL && !(host?.meta(sid)?.engineCwd && host.meta(sid)?.engine !== 'gemini')))
     return reply({ tools })
   }
   if (method === 'tools/call') {

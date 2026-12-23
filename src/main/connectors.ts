@@ -114,7 +114,7 @@ export function seenConnectors(profileId: string): ConnectorInfo[] {
     .map((s) => ({ name: s.name, source: guessSource(s.name) === 'other' ? sourceOf(s.source) : guessSource(s.name), status: 'unknown' }))
 }
 
-const opencodeHome = (): string => path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), 'opencode')
+export const opencodeHome = (): string => path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), 'opencode')
 
 /** OpenCode's own servers: version 2 keeps them under mcp.servers, version 1 straight under mcp. */
 export function opencodeOwn(cwd: string | undefined, home = opencodeHome()): string[] {

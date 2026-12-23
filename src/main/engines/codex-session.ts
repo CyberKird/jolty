@@ -3,7 +3,7 @@ import { engineDir, noQuestions, type Attachment, type FileDiff, type Permission
 import { BROWSER_ACT_TOOLS, BROWSER_BLOCKED_TOOLS, browserPrompt, BROWSER_READ_TOOLS, BROWSER_SERVER } from '../browser'
 import { codexBrowserServer, codexComputerServer, codexJoltyServer, codexSharedServers } from '../browser-mcp'
 import { computerPrompt } from '../computer/names'
-import { JOLTY_TOOLS_PROMPT } from '../jolty-tools'
+import { joltyToolsPrompt } from '../jolty-tools'
 import { askRule, NOBODY_WATCHING } from '../ask-user'
 import { learnNowRule } from '../learning'
 import { loadSettings } from '../store'
@@ -276,7 +276,7 @@ export class CodexSession implements EngineSession, ThreadListener {
       model: this.meta.model || null,
       approvalPolicy: mode.approvalPolicy,
       sandbox: mode.sandbox,
-      developerInstructions: [LANGUAGE_RULE, WRITING_RULES, PLAN_RULES, STEER_RULE, COPY_RULE, IMAGE_RULE, this.meta.parentId || this.meta.scheduled ? NOBODY_WATCHING : askRule('ask_user tool of the "jolty" MCP server'), JOLTY_TOOLS_PROMPT, this.learnRule(), this.meta.browser ? browserPrompt() : '', this.meta.computer ? computerPrompt() : ''].filter(Boolean).join(' '),
+      developerInstructions: [LANGUAGE_RULE, WRITING_RULES, PLAN_RULES, STEER_RULE, COPY_RULE, IMAGE_RULE, this.meta.parentId || this.meta.scheduled ? NOBODY_WATCHING : askRule('ask_user tool of the "jolty" MCP server'), joltyToolsPrompt(), this.learnRule(), this.meta.browser ? browserPrompt() : '', this.meta.computer ? computerPrompt() : ''].filter(Boolean).join(' '),
       // one dotted key per server: the user's own MCP servers from config.toml stay next to them
       config: {
         ...codexConnectorConfig(own, off),
