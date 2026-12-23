@@ -72,6 +72,11 @@ import { removeProfileFiles } from './profile-files'
 import { turnFooterIndex } from '@shared/work-status'
 import { LeadWake, wakeDisplay, wakePrompt, type KidReport } from '@shared/lead-wake'
 import { bindJoltyTools } from './jolty-tools'
+import { cleanNames, guessSource, mergeConnectors, type ChatConnectors, type ConnectorInfo } from '@shared/connectors'
+import { searchOf, spokenName, usesOf } from '@shared/connector-use'
+import { acpConnectors, allKnownConnectors, claudeConnectors, rememberSeen, sharedNames } from './connectors'
+import { alwaysFor, JOLTY_OWN_SERVERS, offFor } from './connector-off'
+import { hermesHome } from './engines/hermes-runtime'
 import { cleanAnswers } from './ask-user'
 import { accepts, fileKindsOf, readAskFiles, type AskInput, type AskProfile } from './ask-model'
 import { resolveChildPick, wantsOwnModel, type ChildPickInput } from './child-pick'
@@ -700,6 +705,7 @@ export class Jolty {
       }
       this.power.onStatus(e.status, e.error)
       if (e.status !== 'running') for (const w of [...this.idleWaiters]) w(e.sessionId)
+      if (e.status !== 'running') this.toolSearch.delete(e.sessionId)
       if (e.status === 'running') this.learnTake(e.sessionId)
       if (e.status === 'idle') this.learnFromGemini(e.sessionId)
       if (e.status !== 'running') nativeBrowser.closeLater(e.sessionId)
@@ -721,6 +727,7 @@ export class Jolty {
     }
     if (e.type === 'context') this.ctxUsed.set(e.sessionId, e.used)
     if (e.type === 'item') {
+      this.noteConnectors(e.sessionId, e.item)
       const t = this.transcript(e.sessionId)
       const i = lastIndexWhere(t, (x) => x.id === e.item.id)
       if (i >= 0) t[i] = { ...e.item }
@@ -780,9 +787,9 @@ export class Jolty {
 
   /**
    * `engineCwd`: the engine's folder of a chat this one continues (the general Jolty folder). `unwatched`: started by Jolty or a model,
-   * so what it runs on is not "what the user used last".
+   * so what it runs on is not "what the user used last". `connectorsOf`: the chat this one comes from; what is off there stays off here.
    */
-  async startSession(input: StartSessionInput, from: { engineCwd?: string; unwatched?: boolean } = {}): Promise<SessionMeta> {
+  async startSession(input: StartSessionInput, from: { engineCwd?: string; unwatched?: boolean; connectorsOf?: SessionMeta } = {}): Promise<SessionMeta> {
     const p = this.profile(input.profileId)
     if (input.autoProject && !autoProjectOn()) throw new Error(tr("Alege întâi folderul proiectului."))
     if (isAcp(p.engine)) {
@@ -795,6 +802,7 @@ export class Jolty {
       if (input.resumeEngineSessionId) throw new Error(tr("O sesiune existentă nu poate deveni temporară."))
     }
     const now = Date.now()
+    const parent = from.connectorsOf ?? (input.sideOf ? this.findMeta(input.sideOf) : undefined)
     const general = input.autoProject ? ensureProjectsRoot() : undefined
     const meta: SessionMeta = {
       id: randomUUID(),
@@ -807,6 +815,8 @@ export class Jolty {
       effort: hasEffort(p.engine) ? input.effort : undefined,
       permissionMode: input.permissionMode,
       browser: input.browser || undefined,
+      mcpOff: parent?.mcpOff && [...parent.mcpOff],
+      mcpAlways: parent?.mcpAlways && [...parent.mcpAlways],
       temporary: input.temporary || undefined,
       sideOf: (input.temporary && input.sideOf) || undefined,
       engineSessionId: input.resumeEngineSessionId,
@@ -1263,7 +1273,7 @@ export class Jolty {
       model: src.model,
       effort: src.effort,
       title: tr("{title} (ramură)", { title: src.title })
-    }, { engineCwd: src.engineCwd })
+    }, { engineCwd: src.engineCwd, connectorsOf: src })
     meta.engineSessionId = r.id
     meta.refFrom = src.refFrom
     meta.titled = true
@@ -1531,7 +1541,7 @@ export class Jolty {
       permissionMode: st.childMode ?? 'full',
       browser: st.childBrowser !== false && hasJoltyBrowser(engine),
       title: input.title
-    }, { unwatched: true }).catch((err) => {
+    }, { unwatched: true, connectorsOf: lead }).catch((err) => {
       // the engine refused the start: the worktree made for it must not stay behind
       if (tree) void removeWorktree(tree.info)
       throw err
@@ -1797,13 +1807,113 @@ export class Jolty {
     if (!on) void nativeBrowser.release(sessionId)
   }
 
-  async setMcpOff(sessionId: string, names: string[]): Promise<void> {
-    const list = [...new Set(names.filter((n) => typeof n === 'string'))]
+  /** The chat's own list of connectors that are off; null goes back to the default from the settings. `enable`: one the user switches on although Claude Code has it off. */
+  async setMcpOff(sessionId: string, names: string[] | null, enable?: string): Promise<void> {
     const s = this.live.get(sessionId)
-    if (s?.setMcpOff) await s.setMcpOff(list)
     const meta = s?.meta || this.meta(sessionId)
-    meta.mcpOff = list.length ? list : undefined
+    meta.mcpOff = names === null ? undefined : cleanNames(names)
+    if (names === null) meta.mcpAlways = undefined
+    const lift = [...(meta.mcpEnable || []), ...(enable ? [enable] : [])].filter((n) => !offFor(meta).includes(n))
+    meta.mcpEnable = lift.length ? [...new Set(lift)] : undefined
     this.saveMeta(meta)
+    await s?.connectorsChanged?.()
+    this.saveMeta(meta)
+  }
+
+  /** The connectors whose tools are in the context of this chat from the first message. */
+  async setMcpAlways(sessionId: string, names: string[]): Promise<void> {
+    const s = this.live.get(sessionId)
+    const meta = s?.meta || this.meta(sessionId)
+    meta.mcpAlways = cleanNames(names)
+    this.saveMeta(meta)
+    await s?.connectorsChanged?.()
+  }
+
+  /** The names of the chat's connectors, from the files only: asked at every tool call. */
+  private connectorNames(meta: SessionMeta): string[] {
+    if (meta.engine === 'claude') return claudeConnectors(store.loadProfiles().find((p) => p.id === meta.profileId), engineDir(meta)).map((c) => c.name)
+    return meta.engine === 'opencode' || meta.engine === 'hermes' ? acpConnectors(meta.engine, engineDir(meta), hermesHome()).map((c) => c.name) : []
+  }
+
+  /** what the model last searched its tools for, in the turn under way */
+  private toolSearch = new Map<string, string>()
+
+  /** The first time the model uses a connector in a chat, the chat says that it was switched on, and why. */
+  private noteConnectors(sessionId: string, item: ChatItem): void {
+    if (item.kind !== 'tool') return
+    const query = searchOf(item)
+    if (query) this.toolSearch.set(sessionId, query)
+    // only a call that could be one: this runs for every tool item, also each time its output grows
+    if (item.status !== 'running' && item.status !== 'done') return
+    const meta = this.live.get(sessionId)?.meta ?? this.findMeta(sessionId)
+    if (!meta || !(meta.engine === 'opencode' ? item.title === 'execute' : /mcp_|\//.test(meta.engine === 'hermes' ? item.title : item.name))) return
+    // told already, or one of Jolty's own: nearly every call, so no file is looked at for it
+    const known = [...(meta.mcpUsed || []), ...JOLTY_OWN_SERVERS]
+    if (meta.engine !== 'opencode' && usesOf(meta.engine, item, known).some((u) => known.includes(u.connector))) return
+    for (const { connector, tool } of usesOf(meta.engine, item, this.connectorNames(meta))) {
+      if (meta.mcpUsed?.includes(connector) || JOLTY_OWN_SERVERS.includes(connector)) continue
+      // a chat from before this was noted: what it already used is no news
+      const before = this.transcript(sessionId).some((x) => x.id !== item.id && usesOf(meta.engine, x, [connector]).some((u) => u.connector === connector))
+      meta.mcpUsed = [...(meta.mcpUsed || []), connector]
+      this.saveMeta(meta)
+      this.send({ type: 'meta', sessionId, meta })
+      if (before || alwaysFor(meta).includes(connector)) continue
+      const name = spokenName(connector)
+      // a search explains the call it led to, not every later one
+      const why = this.toolSearch.get(sessionId)
+      this.toolSearch.delete(sessionId)
+      const text = why ? tr("Conectorul {name} a pornit automat: modelul a căutat „{query}”.", { name, query: why }) : tr("Conectorul {name} a pornit automat: modelul avea nevoie de {tool}.", { name, tool })
+      this.onEngineEvent({ type: 'item', sessionId, item: { kind: 'notice', id: randomUUID(), text, level: 'info' } })
+    }
+  }
+
+  /** Every connector this chat has (as its engine reports it, or from the files) and which are off. */
+  async connectors(sessionId: string): Promise<ChatConnectors> {
+    const defaults = cleanNames(store.loadSettings().mcpOffDefault)
+    const s = this.live.get(sessionId)
+    const meta = s?.meta ?? this.findMeta(sessionId)
+    const profile = meta && store.loadProfiles().find((p) => p.id === meta.profileId)
+    const alwaysDefaults = alwaysFor({})
+    if (!meta || !profile) return { items: [], off: [], custom: false, defaults, always: [], alwaysDefaults }
+    const [live, files] = await Promise.all([s?.connectorStatus?.(), this.driver(profile.engine).connectors?.(profile, engineDir(meta)).catch(() => []) ?? []])
+    if (live) rememberSeen(profile.id, live)
+    const off = offFor(meta)
+    // names of claude.ai and Claude Code plugin connectors mean nothing to the other engines
+    const items = mergeConnectors(live, files, profile.engine === 'claude' ? off : off.filter((n) => guessSource(n) === 'other'), JOLTY_OWN_SERVERS)
+    // switched on by the user, lifted in Claude Code with the next start
+    for (const c of items) if (c.status === 'disabled' && meta.mcpEnable?.includes(c.name)) c.status = 'unknown'
+    const always = alwaysFor(meta)
+    this.markAlways(items, always, profile.engine === 'claude')
+    for (const c of items) if (meta.mcpUsed?.includes(c.name)) c.used = true
+    return { items, off, custom: Boolean(meta.mcpOff || meta.mcpAlways), defaults, always, alwaysDefaults }
+  }
+
+  /** Only Claude Code takes the choice, and only for the servers Jolty hands to it itself: the entries of all others are not Jolty's to change. */
+  private markAlways(items: ConnectorInfo[], always: string[], can: boolean): void {
+    const shared = can ? sharedNames() : []
+    for (const c of items) if (shared.includes(c.name)) Object.assign(c, { canAlways: true, always: always.includes(c.name) })
+  }
+
+  /** For the Settings card: every connector known on this PC (all profiles, the folders of recent chats). */
+  async knownConnectors(): Promise<ChatConnectors> {
+    const defaults = cleanNames(store.loadSettings().mcpOffDefault)
+    const recent = [...store.loadSessions()].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
+    const profiles = store.loadProfiles()
+    const items = allKnownConnectors(profiles, [...new Set(recent.map((m) => m.cwd))].slice(0, 40))
+    // Codex answers only through its own process: asked when one runs or can start, never waited for long
+    for (const p of profiles.filter((x) => x.engine === 'codex')) {
+      const own = await Promise.race([this.driver('codex').connectors!(p, os.homedir()).catch(() => []), new Promise<ConnectorInfo[]>((r) => setTimeout(() => r([]), 6000))])
+      for (const c of own) if (!items.some((x) => x.name === c.name)) items.push(c)
+    }
+    const all = mergeConnectors(undefined, items, defaults, JOLTY_OWN_SERVERS)
+    const always = alwaysFor({})
+    this.markAlways(all, always, profiles.some((p) => p.engine === 'claude'))
+    return { items: all, off: defaults, custom: false, defaults, always, alwaysDefaults: always }
+  }
+
+  /** The default list changed in the settings: chats that follow it take it over. */
+  async connectorDefaultsChanged(): Promise<void> {
+    for (const s of this.live.values()) if (!s.meta.mcpOff || !s.meta.mcpAlways) await s.connectorsChanged?.().catch(() => undefined)
   }
 
   /** The PC in a session that got it from its lead: never with fewer questions than the lead itself is asked. */
@@ -1964,7 +2074,7 @@ export class Jolty {
       effort: model ? effort : src.effort,
       title: `${src.title} (continuare)`
       // a new engine conversation starts right in the project, once there is one
-    }, awaitsProject(src) ? { engineCwd: src.engineCwd } : {})
+    }, { ...(awaitsProject(src) ? { engineCwd: src.engineCwd } : {}), connectorsOf: src })
     meta.handoffFrom = src.id
     meta.handoffPending = true
     meta.refFrom = src.refFrom
@@ -2005,7 +2115,7 @@ export class Jolty {
       effort: src.effort,
       title: tr("{title} (continuare)", { title: src.title.endsWith(mark) ? src.title.slice(0, -mark.length) : src.title })
       // as in handoff: right in the project, once there is one
-    }, awaitsProject(src) ? { engineCwd: src.engineCwd } : {})
+    }, { ...(awaitsProject(src) ? { engineCwd: src.engineCwd } : {}), connectorsOf: src })
     // also on the engine session that switching the computer on has already made
     this.patchMeta(meta.id, { refFrom: src.id, mcpOff: src.mcpOff })
     return this.meta(meta.id)

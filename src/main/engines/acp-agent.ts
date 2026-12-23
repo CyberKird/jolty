@@ -9,7 +9,7 @@ import { list, object, str, type AcpObject } from './acp-events'
 export interface AcpAgent {
   engine: 'hermes' | 'opencode'
   name: string
-  launch(mode: PermissionMode, browser: boolean, computer: boolean): JsonRpcProcess
+  launch(mode: PermissionMode, browser: boolean, computer: boolean, mcpOff?: string[]): JsonRpcProcess
   /** runs before every launch: for what has to be in place first, such as a current version */
   prepare?(): Promise<void>
   /** whether the Jolty browser and computer use can be attached to a conversation */
@@ -77,7 +77,7 @@ function configOption(state: AcpObject, id: string): AcpObject {
 export const OPENCODE: AcpAgent = {
   engine: 'opencode',
   name: 'OpenCode',
-  launch: (mode, browser, computer) => launchOpencode(mode, browser, computer),
+  launch: (mode, browser, computer, mcpOff) => launchOpencode(mode, browser, computer, mcpOff),
   prepare: ensureOpencode2,
   browser: true,
   joltyTools: true,

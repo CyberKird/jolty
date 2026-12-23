@@ -179,7 +179,7 @@ export function loadSessions(): SessionMeta[] {
     sessionList = key && Array.isArray(list) ? { key, list } : undefined
     if (!sessionList) return list
   }
-  return sessionList!.list.map((s) => ({ ...s, ...(s.mcpOff && { mcpOff: [...s.mcpOff] }), ...(s.worktree && { worktree: { ...s.worktree } }) }))
+  return sessionList!.list.map((s) => ({ ...s, ...(s.mcpOff && { mcpOff: [...s.mcpOff] }), ...(s.mcpEnable && { mcpEnable: [...s.mcpEnable] }), ...(s.mcpAlways && { mcpAlways: [...s.mcpAlways] }), ...(s.mcpUsed && { mcpUsed: [...s.mcpUsed] }), ...(s.worktree && { worktree: { ...s.worktree } }) }))
 }
 
 export function saveSessions(sessions: SessionMeta[]): void {
@@ -411,6 +411,15 @@ export function loadModelWatch(): SeenFile {
 
 export function saveModelWatch(seen: SeenFile): void {
   writeJson('model-watch.json', seen, false)
+}
+
+/** Account and plugin connectors a running Claude Code reported, per profile: no file names them (main/connectors.ts). */
+export function loadSeenConnectors(): Record<string, { name: string; source: string }[]> {
+  return readJson<Record<string, { name: string; source: string }[]>>('connectors-seen.json', {})
+}
+
+export function saveSeenConnectors(all: Record<string, { name: string; source: string }[]>): void {
+  writeJson('connectors-seen.json', all, false)
 }
 
 export function loadScoresCache(): unknown {

@@ -16,7 +16,9 @@ import { getSecret } from '../store'
 import { JsonRpcProcess, type RpcNotification, type RpcRequest } from './jsonrpc'
 import type { EngineDriver, EngineHost, EngineSession } from './types'
 import { codexItem, saveImages } from './codex-items'
-import { CodexSession, type ThreadListener } from './codex-session'
+import { codexConnectors, codexOwnServers, CodexSession, type ThreadListener } from './codex-session'
+import type { ConnectorInfo } from '@shared/connectors'
+import { seenConnectors } from '../connectors'
 import { tr } from '@shared/i18n'
 import { cutPoint } from '@shared/branch'
 
@@ -215,6 +217,13 @@ export class CodexDriver implements EngineDriver {
   async releaseProfile(profileId: string): Promise<void> {
     await this.servers.get(profileId)?.stop()
     this.servers.delete(profileId)
+  }
+
+  async connectors(profile: Profile, cwd: string): Promise<ConnectorInfo[]> {
+    const rpc = await this.server(profile).get()
+    const list = codexConnectors(await codexOwnServers(rpc, cwd))
+    // the servers of plugins are only known from a thread that ran
+    return [...list, ...seenConnectors(profile.id).filter((s) => !list.some((c) => c.name === s.name))]
   }
 
   createSession(profile: Profile, meta: SessionMeta, host: EngineHost): EngineSession {

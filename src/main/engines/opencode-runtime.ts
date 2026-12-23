@@ -174,7 +174,14 @@ export async function opencodeOnce(prompt: string, model: string): Promise<strin
   })
 }
 
-export function launchOpencode(mode: PermissionMode = 'ask', browser = false, computer = false): JsonRpcProcess {
+/**
+ * Connectors that are off, for OpenCode's configuration: a later layer replaces a server's whole entry, and a bare `disabled` is not a valid
+ * one (checked on 2.2.1), so each gets a complete entry that leads nowhere. The user's file, and the keys in it, are not touched or copied.
+ */
+export const opencodeOff = (names: string[]): Record<string, unknown> =>
+  names.length ? { mcp: { servers: Object.fromEntries(names.map((n) => [n, { type: 'remote', url: 'http://127.0.0.1:9/', disabled: true }])) } } : {}
+
+export function launchOpencode(mode: PermissionMode = 'ask', browser = false, computer = false, mcpOff: string[] = []): JsonRpcProcess {
   const exe = opencodeExecutable()
   if (!exe) throw new Error(tr("OpenCode nu este instalat. Instalează-l din Verificare sistem sau alege opencode.exe în Setări."))
   const env: Record<string, string> = {}
@@ -184,6 +191,7 @@ export function launchOpencode(mode: PermissionMode = 'ask', browser = false, co
   env.OPENCODE_CONFIG_CONTENT = JSON.stringify({
     permission: { ...opencodePermissions(mode, loadSettings().protectSecretFiles !== false), ...(browser ? browserRules(mode) : {}), ...(computer ? computerRules(mode) : {}), ...joltyRules(mode) },
     instructions: [toolInstructions(browser, computer)],
+    ...opencodeOff(mcpOff),
     autoupdate: false
   })
   return new JsonRpcProcess(exe, ['acp'], env, { jsonrpc: true, label: 'OpenCode' })

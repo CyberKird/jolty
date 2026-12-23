@@ -3786,13 +3786,6 @@ html:is([data-theme='glass'], [data-theme='frost']) .question-option kbd {
   font-variant-numeric: tabular-nums;
   opacity: 0.8;
 }
-.connectors-pop .connectors-all {
-  width: calc(100% - 12px);
-  margin: 0 6px 6px;
-  border-top: 1px solid var(--line);
-  border-radius: 0;
-  color: var(--grey);
-}
 .tool-name {
   display: flex;
   align-items: center;
