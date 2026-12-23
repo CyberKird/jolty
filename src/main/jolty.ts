@@ -71,7 +71,9 @@ import { referencePath, writeReference } from './reference'
 import { removeProfileFiles } from './profile-files'
 import { turnFooterIndex } from '@shared/work-status'
 import { LeadWake, wakeDisplay, wakePrompt, type KidReport } from '@shared/lead-wake'
-import { bindJoltyTools } from './jolty-tools'
+import { bindJoltyTools, toolOff } from './jolty-tools'
+import type { ChangeAsk } from '@shared/model-access'
+import { isSettingKey, SETTINGS } from '@shared/settings-registry'
 import { cleanNames, guessSource, mergeConnectors, type ChatConnectors, type ConnectorInfo } from '@shared/connectors'
 import { searchOf, spokenName, usesOf } from '@shared/connector-use'
 import { acpConnectors, allKnownConnectors, claudeConnectors, rememberSeen, sharedNames } from './connectors'
@@ -219,7 +221,7 @@ export class Jolty {
   })
   private awakeId?: number
   /** questions of the computer server waiting for the user's yes or no */
-  private computerAsks = new Map<string, { sessionId: string; resolve: (d: PermissionDecision) => void }>()
+  private computerAsks = new Map<string, { sessionId: string; resolve: (d: PermissionDecision) => void; pcOnly?: boolean }>()
   private questionAsks = new Map<string, { sessionId: string; questions: AskQuestion[]; resolve: (a: Record<string, string> | undefined) => void }>()
   /** temporary chats: kept here only, never in sessions.json or transcripts/ */
   private temps = new Map<string, SessionMeta>()
@@ -808,6 +810,15 @@ export class Jolty {
     return [...store.loadSessions(), ...[...this.temps.values()].filter(listed)].sort((a, b) => b.updatedAt - a.updatedAt)
   }
 
+  /** A conversation as it is now, also a temporary one. */
+  chat(id: string): SessionMeta | undefined {
+    return this.live.get(id)?.meta ?? this.findMeta(id)
+  }
+
+  isBusy(id: string): boolean {
+    return this.busy.has(id)
+  }
+
   private findMeta(id: string): SessionMeta | undefined {
     return this.temps.get(id) ?? store.loadSessions().find((s) => s.id === id)
   }
@@ -1181,7 +1192,7 @@ export class Jolty {
     const place = s.meta.engineCwd && !s.meta.engineSessionId && !web ? projectInstruction(s.meta.engineCwd, listProjects(s.meta.engineCwd), s.meta.cwd) : ''
     let prompt = [chosen?.note, text, web ? '' : filePrompt(prepared.files), nudge, place].filter(Boolean).join('\n\n')
     // for the model only: the chat and the title keep the user's words (Hermes has no Jolty tools)
-    if (parallel && hasJoltyTools(s.meta.engine)) prompt = withParallelInstruction(prompt)
+    if (parallel && hasJoltyTools(s.meta.engine) && !toolOff('start_session')) prompt = withParallelInstruction(prompt)
     let images = web ? [...prepared.images, ...prepared.files.map((f, i): Attachment => ({ id: `file-${i}`, name: f.name, mime: f.mime, path: f.path }))] : prepared.images
     if (images.length && !(await this.canSee(s.meta))) {
       try {
@@ -2074,6 +2085,18 @@ export class Jolty {
     return true
   }
 
+  /** A change of Jolty or of an engine's file a model asks for (model-changes.ts): only the user's click on this card is a yes. */
+  approveChange(sessionId: string, change: ChangeAsk): Promise<boolean> {
+    const id = randomUUID()
+    this.send({ type: 'permission', sessionId, request: { id, toolName: 'mcp__jolty__change', title: change.kind === 'setting' && isSettingKey(change.key) ? SETTINGS[change.key].label() : (change.name ?? change.key), canAllowForSession: false, change } })
+    return new Promise((resolve) => this.computerAsks.set(id, { sessionId, resolve: (d) => resolve(d === 'allow'), pcOnly: change.pcOnly }))
+  }
+
+  /** The line in the chat for a change a model made, with its undo. */
+  changeCard(sessionId: string, changeId: string, text: string): void {
+    this.onEngineEvent({ type: 'item', sessionId, item: { kind: 'notice', id: `change-${changeId}`, text, level: 'info', card: 'change', change: changeId } })
+  }
+
   private denyComputerAsks(sessionId: string): void {
     for (const [id, q] of this.questionAsks) if (q.sessionId === sessionId) this.answerQuestion(id, undefined)
     for (const [id, a] of this.computerAsks) {
@@ -2107,10 +2130,12 @@ export class Jolty {
     }
   }
 
-  respond(sessionId: string, requestId: string, decision: PermissionDecision, answers?: Record<string, string>): void {
+  respond(sessionId: string, requestId: string, decision: PermissionDecision, answers?: Record<string, string>, fromPhone = false): void {
     if (this.answerQuestion(requestId, decision === 'deny' ? undefined : answers)) return
     const ask = this.computerAsks.get(requestId)
     if (ask) {
+      // a no is fine from anywhere
+      if (ask.pcOnly && fromPhone && decision !== 'deny') throw new Error(tr("Această aprobare se dă doar de la PC."))
       this.computerAsks.delete(requestId)
       this.send({ type: 'permissionResolved', sessionId, requestId })
       ask.resolve(decision)

@@ -1,0 +1,177 @@
+/* What models may do and what they changed: the card that asks, the line in the chat, the list in Settings (ChangeCards.tsx, ModelAccessSettings.tsx). */
+.chg-ask {
+  display: grid;
+  gap: 10px;
+}
+.chg-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--grey);
+  font-size: 13px;
+}
+.chg-head svg,
+.chg-line > svg {
+  flex: none;
+}
+.chg-what {
+  font-size: 16px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.chg-file {
+  font-size: 12px;
+  color: var(--grey);
+  overflow-wrap: anywhere;
+}
+.chg-values {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.chg-value {
+  margin: 0;
+  min-width: 0;
+  max-width: 100%;
+  max-height: 240px;
+  overflow: auto;
+  padding: 4px 9px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius, 0);
+  font-family: var(--code);
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--grey);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.chg-value.to {
+  color: var(--white);
+  border-color: var(--volt-line);
+}
+.chg-arrow {
+  flex: none;
+  color: var(--grey-2);
+}
+[dir='rtl'] .chg-arrow {
+  transform: scaleX(-1);
+}
+.chg-ask p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--grey);
+  overflow-wrap: anywhere;
+}
+.chg-ask .chg-reason {
+  padding-inline-start: 10px;
+  border-inline-start: 2px solid var(--line-2);
+}
+.chg-ask .chg-risk {
+  color: var(--warning);
+}
+.chg-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+.chg-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.chg-undo,
+.chg-undone {
+  flex: none;
+}
+.chg-undone {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  color: var(--grey);
+}
+.chg-text,
+.chg-row-main {
+  transition: opacity 0.25s var(--ease);
+}
+.undone .chg-text,
+.undone .chg-row-main {
+  opacity: 0.6;
+}
+.undone .chg-text {
+  text-decoration: line-through;
+}
+
+.acc-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 4px 18px;
+}
+.acc-group {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 9px 0;
+  cursor: pointer;
+}
+.acc-group input {
+  flex: none;
+  margin-top: 3px;
+}
+.acc-group > span {
+  min-width: 0;
+}
+.acc-group:has(input:disabled) {
+  opacity: 0.55;
+  cursor: default;
+}
+.chg-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.chg-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 11px 0;
+}
+.chg-row + .chg-row {
+  border-top: 1px solid var(--line);
+}
+.chg-row-main {
+  flex: 1;
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.chg-row .chg-value {
+  max-height: 96px;
+  font-size: 12px;
+  padding: 2px 7px;
+}
+@media (max-width: 560px) {
+  .chg-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .chg-row > .btn,
+  .chg-row > .chg-undone {
+    align-self: flex-start;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chg-text,
+  .chg-row-main {
+    transition: none;
+  }
+}
+html.reduce-motion :is(.chg-text, .chg-row-main) {
+  transition: none;
+}

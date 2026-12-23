@@ -9,6 +9,10 @@ export type Listen = (channel: string, cb: (data: unknown) => void) => () => voi
 export function createApi(call: Call, listen: Listen, filePath: (file: File) => string): JoltyApi {
   return {
     files: { path: filePath },
+    access: {
+      changes: () => call('access:changes'),
+      undo: (id) => call('access:undo', id)
+    },
     profiles: {
       list: () => call('profiles:list'),
       create: (input) => call('profiles:create', input),

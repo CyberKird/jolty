@@ -62,19 +62,34 @@ export function Mascot() {
   // a new size is a new body: the key remounts him
   const [size, setSizeState] = useState(0)
   useEffect(() => {
+    let had: MascotSize | undefined
     void api.app.settings().then((s) => {
+      had = s.mascotSize ?? 'big'
       setSize(s.mascotSize)
       setOn(s.mascot !== false)
       soundsOn(s.mascotSounds !== false)
     })
     const onToggle = (e: Event): void => setOn(Boolean((e as CustomEvent<boolean>).detail))
     const onSize = (e: Event): void => {
-      setSize((e as CustomEvent<MascotSize>).detail)
+      const next = (e as CustomEvent<MascotSize>).detail
+      // told twice (the Settings row and the saved setting): he is not made again for nothing
+      if (next === had) return
+      had = next
+      setSize(next)
       setSizeState((n) => n + 1)
     }
     window.addEventListener(EVENT, onToggle)
     window.addEventListener(SIZE_EVENT, onSize)
+    // changed outside this page (a model, the phone)
+    const onSettings = (): void =>
+      void api.app.settings().then((s) => {
+        setOn(s.mascot !== false)
+        soundsOn(s.mascotSounds !== false)
+        window.dispatchEvent(new CustomEvent(SIZE_EVENT, { detail: s.mascotSize ?? 'big' }))
+      })
+    window.addEventListener('jolty:settings', onSettings)
     return () => {
+      window.removeEventListener('jolty:settings', onSettings)
       window.removeEventListener(EVENT, onToggle)
       window.removeEventListener(SIZE_EVENT, onSize)
     }

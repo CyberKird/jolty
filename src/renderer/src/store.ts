@@ -19,6 +19,7 @@ import type {
 import { dateLocale, tr } from '@shared/i18n'
 import { DEFAULT_PLAN } from '@shared/power'
 import { preloadPage } from './pageLoaders'
+import { showSettingsTab } from './components/PageTabs'
 import { exitMs } from './usePresence'
 import { lastIndexWhere } from '@shared/last-index'
 import { addRef, dropRef, type MsgRef } from '@shared/msg-ref'
@@ -421,6 +422,18 @@ export const useStore = create<State>((set, get) => ({
       case 'openPage':
         if (e.page === 'settings') void import('./phone-trouble').then((m) => m.openPhoneSettings())
         else get().setPage(e.page)
+        return
+      case 'show':
+        // only the window or phone that has the asking chat on screen follows
+        if (get().page !== 'chat' || get().activeId !== e.sessionId) return
+        if (e.chat) void get().openSession(e.chat)
+        else {
+          if (e.tab) showSettingsTab(e.tab)
+          get().setPage(e.page)
+        }
+        return
+      case 'modelChanges':
+        window.dispatchEvent(new Event('jolty:model-changes'))
         return
       case 'phoneTrouble':
         set({ phoneTrouble: Boolean(e.problem) })

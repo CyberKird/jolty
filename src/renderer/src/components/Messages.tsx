@@ -25,6 +25,8 @@ import './chat-cards.css'
 import { exitMs } from '../usePresence'
 
 // with its QR code maker, only for the chat that asked for it
+const ChangeCard = lazy(() => import('./ChangeCards').then((m) => ({ default: m.ChangeCard })))
+const ChangeAskCard = lazy(() => import('./ChangeCards').then((m) => ({ default: m.ChangeAskCard })))
 const PhoneLinkCard = lazy(() => import('./PhoneLinkCard').then((m) => ({ default: m.PhoneLinkCard })))
 
 type Tool = Extract<ChatItem, { kind: 'tool' }>
@@ -294,6 +296,12 @@ export const MessageItem = memo(function MessageItem({ item, live, streaming = f
             <PhoneLinkCard id={item.id} />
           </Suspense>
         )
+      if (item.card === 'change' && item.change)
+        return (
+          <Suspense fallback={<div className="msg-notice info">{item.text}</div>}>
+            <ChangeCard change={item.change} text={item.text} />
+          </Suspense>
+        )
       return <div className={`msg-notice ${item.level}`}>{plainDashes(item.text)}</div>
   }
 })
@@ -307,6 +315,12 @@ export function PermissionCard({ req, onDecide: decideNow }: { req: PermissionRe
     setLeaving(true)
     window.setTimeout(() => decideNow(d), exitMs() + 20)
   }
+  if (req.change)
+    return (
+      <Suspense fallback={null}>
+        <ChangeAskCard ask={req.change} leaving={leaving} onDecide={onDecide} />
+      </Suspense>
+    )
   return (
     <div className="permission" data-state={leaving ? 'closed' : 'open'} role="alertdialog" aria-label={tr("Cerere de aprobare")}>
       <div className="row" style={{ alignItems: 'baseline', marginBottom: 6 }}>

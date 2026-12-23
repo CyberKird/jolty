@@ -9,7 +9,7 @@ export interface McpLike {
   handle(sid: string, msg: Record<string, unknown>): Promise<Record<string, unknown> | undefined>
 }
 
-export type ToolKind = 'read' | 'act' | 'self' | 'other' | 'blocked'
+export type ToolKind = 'read' | 'act' | 'self' | 'asks' | 'other' | 'blocked'
 
 /** One group of tools (the browser, the PC) and what Jolty does before running each of them. */
 export interface ToolSet {
@@ -18,7 +18,7 @@ export interface ToolSet {
   mcp: McpLike
   /** the tools the model is told about */
   expose(name: string): boolean
-  /** read: looks only; act: changes a page (asked once per site); self: the server asks the user itself; other: asked every time */
+  /** read: looks only; act: changes a page (asked once per site); self: the server asks the user itself, outside Manual mode; asks: it does in every mode; other: asked every time */
   kind(name: string): ToolKind
   /** what the model must know about using this group safely */
   rules: string

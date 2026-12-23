@@ -12,6 +12,7 @@ import type { Council, CouncilDraft, CouncilPick } from './council'
 import type { LineTest, PushState, RemoteProblem, RemoteStatus, WakeConfig, WakeStatus, WakeTest } from './remote'
 
 import type { ChatConnectors } from './connectors'
+import type { ChangeAsk, ModelAccess, ModelChange } from './model-access'
 
 export type EngineKind = 'claude' | 'codex' | 'hermes' | 'opencode' | 'gemini'
 
@@ -289,7 +290,7 @@ export type ChatItem =
       images?: string[]
       diffs?: FileDiff[]
     }
-  | { kind: 'notice'; id: string; text: string; level: 'info' | 'warn' | 'error'; /** drawn as a card: the way to open Jolty on a phone. The code is made by the card itself and is never in here */ card?: 'phone' }
+  | { kind: 'notice'; id: string; text: string; level: 'info' | 'warn' | 'error'; /** drawn as a card: the way to open Jolty on a phone. The code is made by the card itself and is never in here */ card?: 'phone' | 'change'; /** card 'change': the entry in the list of what models changed (shared/model-access.ts) */ change?: string }
 
 export interface PermissionRequest {
   id: string
@@ -302,6 +303,8 @@ export interface PermissionRequest {
   canAllowForSession: boolean
   /** replaces "Mereu în sesiune" when the approval covers less than the whole tool (a site) */
   sessionLabel?: string
+  /** a change of Jolty or of an engine's file a model asks for: shown as what it was and what it will be */
+  change?: ChangeAsk
   /** a question with choices instead of an approval: answered with respond(..., answers) */
   questions?: AskQuestion[]
 }
@@ -419,6 +422,10 @@ export type ChatEvent =
   | { type: 'focus'; open?: string }
   /** Jolty asks the window to show a page (a notification about an account that signed out opens Accounts) */
   | { type: 'openPage'; page: 'accounts' | 'settings' }
+  /** a model shows a page or a conversation, asked in chat `sessionId`: only the device that has that chat open follows */
+  | { type: 'show'; sessionId: string; page: ModelPage; tab?: string; chat?: string }
+  /** the list of what models changed is not what it was */
+  | { type: 'modelChanges' }
   /** paired phones cannot reach this PC and Jolty cannot repair it (only the PC's window is told); no `problem`: they can again */
   | { type: 'phoneTrouble'; problem?: RemoteProblem; port: number; first: boolean }
   /** the list of conversations changed in a way no `meta` event tells (removed, archived, pinned, restored): read it again */
@@ -487,7 +494,12 @@ export interface FileInfo {
   exists: boolean
 }
 
+/** the pages of the app */
+export type ModelPage = 'chat' | 'library' | 'import' | 'accounts' | 'local' | 'usage' | 'schedules' | 'skills' | 'system' | 'settings'
+
 export interface AppSettings {
+  /** what models may do in Jolty, by group; each is on unless false (shared/model-access.ts) */
+  modelAccess?: ModelAccess
   /** hold Alt in the composer to dictate; 'alt' unless 'off' */
   pushToTalk?: 'alt' | 'off'
   /** the words of a dictation show up in the message while you speak; on unless 'off' */
@@ -772,6 +784,11 @@ import type { BackupEntry, BackupResult, BackupStatus, ProviderId, RemoteBackup,
 import type { MergeAction, MergeCheck, MergeStatus } from './merge'
 
 export interface JoltyApi {
+  access: {
+    /** what models changed, newest first */
+    changes(): Promise<ModelChange[]>
+    undo(id: string): Promise<void>
+  }
   files: { path(file: File): string }
   profiles: {
     list(): Promise<Profile[]>

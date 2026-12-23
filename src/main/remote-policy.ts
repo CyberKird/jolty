@@ -24,6 +24,9 @@ const ALLOWED = new Set([
   'app:projectsFolder',
   'app:sendBugReport',
   'app:notificationsBlocked',
+  // what models changed, and its undo: a phone never undoes what is only set at the PC (model-changes.ts)
+  'access:changes',
+  'access:undo',
   // images inside answers: the phone shows the same chat
   'app:chatImage',
   'app:pathImages',
@@ -63,6 +66,9 @@ export function remoteArgs(channel: string, args: unknown): unknown[] {
     if (!plain(patch)) throw new Error('Bad request')
     return [Object.fromEntries(Object.entries(patch).filter(([k]) => !SETTINGS_REFUSED.has(k)))]
   }
+  // told apart from the PC: some questions are only answered there
+  if (channel === 'sessions:respond') return [args[0], args[1], args[2], args[3], true]
+  if (channel === 'access:undo') return [args[0], true]
   return args
 }
 

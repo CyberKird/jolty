@@ -42,7 +42,7 @@ function parseFile<T>(at: string): T {
  * written over: it is moved aside as `<name>.damaged-<time>` and the last good version (`.bak`) takes its place when there is
  * one, so the next save cannot turn a broken chat list into an empty one.
  */
-function readJson<T>(name: string, fallback: T): T {
+export function readJson<T>(name: string, fallback: T): T {
   const at = file(name)
   // the last save is still waiting for room on the disk: it is newer than the file
   const waiting = unsavedText(at)

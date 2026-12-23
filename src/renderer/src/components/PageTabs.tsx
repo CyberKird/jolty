@@ -1,7 +1,19 @@
 import type { LucideIcon } from 'lucide-react'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 export type PageTab<T extends string> = { id: T; label: string; icon?: LucideIcon; count?: number }
+
+const TAB_EVENT = 'jolty:tab'
+
+/** Settings opens on this tab, also when it is open already (a model shows it to the user). */
+export function showSettingsTab(tab: string): void {
+  try {
+    localStorage.setItem('jolty.settingsTab', tab)
+  } catch {
+    // the open page still gets the event
+  }
+  window.dispatchEvent(new CustomEvent(TAB_EVENT, { detail: { key: 'jolty.settingsTab', tab } }))
+}
 
 /** The tab a page was left on, remembered between openings. */
 export function useSavedTab<T extends string>(key: string, ids: readonly T[]): [T, (t: T) => void] {
@@ -21,6 +33,14 @@ export function useSavedTab<T extends string>(key: string, ids: readonly T[]): [
       // remembering the tab is a convenience only
     }
   }
+  useEffect(() => {
+    const on = (e: Event): void => {
+      const d = (e as CustomEvent<{ key: string; tab: T }>).detail
+      if (d.key === key && ids.includes(d.tab)) setTab(d.tab)
+    }
+    window.addEventListener(TAB_EVENT, on)
+    return () => window.removeEventListener(TAB_EVENT, on)
+  }, [key, ids])
   return [tab, pick]
 }
 

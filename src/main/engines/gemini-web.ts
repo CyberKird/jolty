@@ -466,6 +466,7 @@ export class GeminiWebSession implements EngineSession {
   private async allowed(set: ToolSet, call: ToolCall, title: string): Promise<boolean> {
     const kind = set.kind(call.tool)
     if (kind === 'blocked') return false
+    if (kind === 'asks') return true
     const mode = this.meta.permissionMode
     if (mode !== 'ask') {
       if (kind === 'read' || kind === 'self' || mode === 'full') return true

@@ -8,7 +8,8 @@ import fs from 'fs'
 import os from 'os'
 import path from 'path'
 import { fileURLToPath } from 'url'
-import { engineDir, opensAuto, type ChatEvent } from '@shared/types'
+import { engineDir, opensAuto, type AppSettings, type ChatEvent } from '@shared/types'
+import { DEFAULT_QUICK_KEY } from '@shared/background'
 import { effortKey } from '@shared/effort-choice'
 import type { AgentViewRequest } from '@shared/agents'
 import { activeBrowser, BROWSER_EXTENSION_URL, BROWSER_TOKEN_KEY, browsers, cleanToken } from './browser'
@@ -19,6 +20,8 @@ import { nativeBrowser } from './jbrowser/native'
 import { nativeComputer } from './computer/native'
 import { projectFiles, slashItems } from './composer'
 import { Jolty } from './jolty'
+import { bindChanges, loadChanges, undoByUser, userWrote } from './model-changes'
+import { bindModelTools, type AppHost } from './model-tools'
 import * as updater from './updater'
 import * as local from './local'
 import * as modelWatch from './model-watch'
@@ -297,6 +300,72 @@ function createWindow(): void {
   else void win.loadFile(path.join(__dirname, '../renderer/index.html'))
 }
 
+/** Saves preferences and puts them to work at once. The Settings page, a phone and a model (model-changes.ts) all come through here. */
+async function applySettings(patch: unknown): Promise<AppSettings> {
+  // a list of names only, whatever the window or the phone sends
+  const lists = patch && typeof patch === 'object' ? (['mcpOffDefault', 'mcpAlwaysDefault'] as const).filter((k) => k in patch) : []
+  // undefined stays undefined: the default again, not an empty list
+  for (const k of lists) if ((patch as Record<string, unknown>)[k] !== undefined) (patch as Record<string, unknown>)[k] = cleanNames((patch as Record<string, unknown>)[k])
+  const saved = store.saveSettings(patch as never)
+  if (lists.length) void jolty.connectorDefaultsChanged()
+  if (patch && typeof patch === 'object' && 'language' in patch) setLang(saved.language)
+  if (patch && typeof patch === 'object' && 'remoteScreen' in patch && saved.remoteScreen !== true) remote.stopScreen()
+  if (patch && typeof patch === 'object' && 'autoUpdate' in patch) updater.setAuto(saved.autoUpdate !== false)
+  if (patch && typeof patch === 'object' && Object.keys(patch).some((k) => k.startsWith('browser'))) await jolty.reconnectBrowser()
+  if (patch && typeof patch === 'object' && ('keepInBackground' in patch || 'startWithWindows' in patch)) background.apply(patch as never)
+  if (patch && typeof patch === 'object' && ('theme' in patch || 'glassClear' in patch)) void applyWindowGlass()
+  if (patch && typeof patch === 'object' && 'uiScale' in patch) applyZoom()
+  send({ type: 'settingsChanged' })
+  return saved
+}
+
+/** What the tools for the app itself need from it (model-tools.ts, model-changes.ts). */
+function bindModelAccess(): void {
+  const h: AppHost = {
+    meta: (id) => jolty.chat(id),
+    applySettings: async (patch) => {
+      if ('quickKey' in patch) {
+        // registered with Windows first: a combination another program holds is refused and the old one stays
+        if (patch.quickKey === undefined) quick.setKey(DEFAULT_QUICK_KEY)
+        else quick.setKey(patch.quickKey)
+        send({ type: 'settingsChanged' })
+        return store.loadSettings()
+      }
+      return applySettings(patch)
+    },
+    approve: (sid, ask) => jolty.approveChange(sid, ask),
+    card: (sid, c, text) => jolty.changeCard(sid, c.id, text),
+    changed: () => send({ type: 'modelChanges' }),
+    rename: (id, title) => jolty.renameSession(id, title),
+    flags: (id, flags) => {
+      jolty.setFlags([id], flags)
+      send({ type: 'sessionsChanged' })
+    },
+    restore: (id) => {
+      jolty.restoreSession(id)
+      send({ type: 'sessionsChanged' })
+    },
+    remove: async (id) => {
+      await jolty.removeSession(id)
+      send({ type: 'sessionsChanged' })
+    },
+    sessions: () => jolty.sessions(),
+    busy: (id) => jolty.isBusy(id),
+    tasks: () => jolty.scheduler.list(),
+    updateTask: (id, patch) => jolty.scheduler.update(id, patch),
+    runTask: (id) => jolty.scheduler.runNow(id),
+    accounts: () => {
+      const limits = store.loadLimits()
+      return Promise.all(jolty.profiles().map(async (profile) => ({ profile, loggedIn: await jolty.status(profile.id).then((s) => s.loggedIn, () => false), limits: limits[profile.id] })))
+    },
+    open: (sessionId, page, tab, chat) => send({ type: 'show', sessionId, page, tab, chat }),
+    disk: { report: () => care.report(), plan: () => care.plan(), clean: (paths) => care.clean(true, paths) },
+    updates: { check: () => updater.check() }
+  }
+  bindChanges(h)
+  bindModelTools(h)
+}
+
 /** Registers `channel` so the renderer gets the value, or the error message as a rejection. */
 let agents: AgentsReader | undefined
 function agentsReader(): AgentsReader {
@@ -362,7 +431,7 @@ function registerIpc(): void {
   handle('sessions:agents', (id: string) => agentsReader().list(String(id)))
   handle('sessions:agentView', (req) => agentsReader().view(agentViewRequest(req)))
   handle('sessions:importAll', () => jolty.importAll())
-  handle('sessions:send', (id: string, text: string, attachments, parallel, itemId) => jolty.sendMessage(id, text, (attachments as never) || [], undefined, parallel === true, false, itemId))
+  handle('sessions:send', (id: string, text: string, attachments, parallel, itemId) => (userWrote(id), jolty.sendMessage(id, text, (attachments as never) || [], undefined, parallel === true, false, itemId)))
   handle('sessions:interrupt', (id: string, takeBack?: boolean) => jolty.interrupt(id, takeBack === true))
   handle('sessions:setModel', (id: string, model: string) => jolty.setModel(id, model))
   handle('sessions:setEffort', (id: string, effort: string) => jolty.setEffort(id, effort))
@@ -469,8 +538,8 @@ function registerIpc(): void {
   handle('preview:draft', (rel: string, html: string | null) => {
     if (typeof rel === 'string' && (typeof html === 'string' || html === null)) preview.draft(rel, html)
   })
-  handle('sessions:respond', (id: string, requestId: string, decision, answers) =>
-    jolty.respond(id, requestId, decision as never, answers && typeof answers === 'object' ? (answers as Record<string, string>) : undefined)
+  handle('sessions:respond', (id: string, requestId: string, decision, answers, fromPhone) =>
+    jolty.respond(id, requestId, decision as never, answers && typeof answers === 'object' ? (answers as Record<string, string>) : undefined, fromPhone === true)
   )
   handle('sessions:limitTargets', (id: string) => jolty.offerTargets(String(id)))
   handle('sessions:limitContinue', (id: string, target) => jolty.limitContinue(String(id), target && typeof target === 'object' ? target : undefined))
@@ -619,26 +688,16 @@ function registerIpc(): void {
   handle('app:settings', () => store.loadSettings())
   // read synchronously by the preload, before the interface builds any text
   ipcMain.on('app:lang', (e) => (e.returnValue = getLang()))
-  handle('app:saveSettings', async (patch) => {
+  handle('app:saveSettings', (patch) => {
     // the folders images may be read from change only through the PC's folder dialog (app:addImageFolder)
     if (patch && typeof patch === 'object') delete (patch as { imageFolders?: unknown }).imageFolders
     // the same for the general Jolty folder (app:setProjectsFolder)
     if (patch && typeof patch === 'object') delete (patch as { projectsDir?: unknown }).projectsDir
-    // a list of names only, whatever the window or the phone sends
-    const lists = patch && typeof patch === 'object' ? (['mcpOffDefault', 'mcpAlwaysDefault'] as const).filter((k) => k in patch) : []
-    for (const k of lists) (patch as Record<string, unknown>)[k] = cleanNames((patch as Record<string, unknown>)[k])
-    const saved = store.saveSettings(patch as never)
-    if (lists.length) void jolty.connectorDefaultsChanged()
-    if (patch && typeof patch === 'object' && 'language' in patch) setLang(saved.language)
-    if (patch && typeof patch === 'object' && 'remoteScreen' in patch && saved.remoteScreen !== true) remote.stopScreen()
-    if (patch && typeof patch === 'object' && 'autoUpdate' in patch) updater.setAuto(saved.autoUpdate !== false)
-    if (patch && typeof patch === 'object' && Object.keys(patch).some((k) => k.startsWith('browser'))) await jolty.reconnectBrowser()
-    if (patch && typeof patch === 'object' && ('keepInBackground' in patch || 'startWithWindows' in patch)) background.apply(patch as never)
-    if (patch && typeof patch === 'object' && ('theme' in patch || 'glassClear' in patch)) void applyWindowGlass()
-    if (patch && typeof patch === 'object' && 'uiScale' in patch) applyZoom()
-    send({ type: 'settingsChanged' })
-    return saved
+    return applySettings(patch)
   })
+  // what models changed in Jolty and in the engines' files (model-changes.ts)
+  handle('access:changes', () => loadChanges())
+  handle('access:undo', (id: unknown, fromPhone: unknown) => undoByUser(id, fromPhone === true))
   handle('app:pickFolder', async () => {
     const r = await dialog.showOpenDialog(win!, { properties: ['openDirectory'] })
     return r.canceled ? undefined : r.filePaths[0]
@@ -802,6 +861,7 @@ if (!app.requestSingleInstanceLock()) {
     if (wiped.wiped) void clearBrowserData(app.getPath('userData')).then((n) => diag.log('data', `browser storage cleared in ${n} sessions`))
     jolty = new Jolty(send)
     jolty.phone = () => remote.status()
+    bindModelAccess()
     // tests stream fake engine events through the real path (transcript, desktop window, phones); never in a normal run
     if (process.env.JOLTY_TEST) (globalThis as { joltyTestEvent?: (e: ChatEvent) => void }).joltyTestEvent = (e) => (jolty as unknown as { onEngineEvent(e: ChatEvent): void }).onEngineEvent(e)
     void nativeBrowser.start()

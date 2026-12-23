@@ -33,7 +33,7 @@ import { claudeEnv, claudeExecutable, prepareProfileDir } from '../runtime'
 import { activeBrowserExe, BROWSER_ACT_TOOLS, BROWSER_BLOCKED_TOOLS, browserPrompt, BROWSER_READ_TOOLS, BROWSER_SERVER, pageHost } from '../browser'
 import { claudeBrowserServer, claudeComputerServer, claudeJoltyServer, claudeSharedServers } from '../browser-mcp'
 import { COMPUTER_SERVER, computerPrompt } from '../computer/names'
-import { JOLTY_READ_TOOLS, JOLTY_SERVER, JOLTY_TOOLS_PROMPT } from '../jolty-tools'
+import { JOLTY_READ_TOOLS, JOLTY_SELF_TOOLS, JOLTY_SERVER, joltyToolsPrompt } from '../jolty-tools'
 import { modelInfo } from '../local'
 import { noThinkingUrl } from '../thinking-proxy'
 import { endpointEfforts, endpointThinking } from './thinking'
@@ -43,7 +43,7 @@ import { isNanoGptProfile, nanoEfforts, nanoName, nanoSummary } from '@shared/na
 import { editDiff, partialJsonString } from './partial-json'
 import { TaskBoard } from '@shared/tasks'
 import { cacheTtl, contextOf } from '@shared/resume-cost'
-import { getSecret, loadSettings, profileDir } from '../store'
+import { dataDir, getSecret, loadSettings, profileDir } from '../store'
 import { emailIn } from '../signin-watch-core'
 import { claudeToolDiffs, claudeToolTitle, toolResultImages, toolResultText, truncate } from './format'
 import { learnNowRule } from '../learning'
@@ -51,7 +51,7 @@ import { COPY_RULE, IMAGE_RULE, LANGUAGE_RULE, PLAN_RULES, STEER_RULE, WRITING_R
 import type { ConnectorInfo } from '@shared/connectors'
 import { claudeConnectors, fromStatus, type RawStatus } from '../connectors'
 import { alwaysFor, offFor } from '../connector-off'
-import { SECRET_FILE_RULES, touchesSecretFile } from './secret-files'
+import { editsOwnFile, OWN_FILE_NO, ownFileRules, SECRET_FILE_RULES, touchesSecretFile } from './secret-files'
 import { ProfileProcesses } from './profile-processes'
 import type { EngineDriver, EngineHost, EngineSession, OneShotOpts } from './types'
 import { tr } from '@shared/i18n'
@@ -485,7 +485,7 @@ class ClaudeSession implements EngineSession {
       // a backup before every edit, so any message can be undone with rewind()
       enableFileCheckpointing: true,
       settingSources: ['user', 'project', 'local'],
-      systemPrompt: { type: 'preset', preset: 'claude_code', append: [APPEND_PROMPT, this.unattended ? NOBODY_WATCHING : askRule('AskUserQuestion'), JOLTY_TOOLS_PROMPT, this.meta.temporary || loadSettings().learningLoop === false ? '' : learnNowRule('claude'), this.meta.browser ? browserPrompt() : '', this.meta.computer ? computerPrompt() : ''].filter(Boolean).join(' ') },
+      systemPrompt: { type: 'preset', preset: 'claude_code', append: [APPEND_PROMPT, this.unattended ? NOBODY_WATCHING : askRule('AskUserQuestion'), joltyToolsPrompt(), this.meta.temporary || loadSettings().learningLoop === false ? '' : learnNowRule('claude'), this.meta.browser ? browserPrompt() : '', this.meta.computer ? computerPrompt() : ''].filter(Boolean).join(' ') },
       mcpServers: this.given,
       // a scheduled run or a job of a lead session has nobody to answer: it decides on its own
       disallowedTools: [...(this.unattended ? ['AskUserQuestion'] : []), ...BROWSER_BLOCKED_TOOLS.map((t) => `mcp__${BROWSER_SERVER}__${t}`)],
@@ -493,7 +493,7 @@ class ClaudeSession implements EngineSession {
         // a denied server of any scope (user, project, plugin, account) is never started: no process, no tools
         ...(this.denied.length ? { deniedMcpServers: this.denied.map((serverName) => ({ serverName })) } : {}),
         permissions: {
-          ...(loadSettings().protectSecretFiles !== false ? { ask: SECRET_FILE_RULES } : {}),
+          ask: [...(loadSettings().protectSecretFiles !== false ? SECRET_FILE_RULES : []), ...ownFileRules(dataDir())],
           ...(this.meta.permissionMode === 'full' ? { deny: NEVER_RUN } : {})
         }
       },
@@ -826,11 +826,15 @@ class ClaudeSession implements EngineSession {
     // a tool that Claude Code still asks about while Stop is winding the turn down does not run
     if (this.stopRequested) return Promise.resolve({ behavior: 'deny', message: tr("Cererea a fost anulată.") })
     if (toolName === 'AskUserQuestion') return this.question(input, opts.signal)
+    // the settings a model may only change with the user's click are not changed by writing their file either
+    if (editsOwnFile(toolName, input, dataDir())) return Promise.resolve({ behavior: 'deny', message: OWN_FILE_NO })
     // "Ask before touching secret files" is off: a session started while it was on still has the rules, so they are answered here.
     // In "No questions" nothing else can ask (bypassPermissions only stops for the rules), so a turned-off setting means no card.
     if (loadSettings().protectSecretFiles === false && (this.meta.permissionMode === 'full' || touchesSecretFile(input))) return Promise.resolve({ behavior: 'allow', updatedInput: input })
     // reading pages is not an action on the user's behalf: only Manual mode asks for it
     const [, server, tool] = /^mcp__(.+?)__(.+)$/.exec(toolName) || []
+    // these ask the user themselves, with a card that says exactly what changes (model-changes.ts): never two questions for one change
+    if (server === JOLTY_SERVER && JOLTY_SELF_TOOLS.includes(tool)) return Promise.resolve({ behavior: 'allow', updatedInput: input })
     // computer use: outside Manual mode the server itself asks the user, per application, the same for every engine
     if (server === COMPUTER_SERVER && this.meta.permissionMode !== 'ask') return Promise.resolve({ behavior: 'allow', updatedInput: input })
     const reads = (server === BROWSER_SERVER && BROWSER_READ_TOOLS.includes(tool)) || (server === JOLTY_SERVER && JOLTY_READ_TOOLS.includes(tool))
