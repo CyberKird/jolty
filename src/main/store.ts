@@ -7,6 +7,7 @@ import { pickReading } from '@shared/limits'
 import type { ScheduledTask } from '@shared/schedule'
 import type { ClaudeResets } from '@shared/claude-resets'
 import type { SeenFile } from './model-watch-core'
+import { slimTranscript } from './transcript-slim'
 import { appendLines, forgetUnsaved, saveFile, unsavedTail, unsavedText } from './disk'
 
 /** Root folder for Jolty's own data. JOLTY_DATA_DIR overrides it (used by tests). */
@@ -186,39 +187,7 @@ export function saveSessions(sessions: SessionMeta[]): void {
   sessionList = undefined
 }
 
-// A tool result can be megabytes (a Read of a big file, a browser screenshot). The engine keeps the
-// original in its own session file; Jolty's copy only has to show the chat again, so it is clipped.
-const CLIP = 20000
-
-function clipText(s: string): string {
-  if (s.length <= CLIP) return s
-  const head = Math.floor(CLIP * 0.7)
-  return `${s.slice(0, head)}
-... [${s.length - CLIP} characters omitted] ...
-${s.slice(s.length - (CLIP - head))}`
-}
-
-function clipDeep(v: unknown): unknown {
-  if (typeof v === 'string') return clipText(v)
-  if (Array.isArray(v)) return v.map(clipDeep)
-  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, clipDeep(x)]))
-  return v
-}
-
-export function slimTranscript(items: ChatItem[]): ChatItem[] {
-  return items.map((i) => {
-    if (i.kind !== 'tool') return i
-    // images a tool returned are shown live; they are the bulk of the file (54 of 61 MB in one chat) and are not kept
-    const { images: _images, ...rest } = i
-    return {
-      ...rest,
-      command: rest.command && clipText(rest.command),
-      output: rest.output && clipText(rest.output),
-      input: rest.input === undefined ? undefined : clipDeep(rest.input),
-      diffs: rest.diffs?.map((d) => ({ ...d, diff: clipText(d.diff) }))
-    }
-  })
-}
+export { slimTranscript }
 
 /** The transcript was written by transcript-save.ts: an older copy still waiting for room must not replace it. */
 export const transcriptWritten = (sessionId: string): void => forgetUnsaved(transcriptFile(sessionId))

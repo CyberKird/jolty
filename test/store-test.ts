@@ -28,6 +28,8 @@ test('tool results are clipped, tool images dropped, user images kept', () => {
   assert.ok(JSON.stringify(t.input).length < 21000 && (t.input as { n: number }).n === 1)
   assert.ok(t.diffs![0].diff.length < 21000)
   assert.equal(t.images, undefined)
+  assert.match(t.output!, /\[480000 characters omitted\]/)
+  assert.deepEqual(store.slimTranscript(store.slimTranscript([user, tool('t')])), store.slimTranscript([user, tool('t')]), 'clipping twice is clipping once')
 })
 
 test('saved transcripts are compact and small texts untouched', () => {
