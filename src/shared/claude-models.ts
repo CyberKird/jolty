@@ -80,3 +80,14 @@ export function parseAccountModels(raw: unknown): AccountModel[] {
   const data = (raw as { data?: unknown })?.data
   return Array.isArray(data) ? (data as AccountModel[]).filter((m) => m && typeof m.id === 'string') : []
 }
+
+/**
+ * The newest Opus among the usable models, so a settings rule never names a version: the lead's own account first,
+ * else any other. A row without a number in its name or id counts as the oldest.
+ */
+export function newestOpus<T extends { profileId: string; model: string; label: string }>(models: T[], leadProfileId?: string): T | undefined {
+  const opus = models.filter((m) => /opus/i.test(`${m.model} ${m.label}`))
+  const own = opus.filter((m) => m.profileId === leadProfileId)
+  const of = (m: T): number[] => (/(\d+(?:[.-]\d{1,2})?)(?!\d)/.exec(m.label)?.[1] ?? /opus-(\d+(?:-\d{1,2})?)(?!\d)/i.exec(m.model)?.[1] ?? '0').split(/[.-]/).map(Number)
+  return (own.length ? own : opus).reduce<T | undefined>((best, m) => (!best || newer(of(m), of(best)) ? m : best), undefined)
+}
