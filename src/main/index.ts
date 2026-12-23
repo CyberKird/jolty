@@ -47,7 +47,7 @@ import { RemoteScreen } from './remote-screen'
 import { stepScale, zoomFor } from './ui-scale'
 import { nativeScreenInput, nativeScreenSource } from './remote-screen-native'
 import { ScreenVideoAuto } from './remote-ffmpeg'
-import { userServerNames } from './mcp-share'
+import { cleanNames } from '@shared/connectors'
 import * as github from './github'
 import * as devInfo from './dev-info'
 import { getLang, setLang, tr } from '@shared/i18n'
@@ -345,8 +345,9 @@ function registerIpc(): void {
   handle('sessions:forkAt', (id: string, itemId: string) => jolty.forkAt(String(id), String(itemId)))
   handle('sessions:setBrowser', (id: string, on: boolean) => jolty.setBrowser(id, on === true))
   handle('sessions:setComputer', (id: string, on: boolean) => jolty.setComputer(id, on === true))
-  handle('sessions:setMcpOff', (id: string, names: string[]) => jolty.setMcpOff(id, Array.isArray(names) ? names : []))
-  handle('sessions:connectors', () => userServerNames())
+  handle('sessions:setMcpOff', (id: string, names: unknown, enable?: unknown) => jolty.setMcpOff(String(id), names === null ? null : cleanNames(names), cleanNames([enable])[0]))
+  handle('sessions:connectors', (id: string) => jolty.connectors(String(id)))
+  handle('sessions:knownConnectors', () => jolty.knownConnectors())
   // the folder comes from the chat, never from the window
   const cwdOf = (id: string): string => {
     const cwd = jolty.sessions().find((s) => s.id === id)?.cwd
@@ -571,7 +572,10 @@ function registerIpc(): void {
     if (patch && typeof patch === 'object') delete (patch as { imageFolders?: unknown }).imageFolders
     // the same for the general Jolty folder (app:setProjectsFolder)
     if (patch && typeof patch === 'object') delete (patch as { projectsDir?: unknown }).projectsDir
+    // a list of names only, whatever the window or the phone sends
+    if (patch && typeof patch === 'object' && 'mcpOffDefault' in patch) (patch as { mcpOffDefault?: unknown }).mcpOffDefault = cleanNames((patch as { mcpOffDefault?: unknown }).mcpOffDefault)
     const saved = store.saveSettings(patch as never)
+    if (patch && typeof patch === 'object' && 'mcpOffDefault' in patch) void jolty.connectorDefaultsChanged()
     if (patch && typeof patch === 'object' && 'language' in patch) setLang(saved.language)
     if (patch && typeof patch === 'object' && 'remoteScreen' in patch && saved.remoteScreen !== true) remote.stopScreen()
     if (patch && typeof patch === 'object' && 'autoUpdate' in patch) updater.setAuto(saved.autoUpdate !== false)

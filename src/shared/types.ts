@@ -8,6 +8,8 @@ import type { PrivacySummary } from './nanogpt'
 import type { ClaudeResets, ClaudeWebInfo } from './claude-resets'
 import type { RemoteStatus, WakeConfig, WakeStatus, WakeTest } from './remote'
 
+import type { ChatConnectors } from './connectors'
+
 export type EngineKind = 'claude' | 'codex' | 'hermes' | 'opencode' | 'gemini'
 
 /**
@@ -159,8 +161,10 @@ export interface SessionMeta {
   browser?: boolean
   /** Computer use: the model may see the screen and operate the user's PC (mouse, keyboard, windows) */
   computer?: boolean
-  /** MCP servers (connectors) switched off for this chat, by name; Claude only */
+  /** MCP servers (connectors) switched off for this chat, by name; unset: the default from the settings (AppSettings.mcpOffDefault) applies */
   mcpOff?: string[]
+  /** connectors switched off in Claude Code itself for this folder that the user switched on here: lifted there when the engine starts */
+  mcpEnable?: string[]
   /** temporary chat: lives only in memory, never listed or written to disk, and its engine files are wiped when it ends */
   temporary?: boolean
   /** side chat of this main session: temporary, read-only, never listed in the sidebar */
@@ -555,6 +559,8 @@ export interface AppSettings {
   browserOverlay?: boolean
   /** the user's own MCP servers run once for all chats and engines instead of once per chat; on unless false */
   shareMcp?: boolean
+  /** connectors (MCP servers) off in every chat that has no list of its own */
+  mcpOffDefault?: string[]
   /** auto: the extension opens a tab of its own; pick: the user chooses one of their open tabs; own: a separate Jolty window with its own profile (no extension) */
   browserMode?: BrowserMode
   /** page actions of a model in the browser: ask every time, once per site (default), or never */
@@ -756,9 +762,12 @@ export interface JoltyApi {
     setPermissionMode(sessionId: string, mode: PermissionMode): Promise<void>
     setBrowser(sessionId: string, on: boolean): Promise<void>
     setComputer(sessionId: string, on: boolean): Promise<void>
-    /** names of the user's MCP servers (connectors) and which of them are off for this chat */
-    setMcpOff(sessionId: string, names: string[]): Promise<void>
-    connectors(): Promise<string[]>
+    /** the connectors (MCP servers) off for this chat; null: follow the default from the settings. `enable`: one switched off in Claude Code to switch on there */
+    setMcpOff(sessionId: string, names: string[] | null, enable?: string): Promise<void>
+    /** every connector the chat has (user, project, plugin, account, the engine's own), its status, and which are off */
+    connectors(sessionId: string): Promise<ChatConnectors>
+    /** every connector known on this PC, for the default list in Settings */
+    knownConnectors(): Promise<ChatConnectors>
     githubOverview(sessionId: string, force?: boolean): Promise<GithubOverview>
     /** the issue as text to put in a message */
     githubIssue(sessionId: string, number: number): Promise<string>

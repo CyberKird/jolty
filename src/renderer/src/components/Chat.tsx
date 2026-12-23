@@ -193,9 +193,6 @@ interface ComposerProps {
   onBrowser: (on: boolean) => void
   computer?: boolean
   onComputer: (on: boolean) => void
-  /** connectors (MCP servers) switched off for this chat; only an existing Claude chat can switch them */
-  mcpOff?: string[]
-  onMcpOff?: (names: string[]) => void
   /** temporary chat: chosen before the first message, shown as locked once the chat exists */
   temporary?: boolean
   onTemporary?: (on: boolean) => void
@@ -225,11 +222,6 @@ function Composer(p: ComposerProps) {
     setBeat({ id: p.sessionId, was: showWork, ending: ended ? endKindNow(ended, useStore.getState().status[ended]) : undefined })
   }
   const endBeat = useCallback(() => setBeat((b) => (b.ending ? { ...b, ending: undefined } : b)), [])
-  const [connectors, setConnectors] = useState<string[]>([])
-  const canMcp = engine === 'claude' && Boolean(p.onMcpOff)
-  useEffect(() => {
-    if (canMcp) void api.sessions.connectors().then(setConnectors).catch(() => setConnectors([]))
-  }, [canMcp, p.sessionId])
   // what is typed stays through a switch of chat, a new chat and a restart; a temporary chat keeps it in memory only
   const draftStore = p.temporary ? sessionStorage : localStorage
   const draftKey = draftTextKey(p.sessionId)
@@ -709,7 +701,7 @@ function Composer(p: ComposerProps) {
             ]}
             after={{ browser: !isAcp(engine) ? <BrowserMenu /> : undefined }}
           />
-          {canMcp && connectors.length > 0 && <ConnectorsMenu names={connectors} off={p.mcpOff || []} onChange={(names) => p.onMcpOff?.(names)} />}
+          {p.sessionId && engine && engine !== 'gemini' && <ConnectorsMenu key={p.sessionId} sessionId={p.sessionId} running={Boolean(p.running)} />}
           {p.sessionId && <GithubMenu sessionId={p.sessionId} onIssue={(issue) => { setText((cur) => (cur.trim() ? `${cur.trimEnd()}\n\n${issue}` : issue)); requestAnimationFrame(() => taRef.current?.focus()) }} />}
           {(powerArmed || powerOpen) && <PowerMenu autoOpen={powerOpen} onClosed={() => setPowerOpen(false)} />}
           <div className="spacer" />
@@ -1090,8 +1082,6 @@ export function ChatView({ session }: { session: SessionMeta }) {
         onMode={(m) => void api.sessions.setPermissionMode(session.id, m).then(loadSessions).catch((e) => toast(errMsg(e), true))}
         browser={session.browser}
         computer={session.computer}
-        mcpOff={session.mcpOff}
-        onMcpOff={(names) => void api.sessions.setMcpOff(session.id, names).then(loadSessions).catch((e) => toast(errMsg(e), true))}
         onComputer={(on) => void api.sessions.setComputer(session.id, on).then(loadSessions).catch((e) => toast(errMsg(e), true))}
         temporary={session.temporary}
         onBrowser={(on) => void api.sessions.setBrowser(session.id, on).then(loadSessions).catch((e) => toast(errMsg(e), true))}

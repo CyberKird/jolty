@@ -1,0 +1,59 @@
+/* The connectors menu of a chat and the default list in Settings (ConnectorsMenu.tsx, ConnectorsSettings.tsx). */
+.conn-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--grey-2);
+  transition:
+    background-color 0.2s var(--ease),
+    box-shadow 0.2s var(--ease);
+}
+.conn-dot.conn-connected {
+  background: var(--add-ink);
+  box-shadow: none;
+}
+.conn-dot.conn-pending,
+.conn-dot.conn-needs-auth {
+  background: var(--warning);
+  box-shadow: none;
+}
+.conn-dot.conn-failed {
+  background: var(--del-ink);
+  box-shadow: none;
+}
+.conn-row .conn-name,
+.conn-row .conn-note {
+  overflow-wrap: anywhere;
+}
+.conn-row[aria-disabled='true'] {
+  cursor: default;
+}
+.conn-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 12px 10px;
+  border-top: 1px solid var(--line);
+}
+.conn-foot-note {
+  flex: 1 0 100%;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--grey);
+}
+.conn-known {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  gap: 2px 8px;
+}
+.conn-known-group + .conn-known-group {
+  margin-top: 8px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .conn-dot {
+    transition: none;
+  }
+}
