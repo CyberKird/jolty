@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Profile } from '@shared/types'
 import { tr } from '@shared/i18n'
 import { api, basename, errMsg, useStore } from '../store'
+import { LiveWords, useLiveText } from '../live-text'
 import { VoiceButton } from './VoiceButton'
 import './quick.css'
 
@@ -42,7 +43,8 @@ export function QuickEntry() {
   }, [load])
 
   const submit = async (): Promise<void> => {
-    if (!text.trim() || sending) return
+    // Enter while dictating ends it and sends once the final words are in
+    if (sending || live.hold() || !text.trim()) return
     if (!profileId) return setError(tr("Adaugă întâi un cont în Jolty."))
     if (!cwd) return setError(tr("Deschide Jolty și alege întâi folderul proiectului."))
     setSending(true)
@@ -56,6 +58,8 @@ export function QuickEntry() {
       setSending(false)
     }
   }
+
+  const live = useLiveText(text, setText, ta, submit)
 
   return (
     <div
@@ -85,21 +89,25 @@ export function QuickEntry() {
         </select>
         <span className="quick-keys">{tr("Enter trimite · Esc închide")}</span>
       </div>
-      <textarea
-        ref={ta}
-        value={text}
-        rows={2}
-        placeholder={tr("Ce construim azi?")}
-        onChange={(e) => setText(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-            e.preventDefault()
-            void submit()
-          }
-        }}
-      />
+      <div className="live-field">
+        <textarea
+          ref={ta}
+          value={text}
+          className={live.view ? 'dictating' : undefined}
+          rows={2}
+          placeholder={tr("Ce construim azi?")}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+              e.preventDefault()
+              void submit()
+            }
+          }}
+        />
+        {live.view && <LiveWords text={text} view={live.view} field={ta} />}
+      </div>
       <div className="quick-bar">
-        <VoiceButton onText={(said) => setText((t) => (t && !/\s$/.test(t) ? `${t} ${said}` : t + said))} />
+        <VoiceButton target={live.target} />
         <span className={`quick-note ${error || toast?.error ? 'error' : ''}`} role="status">
           {error || toast?.text}
         </span>

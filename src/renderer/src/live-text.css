@@ -1,0 +1,54 @@
+/* live dictation (live-text.tsx): the box's text drawn over the box, lighter where the words are not decided yet */
+.live-field {
+  position: relative;
+}
+.quick-box .live-field {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.live-words {
+  position: absolute;
+  overflow: hidden;
+  pointer-events: none;
+  color: var(--white);
+}
+.live-words > div {
+  box-sizing: border-box;
+  border-style: solid;
+  border-color: transparent;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+.live-words span {
+  transition: opacity 0.28s var(--ease), color 0.28s var(--ease);
+}
+.live-words span.soft {
+  color: color-mix(in srgb, var(--volt) 30%, var(--white));
+  opacity: 0.55;
+  animation: live-word 0.2s var(--ease);
+}
+/* the box keeps its caret and its selection, only its letters come from the layer */
+textarea.dictating {
+  color: transparent !important;
+  caret-color: var(--white);
+}
+textarea.dictating::selection {
+  background: rgba(var(--volt-rgb), 0.35);
+  color: transparent;
+}
+@keyframes live-word {
+  from {
+    opacity: 0;
+  }
+}
+html.reduce-motion .live-words span {
+  transition: none;
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .live-words span {
+    transition: none;
+    animation: none;
+  }
+}

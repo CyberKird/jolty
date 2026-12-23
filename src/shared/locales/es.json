@@ -1884,6 +1884,8 @@
  "Folosește {tool} → {action}": "Usando {tool} → {action}",
  "Dictează: ține apăsat {key} cât vorbești, sau apasă aici, vorbește și apasă din nou": "Dictar: mantén pulsada {key} mientras hablas, o haz clic aquí, habla y haz clic de nuevo",
  "Prima dictare descarcă modelul: apasă o dată butonul cu microfonul.": "El primer dictado descarga el modelo: haz clic una vez en el botón del micrófono.",
+ "Cuvintele apar în timp ce vorbești": "Las palabras aparecen mientras hablas",
+ "Cele încă nesigure sunt mai șterse, iar la final textul se verifică o dată întreg. Placa video lucrează cât dictezi: oprește opțiunea dacă îți încetinește un joc.": "Las que aún pueden cambiar se ven más tenues y, al final, el texto entero se revisa una vez más. La tarjeta gráfica trabaja mientras dictas: desactiva la opción si ralentiza un juego.",
  "Dictare cu tasta apăsată": "Dictado con tecla mantenida",
  "Cu cursorul în câmpul de mesaj, ține apăsat {key} cât vorbești și eliberează: textul apare la cursor, transcris pe PC-ul tău. Alt+cifră și celelalte combinații merg ca înainte; Esc renunță.": "Con el cursor en el cuadro de mensaje, mantén pulsada {key} mientras hablas y suéltala: el texto aparece en el cursor, transcrito en tu PC. Alt+cifra y las demás combinaciones funcionan como antes; Esc cancela.",
  "Rânduri cu detalii în listă": "Filas con detalles en la lista",

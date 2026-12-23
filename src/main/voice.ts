@@ -1,6 +1,8 @@
 // Voice input: what you say into the composer's microphone, transcribed on this PC by whisper.cpp.
 // whisper-cli is built with Vulkan (.github/workflows/whisper.yml), so it runs on any GPU and falls back to the
-// CPU. The model, Whisper large-v3 turbo (as good as large-v3 for dictation, several times faster), is
+// CPU. whisper-live (voice-live.ts), built from the same source, keeps the model loaded while you dictate: the words show up while
+// you speak, and the final pass does not wait for a new load. Without it whisper-cli does the final pass alone.
+// The model, Whisper large-v3 turbo (as good as large-v3 for dictation, several times faster), is
 // downloaded once into the data folder.
 import { spawn } from 'child_process'
 import fs from 'fs'
@@ -8,6 +10,7 @@ import os from 'os'
 import path from 'path'
 import { app } from 'electron'
 import { dataDir } from './store'
+import { LiveWhisper, type Heard } from './voice-live'
 
 const MODEL = 'ggml-large-v3-turbo-q5_0.bin'
 const MODEL_URL = `https://huggingface.co/ggerganov/whisper.cpp/resolve/main/${MODEL}`
@@ -15,10 +18,37 @@ const MODEL_URL = `https://huggingface.co/ggerganov/whisper.cpp/resolve/main/${M
 export function exe(): string {
   return app.isPackaged ? path.join(process.resourcesPath, 'whisper', 'whisper-cli.exe') : path.resolve('build/whisper/whisper-cli.exe')
 }
+const liveExe = (): string => path.join(path.dirname(exe()), 'whisper-live.exe')
 const model = (): string => path.join(dataDir(), 'models', MODEL)
 
-export function status(): { engine: boolean; model: boolean; sizeMB: number } {
-  return { engine: fs.existsSync(exe()), model: fs.existsSync(model()), sizeMB: 574 }
+const resident = new LiveWhisper(liveExe, model)
+const canLive = (): boolean => fs.existsSync(liveExe()) && fs.existsSync(model())
+
+export function status(): { engine: boolean; model: boolean; sizeMB: number; live: boolean } {
+  return { engine: fs.existsSync(exe()), model: fs.existsSync(model()), sizeMB: 574, live: canLive() }
+}
+
+/** loads the model ahead of the first words; false when this build or this PC cannot keep it loaded */
+export async function warm(): Promise<boolean> {
+  if (!canLive()) return false
+  return resident.warm().then(
+    () => true,
+    () => false
+  )
+}
+
+/** one quick pass over the last seconds of a running dictation; undefined when it was dropped for a newer one or failed */
+export async function live(pcm: Uint8Array, lang: string, prompt: string): Promise<Heard | undefined> {
+  if (!canLive()) return undefined
+  return resident.hear(pcm, { live: true, lang, prompt }).catch(() => undefined)
+}
+
+export const stop = (): void => resident.stop()
+
+/** the samples of the renderer's own WAV: 16 kHz mono 16 bit after a 44 byte header */
+function samples(wav: Uint8Array): Uint8Array | undefined {
+  const b = Buffer.from(wav.buffer, wav.byteOffset, wav.length)
+  return b.toString('latin1', 36, 40) === 'data' && b.readUInt32LE(24) === 16000 && b.readUInt16LE(22) === 1 && b.readUInt16LE(34) === 16 ? wav.subarray(44) : undefined
 }
 
 let pulling: Promise<void> | undefined
@@ -63,6 +93,16 @@ export function download(progress: (done: number, total: number) => void): Promi
 /** a 16 kHz mono WAV from the renderer in, the text out */
 export async function transcribe(wav: Uint8Array, lang = 'auto'): Promise<string> {
   if (!fs.existsSync(exe()) || !fs.existsSync(model())) throw new Error('voice input is not set up')
+  // only when the live words already loaded the model: without them dictation costs and works exactly as whisper-cli alone
+  const pcm = resident.running ? samples(wav) : undefined
+  if (pcm) {
+    try {
+      return (await resident.hear(pcm, { live: false, lang })).text
+    } catch {
+      // the resident engine failed (out of video memory, a driver reset): whisper-cli starts from nothing
+      resident.stop()
+    }
+  }
   const file = path.join(os.tmpdir(), `jolty-voice-${process.pid}-${Date.now()}.wav`)
   fs.writeFileSync(file, wav)
   try {

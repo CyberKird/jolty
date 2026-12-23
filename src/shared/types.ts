@@ -438,6 +438,8 @@ export interface FileInfo {
 export interface AppSettings {
   /** hold Alt in the composer to dictate; 'alt' unless 'off' */
   pushToTalk?: 'alt' | 'off'
+  /** the words of a dictation show up in the message while you speak; on unless 'off' */
+  liveDictation?: 'on' | 'off'
   /** where Jolty keeps profiles, conversations and usage (read-only) */
   dataDir: string
   /** shows the computer's name in the chat header, before the folder */
@@ -828,10 +830,15 @@ export interface JoltyApi {
   }
   /** dictation in the composer: whisper.cpp on this PC */
   voice: {
-    status(): Promise<{ engine: boolean; model: boolean; sizeMB: number }>
+    /** live: this build can show the words while you speak */
+    status(): Promise<{ engine: boolean; model: boolean; sizeMB: number; live: boolean }>
     /** fetches the speech model once; progress comes as 'pull' events with tag 'whisper' */
     download(): Promise<void>
     transcribe(wav: Uint8Array, lang?: string): Promise<string>
+    /** loads the model ahead of the first words; false when it cannot stay loaded */
+    warm(): Promise<boolean>
+    /** one quick pass over a stretch of a running dictation (16 kHz mono, 16 bit); undefined when it was dropped or failed */
+    live(pcm: Uint8Array, lang: string, prompt: string): Promise<{ text: string; lang: string; ms: number } | undefined>
   }
   local: {
     hardware(): Promise<HardwareInfo>

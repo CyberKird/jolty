@@ -1882,6 +1882,8 @@
  "Folosește {tool} → {action}": "يستخدم {tool} → {action}",
  "Dictează: ține apăsat {key} cât vorbești, sau apasă aici, vorbește și apasă din nou": "إملاء: اضغط مع الاستمرار على {key} أثناء الكلام، أو انقر هنا وتحدّث ثم انقر مرة أخرى",
  "Prima dictare descarcă modelul: apasă o dată butonul cu microfonul.": "يُنزَّل النموذج عند أول إملاء: انقر زر الميكروفون مرة واحدة.",
+ "Cuvintele apar în timp ce vorbești": "تظهر الكلمات أثناء حديثك",
+ "Cele încă nesigure sunt mai șterse, iar la final textul se verifică o dată întreg. Placa video lucrează cât dictezi: oprește opțiunea dacă îți încetinește un joc.": "الكلمات التي قد تتغير تظهر باهتة، وفي النهاية يُراجَع النص كاملًا مرة أخرى. تعمل بطاقة الرسوميات أثناء الإملاء: أوقف الخيار إذا أبطأ لعبة.",
  "Dictare cu tasta apăsată": "إملاء بالضغط على مفتاح",
  "Cu cursorul în câmpul de mesaj, ține apăsat {key} cât vorbești și eliberează: textul apare la cursor, transcris pe PC-ul tău. Alt+cifră și celelalte combinații merg ca înainte; Esc renunță.": "والمؤشر داخل حقل الرسالة، اضغط مع الاستمرار على {key} أثناء الكلام ثم أفلته: يظهر النص عند المؤشر بعد تحويله إلى نص على جهازك. يعمل Alt+رقم وبقية التركيبات كما كانت؛ ويُلغي Esc العملية.",
  "Rânduri cu detalii în listă": "صفوف بتفاصيل في القائمة",

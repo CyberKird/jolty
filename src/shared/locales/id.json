@@ -1882,6 +1882,8 @@
  "Folosește {tool} → {action}": "Memakai {tool} → {action}",
  "Dictează: ține apăsat {key} cât vorbești, sau apasă aici, vorbește și apasă din nou": "Dikte: tahan {key} selama kamu bicara, atau klik di sini, bicara, lalu klik lagi",
  "Prima dictare descarcă modelul: apasă o dată butonul cu microfonul.": "Dikte pertama mengunduh model: klik tombol mikrofon satu kali.",
+ "Cuvintele apar în timp ce vorbești": "Kata muncul saat Anda berbicara",
+ "Cele încă nesigure sunt mai șterse, iar la final textul se verifică o dată întreg. Placa video lucrează cât dictezi: oprește opțiunea dacă îți încetinește un joc.": "Kata yang masih bisa berubah tampak lebih pudar, dan di akhir seluruh teks diperiksa sekali lagi. Kartu grafis bekerja selama Anda mendikte: matikan opsi ini jika memperlambat game.",
  "Dictare cu tasta apăsată": "Dikte dengan menahan tombol",
  "Cu cursorul în câmpul de mesaj, ține apăsat {key} cât vorbești și eliberează: textul apare la cursor, transcris pe PC-ul tău. Alt+cifră și celelalte combinații merg ca înainte; Esc renunță.": "Dengan kursor di kotak pesan, tahan {key} selama kamu bicara lalu lepaskan: teks muncul di kursor, ditranskripsikan di PC-mu. Alt+angka dan kombinasi lain berfungsi seperti sebelumnya; Esc membatalkan.",
  "Rânduri cu detalii în listă": "Baris dengan detail di daftar",

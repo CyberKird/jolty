@@ -1882,6 +1882,8 @@
  "Folosește {tool} → {action}": "{tool} → {action} を使用中",
  "Dictează: ține apăsat {key} cât vorbești, sau apasă aici, vorbește și apasă din nou": "音声入力: 話している間 {key} を押し続けるか、ここをクリックして話し、もう一度クリックします",
  "Prima dictare descarcă modelul: apasă o dată butonul cu microfonul.": "最初の音声入力ではモデルをダウンロードします。マイクのボタンを1回クリックしてください。",
+ "Cuvintele apar în timp ce vorbești": "話しながら文字を表示",
+ "Cele încă nesigure sunt mai șterse, iar la final textul se verifică o dată întreg. Placa video lucrează cât dictezi: oprește opțiunea dacă îți încetinește un joc.": "まだ確定していない言葉は薄く表示され、最後に全文をもう一度確認します。音声入力中はグラフィックカードが動作します。ゲームが重くなる場合はオフにしてください。",
  "Dictare cu tasta apăsată": "キー長押しで音声入力",
  "Cu cursorul în câmpul de mesaj, ține apăsat {key} cât vorbești și eliberează: textul apare la cursor, transcris pe PC-ul tău. Alt+cifră și celelalte combinații merg ca înainte; Esc renunță.": "メッセージ欄にカーソルがある状態で、話している間 {key} を押し続けて離します。テキストはあなたのPC上で文字起こしされ、カーソル位置に入ります。Alt+数字などの他の組み合わせはこれまでどおり動作し、Esc で取り消せます。",
  "Rânduri cu detalii în listă": "リストに詳細行を表示",

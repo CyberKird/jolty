@@ -1884,6 +1884,8 @@
  "Folosește {tool} → {action}": "{tool} → {action} इस्तेमाल हो रहा है",
  "Dictează: ține apăsat {key} cât vorbești, sau apasă aici, vorbește și apasă din nou": "बोलकर लिखें: बोलते समय {key} दबाए रखें, या यहाँ क्लिक करें, बोलें और फिर से क्लिक करें",
  "Prima dictare descarcă modelul: apasă o dată butonul cu microfonul.": "पहली बार बोलकर लिखने पर मॉडल डाउनलोड होता है: माइक्रोफ़ोन बटन पर एक बार क्लिक करें।",
+ "Cuvintele apar în timp ce vorbești": "बोलते समय शब्द दिखें",
+ "Cele încă nesigure sunt mai șterse, iar la final textul se verifică o dată întreg. Placa video lucrează cât dictezi: oprește opțiunea dacă îți încetinește un joc.": "जो शब्द अभी बदल सकते हैं वे हल्के दिखते हैं, और अंत में पूरा टेक्स्ट एक बार फिर जाँचा जाता है। बोलकर लिखते समय ग्राफ़िक्स कार्ड काम करता है: अगर कोई गेम धीमा हो तो इसे बंद करें।",
  "Dictare cu tasta apăsată": "कुंजी दबाए रखकर बोलकर लिखें",
  "Cu cursorul în câmpul de mesaj, ține apăsat {key} cât vorbești și eliberează: textul apare la cursor, transcris pe PC-ul tău. Alt+cifră și celelalte combinații merg ca înainte; Esc renunță.": "कर्सर को संदेश बॉक्स में रखकर, बोलते समय {key} दबाए रखें और फिर छोड़ दें: आपके PC पर टेक्स्ट में बदलकर शब्द कर्सर की जगह आ जाते हैं। Alt+अंक और बाकी संयोजन पहले की तरह काम करते हैं; Esc रद्द करता है।",
  "Rânduri cu detalii în listă": "सूची में विवरण वाली पंक्तियाँ",

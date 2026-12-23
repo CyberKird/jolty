@@ -3,7 +3,7 @@ import { Spin } from './Spin'
 import { useEffect, useRef, type RefObject } from 'react'
 import { tr } from '@shared/i18n'
 import { PTT_HOLD_MS, pttStep, type PttEvent, type PttState } from '@shared/ptt'
-import { useDictation } from '../dictation'
+import { useDictation, type DictationTarget } from '../dictation'
 import { useStore } from '../store'
 import './composer-status.css'
 
@@ -13,10 +13,10 @@ export const PTT_KEY_LABEL = MAC ? '⌥' : 'Alt'
 
 /**
  * Dictation: click, talk, click again (Esc drops it); or, with `field` and `ptt`, hold Alt while that field has the focus and let go
- * to stop. The words land at the cursor, transcribed on this PC by Whisper; nothing leaves it. The first use asks to fetch the model once.
+ * to stop. The words land at the cursor while you talk, transcribed on this PC by Whisper; nothing leaves it. The first use asks to fetch the model once.
  */
-export function VoiceButton({ onText, field, ptt }: { onText: (text: string) => void; field?: RefObject<HTMLTextAreaElement | null>; ptt?: boolean }) {
-  const dict = useDictation(onText)
+export function VoiceButton({ target, field, ptt }: { target: DictationTarget; field?: RefObject<HTMLTextAreaElement | null>; ptt?: boolean }) {
+  const dict = useDictation(target)
   const { state, secs } = dict
   const pull = useStore((s) => s.pulls.whisper)
   const latest = useRef(dict)
