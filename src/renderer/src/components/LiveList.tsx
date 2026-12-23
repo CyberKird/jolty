@@ -1,7 +1,7 @@
 import { Check, CircleAlert, GitBranch, GitMerge, X } from 'lucide-react'
 import { useMemo } from 'react'
 import { api, basename, liveRows, useStore } from '../store'
-import { attentionCount, nextAttention } from '@shared/live'
+import { attentionCount, LEAD_NAME, nextAttention } from '@shared/live'
 import { keyLabels } from '@shared/shortcuts'
 import { copyItem, showMenu } from './ContextMenu'
 import { BranchButton, openMerge } from './MergePanel'
@@ -38,7 +38,7 @@ export function LiveList() {
         </span>
         {need > 0 && <button type="button" className="label live-need" onClick={() => setPage('inbox')} title={`${tr("Conversații care așteaptă un răspuns sau au terminat și nu le-ai văzut")}\n${tr("Deschide pagina „Te așteaptă”")}`}>{need === 1 ? tr("1 așteaptă după tine") : tr("{n} așteaptă după tine", { n: need })}</button>}
       </div>
-      {rows.map(({ session: s, state, depth }, i) => {
+      {rows.map(({ session: s, state, depth, lead }, i) => {
         const profile = profiles.find((p) => p.id === s.profileId)
         const step = plans[s.id]?.find((x) => x.status === 'active')?.text
         const kids = state === 'leading' ? rows.filter((r) => r.session.parentId === s.id).length : 0
@@ -74,8 +74,9 @@ export function LiveList() {
             <span className="live-text">
               <span className="live-title">
                 <BranchButton s={s} />
-                <span className="ellipsis">{s.title}</span>
+                <span className="ellipsis">{lead ? LEAD_NAME : s.title}</span>
               </span>
+              {lead && <span className="lead-own ellipsis">{s.title}</span>}
               <span className="live-sub ellipsis" style={{ ['--c' as string]: profile?.color }}>
                 {state === 'waiting' ? tr("Așteaptă aprobarea ta") : state === 'done' ? tr("Gata") : state === 'leading' ? awaitingText(Math.max(kids, 1)) : tr("Rulează")}
                 {detail ? ` · ${detail}` : ''}

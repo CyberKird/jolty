@@ -10,6 +10,7 @@ import { BranchButton, openMerge } from './MergePanel'
 import { Elapsed } from './Elapsed'
 import { useAwaiting } from './WorkStatus'
 import { awaitingText } from '@shared/lead-wake'
+import { LEAD_NAME } from '@shared/live'
 import { useRowSub, useSubtitlesOn } from './useRowSub'
 import './row-sub.css'
 
@@ -47,7 +48,7 @@ export function SessionRow({ s, onRemove }: { s: SessionMeta; onRemove: (id: str
 
   return (
     <div
-      className={`session-item ${active ? 'active' : ''} ${line ? 'has-sub' : ''} ${state ?? ''}`}
+      className={`session-item ${active ? 'active' : ''} ${line || awaiting ? 'has-sub' : ''} ${state ?? ''}`}
       onClick={() => void openSession(s.id)}
       onContextMenu={(e) =>
         showMenu(e, [
@@ -91,10 +92,10 @@ export function SessionRow({ s, onRemove }: { s: SessionMeta; onRemove: (id: str
           onBlur={(e) => void rename(e.currentTarget.value)}
         />
       ) : (
-        <span className="title" onDoubleClick={() => setRenaming(true)}>
+        <span className="title" title={awaiting ? s.title : undefined} onDoubleClick={() => setRenaming(true)}>
           {s.temporary && <MessageSquareDashed size={11} className="temp-mark" aria-label={tr("Temporar")} />}
           {s.pinned && <Pin size={11} className="pin-mark" aria-label={tr("Fixată")} />}
-          {s.title}
+          {awaiting ? LEAD_NAME : s.title}
         </span>
       )}
       <span className="when">{state === 'running' && sub.since ? <Elapsed since={sub.since} /> : timeAgo(s.updatedAt)}</span>
@@ -120,6 +121,11 @@ export function SessionRow({ s, onRemove }: { s: SessionMeta; onRemove: (id: str
       >
         <Trash2 size={13} />
       </button>
+      {awaiting > 0 && !renaming && (
+        <span className="lead-own" title={s.title} onDoubleClick={() => setRenaming(true)}>
+          {s.title}
+        </span>
+      )}
       {line && (
         <span className="row-sub" title={line}>
           {line}

@@ -40,3 +40,18 @@
   margin-inline: -1.5px;
   color: var(--volt);
 }
+/* a chat whose sessions are working is named "Lead agent": its own title stands right under that name */
+.lead-own {
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--grey);
+}
+.session-item .lead-own {
+  order: 98;
+  flex: 1 1 100%;
+  min-width: 0;
+  padding-inline-start: 17px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
