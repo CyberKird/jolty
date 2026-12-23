@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { modelScore } from '../src/shared/scores'
-import { mergeAccountModels, parseAccountModels } from '../src/shared/claude-models'
+import { mergeAccountModels, newestOpus, parseAccountModels } from '../src/shared/claude-models'
 
 const eff = { low: { supported: true }, medium: { supported: true }, high: { supported: true }, xhigh: { supported: true }, max: { supported: true } }
 const account = parseAccountModels({
@@ -89,4 +89,14 @@ test('a score of an older version is shown as an estimate, never as the new mode
   assert.equal(later?.measured, '5.1')
   const noNumber = modelScore(profile, { id: 'fable', label: 'Fable' })
   assert.equal(noNumber?.measured, undefined, 'no version to compare: nothing is claimed')
+})
+
+test('hard jobs follow the newest Opus, the lead account first, with no version written in the rule', () => {
+  const m = (profileId: string, model: string, label: string) => ({ profileId, model, label })
+  const list = [m('a', 'claude-opus-4-1-20250805', 'Opus 4.1'), m('a', 'claude-opus-9-10', 'Opus 9.10'), m('a', 'claude-opus-9-9', 'Opus 9.9'), m('b', 'claude-opus-12', 'Opus 12'), m('b', 'claude-sonnet-20', 'Sonnet 20')]
+  assert.equal(newestOpus(list, 'a')?.label, 'Opus 9.10')
+  assert.equal(newestOpus(list, 'none')?.label, 'Opus 12')
+  assert.equal(newestOpus(list)?.label, 'Opus 12')
+  assert.equal(newestOpus([m('a', 'opus', 'Opus'), m('a', 'claude-opus-5-6', 'claude-opus-5-6')], 'a')?.model, 'claude-opus-5-6')
+  assert.equal(newestOpus([m('a', 'claude-sonnet-20', 'Sonnet 20')], 'a'), undefined)
 })

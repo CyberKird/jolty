@@ -33,6 +33,7 @@ import { sendBugReport } from './bug-report'
 import * as diag from './diag'
 import { absorbDiskFull, diskProblem, onDiskProblem } from './disk'
 import * as care from './housekeeping'
+import { sweep as sweepCheckpoints } from './checkpoints'
 import { clearBrowserData, confirmWipe, wipeIfRequested } from './wipe'
 import * as useTime from './use-time'
 import * as obsidian from './obsidian'
@@ -750,6 +751,7 @@ if (!app.requestSingleInstanceLock()) {
     if (process.env.JOLTY_TEST && !store.loadSettings().seenVersion) store.saveSettings({ seenVersion: __JOLTY_VERSION__ })
     if (!process.env.JOLTY_TEST) {
       setTimeout(() => void store.shrinkTranscripts(isFat), 10000)
+      setTimeout(() => void sweepCheckpoints(store.dataDir()), 20000)
     }
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow()

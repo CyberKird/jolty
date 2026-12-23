@@ -4,6 +4,7 @@ import { isAcp } from '@shared/types'
 import { MODES, useAllModels } from '../components/ModelPicker'
 import { api, useStore } from '../store'
 import { tr } from '@shared/i18n'
+import { newestOpus } from '@shared/claude-models'
 import { Select } from '../components/Select'
 
 /** How the sessions a chat starts for the parts of a job begin: their permissions and the browser. */
@@ -17,7 +18,7 @@ export function ChildSessionsSettings({ s, setS }: { s: AppSettings; setS: (s: A
     const next = { ...s.childModels, [kind]: value ? { profileId, model: rest.join('|') } : undefined }
     setS(await api.app.saveSettings({ childModels: next }))
   }
-  const opus = groups.flatMap((g) => g.models).find((m) => /opus/i.test(`${m.id} ${m.label}`))
+  const opus = newestOpus(groups.flatMap((g) => g.models.map((m) => ({ profileId: g.profile.id, model: m.id, label: m.label, efforts: m.efforts }))))
   const efforts = opus?.efforts?.length ? opus.efforts : ['low', 'medium', 'high', 'max']
   const modelSelect = (kind: 'simple' | 'hard', label: string) => (
     <div className="field" style={{ marginTop: 10 }}>
@@ -64,9 +65,10 @@ export function ChildSessionsSettings({ s, setS }: { s: AppSettings; setS: (s: A
       <label className="row" style={{ marginTop: 10, cursor: 'pointer' }}>
         <input type="checkbox" checked={s.childOpus === true} onChange={async (e) => setS(await api.app.saveSettings({ childOpus: e.target.checked }))} />
         <span>
-          {tr("Sarcinile grele merg la Opus 5.5")}
+          {tr("Sarcinile grele merg la cel mai nou Opus")}
           <span className="muted small" style={{ display: 'block' }}>
-            {tr("Când chatul pornește o sesiune pentru o sarcină grea, ea rulează pe Opus 5.5, cu nivelul de gândire ales aici. Se folosește contul chatului, dacă are Opus. Are prioritate față de „Sarcini grele” de mai sus.")}
+            {tr("Când chatul pornește o sesiune pentru o sarcină grea, ea rulează pe cel mai nou Opus disponibil, cu nivelul de gândire ales aici. Se folosește contul chatului, dacă are Opus. Are prioritate față de „Sarcini grele” de mai sus.")}
+              {opus && ` ${tr("Acum: {model}.", { model: opus.label })}`}
           </span>
         </span>
       </label>
