@@ -26,12 +26,13 @@ import type { BackupEntry } from '@shared/backup'
 import type { DeliveryState, OutMessage } from '@shared/outbox'
 import { reduceCompaction, settleCompaction, type CompactState } from '@shared/compaction'
 import type { ClaudeResets, ClaudeWebInfo } from '@shared/claude-resets'
+import { seenWith, type TurnOutcome } from '@shared/inbox'
 import { noteStamp } from './turn-stamps'
 import { isWhole, keepTranscripts, markWhole, noteOpened } from './transcript-keep'
 
 export const api = (window as unknown as { jolty: JoltyApi }).jolty
 
-export type Page = 'chat' | 'library' | 'import' | 'accounts' | 'local' | 'usage' | 'schedules' | 'skills' | 'system' | 'settings'
+export type Page = 'chat' | 'inbox' | 'library' | 'import' | 'accounts' | 'local' | 'usage' | 'schedules' | 'skills' | 'system' | 'settings'
 
 export interface Draft {
   toolId: string
@@ -73,6 +74,9 @@ interface State {
   /** conversations that finished while the user was elsewhere, until opened or dismissed */
   unseen: Record<string, true>
   dismissUnseen(id: string): void
+  /** how the conversations nobody has looked at yet ended, kept by the main process across restarts */
+  outcomes: Record<string, TurnOutcome>
+  loadOutcomes(): Promise<void>
   drafts: Record<string, Record<string, Draft>>
   plans: Record<string, PlanStep[]>
   /** the item a list without calls in the transcript (Codex, ACP) is shown under, in the conversation */
@@ -202,6 +206,11 @@ export const useStore = create<State>((set, get) => ({
   permissions: {},
   unseen: {},
   dismissUnseen: (id) => set((s) => (s.unseen[id] ? { unseen: Object.fromEntries(Object.entries(s.unseen).filter(([k]) => k !== id)) as Record<string, true> } : s)),
+  outcomes: {},
+  loadOutcomes: async () => {
+    const outcomes = await api.sessions.outcomes().catch(() => undefined)
+    if (outcomes) set({ outcomes })
+  },
   drafts: {},
   plans: {},
   planAt: {},
@@ -306,7 +315,7 @@ export const useStore = create<State>((set, get) => ({
     const history = id && !(get().transcripts[id] && isWhole(id)) ? api.sessions.history(id) : undefined
     if (history) await Promise.race([history.then(() => undefined, () => undefined), new Promise((r) => setTimeout(r, 150))])
     if (get().activeId !== id || get().page !== 'chat') swapPage(() => set({ activeId: id, page: 'chat' }))
-    if (id && get().unseen[id]) void api.sessions.seen(id).catch(() => undefined)
+    if (id && (get().unseen[id] || seenWith(id, get().sessions, get().outcomes).length)) void api.sessions.seen(id).catch(() => undefined)
     if (id) get().dismissUnseen(id)
     if (id) noteOpened(id)
     if (id && history) {
@@ -386,7 +395,7 @@ export const useStore = create<State>((set, get) => ({
           // finished while the user looks at something else: it stays in the Live list until opened
           if (prev === 'running' && (get().activeId !== e.sessionId || get().page !== 'chat')) set((s) => ({ unseen: { ...s.unseen, [e.sessionId]: true } }))
           // finished while this device shows it: the other devices (PC, phones) do not keep it as "not seen" either
-          else if (prev === 'running' && !document.hidden) void api.sessions.seen(e.sessionId).catch(() => undefined)
+          else if (prev === 'running' && !document.hidden) void api.sessions.seen(e.sessionId, !document.documentElement.classList.contains('remote')).catch(() => undefined)
           void get().loadSessions()
           const profile = get().profiles.find((p) => p.id === get().sessions.find((x) => x.id === e.sessionId)?.profileId)
           if (profile) refreshLimitsSoon(profile)
@@ -396,6 +405,9 @@ export const useStore = create<State>((set, get) => ({
       // another device (or this one) looked at the result: it leaves Live here too
       case 'seen':
         get().dismissUnseen(e.sessionId)
+        return
+      case 'outcomes':
+        set((s) => ({ outcomes: Object.fromEntries(Object.entries({ ...s.outcomes, ...e.set }).filter((x): x is [string, TurnOutcome] => Boolean(x[1]))) }))
         return
       case 'focus':
         void get().openSession(e.open)

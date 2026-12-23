@@ -310,7 +310,7 @@ export function PermissionCard({ req, onDecide: decideNow }: { req: PermissionRe
   return (
     <div className="permission" data-state={leaving ? 'closed' : 'open'} role="alertdialog" aria-label={tr("Cerere de aprobare")}>
       <div className="row" style={{ alignItems: 'baseline', marginBottom: 6 }}>
-        <div className="permission-title">{isPlan ? 'Aprobi planul?' : tr("Permiți?")}</div>
+        <div className="permission-title">{isPlan ? tr("Aprobi planul?") : tr("Permiți?")}</div>
         <span className="tag volt">{toolVerb(req.toolName)}</span>
       </div>
       <div className="target">{req.title.replace(/^\$ /, '$ ')}</div>
@@ -329,7 +329,7 @@ export function PermissionCard({ req, onDecide: decideNow }: { req: PermissionRe
       )}
       <div className="row">
         <button className="btn primary" onClick={() => onDecide('allow')}>
-          {isPlan ? tr("Aprobă planul") : 'Permite'}
+          {isPlan ? tr("Aprobă planul") : tr("Permite")}
         </button>
         {req.canAllowForSession && (
           <button className="btn" onClick={() => onDecide('allowSession')}>
@@ -346,7 +346,7 @@ export function PermissionCard({ req, onDecide: decideNow }: { req: PermissionRe
 }
 
 /** A question with choices from the agent (AskUserQuestion, ask_user): options, a typed answer, dismiss or send. */
-export function QuestionCard({ req, onAnswer }: { req: PermissionRequest; onAnswer: (answers: Record<string, string> | undefined) => void }) {
+export function QuestionCard({ req, onAnswer, ownKeys }: { req: PermissionRequest; /** the number keys and Enter work only with the focus in this card (several cards on one page) */ ownKeys?: boolean; onAnswer: (answers: Record<string, string> | undefined) => void }) {
   const questions = req.questions || []
   const [picked, setPicked] = useState<string[][]>(() => questions.map(() => []))
   const [typed, setTyped] = useState<string[]>(() => questions.map(() => ''))
@@ -381,6 +381,7 @@ export function QuestionCard({ req, onAnswer }: { req: PermissionRequest; onAnsw
       if (leaving || e.ctrlKey || e.metaKey || e.altKey) return
       const el = document.activeElement as HTMLElement | null
       const inCard = Boolean(el && rootRef.current?.contains(el))
+      if (ownKeys && !inCard) return
       if (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && !(inCard && e.key === 'Enter')) return
       if (el?.isContentEditable) return
       if (e.key === 'Enter' && (inCard || !el || el === document.body)) {

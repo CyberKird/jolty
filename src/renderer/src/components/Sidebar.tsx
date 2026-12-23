@@ -1,4 +1,4 @@
-import { BarChart3, CalendarClock, Cpu, Download, Images, KeyRound, Monitor, Plus, Puzzle, RefreshCw, Search, Settings, ShieldCheck } from 'lucide-react'
+import { BarChart3, CalendarClock, Cpu, Download, Images, Inbox, KeyRound, Monitor, Plus, Puzzle, RefreshCw, Search, Settings, ShieldCheck } from 'lucide-react'
 import { BugReportButton } from './BugReport'
 import { MergeHost } from './MergePanel'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -8,6 +8,7 @@ import { api, basename, fmtTokens, fmtUsd, levelColor, refreshLimitsSoon, resetI
 import { dragShield } from '../dragShield'
 import { pathItems, showMenu } from './ContextMenu'
 import { MOVE_HINT, useProfileDrag } from '../pages/Accounts'
+import { InboxBadge } from './InboxBadge'
 import { LiveList } from './LiveList'
 import { SessionRow } from './SessionRow'
 import { CHUNK, LazyRows } from './LazyRows'
@@ -346,6 +347,7 @@ function AccountChip() {
 }
 
 const NAV: { id: Page; label: string; icon: typeof Plus }[] = [
+  { id: 'inbox', label: tr("Te așteaptă"), icon: Inbox },
   { id: 'import', label: tr("Importă sesiuni"), icon: Download },
   { id: 'accounts', label: tr("Conturi și chei"), icon: KeyRound },
   { id: 'local', label: tr("Modele locale"), icon: Cpu },
@@ -357,8 +359,8 @@ const NAV: { id: Page; label: string; icon: typeof Plus }[] = [
   { id: 'settings', label: tr("Setări"), icon: Settings }
 ]
 
-/** A list the user reorders by dragging (or Alt+Up/Down), remembered under `storeKey`; ids not seen before go last, in their natural order. */
-function useOrder(storeKey: string, natural: string[]): [string[], (from: string, to: string) => void] {
+/** A list the user reorders by dragging (or Alt+Up/Down), remembered under `storeKey`; ids not seen before go last, in their natural order (`first`: that one goes first). */
+function useOrder(storeKey: string, natural: string[], first?: string): [string[], (from: string, to: string) => void] {
   const [saved, setSaved] = useState<string[]>(() => {
     try {
       const v: unknown = JSON.parse(localStorage.getItem(storeKey) || '[]')
@@ -368,7 +370,8 @@ function useOrder(storeKey: string, natural: string[]): [string[], (from: string
     }
   })
   const rank = new Map(saved.map((id, i) => [id, i]))
-  const ordered = [...natural].sort((a, b) => (rank.get(a) ?? Infinity) - (rank.get(b) ?? Infinity))
+  const at = (id: string): number => rank.get(id) ?? (id === first ? -1 : natural.length + saved.length)
+  const ordered = [...natural].sort((a, b) => at(a) - at(b))
   const move = (from: string, to: string): void => {
     const list = [...ordered]
     const i = list.indexOf(from)
@@ -466,7 +469,7 @@ export function Sidebar() {
     toast(tr("Conversația a fost scoasă din Jolty"), false, temporary ? undefined : { label: tr("Anulează"), run: () => reopenClosed(id, wasActive) })
   }
 
-  const [navIds, moveNav] = useOrder('jolty.navOrder', NAV.map((n) => n.id))
+  const [navIds, moveNav] = useOrder('jolty.navOrder', NAV.map((n) => n.id), 'inbox')
   // the last answer is kept: asking Ollama takes a moment, and the page would push the list down at every start
   const [localOn, setLocalOn] = useState(() => localStorage.getItem('jolty.localPage') === '1')
   useEffect(() => {
@@ -569,6 +572,7 @@ export function Sidebar() {
         {nav.map((n) => (
           <button key={n.id} className={`nav-item ${page === n.id ? 'active' : ''}`} onClick={() => setPage(n.id)} title={MOVE_HINT} {...navDrag(n.id)}>
             <n.icon size={15} strokeWidth={1.6} /> {n.label}
+            {n.id === 'inbox' && <InboxBadge />}
             {n.id === 'skills' && skillsAttention ? (
               <span className="count nav-alert" title={trn("{n} skilluri cer atenție", skillsAttention, undefined, { one: "{n} skill cere atenție", many: "{n} de skilluri cer atenție" })}>
                 {skillsAttention}

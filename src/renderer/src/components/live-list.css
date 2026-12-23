@@ -6,12 +6,20 @@
 }
 .live-need {
   min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
   margin-inline-start: 10px;
   letter-spacing: 0.06em;
   color: var(--warning);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.live-need:is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .live-head-count {
   flex: none;

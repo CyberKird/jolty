@@ -38,6 +38,10 @@ test('a lead that waits for its running sessions stays in Live, above the sessio
   // once its sessions are idle the lead is an ordinary finished chat again, and nothing else holds it
   const after = liveRows({ sessions: [sess('lead', 1), sess('kid', 2, 'lead')], status: {}, permissions: {}, unseen: { lead: true } })
   assert.deepEqual(after.map((r) => [r.session.id, r.state]), [['lead', 'done']])
+  // named "Lead agent" only while its sessions work, whatever the lead itself does
+  assert.deepEqual(rows.filter((r) => r.lead).map((r) => r.session.id), ['lead'])
+  assert.ok(liveRows({ sessions: [sess('lead', 1), sess('kid', 2, 'lead')], status: { lead: 'running', kid: 'running' }, permissions: {}, unseen: {} })[0].lead)
+  assert.ok(!after[0].lead)
   // an answer the lead needs from the user still comes first
   const ask = liveRows({ sessions: [sess('lead', 1), sess('kid', 2, 'lead'), sess('solo', 3)], status: { kid: 'running', solo: 'running' }, permissions: { lead: [{ id: 'p', title: 'x' } as never] }, unseen: {} })
   assert.equal(ask[0].state, 'waiting')

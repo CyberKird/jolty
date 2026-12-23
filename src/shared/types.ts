@@ -1,5 +1,6 @@
 // Types shared by the main process, the preload bridge and the renderer.
 import type { CompactEvent } from './compaction'
+import type { TurnOutcome } from './inbox'
 import type { LimitStop, LimitTarget } from './limit-stop'
 import type { DeliveryState } from './outbox'
 import type { ScheduledTask, TaskInput } from './schedule'
@@ -423,6 +424,8 @@ export type ChatEvent =
   | { type: 'sessionsChanged' }
   /** a device looked at a finished conversation: it leaves the Live list on every device */
   | { type: 'seen'; sessionId: string }
+  /** how conversations nobody has looked at ended (null: looked at, or gone): the "Waiting for you" page */
+  | { type: 'outcomes'; set: Record<string, TurnOutcome | null> }
   /** a preference was saved: every window and phone reads the settings again */
   | { type: 'settingsChanged' }
   /** Jolty's files cannot be saved (once per outage): the disk is full, or the data folder cannot be written */
@@ -854,7 +857,10 @@ export interface JoltyApi {
     /** removed this run, newest first */
     closed(): Promise<ClosedSession[]>
     /** tells every device that a finished conversation was looked at (it leaves Live everywhere) */
-    seen(id: string): Promise<void>
+    /** `onScreen`: it finished in the open window, not opened by the user; with nobody at the PC it stays on the "Waiting for you" page */
+    seen(id: string | string[], onScreen?: boolean): Promise<void>
+    /** how the conversations nobody has looked at yet ended */
+    outcomes(): Promise<Record<string, TurnOutcome>>
     /** brings back a removed conversation (the newest when no id) */
     restore(sessionId?: string): Promise<SessionMeta>
     /** a throwaway read-only chat beside this one, primed with a short brief of it (shown to the user as `brief`) */

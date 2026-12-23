@@ -1,6 +1,7 @@
 import { Code2, ExternalLink, Eye, FileDiff as DiffIcon, FolderTree, Globe, ListChecks, RotateCw, SquareTerminal, X, type LucideIcon } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import type { ChatItem, FileDiff, PermissionRequest, PlanStep, SessionMeta } from '@shared/types'
+import type { ChatItem, PermissionRequest, PlanStep, SessionMeta } from '@shared/types'
+import { changesOf, relPath, type Change } from '@shared/changes'
 import { clock } from '@shared/eta'
 import { dragShield } from '../dragShield'
 import { api, basename, useStore, type Draft } from '../store'
@@ -101,13 +102,6 @@ interface FileCell {
   created: boolean
   hot: boolean
   last: number
-}
-
-function relPath(p: string, cwd: string): string {
-  const norm = (s: string): string => s.replace(/\\/g, '/').replace(/\/+$/, '')
-  const a = norm(p)
-  const b = norm(cwd)
-  return a.toLowerCase().startsWith(b.toLowerCase() + '/') ? a.slice(b.length + 1) : a.replace(/^\/+/, '')
 }
 
 /** A path shown relative to the project, back to the full path the menu actions need. */
@@ -280,35 +274,6 @@ function PlanView({ steps }: { steps: PlanStep[] }) {
 // ---------------------------------------------------------------------------
 // Changes: every file the agent touched, with its diff, like Claude Code's diff pane
 // ---------------------------------------------------------------------------
-interface Change {
-  path: string
-  kind: FileDiff['kind']
-  add: number
-  del: number
-  diffs: FileDiff[]
-}
-
-function changesOf(items: ChatItem[], cwd: string): Change[] {
-  const m = new Map<string, Change>()
-  for (const it of items) {
-    if (it.kind !== 'tool' || it.status === 'error') continue
-    for (const d of it.diffs || []) {
-      const path = relPath(d.path, cwd)
-      const c = m.get(path) || { path, kind: d.kind, add: 0, del: 0, diffs: [] }
-      if (d.kind === 'delete') c.kind = 'delete'
-      for (const l of d.diff.split('\n')) {
-        if (l.startsWith('+') && !l.startsWith('+++')) c.add++
-        else if (l.startsWith('-') && !l.startsWith('---')) c.del++
-      }
-      c.diffs.push({ ...d, path })
-      // most recently touched file first
-      m.delete(path)
-      m.set(path, c)
-    }
-  }
-  return [...m.values()].reverse()
-}
-
 function ChangesView({ changes, cwd, review, onSend, onClear }: { changes: Change[]; cwd: string; review: DiffReview; onSend: () => void; onClear: () => void }) {
   const [open, setOpen] = useState<string>()
   const noted = review.comments.length

@@ -6,13 +6,19 @@ export interface LiveRow {
   state: LiveState
   /** 1 for a session started by a lead that is in the list too */
   depth: number
+  /** sessions this chat started are working now: the row is named LEAD_NAME, with its own title under it */
+  lead: boolean
 }
+
+/** The name of a chat while the sessions it split its work into are running; a term of its own, the same in every language. */
+export const LEAD_NAME = 'Lead agent'
 
 interface LiveInput {
   sessions: Pick<SessionMeta, 'id' | 'parentId' | 'createdAt'>[]
   status: Record<string, 'idle' | 'running' | 'error'>
   permissions: Record<string, PermissionRequest[]>
-  unseen: Record<string, true>
+  /** finished and not looked at yet: only the ids count */
+  unseen: Record<string, unknown>
 }
 
 /**
@@ -20,9 +26,9 @@ interface LiveInput {
  * sessions it started still work: it must stay in sight, the user may ask it for progress or give it a prompt), then working,
  * then finished and not yet looked at. Order inside a group is by start, so rows do not jump while they work; sessions a lead started follow it.
  */
-export function liveRows<S extends LiveInput['sessions'][number]>(s: Omit<LiveInput, 'sessions'> & { sessions: S[] }): { session: S; state: LiveState; depth: number }[] {
+export function liveRows<S extends LiveInput['sessions'][number]>(s: Omit<LiveInput, 'sessions'> & { sessions: S[] }): { session: S; state: LiveState; depth: number; lead: boolean }[] {
   const rank = { waiting: 0, leading: 1, running: 2, done: 3 }
-  type Row = { session: S; state: LiveState; depth: number }
+  type Row = { session: S; state: LiveState; depth: number; lead: boolean }
   const rows: Row[] = []
   const leads = new Set(s.sessions.filter((k) => k.parentId && s.status[k.id] === 'running').map((k) => k.parentId))
   for (const session of s.sessions) {
@@ -35,7 +41,7 @@ export function liveRows<S extends LiveInput['sessions'][number]>(s: Omit<LiveIn
           : s.unseen[session.id]
             ? 'done'
             : undefined
-    if (state) rows.push({ session, state, depth: 0 })
+    if (state) rows.push({ session, state, depth: 0, lead: leads.has(session.id) })
   }
   const ids = new Set(rows.map((r) => r.session.id))
   const byStart = (a: Row, b: Row): number => rank[a.state] - rank[b.state] || a.session.createdAt - b.session.createdAt

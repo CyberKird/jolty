@@ -9,6 +9,7 @@ import { execFile } from 'child_process'
 import os from 'os'
 import type { ChatEvent, PowerAction, PowerPlan, PowerState, RateLimitSnapshot } from '@shared/types'
 import { tr } from '@shared/i18n'
+import { isLimitError } from '@shared/limit-stop'
 import { ACTION_WHAT, DEFAULT_PLAN, DESTRUCTIVE, dueAt, sanitizePlan } from '@shared/power'
 
 export const GRACE_MS = 30_000
@@ -32,8 +33,6 @@ export interface PowerHost {
   /** keeps the machine from going to sleep while on */
   keepAwake(on: boolean): void
 }
-
-const USAGE_ERROR = /rate.?limit|usage limit|limit reached|quota|limite|too many requests|429|out of (usage|credits)/i
 
 export class PowerGuard {
   armed = false
@@ -100,7 +99,7 @@ export class PowerGuard {
       return
     }
     if (status === 'error') this.lastError = error || 'error'
-    if (status === 'error' && error && USAGE_ERROR.test(error)) this.usageHit = true
+    if (status === 'error' && error && isLimitError(error)) this.usageHit = true
     this.check()
   }
 

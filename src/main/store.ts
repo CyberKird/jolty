@@ -7,6 +7,7 @@ import { pickReading } from '@shared/limits'
 import type { ScheduledTask } from '@shared/schedule'
 import type { ClaudeResets } from '@shared/claude-resets'
 import type { SeenFile } from './model-watch-core'
+import type { OutcomeFile } from './outcomes'
 import { slimTranscript } from './transcript-slim'
 import { appendLines, forgetUnsaved, saveFile, unsavedTail, unsavedText } from './disk'
 
@@ -186,6 +187,10 @@ export function saveSessions(sessions: SessionMeta[]): void {
   sessionList = undefined
   writeJson('sessions.json', sessions)
 }
+
+/** how the conversations nobody has looked at yet ended, and the turns under way (outcomes.ts) */
+export const loadOutcomes = (): OutcomeFile => readJson<OutcomeFile>('outcomes.json', { outcomes: {}, running: {} })
+export const saveOutcomes = (f: OutcomeFile): void => writeJson('outcomes.json', f, false)
 
 export { slimTranscript }
 

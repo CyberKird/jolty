@@ -12,7 +12,8 @@ import { sameProvider } from '@shared/provider'
 import { asksEffort, chosenEffort } from '@shared/effort-choice'
 import { api, basename, compactBefore, compactFirst, ENGINE_LABEL, errMsg, levelColor, resetIn, setCompactFirst, timeAgo, useStore } from '../store'
 import { ChatImage } from './ImageViewer'
-import { MessageItem, PermissionCard, QuestionCard } from './Messages'
+import { MessageItem } from './Messages'
+import { RequestCard } from './RequestCard'
 import { DeliveryLine, MessageDelivery } from './DeliveryLine'
 import { useCompactAhead } from './useCompactAhead'
 import { usePrepare } from './usePrepare'
@@ -1024,11 +1025,7 @@ export function ChatView({ session }: { session: SessionMeta }) {
             )
           })}
           {perms?.map((r) => (
-            r.questions?.length ? (
-              <QuestionCard key={r.id} req={r} onAnswer={(answers) => void api.sessions.respond(session.id, r.id, answers ? 'allow' : 'deny', answers)} />
-            ) : (
-              <PermissionCard key={r.id} req={r} onDecide={(d) => void api.sessions.respond(session.id, r.id, d)} />
-            )
+            <RequestCard key={r.id} sessionId={session.id} req={r} />
           ))}
         </div>
       </div>

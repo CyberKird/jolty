@@ -129,6 +129,7 @@ function resync(): void {
   useStore.setState({ status: {}, permissions: {}, compactions: {}, delivery: {} })
   void s.loadProfiles()
   void s.loadSessions()
+  void s.loadOutcomes()
   void s.loadUsage()
   const id = s.activeId
   const keep = Object.fromEntries(Object.keys(s.transcripts).filter((k) => k === id).map((k) => [k, s.transcripts[k]]))

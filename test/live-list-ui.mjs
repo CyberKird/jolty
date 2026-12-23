@@ -16,7 +16,9 @@ const list = [
   mk('b', 'Plan the release', { lastSnippet: 'Here is the plan.' }),
   mk('c', 'Refactor the sidebar', { lastSnippet: 'The sidebar now uses one component for every row, so the list stays short.' }),
   mk('d', 'Write the changelog'),
-  mk('e', 'Old chat from before')
+  mk('e', 'Old chat from before'),
+  mk('lead', 'Split the release into parts that run in parallel'),
+  mk('kid', 'Part one', { parentId: 'lead' })
 ]
 list.forEach((s, i) => (s.updatedAt = 5000 - i))
 fs.writeFileSync(path.join(data, 'sessions.json'), JSON.stringify(list))
@@ -99,6 +101,29 @@ try {
   await send({ type: 'status', sessionId: 'c', status: 'idle' })
   await pause(500)
   await shot(win, '5-glass')
+  // a chat whose sessions work is the "Lead agent", with its own title under the name; done, it has its title back
+  await send({ type: 'status', sessionId: 'lead', status: 'running' })
+  await send({ type: 'status', sessionId: 'kid', status: 'running' })
+  const own = 'Split the release into parts that run in parallel'
+  for (const row of ['.live-item', '.session-item']) {
+    const lead = win.locator(row, { hasText: own })
+    await lead.locator('.lead-own').waitFor()
+    assert.equal((await lead.locator(row === '.live-item' ? '.live-title' : '.title').innerText()).trim(), 'Lead agent', row)
+    assert.equal((await lead.locator('.lead-own').innerText()).trim(), own, row)
+    assert.ok(await lead.evaluate((el, t) => [el, ...el.querySelectorAll('[title]')].some((x) => x.title.startsWith(t)), own), `${row}: the full title on hover`)
+  }
+  await win.locator('.session-item', { hasText: own }).scrollIntoViewIfNeeded()
+  await shot(win, '6-lead-agent')
+  await win.evaluate(() => window.jolty.app.saveSettings({ theme: 'volt' }))
+  await win.waitForFunction(() => document.documentElement.dataset.theme !== 'glass')
+  await shot(win, '7-lead-agent-volt')
+  // the lead ended its turn and waits for them: still the lead
+  await send({ type: 'status', sessionId: 'lead', status: 'idle' })
+  await pause(300)
+  assert.equal(await win.locator('.lead-own').count(), 2)
+  await send({ type: 'status', sessionId: 'kid', status: 'idle' })
+  await win.waitForFunction(() => !document.querySelector('.lead-own'))
+  assert.equal((await rowOf(own).locator('.title').innerText()).trim(), own)
   console.log('ok, screenshots in', shots)
 } finally {
   const proc = app.process()
