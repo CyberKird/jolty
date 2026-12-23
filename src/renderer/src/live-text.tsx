@@ -15,6 +15,8 @@ export interface LiveText {
   target: DictationTarget
   /** set while there are live words in the box */
   view: LiveView | undefined
+  /** "send" was pressed and waits for the final words */
+  held: boolean
   /** Called by "send": while a dictation runs it ends it, and sends once the final words are in. False: nothing to wait for. */
   hold(...args: boolean[]): boolean
 }
@@ -38,6 +40,7 @@ export function useLiveText(text: string, setText: (t: string) => void, field: R
   const [view, setView] = useState<LiveView>()
   /** grows when a dictation ends */
   const [ends, setEnds] = useState(0)
+  const [held, setHeld] = useState(false)
   const now = useRef<Now>({ text, composing: false })
   const latest = useRef({ setText, send })
   latest.current = { setText, send }
@@ -117,6 +120,7 @@ export function useLiveText(text: string, setText: (t: string) => void, field: R
       }
       n.region = last ? undefined : e.region
       if (last) {
+        setHeld(false)
         n.taken = n.finish = undefined
         setEnds((x) => x + 1)
       }
@@ -136,7 +140,10 @@ export function useLiveText(text: string, setText: (t: string) => void, field: R
       show: (solid, soft) => put([solid, soft].filter(Boolean).join(' '), soft.length, false),
       end(words, ok = true) {
         const n = now.current
-        if (words === undefined || !ok) n.send = undefined
+        if (words === undefined || !ok) {
+          n.send = undefined
+          setHeld(false)
+        }
         if (!n.region) return
         const r = n.region
         put(words === '' ? n.text.slice(r.from, r.to).trim() : words || '', 0, true)
@@ -150,11 +157,12 @@ export function useLiveText(text: string, setText: (t: string) => void, field: R
     // no words on the screen yet: what is typed goes at once, and the dictation goes on in the empty box, as it always did
     if (!n.region || n.region.to === n.region.from || !n.finish) return false
     n.send = args
+    setHeld(true)
     n.finish()
     return true
   }, [])
 
-  return { target, view, hold }
+  return { target, view, held, hold }
 }
 
 const COPIED = ['font', 'letterSpacing', 'wordSpacing', 'lineHeight', 'padding', 'borderWidth', 'textAlign', 'textIndent', 'tabSize', 'direction', 'fontFeatureSettings', 'fontVariationSettings', 'fontKerning', 'textRendering'] as const

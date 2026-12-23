@@ -3,7 +3,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { ChatItem, FileDiff, PermissionRequest, PlanStep, SessionMeta } from '@shared/types'
 import { clock } from '@shared/eta'
 import { dragShield } from '../dragShield'
-import { api, basename, errMsg, useStore, type Draft } from '../store'
+import { api, basename, useStore, type Draft } from '../store'
+import { sendChat } from '../outbox'
 import { toolKind } from './Messages'
 import { DiffView, highlight, highlightLive, langOf, type DiffReview } from './Rich'
 import { reviewMessage, type ReviewComment } from '@shared/review'
@@ -71,15 +72,16 @@ const PHASE_OF: Record<ActivityKind, string> = {
   background: 'run',
   sessions: 'agent',
   approval: 'approval',
-  question: 'approval'
+  question: 'approval',
+  compact: 'plan'
 }
 
 /** The big phrase: the same words as the working line above the composer (activityFor), drawn with the phase's wave. */
-function phaseOf(items: ChatItem[], status: string | undefined, perms: PermissionRequest[], drafts: Draft[], children: number, quiet: boolean): Phase {
+function phaseOf(items: ChatItem[], status: string | undefined, perms: PermissionRequest[], drafts: Draft[], children: number, quiet: boolean, compacting: boolean): Phase {
   const make = (key: string, detail?: string, code = false): Phase => ({ key, detail, code, ...PHASES[key] })
   if (!perms.length && status === 'error') return make('error', tr("Vezi mesajul din conversație."))
   if (!perms.length && status !== 'running') return make('idle', tr("Trimite un mesaj și urmărești aici fiecare pas."))
-  const act = activityFor(items, perms, drafts, children, quiet)
+  const act = activityFor(items, perms, drafts, children, quiet, compacting)
   const key = PHASE_OF[act.kind]
   let detail = act.detail
   if (act.kind === 'think' && !detail) {
@@ -603,7 +605,6 @@ export function LivePanel({ session }: { session?: SessionMeta }) {
   const drafts = useMemo(() => Object.values(draftMap || {}).sort((a, b) => a.at - b.at), [draftMap])
   // review comments written on diff lines: kept here so they outlive a switch of tab, sent together as one message
   const [reviews, setReviews] = useState<Record<string, ReviewComment[]>>({})
-  const toast = useStore((s) => s.toast)
   const review: DiffReview = {
     comments: reviews[id] || NO_COMMENTS,
     add: (c) => setReviews((r) => ({ ...r, [id]: [...(r[id] || []), { ...c, id: crypto.randomUUID() }] })),
@@ -611,18 +612,13 @@ export function LivePanel({ session }: { session?: SessionMeta }) {
   }
   const sendReview = async (): Promise<void> => {
     const text = reviewMessage(review.comments, tr("Comentarii la modificări:"))
-    useStore.getState().onEvent({ type: 'status', sessionId: id, status: 'running' })
-    try {
-      await api.sessions.send(id, text, [])
-      setReviews((r) => ({ ...r, [id]: [] }))
-    } catch (err) {
-      useStore.getState().onEvent({ type: 'status', sessionId: id, status: 'error', error: errMsg(err) })
-      toast(errMsg(err), true)
-    }
+    // the comments stay until Jolty has the message
+    if (await sendChat(id, text)) setReviews((r) => ({ ...r, [id]: [] }))
   }
   const awaiting = useAwaiting(id)
   const quiet = useQuiet(items)
-  const phase = phaseOf(items, status, perms, drafts, awaiting, quiet)
+  const compacting = useStore((st) => Boolean(st.compactions[id]?.active))
+  const phase = phaseOf(items, status, perms, drafts, awaiting, quiet, compacting)
   const ctx = useStore((st) => st.contexts[id])
   const ctxPct = ctx?.window ? Math.min(100, (ctx.used / ctx.window) * 100) : undefined
   const tools = items.filter((i): i is Tool => i.kind === 'tool')

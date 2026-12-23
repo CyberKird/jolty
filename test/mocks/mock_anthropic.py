@@ -45,7 +45,7 @@ class H(BaseHTTPRequestHandler):
         all_text = "\n".join(flatten(m.get("content")) for m in msgs)
         if LOG:
             with open(LOG, "a") as f:
-                f.write(json.dumps({"path": path, "model": req.get("model"), "auth": (self.headers.get("authorization") or self.headers.get("x-api-key") or "")[:14],
+                f.write(json.dumps({"compact": "Your task is to create a detailed summary" in last, "added": "Additional Instructions:" in last, "n_msgs": len(msgs), "from_summary": "This session is being continued from a previous" in all_text, "all_text": all_text if os.environ.get("LOG_ALL") else None, "path": path, "model": req.get("model"), "auth": (self.headers.get("authorization") or self.headers.get("x-api-key") or "")[:14],
                                     "stream": req.get("stream"), "thinking": req.get("thinking"), "output_config": req.get("output_config"), "n_tools": len(req.get("tools") or []), "last": last[:200], "has_image": "IMAGE_BLOCK" in all_text, "desc_in_prompt": "Attached image" in all_text, "handoff": "You are taking over a conversation" in all_text,
                                     "dash_rule": "U+2014" in json.dumps(req.get("system")),
                                     "browser_tools": "jolty-browser__browser_navigate" in json.dumps(req), "unsafe_tool": "browser_run_code_unsafe" in json.dumps(req),
@@ -57,6 +57,22 @@ class H(BaseHTTPRequestHandler):
             self.send_header("content-length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
+            return
+        # Claude Code asks for the summary of a compaction: written slowly, COMPACT_SECONDS long, so what happens meanwhile can be looked at
+        if "Your task is to create a detailed summary" in last:
+            self.send_response(200)
+            self.send_header("content-type", "text/event-stream")
+            self.end_headers()
+            sse(self, "message_start", {"type": "message_start", "message": {"id": "msg_compact", "type": "message", "role": "assistant", "model": req.get("model"), "content": [],
+                "stop_reason": None, "stop_sequence": None, "usage": {"input_tokens": 100, "output_tokens": 1}}})
+            sse(self, "content_block_start", {"type": "content_block_start", "index": 0, "content_block": {"type": "text", "text": ""}})
+            parts = ["<summary>", *["Some words of the summary. " * 8] * 10, "</summary>"]
+            for piece in parts:
+                sse(self, "content_block_delta", {"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": piece}})
+                time.sleep(float(os.environ.get("COMPACT_SECONDS", "3")) / len(parts))
+            sse(self, "content_block_stop", {"type": "content_block_stop", "index": 0})
+            sse(self, "message_delta", {"type": "message_delta", "delta": {"stop_reason": "end_turn", "stop_sequence": None}, "usage": {"output_tokens": 600}})
+            sse(self, "message_stop", {"type": "message_stop"})
             return
         # the user's turn = every message after the last assistant message
         idx = max([i for i, m in enumerate(msgs) if m.get("role") == "assistant"], default=-1)
@@ -85,8 +101,10 @@ class H(BaseHTTPRequestHandler):
         self.send_header("content-type", "text/event-stream")
         self.end_headers()
         mid = "msg_mock_%d" % (abs(hash(all_text)) % 10**8)
+        # BIG_CONTEXT: this answer says the context is nearly full
+        size = 72000 if "BIG_CONTEXT" in tail else 100
         sse(self, "message_start", {"type": "message_start", "message": {"id": mid, "type": "message", "role": "assistant", "model": model, "content": [],
-            "stop_reason": None, "stop_sequence": None, "usage": {"input_tokens": 100, "output_tokens": 1, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0}}})
+            "stop_reason": None, "stop_sequence": None, "usage": {"input_tokens": size, "output_tokens": 1, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0}}})
         if want_mcp:
             args = re.search(r"MCP_ARGS=(\{.*\})", tail)
             sse(self, "content_block_start", {"type": "content_block_start", "index": 0, "content_block": {"type": "tool_use", "id": "toolu_m" + mid, "name": want_mcp.group(1), "input": {}}})

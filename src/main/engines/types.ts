@@ -39,6 +39,12 @@ export interface EngineSession {
   /** the user took the last message back to change it: it is dropped if the turn has not taken it yet */
   takeBack?(): void
   compact(): Promise<void>
+  /** the compaction the engine would do at the next message, while nothing runs; false when it would not do one. Tells no status: the chat stays idle */
+  compactAhead?(): Promise<boolean>
+  /** a compaction started by compactAhead is under way: settles when it is over */
+  ahead?(): Promise<void> | undefined
+  /** ends it with the conversation as it was */
+  cancelAhead?(): Promise<void>
   setModel(model: string): Promise<void>
   setEffort(effort: string): Promise<void>
   setPermissionMode(mode: PermissionMode): Promise<void>

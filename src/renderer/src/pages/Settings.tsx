@@ -300,6 +300,15 @@ export function SettingsPage() {
               </div>
               <ChildSessionsSettings s={s} setS={setS} />
               <label className="card row" style={{ marginBottom: 14, cursor: 'pointer' }}>
+                <input type="checkbox" checked={s.compactAhead !== false} onChange={async (e) => setS(await api.app.saveSettings({ compactAhead: e.target.checked }))} />
+                <span>
+                  <b>{tr("Compactează din timp conversațiile pline")}</b>
+                  <span className="muted small" style={{ display: 'block' }}>
+                    {tr("Claude Code rezumă o conversație plină după ce trimiți mesajul următor, iar tu aștepți. Bifat, același rezumat se face cât citești sau scrii în ea. Costă în plus doar dacă nu mai trimiți nimic acolo: un rezumat, o singură dată.")}
+                  </span>
+                </span>
+              </label>
+              <label className="card row" style={{ marginBottom: 14, cursor: 'pointer' }}>
                 <input type="checkbox" checked={s.learningLoop !== false} onChange={async (e) => setS(await api.app.saveSettings({ learningLoop: e.target.checked }))} />
                 <span>
                   <b>{tr("Învață din conversații")}</b>

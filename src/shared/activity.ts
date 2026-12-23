@@ -4,7 +4,7 @@ import type { ChatItem } from './types'
 
 type Tool = Extract<ChatItem, { kind: 'tool' }>
 
-export type ActivityKind = 'think' | 'answer' | 'run' | 'read' | 'edit' | 'write' | 'search' | 'web' | 'agent' | 'plan' | 'tool' | 'background' | 'sessions' | 'approval' | 'question'
+export type ActivityKind = 'think' | 'answer' | 'run' | 'read' | 'edit' | 'write' | 'search' | 'web' | 'agent' | 'plan' | 'tool' | 'background' | 'sessions' | 'approval' | 'question' | 'compact'
 
 /**
  * What a running turn is doing, in plain words: the one source for the Live panel's big phrase and the working line above the
@@ -24,6 +24,8 @@ export interface ActivityInput {
   items: readonly ChatItem[]
   /** the first request the chat waits on: an approval card or a question card */
   ask?: { question: boolean; title?: string }
+  /** the conversation is being compacted: nothing else happens until it is done */
+  compacting?: boolean
   /** a file the model is writing right now (streamed tool input) */
   draft?: { name: string; path?: string }
   /** sessions this chat started that are still running */
@@ -128,8 +130,9 @@ export function toolActivity(t: Tool): Activity {
  * newest item: a running call, the thinking, or the answer. When the answer (or a finished call) has gone quiet and the turn still
  * runs, the turn is waiting: on a command it started in the background, on the sessions it started, or on the model.
  */
-export function activityOf({ items, ask, draft, children = 0, quiet = false }: ActivityInput): Activity {
+export function activityOf({ items, ask, compacting, draft, children = 0, quiet = false }: ActivityInput): Activity {
   if (ask) return ask.question ? { kind: 'question', head: tr("Așteaptă răspunsul tău") } : { kind: 'approval', head: tr("Așteaptă acordul"), detail: ask.title ? oneLine(ask.title) : undefined }
+  if (compacting) return { kind: 'compact', head: tr("Compactează conversația") }
   if (draft) return { kind: draft.name === 'Write' ? 'write' : 'edit', head: draft.name === 'Write' ? tr("Scrie") : tr("Editează"), detail: draft.path ? base(draft.path) : undefined }
   const waiting = (lastTool: number): Activity | undefined => {
     const bg = lastTool >= 0 ? turnBackground(items, lastTool) : undefined

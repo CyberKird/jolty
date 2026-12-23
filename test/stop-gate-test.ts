@@ -17,6 +17,9 @@ test('after Stop the trailing text, drafts, plans, new tools and a late "running
   assert.equal(keeps({ type: 'item', sessionId: sid, item: { kind: 'reasoning', id: 'r', text: 'x' } }), false)
   assert.equal(keeps({ type: 'item', sessionId: sid, item: tool('new') }), false)
   assert.equal(keeps({ type: 'status', sessionId: sid, status: 'running' }), false)
+  assert.equal(keeps({ type: 'compacting', sessionId: sid, active: true }), false)
+  assert.equal(keeps({ type: 'compacting', sessionId: sid, active: false, failed: true }), false, 'a stopped compaction is not a failed one')
+  assert.equal(keeps({ type: 'compacting', sessionId: sid, active: false, stopped: true }), false, 'and it is told once')
 })
 
 test('after Stop the end of a shown tool, notices, idle, error and other events still pass', () => {

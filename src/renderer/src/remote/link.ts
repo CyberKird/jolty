@@ -258,8 +258,13 @@ export class Link {
       if (e.status === 'running') this.state.set(`status|${sid}`, { channel, data: e, at: this.state.get(`status|${sid}`)?.at ?? Date.now() - (Number(e.ageMs) || 0) })
       else {
         this.state.delete(`status|${sid}`)
+        this.state.delete(`compact|${sid}`)
         for (const [k, v] of this.state) if (v.data.type === 'permission' && v.data.sessionId === sid) this.state.delete(k)
       }
+    } else if (e.type === 'compacting' && sid) {
+      const was = this.state.get(`compact|${sid}`)
+      if (e.active) this.state.set(`compact|${sid}`, { channel, data: { ...was?.data, ...e }, at: was?.at ?? Date.now() - (Number(e.ageMs) || 0) })
+      else this.state.delete(`compact|${sid}`)
     } else if (e.type === 'permission') {
       const id = (e.request as { id?: string } | undefined)?.id
       if (id) this.state.set(`ask|${id}`, { channel, data: e, at: Date.now() })
@@ -473,7 +478,7 @@ export class Link {
     set.add(cb)
     this.listeners.set(channel, set)
     // a page that subscribes after the line was up still learns what runs and what waits for a yes
-    if (channel === 'jolty:event') for (const { data, at } of [...this.state.values()]) cb(data.type === 'status' ? { ...data, ageMs: Date.now() - at } : data)
+    if (channel === 'jolty:event') for (const { data, at } of [...this.state.values()]) cb(data.type === 'status' || data.type === 'compacting' ? { ...data, ageMs: Date.now() - at } : data)
     return () => set.delete(cb)
   }
 }

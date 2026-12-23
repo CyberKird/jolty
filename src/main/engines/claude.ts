@@ -56,6 +56,8 @@ import { SIDE_READ_ONLY } from '../side-chat'
 import { askRule, DISMISSED, NOBODY_WATCHING, parseQuestions } from '../ask-user'
 import { startsOwnTurn } from './auto-turn'
 import { cutPoint } from '@shared/branch'
+import { dropMarks, isSummary, loadMarks, mergeMarks, saveMarks, type Mark } from './claude-marks'
+import { hooksTellAutoFromManual } from './compact-hooks'
 
 type SdkModule = typeof import('@anthropic-ai/claude-agent-sdk')
 
@@ -402,14 +404,24 @@ class ClaudeSession implements EngineSession {
   private closeTimer?: NodeJS.Timeout
   /** the model set a timer or a monitor inside this process: stopping the process would drop it, so it stays */
   private keepAlive = false
+  /** a compaction started ahead of the next message (compactAhead); `joined`: the user wrote since, so the chat shows as working */
+  private early?: { done: Promise<void>; end: () => void; joined: boolean }
+  /** once per answer: one that failed is left for the engine to do at the next message */
+  private earlyTried = false
   /** Stop was pressed since the last message: a send still starting the process must not push its text */
   private stopRequested = false
+  /** messages of the user Claude Code has not taken yet (their ids); it says so itself (command_lifecycle) */
+  private waiting = new Set<string>()
+  /** this Claude Code tells what it does with each message; an older one, chosen by the user, does not */
+  private tellsWhenRead = false
   private limitWindows = new Map<string, LimitWindow>()
 
   constructor(
     readonly meta: SessionMeta,
     private profile: Profile,
-    private host: EngineHost
+    private host: EngineHost,
+    /** notes the ids of the history before a compaction hides them (claude-marks.ts) */
+    private note: () => Promise<void> = async () => undefined
   ) {}
 
   private async ensureStarted(): Promise<void> {
@@ -481,6 +493,10 @@ class ClaudeSession implements EngineSession {
       if (this.q === q) this.q = undefined
       this.turn = false
       this.tasks.clear()
+      this.waiting.clear()
+      // closed under a compaction started ahead (another effort on an endpoint, the chat removed): nothing else would take its card away
+      if (this.early && !this.early.joined) this.host.emit({ type: 'compacting', sessionId: this.meta.id, active: false, stopped: true })
+      this.endEarly()
       clearTimeout(this.idleTimer)
     }
   }
@@ -523,8 +539,25 @@ class ClaudeSession implements EngineSession {
     this.host.emit({ type: 'status', sessionId: this.meta.id, status: 'running' })
   }
 
+  /** The model has these messages. */
+  private taken(ids: string[]): void {
+    for (const id of ids) if (this.waiting.delete(id)) this.host.emit({ type: 'delivery', sessionId: this.meta.id, itemId: id, state: 'read' })
+  }
+
+  /** What Claude Code does with one message: queued, started (it goes to the model), completed or cancelled. */
+  private lifecycle(m: { command_uuid?: string; state?: string }): void {
+    this.tellsWhenRead = true
+    const id = String(m.command_uuid ?? '')
+    if (m.state === 'started' && this.waiting.has(id)) {
+      clearTimeout(this.idleTimer)
+      this.taken([id])
+    } else if (m.state === 'completed' || m.state === 'cancelled') this.waiting.delete(id)
+  }
+
   private onMessage(m: SDKMessage): void {
     const sid = this.meta.id
+    // not in the SDK's types yet
+    if ((m as { type: string }).type === 'command_lifecycle') return this.lifecycle(m as { command_uuid?: string; state?: string })
     this.autoTurn(m)
     switch (m.type) {
       case 'system': {
@@ -543,8 +576,11 @@ class ClaudeSession implements EngineSession {
         } else if (m.subtype === 'api_retry') {
           this.notice(tr("Serverul nu răspunde, reîncerc..."), 'warn')
         } else if (m.subtype === 'status') {
-          if (m.status === 'compacting') this.host.emit({ type: 'compacting', sessionId: sid, active: true })
-          else if (m.compact_result) this.host.emit({ type: 'compacting', sessionId: sid, active: false, failed: m.compact_result === 'failed' })
+          // a compaction it starts by itself says every half a minute how much of the summary is written (not in the SDK's types yet)
+          const chars = (m as { compact_output_chars?: unknown }).compact_output_chars
+          if (m.status === 'compacting' && !(typeof chars === 'number' && chars > 0)) void this.note()
+          if (m.status === 'compacting') this.host.emit({ type: 'compacting', sessionId: sid, active: true, ...(typeof chars === 'number' && chars > 0 ? { chars } : {}) })
+          else if (m.compact_result) this.host.emit({ type: 'compacting', sessionId: sid, active: false, ...(m.compact_result === 'failed' ? (this.stopRequested ? { stopped: true } : { failed: true }) : {}) })
         } else if (m.subtype === 'compact_boundary') {
           const { pre_tokens: before, post_tokens: after } = m.compact_metadata
           this.host.emit({ type: 'compacting', sessionId: sid, active: false, before, after })
@@ -566,6 +602,7 @@ class ClaudeSession implements EngineSession {
           this.turnOut += this.msgOut
           this.msgOut = 0
           clearTimeout(this.idleTimer)
+          if (!this.tellsWhenRead) this.taken([...this.waiting])
           this.currentMsgId = ev.message.id
           this.blockN = 0
           this.streamed.clear()
@@ -677,8 +714,23 @@ class ClaudeSession implements EngineSession {
           ts: Date.now()
         })
         if (m.subtype !== 'success' && !this.stopRequested) this.notice(`Claude s-a oprit: ${m.subtype}`, 'warn')
-        this.turn = false
         this.turnOut = this.msgOut = 0
+        const early = this.early
+        this.endEarly()
+        // a message written meanwhile (during a compaction, or while the last words came) starts the next turn at once: the chat goes
+        // on, it does not say "done" for a moment in between
+        if (this.waiting.size && this.tellsWhenRead && !this.stopRequested) {
+          clearTimeout(this.idleTimer)
+          this.idleTimer = setTimeout(() => {
+            this.turn = false
+            this.host.emit({ type: 'status', sessionId: sid, status: 'idle' })
+            this.armClose()
+          }, 15000)
+          return
+        }
+        this.turn = false
+        // it ran while the chat was idle, and still is: nothing ended that anyone should be told about
+        if (early && !early.joined) return this.armClose()
         // a command left running in the background keeps the chat live until it ends
         if (!this.backgroundRunning()) this.host.emit({ type: 'status', sessionId: sid, status: 'idle' })
         this.armClose()
@@ -796,10 +848,14 @@ class ClaudeSession implements EngineSession {
       this.host.emit({ type: 'status', sessionId: this.meta.id, status: 'idle' })
       return
     }
-    const mid = this.turn
+    // a compaction under way ahead of this message is not a turn: the message goes right after it, as it would have after the engine's own
+    if (this.early) this.early.joined = true
+    this.earlyTried = false
+    const mid = this.turn && !this.early
     if (!mid) this.turnOut = this.msgOut = 0
     this.turn = true
     this.host.emit({ type: 'status', sessionId: this.meta.id, status: 'running' })
+    if (clientId) this.waiting.add(clientId)
     this.input.push(text, images, clientId)
     // sent during a turn: a long command would hold the message until it ends, so it moves to the
     // background (Ctrl+B in Claude Code) and keeps running while the model reads the message
@@ -823,13 +879,58 @@ class ClaudeSession implements EngineSession {
 
   async interrupt(): Promise<void> {
     this.stopRequested = true
+    this.waiting.clear()
     // answered now: the abort signal of a pending request only reaches us once Claude Code gets to it
     for (const id of [...this.pending.keys()]) this.respond(id, 'deny')
     await this.q?.interrupt()
   }
 
   async compact(): Promise<void> {
+    if (this.early) return
+    await this.note()
     await this.send('/compact')
+  }
+
+  /**
+   * The compaction Claude Code would do at the start of the next message, now. Asked of the engine itself: it says how full the context is
+   * and where its limit is. The request for the summary is the very same one (checked byte by byte: model, effort, prompt, messages), so
+   * only the waiting moves. An SDK session does not do this by itself, whatever `precomputeCompactionEnabled` says (checked on 2.1.353).
+   */
+  async compactAhead(): Promise<boolean> {
+    const free = (): boolean => Boolean(this.q) && !this.starting && !this.turn && !this.early && !this.pending.size && !this.backgroundRunning()
+    if (!free() || this.earlyTried || this.stopRequested) return false
+    const u = await this.q!.getContextUsage({ detail: 'summary' }).catch(() => undefined)
+    if (!u?.isAutoCompactEnabled || !u.autoCompactThreshold || u.totalTokens < u.autoCompactThreshold) return false
+    // the user's own hooks may tell an automatic compaction from one that was asked for: theirs must run as they do today
+    if (hooksTellAutoFromManual(profileDir(this.profile), this.meta.cwd)) return false
+    await this.note()
+    if (!free() || this.stopRequested) return false
+    this.earlyTried = true
+    let end!: () => void
+    const done = new Promise<void>((r) => (end = r))
+    this.early = { done, end, joined: false }
+    this.turn = true
+    clearTimeout(this.closeTimer)
+    this.host.emit({ type: 'compacting', sessionId: this.meta.id, active: true, before: u.totalTokens })
+    this.input.push('/compact')
+    return true
+  }
+
+  ahead(): Promise<void> | undefined {
+    return this.early?.done
+  }
+
+  async cancelAhead(): Promise<void> {
+    const early = this.early
+    if (!early || early.joined) return
+    await this.interrupt()
+    await Promise.race([early.done, new Promise((r) => setTimeout(r, 5000))])
+    this.stopRequested = false
+  }
+
+  private endEarly(): void {
+    this.early?.end()
+    this.early = undefined
   }
 
   async setModel(model: string): Promise<void> {
@@ -956,7 +1057,19 @@ export class ClaudeDriver implements EngineDriver {
   private modelCache = new Map<string, { at: number; models: ModelOption[] }>()
 
   createSession(profile: Profile, meta: SessionMeta, host: EngineHost): EngineSession {
-    return new ClaudeSession(meta, profile, host)
+    return new ClaudeSession(meta, profile, host, async () => {
+      if (!meta.engineSessionId || meta.temporary) return
+      const id = meta.engineSessionId
+      await this.marks(profile, id, meta.cwd).then((m) => saveMarks(id, m)).catch((err) => console.warn('[branch] could not note the history before a compaction:', err instanceof Error ? err.message : err))
+    })
+  }
+
+  /** The whole history of a conversation, in order, also what came before its compactions. */
+  private async marks(profile: Profile, engineSessionId: string, cwd: string): Promise<Mark[]> {
+    const sdk = await loadSdk()
+    const messages = (await this.withConfigDir(profile, () => sdk.getSessionMessages(engineSessionId, { dir: cwd }))).filter((m) => !m.parent_tool_use_id)
+    const noted = loadMarks(engineSessionId)
+    return mergeMarks(noted, messages.map((m) => ({ id: m.uuid, prompts: isPrompt(m) && !(noted.length && isSummary(m.message)) ? 1 : 0 })))
   }
 
   async status(profile: Profile): Promise<AccountStatus> {
@@ -1009,6 +1122,7 @@ export class ClaudeDriver implements EngineDriver {
   async wipeSession(profile: Profile, engineSessionId: string, cwd: string): Promise<void> {
     const sdk = await loadSdk()
     await this.withConfigDir(profile, () => sdk.deleteSession(engineSessionId, { dir: cwd })).catch(() => undefined)
+    dropMarks(engineSessionId)
     const root = profileDir(profile) ?? path.join(os.homedir(), '.claude')
     for (const sub of ['file-history', 'session-env']) {
       try {
@@ -1104,15 +1218,12 @@ export class ClaudeDriver implements EngineDriver {
 
   /** Claude Code's ids of the user's own prompts, in order (tool results, commands and reminders left out). */
   async promptIds(profile: Profile, engineSessionId: string, cwd: string): Promise<string[]> {
-    const sdk = await loadSdk()
-    const messages = await this.withConfigDir(profile, () => sdk.getSessionMessages(engineSessionId, { dir: cwd }))
-    return messages.filter(isPrompt).map((m) => m.uuid)
+    return (await this.marks(profile, engineSessionId, cwd)).filter((m) => m.prompts).map((m) => m.id)
   }
 
   async forkBefore(profile: Profile, engineSessionId: string, cwd: string, keep: number, total: number): Promise<string | undefined> {
     const sdk = await loadSdk()
-    const messages = (await this.withConfigDir(profile, () => sdk.getSessionMessages(engineSessionId, { dir: cwd }))).filter((m) => !m.parent_tool_use_id)
-    const at = cutPoint(messages.map((m) => ({ id: m.uuid, prompts: isPrompt(m) ? 1 : 0 })), keep, total)
+    const at = cutPoint(await this.marks(profile, engineSessionId, cwd), keep, total)
     if (!at) return at
     // a new session file with fresh ids, cut after `at`; Claude Code does not copy the file backups into it
     const r = await this.withConfigDir(profile, () => sdk.forkSession(engineSessionId, { dir: cwd, upToMessageId: at }))

@@ -116,9 +116,20 @@ try {
   await mic.click()
   await words(5)
   await box.focus()
+  const said = await win.locator('.msg-user').count()
   await win.keyboard.press('Enter')
+  // the send waits for the final words, and says so; a second Enter does not make a second message
+  await win.waitForSelector('.composer .send-btn[aria-busy="true"]', { timeout: 5000 })
+  await win.keyboard.press('Enter')
+  assert.equal(await win.locator('.msg-user').count(), said, 'nothing goes out before the final words')
+  await win.waitForSelector('.msg-user')
+  const line = await win.waitForSelector('.delivery', { timeout: 5000 }).then((l) => l.getAttribute('data-view'))
+  console.log(`sent by Enter while dictating: ${await win.locator('.msg-user').last().innerText()} [${line}]`)
   await win.waitForFunction(() => document.querySelector('.composer textarea')?.value === '' && !document.querySelector('.composer .btn.voice.busy, .composer .btn.voice.rec'), null, { timeout: 60000 })
-  await win.waitForFunction(() => document.querySelector('.msg.user, .user-msg, [data-role="user"], .bubble'), null, { timeout: 20000 }).catch(() => undefined)
+  await win.waitForSelector('.chat-title')
+  await win.waitForTimeout(1500)
+  assert.equal(await win.locator('.msg-user').count(), said + 1, 'one message, not two')
+  assert.ok((await win.locator('.msg-user').last().innerText()).toLowerCase().split(/\s+/).length > 5)
   if (shots) await win.screenshot({ path: path.join(shots, 'sent.png') })
 
   // 6. switched off: nothing until the end, then the same text as ever

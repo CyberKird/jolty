@@ -14,12 +14,13 @@ export function useQuiet(items: readonly ChatItem[]): boolean {
 }
 
 /** What the turn does now, from what the store holds for the chat: the Live panel and the working line both call this. */
-export function activityFor(items: readonly ChatItem[], perms: readonly PermissionRequest[], drafts: readonly Draft[], children: number, quiet: boolean): Activity {
+export function activityFor(items: readonly ChatItem[], perms: readonly PermissionRequest[], drafts: readonly Draft[], children: number, quiet: boolean, compacting = false): Activity {
   const req = perms[0]
   const writing = drafts[drafts.length - 1]
   return activityOf({
     items,
     ask: req ? { question: Boolean(req.questions?.length), title: req.title } : undefined,
+    compacting,
     draft: writing && !writing.done && Date.now() - writing.at < 5000 ? { name: writing.name, path: writing.path } : undefined,
     children,
     quiet

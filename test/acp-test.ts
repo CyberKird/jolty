@@ -234,7 +234,13 @@ test('model, mode and compact map to ACP; unsupported controls fail', async () =
     await assert.rejects(session.setPermissionMode('plan'))
     await assert.rejects(session.setBrowser(true))
     await session.setBrowser(false)
-    await session.compact()
+    f.events.length = 0
+    // a message written during the compaction: the compaction ends with its own turn, then the message gets one
+    const compacting = session.compact()
+    await session.send('after it', [], 'm1')
+    await compacting
+    const told = f.events.filter((e) => e.type === 'compacting' || e.type === 'delivery' || e.type === 'status').map((e) => (e.type === 'compacting' ? `compacting ${e.active}${e.failed ? ' failed' : ''}` : e.type === 'delivery' ? `${e.itemId} ${e.state}` : e.type === 'status' ? e.status : ''))
+    assert.deepEqual(told, ['compacting true', 'running', 'compacting false', 'm1 read', 'idle'])
     const messages = await f.messages()
     assert.ok(messages.some((message) => message.method === 'session/set_model' && message.params?.modelId === 'custom:other'))
     const modes = messages.filter((message) => message.method === 'session/set_mode').map((message) => message.params?.modeId)

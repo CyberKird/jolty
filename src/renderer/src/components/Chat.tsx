@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUp, ClipboardList, FolderOpen, GitFork, Globe, MessageSquareDashed, Monitor, RotateCcw, Paperclip, PanelRightClose, PanelRightOpen, Power, Sparkles, Square, Undo2, X } from 'lucide-react'
+import { ArrowRight, ArrowUp, ClipboardList, FolderOpen, GitFork, Globe, MessageSquareDashed, Monitor, RotateCcw, Paperclip, PanelRightClose, PanelRightOpen, Power, Sparkles, Square, X } from 'lucide-react'
 import { Spin } from './Spin'
 import { Fragment, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
@@ -12,8 +12,9 @@ import { sameProvider } from '@shared/provider'
 import { api, basename, compactBefore, compactFirst, ENGINE_LABEL, errMsg, levelColor, resetIn, setCompactFirst, timeAgo, useStore } from '../store'
 import { ChatImage } from './ImageViewer'
 import { MessageItem, PermissionCard, QuestionCard } from './Messages'
+import { DeliveryLine, MessageDelivery } from './DeliveryLine'
+import { useCompactAhead } from './useCompactAhead'
 import { PicScope } from './PathPics'
-import { CopyButton } from './CopyField'
 import { useWindowedItems } from './useWindowedItems'
 import { useStickToBottom } from './useStickToBottom'
 import { FindBar } from './FindBar'
@@ -24,10 +25,12 @@ import { ConnectorsMenu } from './ConnectorsMenu'
 import { GithubMenu } from './GithubMenu'
 import { PowerMenu } from './PowerMenu'
 import { withQuote } from '@shared/quote'
-import { splitRefs, withRefs } from '@shared/msg-ref'
+import { withRefs } from '@shared/msg-ref'
+import { outItem, type OutMessage } from '@shared/outbox'
+import { announce, deliver, outMessage, sendChat, useWithOutbox } from '../outbox'
 import { ChatTools } from './ChatTools'
 import { QuoteBar } from './Quote'
-import { MentionBar, RefChips } from './MsgRefs'
+import { MentionBar } from './MsgRefs'
 import { SelectionPopup } from './SelectionPopup'
 import { CompactStrip, LimitStrip, TaskStrip, UpdateStrip, VerificationStrip } from './Tasks'
 import { getLang, tr } from '@shared/i18n'
@@ -53,8 +56,6 @@ import { BranchContext, type BranchCtx } from './UserMsgActions'
 import { attachmentUrl, clearDraft, draftAtts, draftTextKey, draftView, setDraftAtts, setDraftView } from '../drafts'
 
 const EMPTY: ChatItem[] = []
-
-type QueuedMessage = { id: string; text: string; atts: Attachment[]; parallel?: boolean }
 
 // ---------------------------------------------------------------------------
 // Images: pasted, dropped or picked, downscaled so they stay light
@@ -669,9 +670,10 @@ function Composer(p: ComposerProps) {
               className="btn primary send-btn"
               onClick={() => void submit()}
               disabled={!text.trim() && !atts.length}
-              title={tr("Trimite (Enter)")}
+              title={live.held ? tr("Pleacă imediat ce sunt scrise ultimele cuvinte dictate") : tr("Trimite (Enter)")}
+              aria-busy={live.held || undefined}
             >
-              <ArrowUp size={17} />
+              {live.held ? <Spin size={16} /> : <ArrowUp size={17} />}
             </button>
           )}
         </div>
@@ -683,79 +685,6 @@ function Composer(p: ComposerProps) {
 // ---------------------------------------------------------------------------
 // Header pieces
 // ---------------------------------------------------------------------------
-function PendingStatus({ mode, model }: { mode: string; model: string }) {
-  return (
-    <span className="pending-pill" title={`${mode} · ${model}`}>
-      <span className="pending-spinner" aria-hidden />
-      <span className="pending-label">{tr("Trimis, îl citește la pasul următor")}</span>
-    </span>
-  )
-}
-
-/**
- * What the just-sent message waits in: a live status line under the bubble, with the mode and model
- * that will answer. The spinner and the sweep keep moving, so it never looks like a dead label.
- */
-function PendingTurn({ text, mode, model, onBack, onStop }: { text: string; mode: string; model: string; onBack: () => void; onStop: () => void }) {
-  return (
-    <div className="pending-turn" role="status" aria-live="polite">
-      <PendingStatus mode={mode} model={model} />
-      <span className="pending-acts" role="toolbar" aria-label={tr("Acțiuni pentru mesaj")}>
-        <button type="button" className="pending-act" title={tr("Oprește și pune mesajul înapoi în căsuță")} aria-label={tr("Oprește și pune mesajul înapoi în căsuță")} onClick={onBack}>
-          <Undo2 size={13} />
-        </button>
-        <button type="button" className="pending-act" title={tr("Oprește (Esc)")} aria-label={tr("Oprește (Esc)")} onClick={onStop}>
-          <Square size={11} />
-        </button>
-        <CopyButton label={tr("Copiază mesajul")} said={tr("Mesaj copiat")} get={() => text} className="pending-act" />
-      </span>
-    </div>
-  )
-}
-
-/** A message an earlier version kept waiting and never sent: it keeps its place in the conversation, with the three things one wants to do to it. */
-function QueuedTurn({ item, mode, model, onSteer, onEdit, onRemove }: { item: QueuedMessage; mode: string; model: string; onSteer: () => void; onEdit: () => void; onRemove: () => void }) {
-  const images = item.atts.filter((a) => a.mime.startsWith('image/') && a.data)
-  const files = item.atts.filter((a) => !a.mime.startsWith('image/') || !a.data)
-  const { refs, body } = splitRefs(item.text)
-  return (
-    <div className="pending-msg" data-item={item.id}>
-      <div className="msg-user">
-        <RefChips refs={refs} />
-        {body && <div className="message-text">{body}</div>}
-        {(images.length > 0 || files.length > 0) && (
-          <div className="message-attachments">
-            {images.length > 0 && (
-              <div className="images">
-                {images.map((a) => <img key={a.id} src={attachmentUrl(a)} alt={a.name} title={a.name} />)}
-              </div>
-            )}
-            {files.length > 0 && (
-              <div className="message-files">
-                {files.map((a) => <span key={a.id} title={a.mime}><Paperclip size={11} />{a.name}</span>)}
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-      <div className="pending-turn" role="status" aria-live="polite">
-        <PendingStatus mode={mode} model={model} />
-        <span className="pending-acts" role="toolbar" aria-label={tr("Acțiuni pentru mesaj")}>
-          <button type="button" className="pending-steer" title={tr("Trimite acum, fără să aștepți ca răspunsul curent să se termine")} onClick={onSteer}>
-            <ArrowUp size={12} /> {tr("Trimite acum")}
-          </button>
-          <button type="button" className="pending-act" title={tr("Editează mesajul")} aria-label={tr("Editează mesajul")} onClick={onEdit}>
-            <Undo2 size={13} />
-          </button>
-          <button type="button" className="pending-act" title={tr("Scoate din așteptare")} aria-label={tr("Scoate mesajul din așteptare")} onClick={onRemove}>
-            <X size={13} />
-          </button>
-        </span>
-      </div>
-    </div>
-  )
-}
-
 /** How full the context is, with one click to compact it, like the Claude app's context indicator. */
 function ContextMeter({ sessionId, running }: { sessionId: string; running: boolean }) {
   const ctx = useStore((s) => s.contexts[sessionId])
@@ -901,11 +830,14 @@ function HandoffMenu({ session, profiles }: { session: SessionMeta; profiles: Pr
 // ---------------------------------------------------------------------------
 export function ChatView({ session }: { session: SessionMeta }) {
   const profiles = useStore((s) => s.profiles)
-  const items = useStore((s) => s.transcripts[session.id]) || EMPTY
+  const saved = useStore((s) => s.transcripts[session.id]) || EMPTY
+  // with what was just sent and is not confirmed yet: a message shows the moment Enter is pressed
+  const items = useWithOutbox(saved, session.id)
   const status = useStore((s) => s.status[session.id])
   const perms = useStore((s) => s.permissions[session.id])
   const { toast, liveOpen, setLiveOpen, loadSessions, openSession } = useStore(useShallow(({ toast, liveOpen, setLiveOpen, loadSessions, openSession }) => ({ toast, liveOpen, setLiveOpen, loadSessions, openSession })))
   const running = status === 'running'
+  useCompactAhead(session)
   const profile = profiles.find((p) => p.id === session.profileId)
   const { ref: scrollRef, stickNow } = useStickToBottom(items)
   // a chat created moments ago has no history to wait for; an old one is settled once its transcript is in
@@ -924,49 +856,15 @@ export function ChatView({ session }: { session: SessionMeta }) {
   const who = `${profile?.name || ENGINE_LABEL[session.engine]} · ${how}`
   const send = useCallback(
     async (text: string, atts: Attachment[], parallel?: boolean): Promise<void> => {
-      // on the phone what was just sent is shown even when the reader had scrolled up (the desktop keeps its place)
+      // on the phone what was just sent is shown even when the reader had scrolled up; the desktop keeps its place, so there a note says it
+      const el = scrollRef.current
       if (document.documentElement.classList.contains('remote')) stickNow()
-      // a message sent into a running turn does not change what the turn is doing, and one that fails does not end it
-      const mid = useStore.getState().status[session.id] === 'running'
-      if (!mid) useStore.getState().onEvent({ type: 'status', sessionId: session.id, status: 'running' })
-      try {
-        await api.sessions.send(session.id, text, atts, parallel)
-      } catch (err) {
-        if (!mid) useStore.getState().onEvent({ type: 'status', sessionId: session.id, status: 'error', error: errMsg(err) })
-        toast(errMsg(err), true)
-      }
+      else if (el && el.scrollHeight - el.scrollTop - el.clientHeight > 160) toast(tr("Mesaj trimis. E la sfârșitul conversației."))
+      await sendChat(session.id, text, atts, parallel)
     },
-    [session.id, stickNow, toast]
+    [session.id, stickNow, scrollRef, toast]
   )
-  // messages an earlier version left waiting: the user sends, edits or removes them. What is written now goes to the model at once
-  const queueStore = session.temporary ? sessionStorage : localStorage
-  const [queue, setQueue] = useState<QueuedMessage[]>(() => {
-    try {
-      const saved = JSON.parse(queueStore.getItem(`jolty:queue:${session.id}`) || '[]')
-      return Array.isArray(saved)
-        ? saved.filter((item) => item && typeof item.id === 'string' && typeof item.text === 'string' && Array.isArray(item.atts))
-        : []
-    } catch { return [] }
-  })
   const [restore, setRestore] = useState<{ text: string; atts: Attachment[]; nonce: number }>()
-  useEffect(() => {
-    try {
-      const key = `jolty:queue:${session.id}`
-      if (queue.length) queueStore.setItem(key, JSON.stringify(queue))
-      else queueStore.removeItem(key)
-    } catch { toast(tr("Nu am putut salva coada locală."), true) }
-  }, [queue, queueStore, session.id, toast])
-  const steer = (item: QueuedMessage): void => {
-    setQueue((q) => q.filter((x) => x.id !== item.id))
-    void send(item.text, item.atts, item.parallel)
-  }
-  const unqueue = (item: QueuedMessage): void => {
-    setQueue((q) => q.filter((x) => x.id !== item.id))
-    setRestore({ text: item.text, atts: item.atts, nonce: Date.now() })
-  }
-  const removeQueued = (item: QueuedMessage): void => {
-    setQueue((q) => q.filter((x) => x.id !== item.id))
-  }
   const modeLabel = modesFor(session.engine).find((m) => m.id === session.permissionMode)?.label || session.permissionMode
   const lastItem = items[items.length - 1]
   const pendingText = lastItem?.kind === 'user' ? lastItem.text : ''
@@ -1029,35 +927,30 @@ export function ChatView({ session }: { session: SessionMeta }) {
                     <ProfileDot profile={profile} /> {who}
                   </div>
                 )}
+                {/* a message not confirmed yet has nothing to fork or undo to */}
+                <BranchContext.Provider value={i < saved.length ? branch : null}>
                 {runOf[i] ? (
                   i === Math.max(runOf[i]!.from, start) && <StepsGroup items={items} run={runOf[i]!} first={start} live={cardLive(items, runOf[i]!, running)} />
                 ) : isPlanTool(it) ? null : (
                   <MessageItem item={it} live={running && it.id === lastReasoning && i === items.length - 1} streaming={running && i === items.length - 1} />
                 )}
+                </BranchContext.Provider>
+                {it.kind === 'user' && (
+                  <MessageDelivery
+                    sessionId={session.id}
+                    item={it}
+                    last={i === items.length - 1}
+                    running={running}
+                    how={`${modeLabel} · ${session.model || tr("model implicit")}`}
+                    onBack={takeBack}
+                    onStop={() => stopRun()}
+                    onEdit={(text, atts) => setRestore({ text, atts, nonce: Date.now() })}
+                  />
+                )}
                 {planSpots.has(i) && <PlanInline sessionId={session.id} steps={planSpots.get(i)!.steps} live={planSpots.get(i)!.live} />}
               </Fragment>
             )
           })}
-          {running && lastItem?.kind === 'user' && (
-            <PendingTurn
-              text={pendingText}
-              mode={modeLabel}
-              model={session.model || tr("model implicit")}
-              onBack={takeBack}
-              onStop={() => stopRun()}
-            />
-          )}
-          {queue.map((q) => (
-            <QueuedTurn
-              key={q.id}
-              item={q}
-              mode={modeLabel}
-              model={session.model || tr("model implicit")}
-              onSteer={() => steer(q)}
-              onEdit={() => unqueue(q)}
-              onRemove={() => removeQueued(q)}
-            />
-          ))}
           {perms?.map((r) => (
             r.questions?.length ? (
               <QuestionCard key={r.id} req={r} onAnswer={(answers) => void api.sessions.respond(session.id, r.id, answers ? 'allow' : 'deny', answers)} />
@@ -1076,7 +969,7 @@ export function ChatView({ session }: { session: SessionMeta }) {
           <>
             <UpdateStrip />
             <LimitStrip session={session} />
-            <CompactStrip sessionId={session.id} />
+            <CompactStrip sessionId={session.id} onStop={() => stopRun()} />
             <TaskStrip sessionId={session.id} />
             <VerificationStrip session={session} />
           </>
@@ -1175,7 +1068,10 @@ export function NewChat() {
   // the profile whose last model and level were already put in the picker (or that the user picked by hand)
   const restored = useRef<string | undefined>(undefined)
   const launching = useRef(false)
-  const launchQueue = useRef<{ id: string; text: string; atts: Attachment[]; parallel?: boolean }[]>([])
+  // what was sent before the conversation exists: shown at once in place of the welcome, sent in order when it does
+  const [opening, setOpening] = useState<OutMessage[]>([])
+  const launchQueue = useRef<OutMessage[]>([])
+  const online = useStore((s) => s.online)
 
   useEffect(() => {
     void api.app.settings().then((s) => {
@@ -1261,6 +1157,18 @@ export function NewChat() {
           </div>
         </div>
       )}
+      {opening.length > 0 ? (
+        <div className="messages">
+          <div className="messages-inner">
+            {opening.map((m) => (
+              <Fragment key={m.id}>
+                <MessageItem item={outItem(m)} live={false} streaming={false} />
+                <DeliveryLine view={online ? 'starting' : 'offline'} text={m.text} />
+              </Fragment>
+            ))}
+          </div>
+        </div>
+      ) : (
       <div className="welcome">
         <h1 className="headline">
          {tr("Ce construim")}
@@ -1292,6 +1200,7 @@ export function NewChat() {
               ))}
         </div>
       </div>
+      )}
       <UpdateStrip />
       <OwnKeyStrip />
       <Composer
@@ -1340,9 +1249,10 @@ export function NewChat() {
         onCwd={() => void pickCwd()}
         seed={seed}
         onSend={async (text, atts, parallel) => {
+          const m = outMessage('', text, atts, parallel)
           if (launching.current) {
-            launchQueue.current.push({ id: crypto.randomUUID(), text, atts, parallel })
-            toast(tr("Mesajul a intrat în așteptare până pornește conversația."))
+            launchQueue.current.push(m)
+            setOpening((l) => [...l, m])
             return
           }
           if (!cwd) {
@@ -1352,6 +1262,7 @@ export function NewChat() {
           }
           if (!profileId) return
           launching.current = true
+          setOpening([m])
           let meta: SessionMeta | undefined
           try {
             meta = await api.sessions.start({
@@ -1364,21 +1275,25 @@ export function NewChat() {
               computer: computer || undefined,
               temporary: temporary || undefined
             })
-            const queued = launchQueue.current.splice(0)
+            const id = meta.id
+            const all = [m, ...launchQueue.current.splice(0)].map((x) => ({ ...x, sessionId: id }))
+            // in the conversation before it opens, so nothing blinks between the two
+            announce(all)
             useStore.getState().activateSession(meta)
             void loadSessions().catch((err) => toast(errMsg(err), true))
-            const first = api.sessions.send(meta.id, text, atts, parallel)
-            // written while the chat was starting: they follow the first message, in order
-            for (const q of queued) void api.sessions.send(meta.id, q.text, q.atts, q.parallel).catch((err) => toast(errMsg(err), true))
-            await first
+            // the ones written while the chat was starting follow the first, in order
+            await Promise.all(all.map((x, i) => deliver(x, i === 0)))
           } catch (err) {
-            if (meta) useStore.getState().onEvent({ type: 'status', sessionId: meta.id, status: 'error', error: errMsg(err) })
             toast(errMsg(err), true)
-            // the chat never started: the message must not be lost with it
-            if (!meta) return false
+            // the chat never started: what was written goes back into the box
+            if (!meta) {
+              if (launchQueue.current.length) setSeed([text, ...launchQueue.current.map((q) => q.text)].join('\n\n'))
+              return false
+            }
           } finally {
             launching.current = false
             launchQueue.current = []
+            setOpening([])
           }
         }}
       />

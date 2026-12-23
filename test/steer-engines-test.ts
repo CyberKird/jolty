@@ -11,6 +11,9 @@ import path from 'path'
 import type { ChatEvent, ChatItem } from '../src/shared/types'
 
 process.env.JOLTY_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'jolty-steer-'))
+// not the connectors of this PC: they load when they like, and announce themselves in the middle of a conversation
+process.env.JOLTY_CLAUDE_JSON = path.join(process.env.JOLTY_DATA_DIR, 'no-connectors.json')
+fs.writeFileSync(process.env.JOLTY_CLAUDE_JSON, '{}')
 
 const events: ChatEvent[] = []
 const mocks: ChildProcess[] = []
@@ -90,6 +93,8 @@ app.whenReady().then(async () => {
   try {
     const anthropic = await mock('mock_anthropic.py')
     const claude = jolty.createProfile({ name: 'Endpoint', engine: 'claude', auth: 'endpoint', baseUrl: anthropic, models: ['mock-model'], secret: 'sk-mock' })
+    // an endpoint profile works in the real ~/.claude: here it gets a folder in the test's own data, so its conversations stay there
+    store.saveProfiles(store.loadProfiles().map((p) => (p.id === claude.id ? { ...p, isDefaultDir: undefined } : p)))
     const c = await jolty.startSession({ profileId: claude.id, cwd: project, permissionMode: 'full' })
     await talk('Claude Code on an endpoint', c.id, 'RUN_TOOL BASH_CMD=sleep 4; echo done', toolRuns(c.id))
 

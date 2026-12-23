@@ -43,6 +43,7 @@ function fixture() {
     /** what each request of this kind said, in order */
     said: (method: string) => calls.filter((c) => c.method === method).map((c) => c.params.input.map((i: any) => i.text).join('+')),
     statuses: () => events.filter((e) => e.type === 'status').map((e) => e.status),
+    read: () => events.filter((e) => e.type === 'delivery' && e.state === 'read').map((e) => (e as { itemId: string }).itemId),
     status: () => events.filter((e) => e.type === 'status').at(-1),
     notify: (method: string, params: any = {}) => session.onNotification(method, { threadId: 'thread', ...params })
   }
@@ -258,6 +259,21 @@ test('a turn that ends while the message is on its way to it does not lose the m
   await tick()
   assert.deepEqual(f.said('turn/start'), ['first', 'second'])
   assert.deepEqual(f.statuses(), ['running'])
+})
+
+test('each message is told as read when Codex has it, not when it was written', async () => {
+  const f = fixture()
+  await f.session.send('first', [], 'm1')
+  assert.deepEqual(f.read(), ['m1'])
+  await f.session.send('second', [], 'm2')
+  assert.deepEqual(f.read(), ['m1', 'm2'], 'taken by the running turn')
+  f.steer(async () => { throw new Error('cannot steer a compact turn') })
+  await f.session.send('third', [], 'm3')
+  assert.deepEqual(f.read(), ['m1', 'm2'], 'refused by the turn: still waiting')
+  f.start(async () => ({ turn: { id: 'turn-2', status: 'inProgress' } }))
+  f.notify('turn/completed', { turn: { id: 'turn', status: 'completed' } })
+  await tick()
+  assert.deepEqual(f.read(), ['m1', 'm2', 'm3'])
 })
 
 test('a message written during a compaction starts the next turn', async () => {

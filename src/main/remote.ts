@@ -129,8 +129,10 @@ export class Remote {
   /** What is happening now, kept from the events: a phone that connects (or comes back) mid-turn has to learn it, as it never saw the event. */
   private working = new Map<string, number>()
   private asking = new Map<string, unknown>()
+  /** chats being compacted: since when, and what is known of it */
+  private compacting = new Map<string, { since: number; ev: object }>()
 
-  private track(e: { type?: string; sessionId?: string; status?: string; request?: { id?: string }; requestId?: string }): void {
+  private track(e: { type?: string; sessionId?: string; status?: string; active?: boolean; request?: { id?: string }; requestId?: string }): void {
     if (!e.sessionId) return
     if (e.type === 'status') {
       if (e.status === 'running') {
@@ -138,8 +140,13 @@ export class Remote {
       }
       else {
         this.working.delete(e.sessionId)
+        this.compacting.delete(e.sessionId)
         for (const [id, ev] of this.asking) if ((ev as { sessionId?: string }).sessionId === e.sessionId) this.asking.delete(id)
       }
+    } else if (e.type === 'compacting') {
+      const was = this.compacting.get(e.sessionId)
+      if (e.active) this.compacting.set(e.sessionId, { since: was?.since ?? Date.now(), ev: { ...was?.ev, ...e } })
+      else this.compacting.delete(e.sessionId)
     } else if (e.type === 'permission' && e.request?.id) this.asking.set(e.request.id, e)
     else if (e.type === 'permissionResolved' && e.requestId) this.asking.delete(e.requestId)
   }
@@ -423,6 +430,7 @@ export class Remote {
         }
         // the turns running now and the questions waiting for a yes, as the events that would have told it
         for (const [id, since] of this.working) reply({ t: 'ev', channel: 'jolty:event', data: { type: 'status', sessionId: id, status: 'running', ageMs: Date.now() - since } })
+        for (const { since, ev } of this.compacting.values()) reply({ t: 'ev', channel: 'jolty:event', data: { ...ev, ageMs: Date.now() - since } })
         for (const ev of this.asking.values()) reply({ t: 'ev', channel: 'jolty:event', data: ev })
         return
       }

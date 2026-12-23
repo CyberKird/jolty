@@ -13,6 +13,9 @@ export function afterStop(e: ChatEvent, shown: (itemId: string) => ChatItem | un
     case 'draft':
     case 'plan':
       return false
+    // the stop was already said (jolty.ts interrupt): no late start, and the engine's "failed" is that same stop
+    case 'compacting':
+      return !e.active && !e.failed && !e.stopped
     case 'item':
       return e.item.kind === 'notice' || (e.item.kind === 'tool' && shown(e.item.id)?.kind === 'tool')
     default:

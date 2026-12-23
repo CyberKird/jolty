@@ -329,6 +329,11 @@ try {
   await send({ type: 'status', sessionId: 's1', status: 'running' })
   await pause(900)
   // a message queued while it works
+  // no engine takes it: a real one would fail without a key and end the turn before the events below say so
+  await app.evaluate(({ ipcMain }) => {
+    ipcMain.removeHandler('sessions:send')
+    ipcMain.handle('sessions:send', () => undefined)
+  })
   const box = win.locator('.composer textarea').first()
   await box.click()
   await box.fill('and publish it')
