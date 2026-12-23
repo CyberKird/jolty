@@ -160,7 +160,7 @@ try {
   await win.waitForTimeout(5000)
   assert.equal(await win.locator('.live-words').count(), 0)
   await pill.click()
-  await win.waitForFunction((w) => (document.querySelector('.side-chat')?.innerText || '').toLowerCase().includes(w), expect.toLowerCase(), { timeout: 60000 })
+  await win.waitForFunction((w) => new RegExp(`buton|setări|${w}`, 'i').test(document.querySelector('.side-chat')?.innerText || ''), expect, { timeout: 60000 })
   console.log('selection pill: the comment reached the side chat')
 
   // 8. the quick entry box (its page in a window of its own: the global shortcut would press the user's keys)

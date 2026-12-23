@@ -2062,6 +2062,7 @@
  "Alege un folder din care Jolty are voie să arate imagini": "Jolty が画像を表示してよいフォルダーを選択",
  "Adaugă un folder": "フォルダーを追加",
  "Folderele de pe rețea nu pot fi folosite pentru previzualizări.": "ネットワークフォルダーはプレビューに使用できません。",
+ "Prima dictare descarcă modelul pe PC: apasă o dată microfonul în Jolty de pe PC.": "初回の音声入力ではPCにモデルをダウンロードします。PCのJoltyでマイクを一度押してください。",
  "Sarcinile grele merg la Opus 5.5": "難しいタスクは Opus 5.5 へ",
  "Când chatul pornește o sesiune pentru o sarcină grea, ea rulează pe Opus 5.5, cu nivelul de gândire ales aici. Se folosește contul chatului, dacă are Opus. Are prioritate față de „Sarcini grele” de mai sus.": "チャットが難しいタスクのためにセッションを開始すると、ここで選んだ思考レベルで Opus 5.5 上で実行されます。チャットのアカウントに Opus があればそれを使います。上の「難しいタスク」より優先されます。",
  "Se trimite": "送信中",

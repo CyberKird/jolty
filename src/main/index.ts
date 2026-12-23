@@ -425,7 +425,8 @@ function registerIpc(): void {
   })
   handle('voice:transcribe', (wav: unknown, lang: unknown) => {
     // a 16 kHz mono 16-bit WAV: 50 MB is about 26 minutes
-    if (!(wav instanceof Uint8Array) || wav.length < 44 || wav.length > 50e6) return ''
+    if (!(wav instanceof Uint8Array)) throw new Error('The recording did not arrive whole')
+    if (wav.length < 44 || wav.length > 50e6) return ''
     return voice.transcribe(wav, typeof lang === 'string' && /^(auto|[a-z]{2,3})$/.test(lang) ? lang : 'auto')
   })
   handle('preview:draft', (rel: string, html: string | null) => {

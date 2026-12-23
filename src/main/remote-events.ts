@@ -139,6 +139,43 @@ export function send(sink: Sink, list: Entry[]): void {
   out()
 }
 
+/** a message in pieces the phone never finished is forgotten after this long */
+const PARTS_MS = 5 * 60_000
+
+/** Big messages of one phone that come in pieces (renderer/remote/upload.ts). They outlive a cut line: the phone sends only what is missing. */
+export class Parts {
+  private open = new Map<string, { at: number; list: string[]; left: number; size: number }>()
+
+  constructor(private max: number) {}
+
+  /** Pieces of this message are here. */
+  has(k: unknown): boolean {
+    return typeof k === 'string' && this.open.has(k)
+  }
+
+  /** Takes a piece; the whole text once it is complete, undefined while it is not, false when it is not acceptable. */
+  add(k: unknown, i: unknown, n: unknown, d: unknown): string | undefined | false {
+    if (typeof k !== 'string' || !/^[\w-]{8,64}$/.test(k) || typeof d !== 'string' || !Number.isInteger(i) || !Number.isInteger(n) || (i as number) < 0 || (i as number) >= (n as number) || (n as number) > 2000) return false
+    const now = Date.now()
+    for (const [key, u] of this.open) if (now - u.at > PARTS_MS) this.open.delete(key)
+    let u = this.open.get(k)
+    if (!u || u.list.length !== n) this.open.set(k, (u = { at: now, list: new Array<string>(n as number), left: n as number, size: 0 }))
+    const old = u.list[i as number]
+    if (old === undefined) u.left--
+    u.size += d.length - (old?.length ?? 0)
+    u.list[i as number] = d
+    u.at = now
+    // all the unfinished messages of a phone together weigh at most as much as one whole message may
+    if ([...this.open.values()].reduce((sum, x) => sum + x.size, 0) > this.max) {
+      this.open.delete(k)
+      return false
+    }
+    if (u.left) return undefined
+    this.open.delete(k)
+    return u.list.join('')
+  }
+}
+
 /** The phone's own id on an action, remembered for a while with its answer: the same action sent again is answered, not run again. */
 export class Once {
   private done = new Map<string, { at: number; result: Promise<unknown> }>()
