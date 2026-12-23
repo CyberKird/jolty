@@ -73,6 +73,7 @@ import { turnFooterIndex } from '@shared/work-status'
 import { LeadWake, wakeDisplay, wakePrompt, type KidReport } from '@shared/lead-wake'
 import { bindJoltyTools, toolOff } from './jolty-tools'
 import type { ChangeAsk } from '@shared/model-access'
+import { isSettingKey, SETTINGS } from '@shared/settings-registry'
 import { cleanNames, guessSource, mergeConnectors, type ChatConnectors, type ConnectorInfo } from '@shared/connectors'
 import { searchOf, spokenName, usesOf } from '@shared/connector-use'
 import { acpConnectors, allKnownConnectors, claudeConnectors, rememberSeen, sharedNames } from './connectors'
@@ -2021,7 +2022,7 @@ export class Jolty {
   /** A change of Jolty or of an engine's file a model asks for (model-changes.ts): only the user's click on this card is a yes. */
   approveChange(sessionId: string, change: ChangeAsk): Promise<boolean> {
     const id = randomUUID()
-    this.send({ type: 'permission', sessionId, request: { id, toolName: 'mcp__jolty__change', title: change.key, canAllowForSession: false, change } })
+    this.send({ type: 'permission', sessionId, request: { id, toolName: 'mcp__jolty__change', title: change.kind === 'setting' && isSettingKey(change.key) ? SETTINGS[change.key].label() : (change.name ?? change.key), canAllowForSession: false, change } })
     return new Promise((resolve) => this.computerAsks.set(id, { sessionId, resolve: (d) => resolve(d === 'allow'), pcOnly: change.pcOnly }))
   }
 
