@@ -309,13 +309,14 @@ try {
   })
   await phone.reload()
   await paired('all storage cleared, the cookie left')
-  // the PC cuts every phone (as when Jolty restarts) and its list of phones is rewritten: the phone comes back by itself, still paired
+  // the PC cuts every phone and its list of phones is rewritten: the phone comes back with one tap, still paired
   await app.evaluate((_e, f) => {
     const fs = process.mainModule.require('fs')
     fs.writeFileSync(f, JSON.stringify(JSON.parse(fs.readFileSync(f, 'utf8'))))
   }, path.join(data, 'remote.json'))
   await win.evaluate(() => window.jolty.remote.disconnect())
-  await phone.waitForTimeout(1500)
+  await phone.locator('.offline button', { hasText: 'Reconnect' }).click()
+  await phone.waitForSelector('.offline', { state: 'detached' })
   await paired('after the PC cut the line')
 
   // the desktop sees the paired phone
@@ -329,9 +330,8 @@ try {
   // the PC off: the page opens from the phone's own copy and offers to start the PC. First pair again and set up the agent.
   const again = (await win.evaluate(() => window.jolty.remote.pair())).code
   await win.evaluate(() => window.jolty.remote.wakeSet('https://box.tailnet.ts.net:8443'))
-  // only the hash changes, so the page has to be loaded again to read it
+  // only the hash changes: the pairing screen takes the code by itself (it loads the page again)
   await phone.goto(`http://127.0.0.1:${PORT}/#pair=${again}`)
-  await phone.reload()
   await phone.waitForSelector('.titlebar-btn', { timeout: 30000 })
   assert.ok(await phone.evaluate(() => Boolean(localStorage.getItem('jolty-wake'))), 'the phone keeps the way to wake the PC')
   await phone.evaluate(() => navigator.serviceWorker.ready.then(() => undefined))

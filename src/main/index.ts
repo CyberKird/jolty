@@ -297,6 +297,7 @@ function registerIpc(): void {
   // the phone link is managed at the PC only: these channels are not in the phone's allowed list (remote-policy.ts)
   handle('remote:status', () => remote.status())
   handle('remote:enable', (on: boolean) => remote.enable(on === true))
+  handle('remote:repair', () => remote.repair())
   handle('remote:pair', () => remote.startPairing())
   handle('remote:revoke', async (id: string) => (remote.revoke(String(id)), remote.status()))
   handle('remote:disconnect', () => remote.disconnectAll())

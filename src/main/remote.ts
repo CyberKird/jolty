@@ -6,13 +6,13 @@ import { WebSocketServer, type WebSocket } from 'ws'
 import { getLang } from '@shared/i18n'
 import type { RemoteStatus, WakeConfig, WakeStatus, WakeTest } from '@shared/remote'
 import { DEFAULT_PORT, DeviceStore, same, type Stored, type Who } from './remote-devices'
+import { Address } from './remote-address'
 import { CUT_BACKLOG, EventLog, Once, Outbox, coalesce, send as sendEvents } from './remote-events'
 import { PhoneFiles } from './remote-files'
 import { PhoneMedia, type Shrink } from './remote-media'
 import { remoteArgs } from './remote-policy'
 import { lanMacs, validAgentUrl } from './remote-wake'
 import type { RemoteScreen, ScreenClient } from './remote-screen'
-import * as tailscale from './remote-tailscale'
 import { loadSettings } from './store'
 
 // Lets a paired phone use this PC's Jolty: the same page as the desktop window, over a WebSocket that carries the
@@ -52,14 +52,23 @@ export class Remote {
   private once = new Map<string, Once>()
   private pairing?: { code: string; until: number }
   private failures: number[] = []
-  private url?: string
   private error?: string
+  /** the address the phone opens (Tailscale Serve), kept alive while Remote is on */
+  private address: Address
 
   constructor(
     private onChange: () => void = () => undefined,
-    root = path.join(__dirname, '../renderer')
+    root = path.join(__dirname, '../renderer'),
+    watchMs?: number[]
   ) {
     this.files = new PhoneFiles(root, () => this.agentOrigin())
+    this.address = new Address({
+      port: () => this.load().port,
+      wanted: () => Boolean(this.server?.listening) && this.load().enabled,
+      changed: () => this.onChange(),
+      inUse: () => this.clients.size > 0,
+      watchMs
+    })
   }
 
   private screen?: RemoteScreen
@@ -165,6 +174,24 @@ export class Remote {
     // to ten minutes, instead of leaving the phones without a server until the next start of Jolty
     for (let waited = 0; this.load() && this.devices.degraded && waited < 600_000; waited += waitMs) await new Promise((r) => setTimeout(r, waitMs))
     if (!this.load().enabled) return
+    await this.firstListen()
+    // the address can be gone (Tailscale's settings were reset), or Tailscale connects only later: put back now, looked at again later
+    await this.address.check()
+    this.keepUp()
+  }
+
+  /** While Remote is on: a server that could not start (its port was taken) is tried again, and the address is looked at. */
+  private keepUp(): void {
+    this.address.watch(async () => {
+      if (this.server?.listening || !this.load().enabled) return
+      await this.listen().then(
+        () => ((this.error = undefined), this.onChange()),
+        () => undefined
+      )
+    })
+  }
+
+  private async firstListen(): Promise<void> {
     // after an update the old process can still hold the port for a few seconds: try again before giving up
     for (let attempt = 0; attempt < 12; attempt++) {
       try {
@@ -180,17 +207,17 @@ export class Remote {
   }
 
   async status(): Promise<RemoteStatus> {
+    await this.address.check()
     const s = this.load()
-    const ts = await tailscale.info()
-    // JOLTY_REMOTE_URL: tests (and a PC behind its own HTTPS address) say where the phone opens the page
-    if (process.env.JOLTY_REMOTE_URL) this.url = process.env.JOLTY_REMOTE_URL
-    else if (this.server && ts.state === 'ready') this.url = await tailscale.served(s.port)
+    const running = Boolean(this.server?.listening)
     return {
       enabled: s.enabled,
-      running: Boolean(this.server?.listening),
+      running,
       port: s.port,
-      tailscale: ts.state,
-      url: this.url,
+      tailscale: this.address.state,
+      url: this.address.url,
+      problem: !s.enabled ? undefined : running ? this.address.problem : this.error ? { kind: 'port', detail: this.error } : undefined,
+      repairing: (s.enabled && !running && !this.error) || this.address.repairing || undefined,
       devices: s.devices.map(({ id, name, created, lastSeen }) => ({ id, name, created, lastSeen, online: [...this.clients].some((c) => c.device === id) })),
       screen: { allowed: loadSettings().remoteScreen === true, viewers: this.screen?.viewing() ?? 0 },
       error: this.error
@@ -198,25 +225,46 @@ export class Remote {
   }
 
   async enable(on: boolean): Promise<RemoteStatus> {
-    const s = this.load()
+    const was = this.load().enabled
     this.error = undefined
     if (on) {
       try {
         await this.listen()
-        this.url = await tailscale.serve(s.port)
-        this.save({ ...s, enabled: true })
+        await this.address.on()
+        // read again: a phone paired or removed while Tailscale was answering stays that way
+        this.save({ ...this.load(), enabled: true })
+        this.keepUp()
       } catch (e) {
         this.error = e instanceof Error ? e.message : String(e)
-        await this.stop()
+        // it was on already: the server stays for the phones, the address is what has the problem
+        if (!was) await this.stop()
       }
     } else {
+      this.address.unwatch()
       await this.stop()
-      await tailscale.unserve(s.port)
-      this.url = undefined
       this.pairing = undefined
-      this.save({ ...s, enabled: false })
+      // written down before Tailscale is asked: a Jolty closed meanwhile does not come back switched on
+      this.save({ ...this.load(), enabled: false })
+      // a Jolty that never shared anything leaves Tailscale alone (a second copy, or a test, would take the real one's address down)
+      if (was) await this.address.off()
     }
     this.onChange()
+    return this.status()
+  }
+
+  /** The user's click on Repair, while Remote is on: the server and the address, whatever is missing of them. */
+  async repair(): Promise<RemoteStatus> {
+    if (this.load().enabled) {
+      this.error = undefined
+      try {
+        await this.listen()
+        await this.address.repair()
+      } catch (e) {
+        this.error = e instanceof Error ? e.message : String(e)
+      }
+      this.keepUp()
+      this.onChange()
+    }
     return this.status()
   }
 
@@ -224,9 +272,10 @@ export class Remote {
   async startPairing(): Promise<{ code: string; link?: string; minutes: number }> {
     const code = crypto.randomBytes(5).toString('hex').toUpperCase()
     this.pairing = { code, until: Date.now() + PAIR_MINUTES * 60_000 }
-    // the address is read fresh: after a restart the cached one is empty until something asked for the status, and a link without it is a blank QR
-    await this.status()
-    return { code, link: this.url ? `${this.url}/#pair=${code}` : undefined, minutes: PAIR_MINUTES }
+    // the address is read now, and put back when it is gone: a link without it is a missing QR code
+    await this.address.check()
+    const { url } = this.address
+    return { code, link: url ? `${url}/#pair=${code}` : undefined, minutes: PAIR_MINUTES }
   }
 
   revoke(id: string): void {
@@ -241,16 +290,30 @@ export class Remote {
   }
 
   async stop(): Promise<void> {
-    this.disconnectAll()
+    const open = [...(this.wss?.clients ?? [])]
+    for (const ws of open) ws.close(1012, 'restart')
     this.wss?.close()
     this.wss = undefined
     const server = this.server
     this.server = undefined
-    if (server) await new Promise<void>((resolve) => server.close(() => resolve()))
+    if (!server) return
+    // a phone asleep in a pocket never answers the goodbye: it is not waited for (that held this up for half a minute)
+    const cut = setTimeout(() => {
+      for (const ws of open) ws.terminate()
+      server.closeAllConnections()
+    }, 700)
+    await new Promise<void>((resolve) => server.close(() => resolve()))
+    clearTimeout(cut)
   }
+
+  private starting?: Promise<void>
 
   private listen(): Promise<void> {
     if (this.server?.listening) return Promise.resolve()
+    return (this.starting ??= this.open().finally(() => (this.starting = undefined)))
+  }
+
+  private open(): Promise<void> {
     const { port } = this.load()
     const server = http.createServer((req, res) => this.serve(req, res))
     // text messages (transcripts, lists) are compressed: on a poor connection that is most of the wait; pictures and video are sent as they are
@@ -386,10 +449,11 @@ export class Remote {
     return this.failures.length >= 5
   }
 
-  private claim(code: unknown, name: unknown): { token: string } | undefined {
-    if (this.locked() || typeof code !== 'string' || !this.pairing || Date.now() > this.pairing.until || !same(this.pairing.code, code.trim().toUpperCase())) {
+  private claim(code: unknown, name: unknown): { token: string } | 'locked' | undefined {
+    const locked = this.locked()
+    if (locked || typeof code !== 'string' || !this.pairing || Date.now() > this.pairing.until || !same(this.pairing.code, code.trim().toUpperCase())) {
       this.failures.push(Date.now())
-      return undefined
+      return locked ? 'locked' : undefined
     }
     const label = typeof name === 'string' && name.trim() ? name.trim().slice(0, 40) : 'Phone'
     // the code is used up only once the phone is written down (a list that cannot be read now keeps the code for another try)
@@ -428,12 +492,14 @@ export class Remote {
     }
     if (url.pathname === '/api/pair' && req.method === 'POST') {
       return body((j) => {
-        let out: { token: string } | undefined
+        let out: ReturnType<Remote['claim']>
         try {
           out = this.claim(j.code, j.name)
         } catch {
           return end(503, '{"error":"Try again in a moment"}', 'application/json')
         }
+        // the right code is refused too while it is locked: the phone says to wait instead of "wrong code"
+        if (out === 'locked') return end(403, '{"error":"Too many tries. Wait a minute"}', 'application/json')
         if (!out) return end(403, '{"error":"Code not valid or expired"}', 'application/json')
         end(200, JSON.stringify(out), 'application/json', keep(out.token))
       })

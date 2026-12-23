@@ -1009,6 +1009,8 @@ export interface JoltyApi {
   remote: {
     status(): Promise<RemoteStatus>
     enable(on: boolean): Promise<RemoteStatus>
+    /** the user's click on Repair: starts the server again when it stopped and puts the Tailscale address back */
+    repair(): Promise<RemoteStatus>
     /** a one-time code and link for pairing a new phone */
     pair(): Promise<{ code: string; link?: string; minutes: number }>
     revoke(id: string): Promise<RemoteStatus>

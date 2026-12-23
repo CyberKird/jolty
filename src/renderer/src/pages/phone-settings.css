@@ -83,6 +83,66 @@
   animation: ph-pop 0.5s var(--ease) both;
   animation-delay: inherit;
 }
+/* not there yet: an empty ring instead of a tick, so the line never says "ready" about something that is not */
+.ph-steps li.no .ph-tick {
+  border: 1.5px solid var(--grey-2);
+  background: transparent;
+}
+.ph-error {
+  color: var(--danger, #ff8a80);
+}
+.ph-fix {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px 10px;
+  margin: 0 0 14px;
+  padding: 11px 13px;
+  border: 1px solid var(--line-2);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--white);
+}
+.ph-fix > svg {
+  flex: none;
+  margin-top: 2px;
+}
+.ph-fix > span:not(.ph-fix-acts) {
+  flex: 1 1 0;
+  min-width: 220px;
+  overflow-wrap: anywhere;
+}
+.ph-fix.bad > svg {
+  color: var(--danger, #ff8a80);
+}
+.ph-fix-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+.ph-spin {
+  animation: ph-spin 0.9s linear infinite;
+}
+@keyframes ph-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.ph-url {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 0 0 14px;
+}
+.ph-url code {
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 13px;
+  color: var(--white);
+  user-select: all;
+  overflow-wrap: anywhere;
+}
 .ph-actions {
   display: flex;
   flex-wrap: wrap;
@@ -121,8 +181,8 @@
 .ph-qr {
   position: relative;
   flex: none;
-  width: 196px;
-  height: 196px;
+  width: 224px;
+  height: 224px;
   padding: 10px;
   background: #fff;
   line-height: 0;
@@ -130,11 +190,19 @@
   transition: opacity 0.4s, filter 0.4s;
   animation: ph-reveal 0.8s var(--ease) both;
 }
+.ph-qr.wait {
+  display: grid;
+  place-items: center;
+  border: 1px dashed var(--line-2);
+  background: transparent;
+  color: var(--grey);
+}
 .ph-corner {
   position: absolute;
   width: 20px;
   height: 20px;
-  border: 0 solid var(--black);
+  /* always dark: the frame is white in every theme, and the page colour of the light one is white too */
+  border: 0 solid #060709;
   z-index: 2;
   animation: ph-corner 0.7s 0.5s var(--ease) both;
 }
@@ -320,7 +388,7 @@
     transform: translateY(-40px);
   }
   50% {
-    transform: translateY(190px);
+    transform: translateY(218px);
   }
 }
 @media (prefers-reduced-motion: reduce) {

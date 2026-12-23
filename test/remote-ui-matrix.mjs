@@ -15,10 +15,10 @@ fs.mkdirSync(shots, { recursive: true })
 const THEMES = (process.env.THEMES || 'volt,glass,frost').split(',')
 // small Android, common Android, iPhone, iPhone Pro Max, a short screen, two phones on their side
 // a folded phone's cover screen, small Android, Pixel/Galaxy (20:9), iPhone, Pixel XL, iPhone Pro Max, an unfolded foldable, a short
-// screen, and two phones on their side
-const SIZES = (process.env.SIZES || '280x653,320x568,360x800,390x844,412x915,430x932,600x900,375x560,844x390,932x430').split(',').map((s) => s.split('x').map(Number))
+// screen, two phones on their side, and a tablet both ways
+const SIZES = (process.env.SIZES || '280x653,320x568,360x800,390x844,412x915,430x932,600x900,375x560,844x390,932x430,768x1024,1024x768').split(',').map((s) => s.split('x').map(Number))
 // the notch or Dynamic Island and the home bar (portrait), the cutout on the side (landscape), Android's gesture bar
-const INSETS = (w, h) => (process.env.INSETS === '0' ? null : w > h ? { left: 47, right: 47, bottom: 21 } : w >= 390 ? { top: 47, bottom: 34 } : { top: 24, bottom: 24 })
+const INSETS = (w, h) => (process.env.INSETS === '0' ? null : Math.min(w, h) >= 700 ? { top: 24, bottom: 20 } : w > h ? { left: 47, right: 47, bottom: 21 } : w >= 390 ? { top: 47, bottom: 34 } : { top: 24, bottom: 24 })
 const ONLY = process.env.SCREENS ? process.env.SCREENS.split(',') : null
 
 const p = await openPhone({ port: 47825, prefix: 'jolty-remote-matrix-', lang: process.env.LANG_UI || 'en' })
@@ -41,6 +41,7 @@ try {
           window.__sample = true
           const tick = () => {
             for (const e of document.querySelectorAll('body, #root, .app, .main, .messages, .page, .sidebar, .welcome, .sheet, .pcs')) {
+              if (window.innerWidth > 760 && window.innerHeight > 520 && getComputedStyle(e).overflowX === 'clip') continue
               if (e.scrollWidth > e.clientWidth + 1 && e.clientWidth > 0) window.__wide.push(`${e.tagName.toLowerCase()}.${String(e.className).split(' ')[0]} ${e.scrollWidth} > ${e.clientWidth}`)
             }
             if (window.__sample) requestAnimationFrame(tick)
