@@ -1,7 +1,7 @@
 import { execFile } from 'child_process'
 import fs from 'fs'
 
-const WIN_PATH = 'C:\Program Files\Tailscale\tailscale.exe'
+const WIN_PATH = 'C:\\Program Files\\Tailscale\\tailscale.exe'
 
 function binary(): string {
   return process.platform === 'win32' && fs.existsSync(WIN_PATH) ? WIN_PATH : 'tailscale'
