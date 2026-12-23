@@ -1883,6 +1883,8 @@
  "Folosește {tool} → {action}": "{tool} → {action} 사용 중",
  "Dictează: ține apăsat {key} cât vorbești, sau apasă aici, vorbește și apasă din nou": "받아쓰기: 말하는 동안 {key} 키를 누르고 있거나, 여기를 클릭해 말한 뒤 다시 클릭하세요",
  "Prima dictare descarcă modelul: apasă o dată butonul cu microfonul.": "처음 받아쓰기를 하면 모델을 내려받아요. 마이크 버튼을 한 번 클릭하세요.",
+ "Cuvintele apar în timp ce vorbești": "말하는 동안 단어 표시",
+ "Cele încă nesigure sunt mai șterse, iar la final textul se verifică o dată întreg. Placa video lucrează cât dictezi: oprește opțiunea dacă îți încetinește un joc.": "아직 확정되지 않은 단어는 흐리게 표시되고, 마지막에 전체 텍스트를 한 번 더 확인합니다. 받아쓰는 동안 그래픽 카드가 작동하므로 게임이 느려지면 끄세요.",
  "Dictare cu tasta apăsată": "키를 눌러 받아쓰기",
  "Cu cursorul în câmpul de mesaj, ține apăsat {key} cât vorbești și eliberează: textul apare la cursor, transcris pe PC-ul tău. Alt+cifră și celelalte combinații merg ca înainte; Esc renunță.": "메시지 입력창에 커서를 둔 채 말하는 동안 {key} 키를 누르고 있다가 놓으세요. 텍스트는 내 PC에서 변환되어 커서 위치에 나타나요. Alt+숫자 등 다른 조합은 이전처럼 동작하고, Esc로 취소해요.",
  "Rânduri cu detalii în listă": "목록에 세부 정보 줄 표시",

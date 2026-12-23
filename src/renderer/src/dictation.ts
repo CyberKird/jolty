@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { tr } from '@shared/i18n'
+import { LiveDictation } from '@shared/live-dictation'
 import { api, errMsg, useStore } from './store'
 
 const RATE = 16000
 
 /** 16-bit mono PCM WAV, what whisper.cpp reads */
-function wav(chunks: Float32Array[]): Uint8Array {
-  const n = chunks.reduce((a, c) => a + c.length, 0)
+function wav(pcm: Int16Array): Uint8Array {
+  const n = pcm.length
   const buf = new ArrayBuffer(44 + n * 2)
   const v = new DataView(buf)
   const str = (o: number, s: string): void => [...s].forEach((ch, i) => v.setUint8(o + i, ch.charCodeAt(0)))
@@ -22,12 +23,7 @@ function wav(chunks: Float32Array[]): Uint8Array {
   v.setUint16(34, 16, true)
   str(36, 'data')
   v.setUint32(40, n * 2, true)
-  let o = 44
-  for (const c of chunks)
-    for (const x of c) {
-      v.setInt16(o, Math.max(-1, Math.min(1, x)) * 0x7fff, true)
-      o += 2
-    }
+  new Int16Array(buf, 44).set(pcm)
   return new Uint8Array(buf)
 }
 
@@ -35,6 +31,16 @@ function wav(chunks: Float32Array[]): Uint8Array {
 const tell = (what: 'listen' | 'done'): boolean => window.dispatchEvent(new CustomEvent('jolty:voice', { detail: what }))
 
 export type DictationState = 'idle' | 'rec' | 'busy'
+
+/** The message box a dictation writes in (live-text.tsx). */
+export interface DictationTarget {
+  /** the recording runs: the words go where the cursor is now. `taken`: call it when the user edits the words on the screen; `finish`: ends the recording, words kept. */
+  begin(taken: () => void, finish: () => void): void
+  /** solid words stay, soft ones may still change */
+  show(solid: string, soft: string): void
+  /** the final text; '' keeps what is on the screen, undefined takes the words out again. Not `ok`: a message waiting for it is not sent. */
+  end(text: string | undefined, ok?: boolean): void
+}
 
 export interface Dictation {
   state: DictationState
@@ -49,9 +55,10 @@ export interface Dictation {
 
 /**
  * The recording behind dictation, shared by the mic button (click, talk, click) and push-to-talk (hold a key): the words
- * are transcribed on this PC by Whisper and handed to `onText`; nothing leaves it. Esc drops a recording.
+ * are transcribed on this PC by Whisper and written into `target`, live while you talk where the PC keeps up; nothing leaves it.
+ * Esc drops a recording. A plain function in place of a box (the pill over a selection) gets the final text only, with no live passes.
  */
-export function useDictation(onText: (text: string) => void): Dictation {
+export function useDictation(target: DictationTarget | ((text: string) => void)): Dictation {
   const [state, setState] = useState<DictationState>('idle')
   const [secs, setSecs] = useState(0)
   const toast = useStore((s) => s.toast)
@@ -59,8 +66,8 @@ export function useDictation(onText: (text: string) => void): Dictation {
   const rec = useRef<{ stop: (keep: boolean) => void } | null>(null)
   /** the microphone is opening: a stop that comes now is applied the moment it is ready */
   const opening = useRef<{ stop?: boolean } | null>(null)
-  const said = useRef(onText)
-  said.current = onText
+  const box = useRef(target)
+  box.current = target
 
   useEffect(
     () => () => {
@@ -109,20 +116,27 @@ export function useDictation(onText: (text: string) => void): Dictation {
         } catch {
           return toast(tr("Nu am acces la microfon."), true)
         }
+        const to = box.current
+        const field: DictationTarget = typeof to === 'function' ? { begin: () => undefined, show: () => undefined, end: (text) => text && to(text) } : to
+        // every recording goes through it: it keeps the sound. The passes start only where the words can show while you talk.
+        const heard = new LiveDictation({
+          transcribe: (pcm, lang, prompt) => api.voice.live(new Uint8Array(pcm.buffer, pcm.byteOffset, pcm.byteLength), lang, prompt),
+          show: (solid, soft) => field.show(solid, soft)
+        })
         const ctx = new AudioContext({ sampleRate: RATE })
         const src = ctx.createMediaStreamSource(stream)
         // ScriptProcessor is deprecated but needs no worklet file; move to an AudioWorklet if Chromium drops it
         const proc = ctx.createScriptProcessor(4096, 1, 1)
-        const chunks: Float32Array[] = []
         proc.onaudioprocess = (e) => {
           const d = e.inputBuffer.getChannelData(0)
-          chunks.push(new Float32Array(d))
+          heard.push(d)
           let sum = 0
           for (let i = 0; i < d.length; i += 16) sum += d[i] * d[i]
           level.current?.style.setProperty('--lvl', Math.min(1, Math.sqrt(sum / (d.length / 16)) * 6).toFixed(2))
         }
         src.connect(proc)
         proc.connect(ctx.destination)
+        let edited = false
         rec.current = {
           stop: (keep) => {
             rec.current = null
@@ -130,16 +144,46 @@ export function useDictation(onText: (text: string) => void): Dictation {
             src.disconnect()
             stream.getTracks().forEach((t) => t.stop())
             void ctx.close()
+            heard.stop()
             tell('done')
-            if (!keep || chunks.length < 3) return setState('idle')
+            const pcm = heard.pcm
+            // too short for a word (a second click right away), or nothing said after the words the user took over
+            if (!keep || pcm.length < RATE / 2 || (heard.taken && !heard.spoken)) {
+              field.end(keep ? '' : undefined)
+              return setState('idle')
+            }
             setState('busy')
-            api.voice
-              .transcribe(wav(chunks))
-              .then((text) => text && said.current(text))
-              .catch((e) => toast(errMsg(e), true))
+            // one full pass over everything, whatever the live ones made of it
+            const finish = async (sound: Int16Array): Promise<void> => {
+              const text = await api.voice.transcribe(wav(sound))
+              if (!edited) return field.end(text)
+              // the words were edited while this pass ran: they stay as the user wants them, only what was not on the screen yet is added
+              edited = false
+              if (heard.spoken && heard.pcm.length >= RATE / 2) return finish(heard.pcm)
+              field.end('')
+            }
+            finish(pcm)
+              .catch((e) => {
+                field.end('', false)
+                toast(errMsg(e), true)
+              })
               .finally(() => setState('idle'))
           }
         }
+        field.begin(
+          () => {
+            heard.take()
+            edited = !rec.current
+          },
+          () => rec.current?.stop(true)
+        )
+        // loading the model takes a moment: what is said meanwhile is kept and shows up with the first pass
+        if (st.live && typeof to !== 'function' && !document.documentElement.classList.contains('remote'))
+          void api.app
+            .settings()
+            .then((s) => s.liveDictation !== 'off' && api.voice.warm())
+            .then((ok) => ok && heard.begin())
+            .catch(() => undefined)
         setSecs(0)
         setState('rec')
         tell('listen')

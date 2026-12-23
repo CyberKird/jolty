@@ -106,7 +106,9 @@ export function createApi(call: Call, listen: Listen, filePath: (file: File) => 
     voice: {
       status: () => call('voice:status'),
       download: () => call('voice:download'),
-      transcribe: (wav, lang) => call('voice:transcribe', wav, lang)
+      transcribe: (wav, lang) => call('voice:transcribe', wav, lang),
+      warm: () => call('voice:warm'),
+      live: (pcm, lang, prompt) => call('voice:live', pcm, lang, prompt)
     },
     local: {
       hardware: () => call('local:hardware'),

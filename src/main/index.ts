@@ -414,6 +414,12 @@ function registerIpc(): void {
       }
     )
   )
+  handle('voice:warm', () => voice.warm())
+  handle('voice:live', (pcm: unknown, lang: unknown, prompt: unknown) => {
+    // one stretch of speech: 30 seconds at most, longer ones do not fit one pass of Whisper
+    if (!(pcm instanceof Uint8Array) || pcm.length < 3200 || pcm.length > 960_000) return undefined
+    return voice.live(pcm, typeof lang === 'string' && /^(auto|[a-z]{2,3})$/.test(lang) ? lang : 'auto', typeof prompt === 'string' ? prompt.slice(-800) : '')
+  })
   handle('voice:transcribe', (wav: unknown, lang: unknown) => {
     // a 16 kHz mono 16-bit WAV: 50 MB is about 26 minutes
     if (!(wav instanceof Uint8Array) || wav.length < 44 || wav.length > 50e6) return ''
@@ -768,6 +774,7 @@ app.on('before-quit', (e) => {
   e.preventDefault()
   quitting = true
   preview.stop()
+  voice.stop()
   void remote.stop()
   screenVideo.dispose()
   const vault = store.loadSettings().obsidianVault

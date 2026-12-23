@@ -29,7 +29,10 @@ const REFUSED = new Set([
   'browser:installNative',
   'local:installOllama',
   // the phone's own browser and clipboard are used there (remote/boot.ts)
-  'voice:download'
+  'voice:download',
+  // sound goes to the phone link as JSON: the live passes of a dictation would not keep up
+  'voice:warm',
+  'voice:live'
 ])
 
 /** Preferences a phone may not change: where the PC's own doors are. */
