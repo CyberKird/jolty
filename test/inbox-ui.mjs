@@ -78,7 +78,7 @@ const overflow = (page) =>
       // a long command scrolls inside its own box
       return r.width && (r.right > w.right + 1 || r.left < w.left - 1) && !el.parentElement.closest('.body')
     })
-    return [box.scrollWidth > box.clientWidth + 1 && `page ${box.scrollWidth} > ${box.clientWidth}`, ...wide.map((el) => `${el.tagName}.${el.className}`), ...[...box.querySelectorAll('.inbox *')].filter((el) => el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== 'inline' && !el.closest('.body')).map((el) => `inside ${el.tagName}.${el.className} ${el.scrollWidth} > ${el.clientWidth}`)].filter(Boolean)
+    return [box.scrollWidth > box.clientWidth + 1 && `page ${box.scrollWidth} > ${box.clientWidth}`, ...wide.map((el) => `${el.tagName}.${el.className}`), ...[...box.querySelectorAll('.inbox *')].filter((el) => el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== 'inline' && !el.closest('.body') && !el.matches('.ellipsis')).map((el) => `inside ${el.tagName}.${el.className} ${el.scrollWidth} > ${el.clientWidth}`)].filter(Boolean)
   })
 try {
   const win = await app.firstWindow()
