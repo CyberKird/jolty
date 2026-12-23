@@ -186,12 +186,13 @@ try {
     check(through.bad === 0 && through.n > 50, `${w}x${h}: clicks pass through his layer outside the silhouette (${through.n} points)`)
     check(through.pe.slice(1).every((v) => v === 'none'), `${w}x${h}: canvas, glow and bubble ignore the pointer`)
     // a real click on a button right beside his canvas edge reaches it
+    // (over the page and the handle of the Live panel, under him: what is tested is his layer)
     const real = await win.evaluate(() => {
       const hit = document.querySelector('.m-hit').getBoundingClientRect()
       const canvas = document.querySelector('.m-canvas').getBoundingClientRect()
       const b = document.createElement('button')
       b.id = 'probe-through'
-      b.style.cssText = `position:fixed;left:${Math.max(0, Math.min(innerWidth - 22, canvas.left + 4))}px;top:${Math.max(0, Math.min(innerHeight - 22, canvas.top + 4))}px;width:18px;height:18px;z-index:1;opacity:0.01`
+      b.style.cssText = `position:fixed;left:${Math.max(0, Math.min(innerWidth - 22, canvas.left + 4))}px;top:${Math.max(0, Math.min(innerHeight - 22, canvas.top + 4))}px;width:18px;height:18px;z-index:40;opacity:0.01`
       document.body.appendChild(b)
       window.__clicked = 0
       b.addEventListener('click', () => window.__clicked++)

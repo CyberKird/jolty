@@ -69,7 +69,8 @@ try {
     ipcMain.handle('sessions:list', () => [...(globalThis.__new ? [globalThis.__new] : []), ...list])
   }, list)
   // the mascot loads its 3D model in the first seconds: what is timed here is the message
-  await win.evaluate(() => window.jolty.app.saveSettings({ mascot: false }))
+  // and a new model asks once how much it should think, which would hold the message back (effort-project-ui.mjs tests that)
+  await win.evaluate(() => window.jolty.app.saveSettings({ mascot: false, askEffort: false }))
   await win.evaluate(() => window.dispatchEvent(new Event('jolty:settings')))
   await win.setViewportSize({ width: 1280, height: 860 })
   await win.keyboard.press('Escape')

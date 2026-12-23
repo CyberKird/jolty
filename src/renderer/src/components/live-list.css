@@ -1,4 +1,9 @@
 /* Live list: the counter of what needs the user, the "next" footer and the key chips */
+/* longer words (a language, a count of two digits) take a line of their own instead of being cut */
+.live-head {
+  flex-wrap: wrap;
+  gap: 2px 10px;
+}
 .live-head-count {
   display: inline-flex;
   align-items: baseline;
@@ -10,8 +15,7 @@
   border: 0;
   background: transparent;
   cursor: pointer;
-  margin-inline-start: 10px;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.03em;
   color: var(--warning);
   white-space: nowrap;
   overflow: hidden;

@@ -19,7 +19,7 @@ html:is([data-theme='glass'], [data-theme='frost']) .council {
   overflow: hidden;
 }
 /* the parts inside keep square corners: the pane radius these themes give every box belongs to the card */
-html:is([data-theme='glass'], [data-theme='frost']) .council :is(.council-head, .council-note, .council-tabs, .council-answers, .council-answer, .council-who, .council-text, .council-acts, .council-wait, .council-use, .council-total) {
+html:is([data-theme='glass'], [data-theme='frost']) .council :is(.council-head, .council-note, .council-tabs, .council-tab, .council-answers, .council-answer, .council-who, .council-text, .council-acts, .council-wait, .council-use, .council-total) {
   border-radius: 0;
 }
 .council-head {

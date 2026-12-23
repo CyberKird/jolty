@@ -136,6 +136,28 @@ try {
   await size(1440, 900)
   ok('approval and question cards on the page, nothing overflows from 960 to 2560')
 
+  // the mascot keeps off the buttons with a question on the page (its card is a dialog by role, which once froze him over the
+  // cross of the bottom card and over Send)
+  await win.waitForSelector('.mascot')
+  const under = () =>
+    win.evaluate(() => {
+      const m = document.querySelector('.mascot:not(.aside) .m-hit')?.getBoundingClientRect()
+      return m ? [...document.querySelectorAll('.inbox :is(button, input)')].filter((b) => { const r = b.getBoundingClientRect(); return r.left < m.right && r.right > m.left && r.top < m.bottom && r.bottom > m.top }).map((b) => b.className) : []
+    })
+  await size(1280, 800)
+  for (const part of [0, 0.2, 0.35, 0.5, 1]) {
+    await win.evaluate((p) => { const el = document.querySelector('.page'); el.scrollTop = (el.scrollHeight - el.clientHeight) * p }, part)
+    let over = []
+    for (let i = 0; i < 20; i++) {
+      await pause(250)
+      over = await under()
+      if (i > 5 && !over.length) break
+    }
+    assert.deepEqual(over, [], `the mascot stands over a button, page scrolled ${part * 100} %`)
+  }
+  await size(1440, 900)
+  ok('the mascot keeps off the buttons while a question waits')
+
   // number keys answer nothing until a card has the focus
   await win.evaluate(() => document.activeElement?.blur?.())
   await win.keyboard.press('2')

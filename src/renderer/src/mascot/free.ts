@@ -27,7 +27,7 @@ export interface Spot {
 const INTERACTIVE =
   'button, a[href], input, textarea, select, summary, [role=button], [role=menuitem], [role=tab], [role=option], [role=checkbox], [role=switch], [role=slider], [contenteditable=true], [tabindex]:not([tabindex="-1"])'
 /** what must stay readable or usable as a whole: open menus and dialogs, the composer, approval cards, toasts */
-const PANELS = '[role=menu], [role=dialog], .modal, .lightbox, .picker-pop, .ctx, .toast, .composer, .compact-strip, .permission, .titlebar'
+const PANELS = '[role=menu], [role=dialog], .modal, .lightbox, .picker-pop, .ctx, .toast, .composer, .compact-strip, .council-strip, .permission, .titlebar'
 const SCROLLERS = '.session-list, .live-list, .page, .messages, .picker-list, .meter-list, .live-pane, .tasks-list, .queue, .modal, .wn-body'
 /** surfaces besides the floors he may stand on when nothing is in the way there */
 const SURFACES = `${FLOORS}, .card, .start, h1, h2`
@@ -76,7 +76,8 @@ function read(): void {
   }
   const sel = getSelection()
   if (sel && !sel.isCollapsed && sel.rangeCount) addRect(sel.getRangeAt(0).getBoundingClientRect())
-  cache = { at: performance.now(), boxes, modal: Boolean(document.querySelector('.modal-back, .lightbox, .wn, [role=menu], [role=dialog]')) }
+  // a question card is a dialog by role but sits in the page: counted as a modal, it kept him where he stood, over the buttons
+  cache = { at: performance.now(), boxes, modal: Boolean(document.querySelector('.modal-back, .lightbox, .wn, [role=menu], [role=dialog]:not(.permission)')) }
 }
 
 function obstacles(): Box[] {
