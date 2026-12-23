@@ -10,7 +10,7 @@ const data = fs.mkdtempSync(path.join(os.tmpdir(), 'jolty-disk-ui-'))
 const shots = process.env.SHOTS_DIR
 fs.writeFileSync(path.join(data, 'profiles.json'), JSON.stringify([{ id: 'p1', name: 'Local', engine: 'claude', auth: 'endpoint', baseUrl: 'http://127.0.0.1:9', local: true, models: ['m'], color: '#d97757' }]))
 fs.writeFileSync(path.join(data, 'sessions.json'), JSON.stringify([{ id: 's1', profileId: 'p1', engine: 'claude', cwd: data, title: 'Before', permissionMode: 'ask', createdAt: 1, updatedAt: 1 }]))
-fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: 'en', lastCwd: data, mascot: false, lowPower: 'off' }))
+fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: 'en', newChatFolder: 'last', lastCwd: data, mascot: false, lowPower: 'off' }))
 
 const env = { ...process.env, JOLTY_TEST: '1', JOLTY_DATA_DIR: data }
 delete env.ELECTRON_RUN_AS_NODE

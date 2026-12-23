@@ -49,7 +49,7 @@ const items = [
 ]
 fs.writeFileSync(path.join(data, 'profiles.json'), JSON.stringify([{ id: 'p1', name: 'Local', engine: 'claude', auth: 'endpoint', baseUrl: 'http://127.0.0.1:9', local: true, models: ['m'], color: '#d97757' }]))
 fs.writeFileSync(path.join(data, 'sessions.json'), JSON.stringify([{ id: 's1', profileId: 'p1', engine: 'claude', cwd: project, title: 'Images', permissionMode: 'ask', createdAt: 1, updatedAt: 1 }]))
-fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: 'en', lastCwd: project, mascot: false, theme: 'volt' }))
+fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: 'en', newChatFolder: 'last', lastCwd: project, mascot: false, theme: 'volt' }))
 fs.writeFileSync(path.join(data, 'transcripts', 's1.json'), JSON.stringify(items))
 
 const env = { ...process.env, JOLTY_TEST: '1', JOLTY_DATA_DIR: data }

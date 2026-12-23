@@ -2117,5 +2117,8 @@
  "Întreabă înainte de mesajele scumpe": "السؤال قبل الرسائل المكلفة",
  "Când scrii într-o conversație mare după o pauză lungă, modelul o citește din nou pe toată, la preț întreg. Jolty îți propune atunci un chat nou care o are ca referință. Apare doar unde se știe cât ține cache-ul, acum la Claude.": "عندما تكتب في محادثة كبيرة بعد توقف طويل، يقرأها النموذج كلها من جديد بالسعر الكامل. عندها يقترح Jolty محادثة جديدة تتخذها مرجعًا. يظهر ذلك فقط حيث تكون مدة الذاكرة المؤقتة معروفة، وحاليًا مع Claude.",
  "De la câți tokeni": "ابتداءً من كم رمز",
- "peste {n} tokeni": "أكثر من {n} رمز"
+ "peste {n} tokeni": "أكثر من {n} رمز",
+ "O conversație nouă pornește pe": "تبدأ المحادثة الجديدة في",
+ "Ultimul folder ales": "آخر مجلد تم اختياره",
+ "Oricum ai lăsa aici, poți alege alt folder pentru o conversație din caseta de mesaj": "أيًا كان هذا الإعداد، يمكنك اختيار مجلد آخر لمحادثة واحدة من مربع الرسالة"
 }

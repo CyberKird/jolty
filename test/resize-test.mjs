@@ -10,7 +10,7 @@ import { _electron as electron } from 'playwright-core'
 const data = fs.mkdtempSync(path.join(os.tmpdir(), 'jolty-resize-'))
 fs.writeFileSync(path.join(data, 'profiles.json'), JSON.stringify([{ id: 'p1', name: 'Drag', engine: 'claude', auth: 'subscription', color: '#d97757' }]))
 fs.writeFileSync(path.join(data, 'sessions.json'), JSON.stringify([{ id: 's1', profileId: 'p1', engine: 'claude', cwd: data, title: 'Chat', permissionMode: 'ask', createdAt: 1, updatedAt: 1 }]))
-fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: 'en', lastCwd: data, mascot: false }))
+fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: 'en', newChatFolder: 'last', lastCwd: data, mascot: false }))
 const env = { ...process.env, JOLTY_TEST: '1', JOLTY_DATA_DIR: data }
 delete env.ELECTRON_RUN_AS_NODE
 const app = await electron.launch({ args: [path.resolve('out/main/index.js'), '--user-data-dir=' + path.join(data, 'electron')], env, timeout: 60000 })

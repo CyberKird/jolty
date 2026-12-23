@@ -15,7 +15,7 @@ fs.mkdirSync(path.join(data, 'models'))
 fs.copyFileSync(model, path.join(data, 'models', 'ggml-large-v3-turbo-q5_0.bin'))
 fs.writeFileSync(path.join(data, 'profiles.json'), JSON.stringify([{ id: 'mock', name: 'Mock', engine: 'claude', auth: 'endpoint', isDefaultDir: true, baseUrl: 'http://127.0.0.1:8766', models: ['mock-model'], vision: false, color: '#e0a23b' }]))
 fs.writeFileSync(path.join(data, 'secrets.json'), JSON.stringify({ mock: { enc: false, value: 'sk-mock' } }))
-fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ lastCwd: project, lastProfileId: 'mock', mascot: false }))
+fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ newChatFolder: 'last', lastCwd: project, lastProfileId: 'mock', mascot: false }))
 
 const app = await electron.launch({
   args: ['--no-sandbox', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-audio-capture=${path.resolve(wav)}`, path.resolve('out/main/index.js'), '--user-data-dir=' + path.join(data, 'electron')],

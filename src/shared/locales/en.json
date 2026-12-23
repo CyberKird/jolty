@@ -2126,5 +2126,8 @@
  "Întreabă înainte de mesajele scumpe": "Ask before expensive messages",
  "Când scrii într-o conversație mare după o pauză lungă, modelul o citește din nou pe toată, la preț întreg. Jolty îți propune atunci un chat nou care o are ca referință. Apare doar unde se știe cât ține cache-ul, acum la Claude.": "When you write in a large conversation after a long pause, the model reads all of it again at full price. Jolty then offers a new chat that references it. It only shows up where the cache lifetime is known, for now with Claude.",
  "De la câți tokeni": "From how many tokens",
- "peste {n} tokeni": "over {n} tokens"
+ "peste {n} tokeni": "over {n} tokens",
+ "O conversație nouă pornește pe": "A new chat opens on",
+ "Ultimul folder ales": "The last chosen folder",
+ "Oricum ai lăsa aici, poți alege alt folder pentru o conversație din caseta de mesaj": "Whatever you set here, you can choose another folder for one chat from the message box"
 }

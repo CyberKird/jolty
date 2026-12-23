@@ -1,7 +1,7 @@
 import { ArrowUp } from 'lucide-react'
 import { Spin } from './Spin'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { Profile } from '@shared/types'
+import { opensAuto, type Profile } from '@shared/types'
 import { tr } from '@shared/i18n'
 import { api, basename, errMsg, useStore } from '../store'
 import { LiveWords, useLiveText } from '../live-text'
@@ -32,7 +32,7 @@ export function QuickEntry() {
     const autoOn = s.autoProject !== false
     setAuto(autoOn)
     // the folder chosen for new chats; none chosen: the automatic project
-    setCwd((cur) => (dirs.includes(cur) ? cur : autoOn && !s.lastCwd ? '' : dirs[0] || ''))
+    setCwd((cur) => (dirs.includes(cur) ? cur : opensAuto(s) || (autoOn && !s.lastCwd) ? '' : dirs[0] || ''))
   }, [])
 
   useEffect(() => {
@@ -57,6 +57,8 @@ export function QuickEntry() {
     try {
       await api.background.quickSubmit({ text, profileId, cwd })
       setText('')
+      // the folder was for this chat; the next opening picks again
+      setCwd('')
     } catch (e) {
       setError(errMsg(e))
     } finally {

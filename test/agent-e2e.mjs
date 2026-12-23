@@ -12,7 +12,7 @@ const data = path.join(root, 'data')
 const cwd = path.join(root, 'proj')
 fs.mkdirSync(path.join(data, 'transcripts'), { recursive: true })
 fs.mkdirSync(cwd)
-fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: 'ro', lastCwd: cwd, lastProfileId: engine === 'codex' ? 'codex-main' : 'claude-main', lastModels: { 'codex-main': { model: 'gpt-6.1-sol', effort: 'low' } } }))
+fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: 'ro', newChatFolder: 'last', lastCwd: cwd, lastProfileId: engine === 'codex' ? 'codex-main' : 'claude-main', lastModels: { 'codex-main': { model: 'gpt-6.1-sol', effort: 'low' } } }))
 // an earlier conversation the model has to find: the answer is only in there
 const old = { id: 'old-chat', profileId: 'claude-main', engine: 'claude', cwd, title: 'Discuție veche', permissionMode: 'autoEdit', createdAt: Date.now() - 86400e3, updatedAt: Date.now() - 86400e3 }
 fs.writeFileSync(path.join(data, 'sessions.json'), JSON.stringify([old]))

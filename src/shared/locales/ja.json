@@ -2117,5 +2117,8 @@
  "Întreabă înainte de mesajele scumpe": "高コストのメッセージの前に確認する",
  "Când scrii într-o conversație mare după o pauză lungă, modelul o citește din nou pe toată, la preț întreg. Jolty îți propune atunci un chat nou care o are ca referință. Apare doar unde se știe cât ține cache-ul, acum la Claude.": "長い休止の後に大きな会話へ書き込むと、モデルは全体を通常料金で読み直します。そのとき Jolty は、その会話を参照する新しいチャットを提案します。キャッシュの保持時間がわかる場合だけ表示されます（現在は Claude）。",
  "De la câți tokeni": "何トークンから",
- "peste {n} tokeni": "{n} トークン超"
+ "peste {n} tokeni": "{n} トークン超",
+ "O conversație nouă pornește pe": "新しい会話を始める場所",
+ "Ultimul folder ales": "最後に選んだフォルダー",
+ "Oricum ai lăsa aici, poți alege alt folder pentru o conversație din caseta de mesaj": "この設定にかかわらず、メッセージ欄から会話ごとに別のフォルダーを選べます"
 }

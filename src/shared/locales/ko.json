@@ -2117,5 +2117,8 @@
  "Întreabă înainte de mesajele scumpe": "비용이 큰 메시지 전에 묻기",
  "Când scrii într-o conversație mare după o pauză lungă, modelul o citește din nou pe toată, la preț întreg. Jolty îți propune atunci un chat nou care o are ca referință. Apare doar unde se știe cât ține cache-ul, acum la Claude.": "오래 쉰 뒤 큰 대화에 글을 쓰면 모델이 전체를 정가로 다시 읽습니다. 이때 Jolty가 그 대화를 참조하는 새 채팅을 제안합니다. 캐시 유지 시간을 알 수 있는 곳에서만 나타나며, 현재는 Claude입니다.",
  "De la câți tokeni": "몇 토큰부터",
- "peste {n} tokeni": "{n} 토큰 초과"
+ "peste {n} tokeni": "{n} 토큰 초과",
+ "O conversație nouă pornește pe": "새 대화를 시작할 위치",
+ "Ultimul folder ales": "마지막으로 선택한 폴더",
+ "Oricum ai lăsa aici, poți alege alt folder pentru o conversație din caseta de mesaj": "이 설정과 관계없이 메시지 입력란에서 대화마다 다른 폴더를 선택할 수 있습니다"
 }

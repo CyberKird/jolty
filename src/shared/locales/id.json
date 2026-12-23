@@ -2117,5 +2117,8 @@
  "Întreabă înainte de mesajele scumpe": "Tanya sebelum pesan yang mahal",
  "Când scrii într-o conversație mare după o pauză lungă, modelul o citește din nou pe toată, la preț întreg. Jolty îți propune atunci un chat nou care o are ca referință. Apare doar unde se știe cât ține cache-ul, acum la Claude.": "Saat Anda menulis di percakapan besar setelah jeda panjang, model membaca ulang semuanya dengan harga penuh. Jolty lalu menawarkan chat baru yang merujuk ke percakapan itu. Ini hanya muncul jika masa simpan cache diketahui, saat ini pada Claude.",
  "De la câți tokeni": "Mulai dari berapa token",
- "peste {n} tokeni": "di atas {n} token"
+ "peste {n} tokeni": "di atas {n} token",
+ "O conversație nouă pornește pe": "Percakapan baru dibuka di",
+ "Ultimul folder ales": "Folder yang terakhir dipilih",
+ "Oricum ai lăsa aici, poți alege alt folder pentru o conversație din caseta de mesaj": "Apa pun pengaturan ini, Anda dapat memilih folder lain untuk satu percakapan dari kotak pesan"
 }

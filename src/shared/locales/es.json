@@ -2127,5 +2127,8 @@
  "Întreabă înainte de mesajele scumpe": "Preguntar antes de los mensajes caros",
  "Când scrii într-o conversație mare după o pauză lungă, modelul o citește din nou pe toată, la preț întreg. Jolty îți propune atunci un chat nou care o are ca referință. Apare doar unde se știe cât ține cache-ul, acum la Claude.": "Cuando escribes en una conversación grande tras una pausa larga, el modelo la lee entera otra vez, a precio completo. Jolty te propone entonces un chat nuevo que la tiene como referencia. Solo aparece donde se sabe cuánto dura la caché, por ahora con Claude.",
  "De la câți tokeni": "A partir de cuántos tokens",
- "peste {n} tokeni": "más de {n} tokens"
+ "peste {n} tokeni": "más de {n} tokens",
+ "O conversație nouă pornește pe": "Una conversación nueva se abre en",
+ "Ultimul folder ales": "Última carpeta elegida",
+ "Oricum ai lăsa aici, poți alege alt folder pentru o conversație din caseta de mesaj": "Sea cual sea este ajuste, puedes elegir otra carpeta para una conversación desde el cuadro de mensaje"
 }

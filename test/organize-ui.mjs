@@ -15,7 +15,7 @@ const mk = (id, title, extra = {}) => ({ id, profileId: 'p1', engine: 'claude', 
 const list = [mk('a', 'Fix the login bug'), mk('b', 'Plan the release'), mk('c', 'Refactor the sidebar'), mk('d', 'Write the changelog'), mk('sched', 'Nightly report', { scheduled: true }), mk('kid', 'Parallel: tests', { parentId: 'a' })]
 list.forEach((s, i) => (s.updatedAt = 5000 - i))
 fs.writeFileSync(path.join(data, 'sessions.json'), JSON.stringify(list))
-fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: 'ro', lastCwd: data }))
+fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: 'ro', newChatFolder: 'last', lastCwd: data }))
 fs.mkdirSync(path.join(data, 'transcripts'))
 fs.writeFileSync(path.join(data, 'transcripts', 'b.json'), JSON.stringify([{ kind: 'user', id: 'u1', text: 'remember me after undo' }]))
 

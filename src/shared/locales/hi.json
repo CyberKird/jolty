@@ -2122,5 +2122,8 @@
  "Întreabă înainte de mesajele scumpe": "महँगे संदेशों से पहले पूछें",
  "Când scrii într-o conversație mare după o pauză lungă, modelul o citește din nou pe toată, la preț întreg. Jolty îți propune atunci un chat nou care o are ca referință. Apare doar unde se știe cât ține cache-ul, acum la Claude.": "जब आप लंबे विराम के बाद किसी बड़ी बातचीत में लिखते हैं, तो मॉडल उसे पूरी कीमत पर फिर से पूरा पढ़ता है। तब Jolty एक नई चैट सुझाता है जो उसे संदर्भ के रूप में रखती है। यह सिर्फ़ वहीं दिखता है जहाँ कैश की अवधि पता हो, अभी Claude में।",
  "De la câți tokeni": "कितने टोकन से",
- "peste {n} tokeni": "{n} टोकन से ज़्यादा"
+ "peste {n} tokeni": "{n} टोकन से ज़्यादा",
+ "O conversație nouă pornește pe": "नई बातचीत यहाँ खुलती है",
+ "Ultimul folder ales": "पिछली बार चुना गया फ़ोल्डर",
+ "Oricum ai lăsa aici, poți alege alt folder pentru o conversație din caseta de mesaj": "यहाँ कुछ भी चुना हो, मैसेज बॉक्स से किसी एक बातचीत के लिए दूसरा फ़ोल्डर चुन सकते हैं"
 }
