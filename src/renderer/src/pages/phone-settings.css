@@ -448,6 +448,8 @@
   background: var(--s3);
 }
 .ph-line {
+  /* under all the buttons, not between them */
+  order: 1;
   flex: 1 1 100%;
   margin: 2px 0 0;
   color: var(--grey);

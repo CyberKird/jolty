@@ -32,6 +32,8 @@ Apart from the services you connect, Jolty makes only these requests. None of th
 
 If you turn on the phone link, Jolty serves its own window to the phones you pair, over Tailscale on your own private network (tailnet). The connection goes from your phone to your PC; nothing passes through our servers.
 
+Notifications on a phone are off until you turn them on there. They are delivered by the push service of the phone's browser (Apple's on an iPhone, Google's for Chrome on Android), which is the only way to reach a closed app. Your PC sends them straight to that service, encrypted for that one phone. They say only that a conversation finished or needs you, and which one by an internal id: never its title or anything written in it. The service sees that a message was sent, when, and from which internet address.
+
 ## Other services
 
 Jolty talks to the AI providers and services you connect yourself (for example Claude, ChatGPT, Gemini in your own browser, NanoGPT, or an API key you add), and asks the ones you connected which models they offer. What they receive and keep is governed by their own policies.

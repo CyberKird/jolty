@@ -225,7 +225,7 @@ try {
   await shot('pc-4-card', '.phone-card')
   // the conversation as it is saved, everything else Jolty keeps, and the phone's copy of the chat
   await win.waitForTimeout(2500)
-  const holds = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((f) => (f.name === 'electron' ? [] : f.isDirectory() ? holds(path.join(dir, f.name)) : fs.readFileSync(path.join(dir, f.name), 'latin1').includes(shown) ? [f.name] : []))
+  const holds = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((f) => (f.name === 'electron' ? [] : f.isDirectory() ? holds(path.join(dir, f.name)) : f.isFile() && fs.readFileSync(path.join(dir, f.name), 'latin1').includes(shown) ? [f.name] : []))
   assert.deepEqual(holds(data), [], 'the code is in no file')
   assert.match(fs.readFileSync(path.join(data, 'transcripts', 's1.json'), 'utf8'), /phone-link-/)
   await home.waitForSelector('.phone-card')
@@ -238,7 +238,7 @@ try {
     return c.scrollWidth > c.clientWidth + 1
   })
   assert.equal(cut, false)
-  // the page drawn again later does not make a new code by itself
+  // the window loaded again: the card is still in the chat (asked for a moment ago, so it shows a new code; later it waits for a press)
   await win.reload()
   await win.waitForSelector('.brand-name')
   await win.locator('.session-item', { hasText: 'Blender bridge' }).first().click()
