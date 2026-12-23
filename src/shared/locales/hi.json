@@ -2440,5 +2440,22 @@
  "Folderul copiilor seifului Obsidian": "Obsidian वॉल्ट की कॉपियों का फ़ोल्डर",
  "Da": "हाँ",
  "Nu": "नहीं",
- "niciunul": "कोई नहीं"
+ "niciunul": "कोई नहीं",
+ "Pornește…": "शुरू हो रहा है…",
+ "Trimit mesajul din {app}": "{app} से संदेश भेजा जा रहा है",
+ "Trimit mesajul": "संदेश भेजा जा रहा है",
+ "Șterg definitiv în {app}": "{app} में हमेशा के लिए हटाया जा रहा है",
+ "Șterg definitiv": "हमेशा के लिए हटाया जा रहा है",
+ "{key} e deja cealaltă scurtătură Jolty. Alege altă combinație.": "{key} पहले से Jolty का दूसरा शॉर्टकट है। कोई और संयोजन चुनें।",
+ "Niciunul dintre conturile tale nu poate controla PC-ul. Adaugă unul Claude Code sau Codex.": "आपका कोई भी खाता PC को नियंत्रित नहीं कर सकता। Claude Code या Codex का खाता जोड़ें।",
+ "Enter pornește · Esc închide": "Enter शुरू करता है · Esc बंद करता है",
+ "Ce să fac pe PC-ul tău?": "आपके PC पर क्या करूँ?",
+ "Pornește Skydive (Enter)": "Skydive शुरू करें (Enter)",
+ "Oprește Skydive (Esc de două ori, sau scurtătura cu care l-ai pornit)": "Skydive रोकें (दो बार Esc, या वही शॉर्टकट जिससे इसे शुरू किया था)",
+ "Fără să mai aștepți numărătoarea": "उलटी गिनती का इंतज़ार किए बिना",
+ "Șterge acum": "अभी हटाएँ",
+ "Lucrează cât de repede se poate: cursorul sare direct la țintă, textul intră dintr-odată, mai mulți pași merg într-o singură cerere. Îți scrie și îți arată pe ecran ce face. Îl oprești cu Stop de pe ecran, cu Esc de două ori sau cu scurtătura lui. Când recunoaște că un pas trimite un mesaj sau șterge definitiv, vezi întâi o numărătoare de câteva secunde și poți renunța.": "जितना हो सके उतनी तेज़ी से काम करता है: कर्सर सीधे लक्ष्य पर पहुँचता है, टेक्स्ट एक साथ लिखा जाता है और कई चरण एक ही अनुरोध में जाते हैं। यह क्या कर रहा है, यह स्क्रीन पर लिखता और दिखाता है। इसे स्क्रीन के Stop से, दो बार Esc से या इसके शॉर्टकट से रोकें। जब यह पहचानता है कि कोई चरण संदेश भेजता है या हमेशा के लिए हटाता है, तो पहले कुछ सेकंड की उलटी गिनती दिखती है और आप रद्द कर सकते हैं।",
+ "Scurtătura Skydive": "Skydive शॉर्टकट",
+ "Oriunde ai fi: spui sau scrii ce vrei, Enter pornește lucrul pe PC. Apăsată din nou cât lucrează, îl oprește.": "आप कहीं भी हों: जो चाहिए वह बोलें या लिखें, Enter से PC पर काम शुरू होता है। काम के दौरान दोबारा दबाने पर वह रुक जाता है।",
+ "Oprește Skydive cât lucrează": "काम के दौरान Skydive रोकें"
 }
