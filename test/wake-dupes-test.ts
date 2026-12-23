@@ -62,9 +62,14 @@ app.whenReady().then(async () => {
         if (id !== 'lead') return
         wakes.push(prompt)
         status('lead', 'running')
-        if (refuse) emit({ type: 'item', sessionId: 'lead', item: { kind: 'notice', id: randomUUID(), level: 'error', text: 'limit' } })
-        else say('lead', 'ok')
-        status('lead', 'idle')
+        if (!refuse) {
+          say('lead', 'ok')
+          return status('lead', 'idle')
+        }
+        // as an engine refuses a turn at the limit of its account
+        const error = "You've hit your 5-hour limit, resets 10:50pm (Europe/Berlin)"
+        emit({ type: 'item', sessionId: 'lead', item: { kind: 'notice', id: randomUUID(), level: 'error', text: error } })
+        emit({ type: 'status', sessionId: 'lead', status: 'error', error })
       }
     })
     const none = 'None of your sessions is running now'
