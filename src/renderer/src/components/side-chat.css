@@ -34,6 +34,18 @@
   transition-duration: var(--t-exit-slow);
   transition-timing-function: var(--e-in);
 }
+/* the Live panel beside it leaves the chat its 480 px (whether there is room for both at all: SideChat.tsx) */
+@media (min-width: 1181px) {
+  .app:has(.side-chat[data-state='open']) {
+    --live-cap: max(300px, calc(100vw - min(var(--side-w, 248px), 30vw) - 860px));
+  }
+  .app.no-sidebar:has(.side-chat[data-state='open']) {
+    --live-cap: max(300px, calc(100vw - 860px));
+  }
+  .app:has(.side-chat[data-state='open']) > .live:not(.closed) {
+    max-width: var(--live-cap);
+  }
+}
 @media (max-width: 1099px) {
   .side-chat {
     box-shadow: -24px 0 60px rgba(0, 0, 0, 0.55);

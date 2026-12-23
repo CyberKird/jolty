@@ -32,6 +32,9 @@
 - Small phones with the keyboard open: the whole message box stays in view, with its send button.
 - Stop, Send and the other controls stay inside the message box at every window size and in every language. What does not fit goes to a second row, and the model's name can always be read.
 - In a small window the chat's title keeps its place. The folder, account and limits next to it leave whole when there is no room, instead of being cut to one letter.
+- The thin bright line along the bottom edge of a maximized window is gone. When the Windows taskbar hides itself, Windows leaves two rows of pixels open there and the window behind showed through. The taskbar still comes up as before.
+- The side chat and the Live panel no longer squeeze the conversation or run off the edge. Where both do not fit, the one you opened last stays, and the Live panel comes back when you close the side chat.
+- The line under the title bar goes all the way to the edge, under the window buttons too.
 - Glass and Frost: the thinking text in the Live panel no longer loses the first letter of its lines, and the New conversation button is no longer pressed flat in a window of the default size.
 - Dictation from the phone works. The recording reached the PC in a form it refused without saying anything. On a slow line it now goes in pieces, and after a cut only the rest is sent.
 - Pressing Stop during the 3 second warning before computer control starts really stops it, and a zoomed screenshot is really enlarged, so clicks after a zoom land where they should.

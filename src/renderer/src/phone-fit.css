@@ -45,6 +45,10 @@
     min-width: 44px;
     min-height: 44px;
   }
+  html.remote .chat-header[data-tight] .hdr-act {
+    width: 44px;
+    min-height: 44px;
+  }
   html.remote .search input {
     min-height: 44px;
   }

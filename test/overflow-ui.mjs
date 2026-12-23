@@ -117,7 +117,8 @@ const bitten = () => {
     const walk = document.createTreeWalker(e, NodeFilter.SHOW_TEXT)
     let worst = 0
     for (let n = walk.nextNode(); n; n = walk.nextNode()) {
-      if (!n.textContent.trim() || n.parentElement.closest('pre, button')) continue
+      // (the build stamp of a run from source is not in the app people have)
+      if (!n.textContent.trim() || n.parentElement.closest('pre, button, .dev-build')) continue
       const range = document.createRange()
       range.selectNodeContents(n)
       for (const q of range.getClientRects()) {
@@ -236,13 +237,14 @@ try {
           await win.waitForSelector('.side-chat')
           for (const both of [false, true]) {
             if (both) await win.evaluate(() => document.querySelector('.main > .chat-header > button:last-child').click())
+            // only one of the two stays where both do not fit: then the last one opened, and the chat keeps its room
             await pause(450)
             const at = `${lang} ${t} ${w}x${h} side chat${both ? ' and live' : ''}`
             note(at, await win.evaluate(inspect))
             note(at, await win.evaluate(panes))
             if (shots && lang === LANGS[0]) await win.screenshot({ path: path.join(shots, `${t}-${w}-side${both ? '-live' : ''}.png`) })
           }
-          await win.keyboard.press('Control+Shift+S')
+          if (await win.locator('.side-chat[data-state=open]').count()) await win.keyboard.press('Control+Shift+S')
           await win.waitForSelector('.side-chat', { state: 'detached' })
           await pause(200)
         }

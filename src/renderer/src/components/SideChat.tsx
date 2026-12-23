@@ -59,9 +59,51 @@ const lastAnswer = (items: ChatItem[]): string | undefined => {
   return undefined
 }
 
+/** Room for the sidebar, the chat (480 px, as styles.css keeps for it), the side chat (380) and the Live panel at its narrowest (300)? Up to
+ *  1180 px the Live panel is a drawer over the chat and takes no room. */
+function bothFit(): boolean {
+  const sidebar = document.querySelector('.app:not(.no-sidebar) .sidebar')?.getBoundingClientRect().width ?? 0
+  return window.innerWidth <= 1180 || window.innerWidth - sidebar >= 480 + 380 + 300
+}
+
+/** With no room for the side chat and the Live panel together the one opened last stays, and the Live panel comes back when the side chat
+ *  is closed: squeezed in between them, the chat lost its title and its buttons stood on each other. */
+function useOneAtATime(mainId: string, side: boolean): void {
+  const live = useStore((s) => s.liveOpen)
+  const was = useRef({ side: false, live: false })
+  /** the Live panel was closed here, not by the user */
+  const lent = useRef(false)
+  useEffect(() => {
+    const before = was.current
+    was.current = { side, live }
+    const store = useStore.getState()
+    if (side && live && !bothFit()) {
+      if (before.side && !before.live) {
+        lent.current = false
+        setOpen(mainId, false)
+      } else {
+        lent.current = true
+        store.setLiveOpen(false)
+      }
+    } else if (!side && before.side && lent.current) {
+      lent.current = false
+      if (!live) store.setLiveOpen(true)
+    }
+    if (!side || !live) return
+    const narrower = (): void => {
+      if (bothFit()) return
+      lent.current = true
+      useStore.getState().setLiveOpen(false)
+    }
+    window.addEventListener('resize', narrower)
+    return () => window.removeEventListener('resize', narrower)
+  }, [side, live, mainId])
+}
+
 /** The header button; Ctrl+Shift+S does the same. */
 export function SideChatButton({ session }: { session: SessionMeta }) {
   const open = useSide((s) => Boolean(s.open[session.id]))
+  useOneAtATime(session.id, open)
   return (
     <button
       className={`btn ghost small icon ${open ? 'side-on' : ''}`}
