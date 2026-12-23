@@ -309,8 +309,17 @@ html.remote:is([data-theme='glass'], [data-theme='frost']) .picker-pop {
 
 /* small grey text on a phone or tablet keeps 4.5:1 also where an orb of the aurora lies right behind it */
 html.remote[data-theme='glass'] {
-  --grey: #d6d5e6;
-  --grey-2: #cccbdf;
+  --grey: #e2e1ef;
+  --grey-2: #d6d5e6;
+}
+/* Frost there: the same for links, table heads and small text where the shadow of the floating bar or of an open menu falls on them */
+html.remote[data-theme='frost'] {
+  --grey: #3d4157;
+  --grey-2: #454960;
+  --volt-ink: #8a2413;
+}
+html.remote[data-theme='frost'] #root .main > .chat-header {
+  box-shadow: var(--glass-rim), 0 8px 18px -10px rgba(40, 50, 100, 0.26);
 }
 html.remote .connector-count {
   opacity: 1;

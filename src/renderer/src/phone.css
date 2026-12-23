@@ -573,6 +573,23 @@ html.remote .link-pill i {
   html.remote.kb .install-hint {
     display: none;
   }
+  /* and little is left above it (a small phone, or one on its side): the bars at the top make room, so the whole message box stays in
+     view, its send button too. They are back when the keyboard goes. */
+  html.remote.kb-short .titlebar {
+    height: auto;
+    min-height: 0;
+    padding-block: env(safe-area-inset-top) 0;
+    border-bottom: 0;
+  }
+  html.remote.kb-short .titlebar > *,
+  html.remote.kb-short #root .main > .chat-header {
+    display: none;
+  }
+  html.remote.kb-short:is([data-theme='volt'], [data-theme='glass'], [data-theme='frost']) .main > .messages {
+    padding-top: 10px;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
 
   /* the finger has the drawer: it follows it one to one, with no easing of its own */
   html.drawer-drag .sidebar,

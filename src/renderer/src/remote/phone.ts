@@ -7,6 +7,9 @@ import { setupPullRefresh } from './pull'
 import { setupLongPress } from './longpress'
 import { fitViewport } from './viewport'
 
+/** less height than this above the keyboard: the title bar and the chat's header leave (phone.css) */
+const KB_SHORT = 400
+
 /** Behaviour only a phone needs: the sidebar is a drawer, closed at the start and after a conversation or page is chosen. */
 export function setupPhone(): void {
   const narrow = window.matchMedia('(max-width: 760px), (max-height: 520px) and (orientation: landscape)')
@@ -61,6 +64,8 @@ export function setupPhone(): void {
       else root.style.removeProperty('--fill-h')
       root.classList.toggle('fill', Boolean(fit.floor))
       root.classList.toggle('kb', fit.keyboard)
+      // the bars at the top and the message box do not both fit in this
+      root.classList.toggle('kb-short', fit.keyboard && vv.height < KB_SHORT && Boolean(document.activeElement?.closest('.composer')))
       if (fit.keyboard !== was && atEnd && messages) requestAnimationFrame(() => (messages.scrollTop = messages.scrollHeight))
     }
     // once per frame: the keyboard's slide fires many events, and the page follows it in step instead of stuttering behind
