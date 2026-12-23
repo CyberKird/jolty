@@ -203,7 +203,7 @@ export const TOOLS: ToolDef[] = [
       const total = num(a.seconds, 'seconds', { min: 0.2, max: 30 }) * 1000
       for (let t = 0; t < total; t += 500) {
         await svc.sleep(Math.min(500, total - t))
-        if (svc.stopped(s.sid)) throw new UserError('Stopped.')
+        if (svc.stopped(s)) throw new UserError('Stopped.')
       }
       return text(`Waited ${(total / 1000).toFixed(1)} s.`)
     }

@@ -132,14 +132,20 @@ export class ComputerService {
     return sids
   }
 
-  stopped(sid: string): boolean {
-    return this.killed.has(sid)
+  /** The chat was switched off or stopped. Its session is dropped then, so a call still under way stays stopped even when the next message turns the tools on again. */
+  stopped(s: Session): boolean {
+    return this.killed.has(s.sid) || this.sessions.get(s.sid) !== s
+  }
+
+  /** Stops what is under way in a chat that was switched off or stopped meanwhile. */
+  alive(s: Session): void {
+    if (this.stopped(s)) throw new UserError('Stopped by the user. Do not continue; tell the user.')
   }
 
   // ------------------------------------------------------------------ the gate
   /** Checks that every tool call starts with. Returns the machine state for the checks that follow. */
   async begin(s: Session, kind: 'read' | 'act'): Promise<HelperState> {
-    if (this.killed.has(s.sid) || !this.host.enabled(s.sid)) throw new UserError('Computer control is off for this chat (the user switched it off or pressed the kill key). Do not try again; tell the user.')
+    if (this.stopped(s) || !this.host.enabled(s.sid)) throw new UserError('Computer control is off for this chat (the user switched it off or pressed the kill key). Do not try again; tell the user.')
     const mode = this.host.mode(s.sid)
     if (kind === 'act') {
       if (mode === 'plan') throw new UserError('Plan mode: you can look (screenshot, windows, ui_tree) but not act. Describe the steps you would take.')
@@ -258,6 +264,8 @@ export class ComputerService {
       await this.sleep(3000)
       await this.yieldToUser(s)
     }
+    // the kill key or Stop may have come during one of the waits above, when there was no plan to abort yet
+    this.alive(s)
     this.overlay.active(this.displayOf(s))
     const res = await this.input.play(events, opts)
     s.lastActEnd = Date.now()
@@ -340,7 +348,8 @@ export class ComputerService {
   private async run(s: Session, name: string, args: Record<string, unknown>): Promise<ToolResult> {
     const def = TOOLS.find((t) => t.name === name)
     if (!def) return fail(`Unknown tool ${name}`)
-    if (!this.host.enabled(s.sid) || this.killed.has(s.sid)) return fail('Computer control is off for this chat. Do not try again; tell the user.')
+    if (!this.host.enabled(s.sid) || this.stopped(s)) return fail('Computer control is off for this chat. Do not try again; tell the user.')
+    let timer: NodeJS.Timeout | undefined
     try {
       if (this.host.askEach?.(s.sid)) {
         const detail = Object.keys(args).length ? JSON.stringify(args, null, 2).slice(0, 4000) : undefined
@@ -348,13 +357,15 @@ export class ComputerService {
       }
       return await Promise.race([
         def.run(this, s, args),
-        this.sleep(110000).then(() => {
-          throw new UserError(`${name} took more than 110 seconds`)
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(new UserError(`${name} took more than 110 seconds`)), 110000)
         })
       ])
     } catch (e) {
       if (e instanceof UserError) return fail(e.message)
       return fail(`${name} failed: ${e instanceof Error ? e.message : String(e)}`)
+    } finally {
+      clearTimeout(timer)
     }
   }
 }
