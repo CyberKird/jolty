@@ -7,6 +7,7 @@ import { AccountSettings } from './AccountSettings'
 import { BrowserSettings } from './BrowserSettings'
 import { BackgroundSettings } from './BackgroundSettings'
 import { DiagnosticsCard } from './DiagnosticsCard'
+import { DiskCareCard } from './DiskCareCard'
 import { PhoneSettings } from './PhoneSettings'
 import { ThemeSettings } from './ThemeSettings'
 import { ComputerSettings } from './ComputerSettings'
@@ -447,6 +448,7 @@ export function SettingsPage() {
                   </button>
                 )}
               </div>
+              {!onPhone() && <DiskCareCard s={s} setS={setS} />}
               {!onPhone() && <DiagnosticsCard />}
             </>
           )}

@@ -32,6 +32,7 @@ import * as backup from './backup'
 import { sendBugReport } from './bug-report'
 import * as diag from './diag'
 import { absorbDiskFull, diskProblem, onDiskProblem } from './disk'
+import * as care from './housekeeping'
 import { clearBrowserData, confirmWipe, wipeIfRequested } from './wipe'
 import * as useTime from './use-time'
 import * as obsidian from './obsidian'
@@ -578,6 +579,11 @@ function registerIpc(): void {
     fs.mkdirSync(diag.logDir(), { recursive: true })
     await shell.openPath(diag.logDir())
   })
+  // the disk space card in Settings: at the PC only, like the two above
+  handle('disk:report', () => care.report())
+  handle('disk:plan', () => care.plan())
+  handle('disk:log', () => care.log())
+  handle('disk:clean', (paths: unknown) => care.clean(true, Array.isArray(paths) ? paths.map(String) : []))
   handle('app:wipeData', () =>
     confirmWipe(win, async () => {
       background.apply({ startWithWindows: false })
@@ -692,6 +698,7 @@ if (!app.requestSingleInstanceLock()) {
       background.reveal,
       store.loadSettings().autoUpdate !== false
     )
+    care.start(__JOLTY_VERSION__, () => ['downloading', 'ready'].includes(updater.current().state), app.isPackaged && !process.env.JOLTY_TEST)
     background.init({ window: () => win, focus: (sessionId) => send({ type: 'focus', open: sessionId }), quickEntry: quick.open, quickKeyBusy: quick.keyBusy }, icon)
     quick.init({
       start: async ({ profileId, cwd, text }) => {
