@@ -223,6 +223,7 @@ export function createApi(call: Call, listen: Listen, filePath: (file: File) => 
     remote: {
       status: () => call('remote:status'),
       enable: (on) => call('remote:enable', on),
+      repair: () => call('remote:repair'),
       pair: () => call('remote:pair'),
       revoke: (id) => call('remote:revoke', id),
       disconnect: () => call('remote:disconnect'),
