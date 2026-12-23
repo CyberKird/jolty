@@ -33,8 +33,9 @@ export function codexBrowserServer(sid: string): Record<string, unknown> {
 }
 
 /** The user's own MCP servers, started once by Jolty: under their own name, so Claude Code's copy of the same name is replaced and tools keep their names. */
-export function claudeSharedServers(): Record<string, { type: 'http'; url: string; headers: Record<string, string> }> {
-  return Object.fromEntries(Object.entries(nativeBrowser.sharedMcp()).map(([n, c]) => [n, { type: 'http' as const, ...c }]))
+export function claudeSharedServers(always: string[] = []): Record<string, { type: 'http'; url: string; headers: Record<string, string>; alwaysLoad?: boolean }> {
+  // without alwaysLoad Claude Code lists only the names of the tools and loads one when the model looks for it (ToolSearch)
+  return Object.fromEntries(Object.entries(nativeBrowser.sharedMcp()).map(([n, c]) => [n, { type: 'http' as const, ...c, ...(always.includes(n) ? { alwaysLoad: true } : {}) }]))
 }
 
 /** The same for Codex; a dot in a name would split its dotted config key, so those stay with Codex's own config. */

@@ -179,7 +179,7 @@ export function loadSessions(): SessionMeta[] {
     sessionList = key && Array.isArray(list) ? { key, list } : undefined
     if (!sessionList) return list
   }
-  return sessionList!.list.map((s) => ({ ...s, ...(s.mcpOff && { mcpOff: [...s.mcpOff] }), ...(s.mcpEnable && { mcpEnable: [...s.mcpEnable] }), ...(s.worktree && { worktree: { ...s.worktree } }) }))
+  return sessionList!.list.map((s) => ({ ...s, ...(s.mcpOff && { mcpOff: [...s.mcpOff] }), ...(s.mcpEnable && { mcpEnable: [...s.mcpEnable] }), ...(s.mcpAlways && { mcpAlways: [...s.mcpAlways] }), ...(s.mcpUsed && { mcpUsed: [...s.mcpUsed] }), ...(s.worktree && { worktree: { ...s.worktree } }) }))
 }
 
 export function saveSessions(sessions: SessionMeta[]): void {

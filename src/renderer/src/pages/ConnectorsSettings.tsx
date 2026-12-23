@@ -27,6 +27,15 @@ export function ConnectorsSettings({ setS }: { setS: (v: AppSettings) => void })
       toast(errMsg(e), true)
     })
   }
+  const pin = (c: ConnectorInfo): void => {
+    if (!data) return
+    const always = c.always ? data.always.filter((n) => n !== c.name) : [...data.always, c.name]
+    setData({ ...data, always, items: data.items.map((x) => (x.name === c.name ? { ...x, always: !c.always } : x)) })
+    void api.app.saveSettings({ mcpAlwaysDefault: always }).then(setS).catch((e) => {
+      setData(data)
+      toast(errMsg(e), true)
+    })
+  }
   return (
     <div className="card" style={{ marginBottom: 14 }}>
       <div className="row" style={{ marginBottom: 10 }}>
@@ -36,6 +45,9 @@ export function ConnectorsSettings({ setS }: { setS: (v: AppSettings) => void })
       <p className="muted small" style={{ marginTop: 0 }}>
         {tr("Ce e oprit aici pornește oprit în conversațiile noi, în sesiunile paralele și în cele programate. O conversație cu listă proprie (butonul Conectori de lângă mesaj) nu se schimbă.")}
       </p>
+      <p className="muted small">
+        {tr("Pe auto, un conector e la îndemâna modelului, dar uneltele lui ocupă loc în context abia când are nevoie de ele; conversația îți spune când și de ce a pornit.")}
+      </p>
       {data && !data.items.length && <p className="muted small" style={{ margin: 0 }}>{tr("Niciun conector găsit pe acest PC.")}</p>}
       {data &&
         groupConnectors(data.items).map((g) => (
@@ -43,7 +55,7 @@ export function ConnectorsSettings({ setS }: { setS: (v: AppSettings) => void })
             <div className="picker-group-head">{g.label}</div>
             <div className="conn-known">
               {g.items.map((c) => (
-                <ConnectorRow key={c.name} c={c} role="switch" hint={isOn(c) ? tr("Clic: oprit în conversațiile noi") : tr("Clic: pornit în conversațiile noi")} onToggle={() => toggle(c)} />
+                <ConnectorRow key={c.name} c={c} role="switch" hint={isOn(c) ? tr("Clic: oprit în conversațiile noi") : tr("Clic: pornit în conversațiile noi")} onToggle={() => toggle(c)} onAlways={() => pin(c)} />
               ))}
             </div>
           </div>

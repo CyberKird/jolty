@@ -2133,5 +2133,12 @@
  "Ce e oprit aici pornește oprit în conversațiile noi, în sesiunile paralele și în cele programate. O conversație cu listă proprie (butonul Conectori de lângă mesaj) nu se schimbă.": "여기서 꺼진 것은 새 대화, 병렬 세션, 예약된 세션에서 꺼진 상태로 시작합니다. 자체 목록이 있는 대화(메시지 옆 커넥터 버튼)는 바뀌지 않습니다.",
  "Niciun conector găsit pe acest PC.": "이 PC에서 커넥터를 찾지 못했습니다.",
  "Clic: oprit în conversațiile noi": "클릭: 새 대화에서 꺼짐",
- "Clic: pornit în conversațiile noi": "클릭: 새 대화에서 켜짐"
+ "Clic: pornit în conversațiile noi": "클릭: 새 대화에서 켜짐",
+ "mereu": "항상",
+ "folosit": "사용 중",
+ "Auto: uneltele lui intră în context când modelul are nevoie de ele": "자동: 모델이 필요로 할 때 도구가 컨텍스트에 들어갑니다",
+ "Mereu: uneltele lui stau în context de la primul mesaj (ocupă mai mult loc)": "항상: 첫 메시지부터 도구가 컨텍스트에 있습니다(더 많은 공간을 차지함)",
+ "Conectorul {name} a pornit automat: modelul a căutat „{query}”.": "{name} 커넥터가 자동으로 켜졌습니다: 모델이 \"{query}\"을(를) 검색했습니다.",
+ "Conectorul {name} a pornit automat: modelul avea nevoie de {tool}.": "{name} 커넥터가 자동으로 켜졌습니다: 모델에 {tool}이(가) 필요했습니다.",
+ "Pe auto, un conector e la îndemâna modelului, dar uneltele lui ocupă loc în context abia când are nevoie de ele; conversația îți spune când și de ce a pornit.": "자동에서는 모델이 커넥터를 언제든 쓸 수 있지만, 도구는 필요할 때만 컨텍스트 공간을 차지합니다. 언제 왜 켜졌는지는 대화에 표시됩니다."
 }

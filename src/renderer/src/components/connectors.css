@@ -30,6 +30,56 @@
 .conn-row[aria-disabled='true'] {
   cursor: default;
 }
+.conn-line {
+  display: flex;
+  align-items: stretch;
+}
+.conn-line > .conn-row {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+.conn-row .picker-opt-text {
+  flex: 1;
+}
+.conn-mode {
+  flex: none;
+  font-size: 11.5px;
+  color: var(--grey);
+}
+.conn-mode.used {
+  color: var(--add-ink);
+}
+.conn-pin {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--grey-2);
+  cursor: pointer;
+  transition:
+    color 0.15s var(--ease),
+    background-color 0.15s var(--ease);
+}
+.conn-pin:hover:not(:disabled),
+.conn-pin:focus-visible {
+  outline: none;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--white);
+}
+.conn-pin:focus-visible {
+  box-shadow: inset 0 0 0 1px var(--volt);
+}
+.conn-pin.on {
+  color: var(--volt);
+}
+.conn-pin:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
 .conn-foot {
   display: flex;
   flex-wrap: wrap;
@@ -53,7 +103,8 @@
   margin-top: 8px;
 }
 @media (prefers-reduced-motion: reduce) {
-  .conn-dot {
+  .conn-dot,
+  .conn-pin {
     transition: none;
   }
 }

@@ -2143,5 +2143,12 @@
  "Ce e oprit aici pornește oprit în conversațiile noi, în sesiunile paralele și în cele programate. O conversație cu listă proprie (butonul Conectori de lângă mesaj) nu se schimbă.": "O que está desativado aqui começa desativado nas novas conversas, nas sessões paralelas e nas agendadas. Uma conversa com lista própria (o botão Conectores ao lado da mensagem) não muda.",
  "Niciun conector găsit pe acest PC.": "Nenhum conector encontrado neste PC.",
  "Clic: oprit în conversațiile noi": "Clique: desativado nas novas conversas",
- "Clic: pornit în conversațiile noi": "Clique: ativado nas novas conversas"
+ "Clic: pornit în conversațiile noi": "Clique: ativado nas novas conversas",
+ "mereu": "sempre",
+ "folosit": "em uso",
+ "Auto: uneltele lui intră în context când modelul are nevoie de ele": "Auto: as ferramentas dele entram no contexto quando o modelo precisa",
+ "Mereu: uneltele lui stau în context de la primul mesaj (ocupă mai mult loc)": "Sempre: as ferramentas dele ficam no contexto desde a primeira mensagem (ocupa mais espaço)",
+ "Conectorul {name} a pornit automat: modelul a căutat „{query}”.": "O conector {name} foi ativado automaticamente: o modelo procurou \"{query}\".",
+ "Conectorul {name} a pornit automat: modelul avea nevoie de {tool}.": "O conector {name} foi ativado automaticamente: o modelo precisava de {tool}.",
+ "Pe auto, un conector e la îndemâna modelului, dar uneltele lui ocupă loc în context abia când are nevoie de ele; conversația îți spune când și de ce a pornit.": "No auto, o conector fica ao alcance do modelo, mas as ferramentas dele só ocupam espaço no contexto quando são necessárias; a conversa diz quando e por que ele foi ativado."
 }

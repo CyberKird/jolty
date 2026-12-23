@@ -85,6 +85,13 @@ try {
   await beta.click()
   await pause(600)
   assert.deepEqual(saved(), ['beta'])
+  // the pin: only where Jolty hands the server over itself (alpha), and only while it is on
+  const pin = win.locator('.conn-pin')
+  assert.equal(await pin.count(), 1, 'only a server Jolty gives to Claude itself can stay in the context')
+  await pin.click()
+  await pause(600)
+  assert.equal(await pin.getAttribute('aria-pressed'), 'true')
+  assert.match(await alpha.innerText(), /always/)
   await win.screenshot({ path: path.join(data, 'connectors.png') })
   const box = await win.locator('.connectors-pop').boundingBox()
   const size = await win.evaluate(() => ({ w: innerWidth, h: innerHeight }))
@@ -94,7 +101,7 @@ try {
   // the list becomes the default, the chat follows it again
   await win.locator('.connectors-default').click()
   await pause(800)
-  assert.deepEqual(settings().mcpOffDefault, ['beta'])
+  assert.deepEqual([settings().mcpOffDefault, settings().mcpAlwaysDefault], [['beta'], ['alpha']])
   assert.equal(saved(), undefined, 'the chat follows the default now')
   assert.equal((await button.innerText()).trim(), '2/3')
   await beta.click()

@@ -49,7 +49,7 @@ import { learnNowRule } from '../learning'
 import { COPY_RULE, IMAGE_RULE, LANGUAGE_RULE, PLAN_RULES, STEER_RULE, WRITING_RULES } from './prompt'
 import type { ConnectorInfo } from '@shared/connectors'
 import { claudeConnectors, fromStatus, type RawStatus } from '../connectors'
-import { offFor } from '../connector-off'
+import { alwaysFor, offFor } from '../connector-off'
 import { SECRET_FILE_RULES, touchesSecretFile } from './secret-files'
 import { ProfileProcesses } from './profile-processes'
 import type { EngineDriver, EngineHost, EngineSession } from './types'
@@ -1085,7 +1085,7 @@ class ClaudeSession implements EngineSession {
   private mcpServers(): McpServers {
     const off = offFor(this.meta)
     return {
-      ...Object.fromEntries(Object.entries(claudeSharedServers()).filter(([n]) => !off.includes(n))),
+      ...Object.fromEntries(Object.entries(claudeSharedServers(alwaysFor(this.meta))).filter(([n]) => !off.includes(n))),
       ...claudeJoltyServer(this.meta.id),
       ...(this.meta.browser ? { [BROWSER_SERVER]: claudeBrowserServer(this.meta.id) } : {}),
       ...(this.meta.computer ? claudeComputerServer(this.meta.id) : {})

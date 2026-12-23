@@ -346,6 +346,7 @@ function registerIpc(): void {
   handle('sessions:setBrowser', (id: string, on: boolean) => jolty.setBrowser(id, on === true))
   handle('sessions:setComputer', (id: string, on: boolean) => jolty.setComputer(id, on === true))
   handle('sessions:setMcpOff', (id: string, names: unknown, enable?: unknown) => jolty.setMcpOff(String(id), names === null ? null : cleanNames(names), cleanNames([enable])[0]))
+  handle('sessions:setMcpAlways', (id: string, names: unknown) => jolty.setMcpAlways(String(id), cleanNames(names)))
   handle('sessions:connectors', (id: string) => jolty.connectors(String(id)))
   handle('sessions:knownConnectors', () => jolty.knownConnectors())
   // the folder comes from the chat, never from the window
@@ -573,9 +574,10 @@ function registerIpc(): void {
     // the same for the general Jolty folder (app:setProjectsFolder)
     if (patch && typeof patch === 'object') delete (patch as { projectsDir?: unknown }).projectsDir
     // a list of names only, whatever the window or the phone sends
-    if (patch && typeof patch === 'object' && 'mcpOffDefault' in patch) (patch as { mcpOffDefault?: unknown }).mcpOffDefault = cleanNames((patch as { mcpOffDefault?: unknown }).mcpOffDefault)
+    const lists = patch && typeof patch === 'object' ? (['mcpOffDefault', 'mcpAlwaysDefault'] as const).filter((k) => k in patch) : []
+    for (const k of lists) (patch as Record<string, unknown>)[k] = cleanNames((patch as Record<string, unknown>)[k])
     const saved = store.saveSettings(patch as never)
-    if (patch && typeof patch === 'object' && 'mcpOffDefault' in patch) void jolty.connectorDefaultsChanged()
+    if (lists.length) void jolty.connectorDefaultsChanged()
     if (patch && typeof patch === 'object' && 'language' in patch) setLang(saved.language)
     if (patch && typeof patch === 'object' && 'remoteScreen' in patch && saved.remoteScreen !== true) remote.stopScreen()
     if (patch && typeof patch === 'object' && 'autoUpdate' in patch) updater.setAuto(saved.autoUpdate !== false)

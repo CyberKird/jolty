@@ -15,6 +15,12 @@ export interface ConnectorInfo {
   tools?: number
   /** the engine gives no way to switch it off for one chat: only listed */
   locked?: boolean
+  /** its tools are in the context from the first message; otherwise the engine puts them there when the model looks for them */
+  always?: boolean
+  /** the engine lets a chat choose that */
+  canAlways?: boolean
+  /** the model has used it in this chat */
+  used?: boolean
 }
 
 export interface ChatConnectors {
@@ -25,6 +31,9 @@ export interface ChatConnectors {
   custom: boolean
   /** the default off list from the settings */
   defaults: string[]
+  /** the ones always in the context in this chat, and by default */
+  always: string[]
+  alwaysDefaults: string[]
 }
 
 const MAX_NAMES = 300

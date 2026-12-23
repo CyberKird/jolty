@@ -13,10 +13,11 @@ fs.mkdirSync(process.env.JOLTY_DATA_DIR)
 
 import { cleanNames, effectiveOff, isOn, mergeConnectors, type ConnectorInfo } from '../src/shared/connectors'
 import { allKnownConnectors, claudeConnectors, hermesOwn, opencodeOwn, parseJsonc, rememberSeen, seenConnectors } from '../src/main/connectors'
-import { offFor } from '../src/main/connector-off'
+import { alwaysFor, offFor } from '../src/main/connector-off'
+import { searchOf, spokenName, usesOf } from '../src/shared/connector-use'
 import { codexConnectorConfig, codexConnectors } from '../src/main/engines/codex-session'
 import { opencodeOff } from '../src/main/engines/opencode-runtime'
-import type { Profile } from '../src/shared/types'
+import type { ChatItem, Profile } from '../src/shared/types'
 import * as store from '../src/main/store'
 
 const write = (file: string, value: unknown): string => {
@@ -108,4 +109,37 @@ test('Codex: its own server wins over a shared one of the same name, and what is
   const config = codexConnectorConfig(own, ['mine', 'plug', 'claude.ai Gmail'])
   assert.deepEqual(config, { 'mcp_servers.mine.enabled': false, 'mcp_servers.plug': { url: 'http://127.0.0.1:9/', enabled: false } })
   assert.deepEqual(codexConnectorConfig(own, []), {})
+})
+
+test('always in the context: the list of the chat, or the default', () => {
+  assert.deepEqual(alwaysFor({}), [])
+  store.saveSettings({ mcpAlwaysDefault: ['mine'] })
+  assert.deepEqual(alwaysFor({}), ['mine'])
+  assert.deepEqual(alwaysFor({ mcpAlways: [] }), [])
+  store.saveSettings({ mcpAlwaysDefault: undefined })
+})
+
+test('which connector a tool call uses, as each engine names it', () => {
+  const call = (name: string, title = name, input?: unknown): ChatItem => ({ kind: 'tool', id: 'x', name, title, status: 'running', input }) as ChatItem
+  const uses = (engine: Parameters<typeof usesOf>[0], item: ChatItem, names: string[] = []): string => usesOf(engine, item, names).map((u) => `${u.connector}>${u.tool}`).join()
+  assert.equal(uses('claude', call('mcp__claude_ai_Gmail__search_threads'), ['claude.ai Gmail']), 'claude.ai Gmail>search_threads')
+  assert.equal(uses('claude', call('mcp__a__b__c'), ['a', 'a__b']), 'a__b>c')
+  assert.equal(uses('claude', call('mcp__new__c')), 'new>c')
+  assert.equal(uses('claude', call('Bash')), '')
+  assert.equal(uses('codex', call('github/list_issues')), 'github>list_issues')
+  assert.equal(uses('codex', call('Edit', 'src/a.ts')), '')
+  const code = 'const a = await tools.docs.find({q:1}); await tools["my-one"]["get-it"]({}); await tools.docs.read({}); await tools.fs.x()'
+  assert.equal(uses('opencode', call('other', 'execute', { code }), ['docs', 'my-one']), 'docs>find,my-one>get-it')
+  assert.equal(uses('opencode', call('execute', 'npm test', { command: 'tools.docs.find' }), ['docs']), '')
+  assert.equal(uses('hermes', call('other', 'mcp_my_files_read_file: a.txt'), ['my-files', 'my']), 'my-files>read_file')
+  assert.equal(uses('gemini', call('mcp__jolty__x'), ['jolty']), '')
+})
+
+test('what the model searched for is told only when it says something', () => {
+  const search = (query: unknown): ChatItem => ({ kind: 'tool', id: 'x', name: 'ToolSearch', title: 'ToolSearch', status: 'running', input: { query } }) as ChatItem
+  assert.equal(searchOf(search('+slack  send\nmessage')), '+slack send message')
+  assert.equal(searchOf(search('select:mcp__a__b')), undefined)
+  assert.equal(searchOf(search('x'.repeat(200)))!.length, 83)
+  assert.equal(searchOf(search(3)), undefined)
+  assert.deepEqual(['claude.ai Gmail', 'plugin:github:gh', 'mine'].map(spokenName), ['Gmail', 'gh', 'mine'])
 })

@@ -2138,5 +2138,12 @@
  "Ce e oprit aici pornește oprit în conversațiile noi, în sesiunile paralele și în cele programate. O conversație cu listă proprie (butonul Conectori de lângă mesaj) nu se schimbă.": "जो यहाँ बंद है, वह नई बातचीत, समानांतर सत्रों और शेड्यूल किए गए सत्रों में बंद शुरू होगा। जिस बातचीत की अपनी सूची है (संदेश के पास कनेक्टर बटन), वह नहीं बदलेगी।",
  "Niciun conector găsit pe acest PC.": "इस PC पर कोई कनेक्टर नहीं मिला।",
  "Clic: oprit în conversațiile noi": "क्लिक: नई बातचीत में बंद",
- "Clic: pornit în conversațiile noi": "क्लिक: नई बातचीत में चालू"
+ "Clic: pornit în conversațiile noi": "क्लिक: नई बातचीत में चालू",
+ "mereu": "हमेशा",
+ "folosit": "उपयोग में",
+ "Auto: uneltele lui intră în context când modelul are nevoie de ele": "ऑटो: इसके टूल तब संदर्भ में आते हैं जब मॉडल को ज़रूरत हो",
+ "Mereu: uneltele lui stau în context de la primul mesaj (ocupă mai mult loc)": "हमेशा: इसके टूल पहले संदेश से संदर्भ में रहते हैं (ज़्यादा जगह लेते हैं)",
+ "Conectorul {name} a pornit automat: modelul a căutat „{query}”.": "कनेक्टर {name} अपने आप चालू हुआ: मॉडल ने \"{query}\" खोजा।",
+ "Conectorul {name} a pornit automat: modelul avea nevoie de {tool}.": "कनेक्टर {name} अपने आप चालू हुआ: मॉडल को {tool} की ज़रूरत थी।",
+ "Pe auto, un conector e la îndemâna modelului, dar uneltele lui ocupă loc în context abia când are nevoie de ele; conversația îți spune când și de ce a pornit.": "ऑटो पर कनेक्टर मॉडल की पहुँच में रहता है, लेकिन इसके टूल संदर्भ में तभी जगह लेते हैं जब उनकी ज़रूरत हो; बातचीत बताती है कि वह कब और क्यों चालू हुआ।"
 }

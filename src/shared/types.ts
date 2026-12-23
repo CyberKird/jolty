@@ -165,6 +165,10 @@ export interface SessionMeta {
   mcpOff?: string[]
   /** connectors switched off in Claude Code itself for this folder that the user switched on here: lifted there when the engine starts */
   mcpEnable?: string[]
+  /** connectors whose tools are in the context from the first message (all others: when the model needs them); unset: the default (AppSettings.mcpAlwaysDefault) */
+  mcpAlways?: string[]
+  /** connectors the model has used in this chat: the first use of each is told in the chat */
+  mcpUsed?: string[]
   /** temporary chat: lives only in memory, never listed or written to disk, and its engine files are wiped when it ends */
   temporary?: boolean
   /** side chat of this main session: temporary, read-only, never listed in the sidebar */
@@ -561,6 +565,8 @@ export interface AppSettings {
   shareMcp?: boolean
   /** connectors (MCP servers) off in every chat that has no list of its own */
   mcpOffDefault?: string[]
+  /** connectors always in the context, in every chat that has no list of its own */
+  mcpAlwaysDefault?: string[]
   /** auto: the extension opens a tab of its own; pick: the user chooses one of their open tabs; own: a separate Jolty window with its own profile (no extension) */
   browserMode?: BrowserMode
   /** page actions of a model in the browser: ask every time, once per site (default), or never */
@@ -764,6 +770,8 @@ export interface JoltyApi {
     setComputer(sessionId: string, on: boolean): Promise<void>
     /** the connectors (MCP servers) off for this chat; null: follow the default from the settings. `enable`: one switched off in Claude Code to switch on there */
     setMcpOff(sessionId: string, names: string[] | null, enable?: string): Promise<void>
+    /** the connectors whose tools are in the context from the first message in this chat */
+    setMcpAlways(sessionId: string, names: string[]): Promise<void>
     /** every connector the chat has (user, project, plugin, account, the engine's own), its status, and which are off */
     connectors(sessionId: string): Promise<ChatConnectors>
     /** every connector known on this PC, for the default list in Settings */

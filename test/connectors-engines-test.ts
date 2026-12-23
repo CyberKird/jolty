@@ -102,6 +102,12 @@ app.whenReady().then(async () => {
     check(['remote', 'shared', 'site'].every((n) => now[n] === 'connected'), `Claude: all connected after it (${text(now)})`)
     for (const n of ['shared', 'site', 'remote']) check(await reaches(a.id, n), `Claude: the model reaches ${n}`)
 
+    // the first use of each is told once, with the reason; until then only the names of the tools are in the context
+    const told = (id: string): string[] => jolty.history(id).flatMap((i) => (i.kind === 'notice' && /remote|shared|site|own|oc/.test(i.text) && /_t0/.test(i.text) ? [i.text] : []))
+    check(told(a.id).length === 3, `Claude: each first use is told in the chat (${told(a.id).join(' | ')})`)
+    await reaches(a.id, 'site')
+    check(told(a.id).length === 3 && (await jolty.connectors(a.id)).items.every((c) => c.used), 'Claude: and only the first one')
+
     await jolty.setMcpOff(a.id, ['shared'])
     await pause(500)
     check((await state(a.id)).shared === 'off', 'Claude: a shared connector is off at once')
@@ -138,6 +144,19 @@ app.whenReady().then(async () => {
     check(await reaches(b.id, 'site'), 'Claude: switching it on here lifts that')
     check(!(await reaches(b.id, 'remote')), 'Claude: what the user switched off stays off')
 
+    // always in the context: its tools are given with the first message, nothing is announced
+    const defs = (): string[] => JSON.parse(fs.readFileSync(path.join(root, 'claude.log'), 'utf8').trim().split('\n').filter((l) => JSON.parse(l).n_tools).at(-1)!).mcp_defs
+    const w = await start()
+    await say(w.id, 'hello')
+    check(defs().every((n) => !n.includes('shared')), `Claude: on auto no definition is sent (${text(defs())})`)
+    await jolty.setMcpAlways(w.id, ['shared'])
+    check((await jolty.connectors(w.id)).items.find((c) => c.name === 'shared')?.always === true, 'Claude: always is listed')
+    const z = await start()
+    await jolty.setMcpAlways(z.id, ['shared'])
+    await say(z.id, 'hello')
+    check(defs().filter((n) => n.startsWith('mcp__shared__')).length === 3 && !defs().some((n) => n.startsWith('mcp__site__')), 'Claude: always: its tools are there from the first message, the others still wait')
+    check((await reaches(z.id, 'shared')) && told(z.id).length === 0, 'Claude: and using it is no news')
+
     // the default
     store.saveSettings({ mcpOffDefault: ['site'] })
     const d = await start()
@@ -163,6 +182,7 @@ app.whenReady().then(async () => {
     check(await codexReaches('own'), 'Codex: reaches its own')
     check(!events.slice(from).some((e) => e.type === 'item' && e.item.kind === 'notice' && e.item.level === 'error'), 'Codex: the same name in config.toml and in the shared servers is no error')
     check(await codexReaches('shared'), 'Codex: and that one works')
+    check(told(c.id).length === 2, `Codex: the first use is told (${told(c.id).join(' | ')})`)
     await jolty.setMcpOff(c.id, ['own'])
     check(!(await codexReaches('own')) && (await codexReaches('shared')), 'Codex: one off, the other still there, in a chat that runs')
     now = await state(c.id)
@@ -199,6 +219,7 @@ app.whenReady().then(async () => {
         return logged().filter((l) => l.startsWith(`${name} CALL`)).length > before
       }
       check((await ocReaches('oc')) && (await ocReaches('shared')), 'OpenCode: reaches both')
+      check(told(o.id).length === 2, `OpenCode: the first use is told (${told(o.id).join(' | ')})`)
       await jolty.setMcpOff(o.id, ['oc'])
       check(!(await ocReaches('oc')) && (await ocReaches('shared')), 'OpenCode: its own one off')
       await jolty.setMcpOff(o.id, ['shared'])

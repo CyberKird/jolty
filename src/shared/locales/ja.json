@@ -2133,5 +2133,12 @@
  "Ce e oprit aici pornește oprit în conversațiile noi, în sesiunile paralele și în cele programate. O conversație cu listă proprie (butonul Conectori de lângă mesaj) nu se schimbă.": "ここでオフのものは、新しい会話、並列セッション、スケジュールされたセッションでもオフで始まります。独自のリストを持つ会話(メッセージ横のコネクタボタン)は変わりません。",
  "Niciun conector găsit pe acest PC.": "このPCにコネクタは見つかりませんでした。",
  "Clic: oprit în conversațiile noi": "クリック: 新しい会話でオフ",
- "Clic: pornit în conversațiile noi": "クリック: 新しい会話でオン"
+ "Clic: pornit în conversațiile noi": "クリック: 新しい会話でオン",
+ "mereu": "常時",
+ "folosit": "使用中",
+ "Auto: uneltele lui intră în context când modelul are nevoie de ele": "自動: モデルが必要としたときにツールがコンテキストに入ります",
+ "Mereu: uneltele lui stau în context de la primul mesaj (ocupă mai mult loc)": "常時: 最初のメッセージからツールがコンテキストに入ります(より多くの容量を使います)",
+ "Conectorul {name} a pornit automat: modelul a căutat „{query}”.": "コネクタ{name}が自動でオンになりました: モデルが「{query}」を検索しました。",
+ "Conectorul {name} a pornit automat: modelul avea nevoie de {tool}.": "コネクタ{name}が自動でオンになりました: モデルが{tool}を必要としました。",
+ "Pe auto, un conector e la îndemâna modelului, dar uneltele lui ocupă loc în context abia când are nevoie de ele; conversația îți spune când și de ce a pornit.": "自動では、コネクタはモデルがいつでも使える状態ですが、ツールは必要になったときだけコンテキストを使います。いつ、なぜオンになったかは会話に表示されます。"
 }

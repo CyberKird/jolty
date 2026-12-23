@@ -2133,5 +2133,12 @@
  "Ce e oprit aici pornește oprit în conversațiile noi, în sesiunile paralele și în cele programate. O conversație cu listă proprie (butonul Conectori de lângă mesaj) nu se schimbă.": "ما هو متوقف هنا يبدأ متوقفًا في المحادثات الجديدة والجلسات المتوازية والمجدولة. أما المحادثة التي لها قائمتها الخاصة (زر الموصلات بجانب الرسالة) فلا تتغير.",
  "Niciun conector găsit pe acest PC.": "لم يُعثر على أي موصل على هذا الكمبيوتر.",
  "Clic: oprit în conversațiile noi": "انقر: متوقف في المحادثات الجديدة",
- "Clic: pornit în conversațiile noi": "انقر: يعمل في المحادثات الجديدة"
+ "Clic: pornit în conversațiile noi": "انقر: يعمل في المحادثات الجديدة",
+ "mereu": "دائمًا",
+ "folosit": "مستخدَم",
+ "Auto: uneltele lui intră în context când modelul are nevoie de ele": "تلقائي: تدخل أدواته إلى السياق عندما يحتاج إليها النموذج",
+ "Mereu: uneltele lui stau în context de la primul mesaj (ocupă mai mult loc)": "دائمًا: تبقى أدواته في السياق منذ الرسالة الأولى (تشغل مساحة أكبر)",
+ "Conectorul {name} a pornit automat: modelul a căutat „{query}”.": "شُغِّل الموصل {name} تلقائيًا: بحث النموذج عن \"{query}\".",
+ "Conectorul {name} a pornit automat: modelul avea nevoie de {tool}.": "شُغِّل الموصل {name} تلقائيًا: احتاج النموذج إلى {tool}.",
+ "Pe auto, un conector e la îndemâna modelului, dar uneltele lui ocupă loc în context abia când are nevoie de ele; conversația îți spune când și de ce a pornit.": "في الوضع التلقائي يكون الموصل في متناول النموذج، لكن أدواته لا تشغل مساحة في السياق إلا عند الحاجة إليها، وتخبرك المحادثة متى شُغِّل ولماذا."
 }

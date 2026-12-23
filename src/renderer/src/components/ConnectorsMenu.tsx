@@ -1,7 +1,7 @@
 // The connectors (MCP servers) of one chat on a button of their own: a long list would drown the Tools menu.
 // Every server the chat really has is listed (user, the folder's .mcp.json, plugins, the claude.ai account, the engine's own), grouped
 // by where it comes from, with how it is doing. A chat follows the default list from Settings until it is changed here.
-import { Check, Plug } from 'lucide-react'
+import { Check, Pin, Plug } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { isOn, SOURCES, type ChatConnectors, type ConnectorInfo, type ConnectorSource, type ConnectorStatus } from '@shared/connectors'
 import { tr } from '@shared/i18n'
@@ -53,21 +53,36 @@ const shortName = (c: ConnectorInfo): string => (c.source === 'claudeai' ? c.nam
 export const groupConnectors = (items: ConnectorInfo[]): { source: ConnectorSource; label: string; items: ConnectorInfo[] }[] =>
   SOURCES.map((source) => ({ source, label: sourceLabel(source), items: items.filter((c) => c.source === source) })).filter((g) => g.items.length)
 
-/** One connector with its switch: the dot shows how it is doing, the line under the name says what is wrong. */
-export function ConnectorRow({ c, onToggle, hint, role }: { c: ConnectorInfo; onToggle: () => void; hint: string; role: 'menuitemcheckbox' | 'switch' }) {
+/**
+ * One connector with its switch: the dot shows how it is doing, the line under the name says what is wrong, the word at the end how it is
+ * loaded. The pin, where the engine takes the choice, keeps its tools in the context all the time.
+ */
+export function ConnectorRow({ c, onToggle, onAlways, hint, role }: { c: ConnectorInfo; onToggle: () => void; onAlways: () => void; hint: string; role: 'menuitemcheckbox' | 'switch' }) {
   const on = isOn(c)
+  const loads = c.always ? tr("Mereu: uneltele lui stau în context de la primul mesaj (ocupă mai mult loc)") : tr("Auto: uneltele lui intră în context când modelul are nevoie de ele")
   const problem = ['needs-auth', 'failed', 'disabled'].includes(c.status) ? [statusLabel(c.status), c.error].filter(Boolean).join(': ') : ''
   const note = c.locked ? tr("Se oprește doar din configurația agentului") : problem
-  const title = [c.name, statusLabel(c.status), c.tools ? tr("unelte: {n}", { n: String(c.tools) }) : '', c.locked ? note : hint].filter(Boolean).join(' · ')
-  return (
+  const title = [c.name, statusLabel(c.status), c.tools ? tr("unelte: {n}", { n: String(c.tools) }) : '', on ? loads : '', c.locked ? note : hint].filter(Boolean).join(' · ')
+  const row = (
     <button data-opt role={role} aria-checked={on} aria-disabled={c.locked || undefined} className={`picker-opt conn-row ${on ? 'on' : ''}`} onClick={() => !c.locked && onToggle()} title={title}>
       <span className={`conn-dot conn-${c.status}`} aria-hidden />
       <span className="picker-opt-text">
         <span className="picker-opt-name conn-name">{shortName(c)}</span>
         {note && <span className="picker-opt-desc conn-note">{note}</span>}
       </span>
+      {on && <span className={`conn-mode ${c.used ? 'used' : ''}`}>{c.always ? tr("mereu") : c.used ? tr("folosit") : tr("auto")}</span>}
       {on && <Check size={14} />}
     </button>
+  )
+  if (!c.canAlways) return row
+  const pin = c.always ? tr("Auto: uneltele lui intră în context când modelul are nevoie de ele") : tr("Mereu: uneltele lui stau în context de la primul mesaj (ocupă mai mult loc)")
+  return (
+    <div className="conn-line">
+      {row}
+      <button data-opt className={`conn-pin ${c.always ? 'on' : ''}`} aria-pressed={Boolean(c.always)} disabled={!on} onClick={onAlways} title={`${c.name} · ${pin}`} aria-label={`${c.name} · ${pin}`}>
+        <Pin size={13} />
+      </button>
+    </div>
   )
 }
 
@@ -105,7 +120,7 @@ export function ConnectorsMenu({ sessionId, running }: { sessionId: string; runn
     return () => window.removeEventListener('resize', fit)
   }, [shown, ref])
   if (!data?.items.length) return null
-  const { items, off, custom, defaults } = data
+  const { items, off, custom, defaults, always, alwaysDefaults } = data
   const free = items.filter((c) => !c.locked)
   const on = items.filter(isOn).length
   const label = tr("Conectori: {on} din {total} pornite", { on: String(on), total: String(items.length) })
@@ -118,17 +133,23 @@ export function ConnectorsMenu({ sessionId, running }: { sessionId: string; runn
     void api.sessions.setMcpOff(sessionId, names, enable).catch((e) => toast(errMsg(e), true)).then(load)
   }
   const toggle = (c: ConnectorInfo): void => (isOn(c) ? set([...off, c.name]) : set(without(off, c.name), c.status === 'disabled' ? c.name : undefined))
+  const pin = (c: ConnectorInfo): void => {
+    const next = c.always ? without(always, c.name) : [...always, c.name]
+    asked.current++
+    setData({ ...data, always: next, custom: true, items: items.map((x) => (x.name === c.name ? { ...x, always: !c.always } : x)) })
+    void api.sessions.setMcpAlways(sessionId, next).catch((e) => toast(errMsg(e), true)).then(load)
+  }
   const saveDefault = (): void => {
     // names from other folders stay in the default as they are: this chat knows nothing about them
-    const elsewhere = defaults.filter((n) => !items.some((c) => c.name === n))
+    const elsewhere = (list: string[]): string[] => list.filter((n) => !items.some((c) => c.name === n))
     void api.app
-      .saveSettings({ mcpOffDefault: [...new Set([...elsewhere, ...off])] })
+      .saveSettings({ mcpOffDefault: [...new Set([...elsewhere(defaults), ...off])], mcpAlwaysDefault: [...new Set([...elsewhere(alwaysDefaults), ...always])] })
       .then(() => api.sessions.setMcpOff(sessionId, null))
       .then(load)
       .then(() => toast(tr("Conversațiile noi pornesc cu această listă.")))
       .catch((e) => toast(errMsg(e), true))
   }
-  const changed = free.some((c) => off.includes(c.name) !== defaults.includes(c.name))
+  const changed = free.some((c) => off.includes(c.name) !== defaults.includes(c.name) || always.includes(c.name) !== alwaysDefaults.includes(c.name))
   return (
     <div className="picker" ref={ref}>
       <button className="chrome-toggle" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} title={label} aria-label={label}>
@@ -144,7 +165,7 @@ export function ConnectorsMenu({ sessionId, running }: { sessionId: string; runn
               <div className="picker-group" role="group" aria-label={g.label} key={g.source}>
                 <div className="picker-group-head">{g.label}</div>
                 {g.items.map((c) => (
-                  <ConnectorRow key={c.name} c={c} role="menuitemcheckbox" hint={isOn(c) ? tr("Clic: îl oprești în această conversație") : tr("Clic: îl pornești în această conversație")} onToggle={() => toggle(c)} />
+                  <ConnectorRow key={c.name} c={c} role="menuitemcheckbox" hint={isOn(c) ? tr("Clic: îl oprești în această conversație") : tr("Clic: îl pornești în această conversație")} onToggle={() => toggle(c)} onAlways={() => pin(c)} />
                 ))}
               </div>
             ))}

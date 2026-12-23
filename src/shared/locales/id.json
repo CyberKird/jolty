@@ -2133,5 +2133,12 @@
  "Ce e oprit aici pornește oprit în conversațiile noi, în sesiunile paralele și în cele programate. O conversație cu listă proprie (butonul Conectori de lângă mesaj) nu se schimbă.": "Yang mati di sini juga mati saat percakapan baru, sesi paralel, dan sesi terjadwal dimulai. Percakapan dengan daftarnya sendiri (tombol Konektor di samping pesan) tidak berubah.",
  "Niciun conector găsit pe acest PC.": "Tidak ada konektor di PC ini.",
  "Clic: oprit în conversațiile noi": "Klik: mati di percakapan baru",
- "Clic: pornit în conversațiile noi": "Klik: nyala di percakapan baru"
+ "Clic: pornit în conversațiile noi": "Klik: nyala di percakapan baru",
+ "mereu": "selalu",
+ "folosit": "dipakai",
+ "Auto: uneltele lui intră în context când modelul are nevoie de ele": "Otomatis: alatnya masuk ke konteks saat model membutuhkannya",
+ "Mereu: uneltele lui stau în context de la primul mesaj (ocupă mai mult loc)": "Selalu: alatnya ada di konteks sejak pesan pertama (memakan lebih banyak ruang)",
+ "Conectorul {name} a pornit automat: modelul a căutat „{query}”.": "Konektor {name} dinyalakan otomatis: model mencari \"{query}\".",
+ "Conectorul {name} a pornit automat: modelul avea nevoie de {tool}.": "Konektor {name} dinyalakan otomatis: model membutuhkan {tool}.",
+ "Pe auto, un conector e la îndemâna modelului, dar uneltele lui ocupă loc în context abia când are nevoie de ele; conversația îți spune când și de ce a pornit.": "Pada otomatis, konektor siap dipakai model, tetapi alatnya baru memakan ruang konteks saat dibutuhkan; percakapan memberi tahu kapan dan mengapa konektor dinyalakan."
 }

@@ -36,6 +36,7 @@ export function createApi(call: Call, listen: Listen, filePath: (file: File) => 
       setBrowser: (id, on) => call('sessions:setBrowser', id, on),
       setComputer: (id, on) => call('sessions:setComputer', id, on),
       setMcpOff: (id, names, enable) => call('sessions:setMcpOff', id, names, enable),
+      setMcpAlways: (id, names) => call('sessions:setMcpAlways', id, names),
       connectors: (id) => call('sessions:connectors', id),
       knownConnectors: () => call('sessions:knownConnectors'),
       githubOverview: (id, force) => call('sessions:githubOverview', id, force),

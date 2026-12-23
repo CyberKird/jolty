@@ -2142,5 +2142,12 @@
  "Ce e oprit aici pornește oprit în conversațiile noi, în sesiunile paralele și în cele programate. O conversație cu listă proprie (butonul Conectori de lângă mesaj) nu se schimbă.": "Was hier aus ist, startet in neuen Unterhaltungen, parallelen und geplanten Sitzungen ausgeschaltet. Eine Unterhaltung mit eigener Liste (Schaltfläche Connectors neben der Nachricht) ändert sich nicht.",
  "Niciun conector găsit pe acest PC.": "Kein Connector auf diesem PC gefunden.",
  "Clic: oprit în conversațiile noi": "Klick: aus in neuen Unterhaltungen",
- "Clic: pornit în conversațiile noi": "Klick: an in neuen Unterhaltungen"
+ "Clic: pornit în conversațiile noi": "Klick: an in neuen Unterhaltungen",
+ "mereu": "immer",
+ "folosit": "benutzt",
+ "Auto: uneltele lui intră în context când modelul are nevoie de ele": "Auto: Seine Werkzeuge kommen in den Kontext, wenn das Modell sie braucht",
+ "Mereu: uneltele lui stau în context de la primul mesaj (ocupă mai mult loc)": "Immer: Seine Werkzeuge sind ab der ersten Nachricht im Kontext (braucht mehr Platz)",
+ "Conectorul {name} a pornit automat: modelul a căutat „{query}”.": "Der Connector {name} wurde automatisch eingeschaltet: Das Modell hat nach „{query}“ gesucht.",
+ "Conectorul {name} a pornit automat: modelul avea nevoie de {tool}.": "Der Connector {name} wurde automatisch eingeschaltet: Das Modell brauchte {tool}.",
+ "Pe auto, un conector e la îndemâna modelului, dar uneltele lui ocupă loc în context abia când are nevoie de ele; conversația îți spune când și de ce a pornit.": "Auf Auto ist ein Connector für das Modell erreichbar, aber seine Werkzeuge brauchen erst dann Platz im Kontext, wenn es sie benötigt; die Unterhaltung sagt dir, wann und warum er eingeschaltet wurde."
 }
