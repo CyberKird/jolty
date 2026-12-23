@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import { AcpDriver } from '../src/main/engines/acp'
 import { HERMES, OPENCODE, type AcpAgent } from '../src/main/engines/acp-agent'
 import { joltyRules, opencodeMajor, opencodePermissions } from '../src/main/engines/opencode-runtime'
-import { isSecretPath, touchesSecretFile } from '../src/main/engines/secret-files'
+import { editsOwnFile, isSecretPath, ownFileRules, touchesSecretFile } from '../src/main/engines/secret-files'
 import { JsonRpcProcess, type RpcRequest } from '../src/main/engines/jsonrpc'
 import type { EngineHost, EngineSession } from '../src/main/engines/types'
 import type { ChatEvent, ChatItem, Profile, SessionMeta, TurnUsage } from '../src/shared/types'
@@ -394,4 +394,12 @@ test('a turn that fails does not swallow what was written meanwhile', async () =
     assert.equal(statuses(f.events).at(-1), 'idle')
     assert.ok(said(f.events).endsWith('fresh answer'))
   } finally { await f.close() }
+})
+
+test("Jolty's own files are changed by a model only through jolty_settings", () => {
+  const data = process.platform === 'win32' ? 'C:\\Users\\me\\AppData\\Roaming\\jolty' : '/home/me/jolty'
+  assert.equal(ownFileRules(data)[0], process.platform === 'win32' ? 'Edit(//c/Users/me/AppData/Roaming/jolty/settings.json)' : 'Edit(//home/me/jolty/settings.json)')
+  for (const f of ['settings.json', 'SETTINGS.json', 'x/../profiles.json', 'settings-changes.json', 'remote.json']) assert.ok(editsOwnFile('Write', { file_path: path.join(data, '.') + path.sep + f }, data), f)
+  assert.ok(!editsOwnFile('Read', { file_path: path.join(data, 'settings.json') }, data), 'looking is not changing')
+  for (const f of ['themes/settings.json', 'notes.md']) assert.ok(!editsOwnFile('Edit', { file_path: path.join(data, f) }, data), f)
 })

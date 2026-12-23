@@ -43,7 +43,7 @@ import { isNanoGptProfile, nanoEfforts, nanoName, nanoSummary } from '@shared/na
 import { editDiff, partialJsonString } from './partial-json'
 import { TaskBoard } from '@shared/tasks'
 import { cacheTtl, contextOf } from '@shared/resume-cost'
-import { getSecret, loadSettings, profileDir } from '../store'
+import { dataDir, getSecret, loadSettings, profileDir } from '../store'
 import { emailIn } from '../signin-watch-core'
 import { claudeToolDiffs, claudeToolTitle, toolResultImages, toolResultText, truncate } from './format'
 import { learnNowRule } from '../learning'
@@ -51,7 +51,7 @@ import { COPY_RULE, IMAGE_RULE, LANGUAGE_RULE, PLAN_RULES, STEER_RULE, WRITING_R
 import type { ConnectorInfo } from '@shared/connectors'
 import { claudeConnectors, fromStatus, type RawStatus } from '../connectors'
 import { alwaysFor, offFor } from '../connector-off'
-import { SECRET_FILE_RULES, touchesSecretFile } from './secret-files'
+import { editsOwnFile, OWN_FILE_NO, ownFileRules, SECRET_FILE_RULES, touchesSecretFile } from './secret-files'
 import { ProfileProcesses } from './profile-processes'
 import type { EngineDriver, EngineHost, EngineSession } from './types'
 import { tr } from '@shared/i18n'
@@ -493,7 +493,7 @@ class ClaudeSession implements EngineSession {
         // a denied server of any scope (user, project, plugin, account) is never started: no process, no tools
         ...(this.denied.length ? { deniedMcpServers: this.denied.map((serverName) => ({ serverName })) } : {}),
         permissions: {
-          ...(loadSettings().protectSecretFiles !== false ? { ask: SECRET_FILE_RULES } : {}),
+          ask: [...(loadSettings().protectSecretFiles !== false ? SECRET_FILE_RULES : []), ...ownFileRules(dataDir())],
           ...(this.meta.permissionMode === 'full' ? { deny: NEVER_RUN } : {})
         }
       },
@@ -826,6 +826,8 @@ class ClaudeSession implements EngineSession {
     // a tool that Claude Code still asks about while Stop is winding the turn down does not run
     if (this.stopRequested) return Promise.resolve({ behavior: 'deny', message: tr("Cererea a fost anulată.") })
     if (toolName === 'AskUserQuestion') return this.question(input, opts.signal)
+    // the settings a model may only change with the user's click are not changed by writing their file either
+    if (editsOwnFile(toolName, input, dataDir())) return Promise.resolve({ behavior: 'deny', message: OWN_FILE_NO })
     // "Ask before touching secret files" is off: a session started while it was on still has the rules, so they are answered here.
     // In "No questions" nothing else can ask (bypassPermissions only stops for the rules), so a turned-off setting means no card.
     if (loadSettings().protectSecretFiles === false && (this.meta.permissionMode === 'full' || touchesSecretFile(input))) return Promise.resolve({ behavior: 'allow', updatedInput: input })
