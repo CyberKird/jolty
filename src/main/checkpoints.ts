@@ -17,11 +17,10 @@ const SKIP = [
   'node_modules/', '.git/', '.venv/', 'venv/', '__pycache__/', 'dist/', 'build/', 'out/', '.next/', 'target/', '.gradle/', '.cache/',
   '*.mp4', '*.mov', '*.mkv', '*.avi', '*.wav', '*.mp3', '*.zip', '*.7z', '*.rar', '*.iso', '*.exe', '*.dll', '*.blend', '*.psd', '*.prproj', '*.safetensors', '*.ckpt', '*.gguf', '*.glb', '*.fbx'
 ]
-const BIG = 10 * 1024 * 1024
+const BIG = 100 * 1024 * 1024
 /** how long a message waits for its copy; the first copy of a big folder goes on after that, so the next message finds it ready */
 const WAIT_MS = 15000
 const WORK_MS = 15 * 60000
-const KEEP_MS = 30 * 86400000
 const WARM_MS = 7 * 86400000
 const MIN_FREE = 2 * 1024 ** 3
 const PACK_AT = 1500
@@ -228,20 +227,16 @@ export async function drop(dataDir: string, sessionId: string): Promise<void> {
   }
 }
 
-/** At start: old copies go, and so do the stores that hold none (up to 0.42 a copy that failed left all its files behind). */
+/** At start: the stores that hold no copy go (up to 0.42 a copy that failed left all its files behind). A copy that
+ *  exists stays as long as its chat: age alone never takes an undo away. */
 export async function sweep(dataDir: string, now = Date.now()): Promise<void> {
   for (const dir of [...list(root(dataDir)), ...list(folders(dataDir))]) {
     try {
       await inTurn(dir, async () => {
-        const all = await saved(dir)
-        const old = all.filter((r) => now - r.at > KEEP_MS)
-        if (old.length === all.length) {
-          // a big folder's first copy may be done with no message saved yet: it stays a week, so the next message is quick
-          const index = await fs.promises.stat(path.join(dir, 'index')).catch(() => null)
-          if (all.length || !index || now - index.mtimeMs > WARM_MS) return remove(dir)
-        }
-        await forgetRefs(dir, old)
-        if (old.length) await pack(dir, true)
+        if ((await saved(dir)).length) return
+        // a big folder's first copy may be done with no message saved yet: it stays a week, so the next message is quick
+        const index = await fs.promises.stat(path.join(dir, 'index')).catch(() => null)
+        if (!index || now - index.mtimeMs > WARM_MS) await remove(dir)
       })
     } catch (err) {
       console.warn('[checkpoints] sweep failed:', err instanceof Error ? err.message : err)

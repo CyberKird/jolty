@@ -69,11 +69,15 @@ test('chats of the same folder share one store, and an unchanged file is kept on
 test('a nested repo without commits and a big file do not break the copy, and undo leaves them alone', async () => {
   execFileSync('git', ['init', '-q', path.join(proj, 'empty-repo')])
   w('empty-repo/x.txt', 'inside\n')
-  w('big [1].bin', 'x'.repeat(11 * 1024 * 1024))
+  w('big [1].bin', '')
+  fs.truncateSync(path.join(proj, 'big [1].bin'), 101 * 1024 * 1024)
+  w('large.dat', 'x'.repeat(20 * 1024 * 1024))
   await snapshot(data, 's4', proj, 'm1')
   w('a.txt', 'edited after\n')
+  w('large.dat', 'short\n')
   w('empty-repo/x.txt', 'inside, changed\n')
-  assert.deepEqual((await rewind(data, 's4', proj, 'm1', true)).files, ['a.txt'])
+  assert.deepEqual((await rewind(data, 's4', proj, 'm1', true)).files, ['a.txt', 'large.dat'])
+  assert.equal(fs.statSync(path.join(proj, 'large.dat')).size, 20 * 1024 * 1024)
   assert.equal(r('empty-repo/x.txt'), 'inside, changed\n')
   assert.ok(fs.existsSync(path.join(proj, 'big [1].bin')))
 })
@@ -126,8 +130,15 @@ test('dropping a chat removes its copies and keeps the others', async () => {
   assert.equal(fs.existsSync(path.join(data, 'checkpoints', 'old.git')), false)
 })
 
-test('copies older than a month go', async () => {
-  await sweep(data, Date.now() + 40 * 86400000)
+test('age alone takes no undo away; a store whose last chat is gone is swept', async () => {
+  await sweep(data, Date.now() + 400 * 86400000)
+  await rewind(data, 's3', proj, 'm1', false)
+  for (const id of ['s1', 's2', 's3', 's4', 'old']) await drop(data, id)
+  for (const dir of fs.readdirSync(path.join(data, 'checkpoints', 'folders'))) {
+    const store = path.join(data, 'checkpoints', 'folders', dir)
+    for (const ref of execFileSync('git', ['--git-dir', store, 'for-each-ref', '--format=%(refname)'], { encoding: 'utf8' }).split('\n').filter(Boolean)) execFileSync('git', ['--git-dir', store, 'update-ref', '-d', ref])
+  }
+  await sweep(data, Date.now() + 8 * 86400000)
   assert.deepEqual(fs.readdirSync(path.join(data, 'checkpoints', 'folders')), [])
   fs.rmSync(tmp, { recursive: true, force: true })
 })
