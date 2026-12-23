@@ -2,7 +2,8 @@
 // the clipboard here; the ones that press and type are in tools-act.ts.
 import path from 'path'
 import { tr } from '@shared/i18n'
-import { displayAt, displayLine, displayOfRect, toPhysical, toPicture, type DisplayInfo } from './geometry'
+import { displayAt, displayLine, displayOfRect, toPhysical, toPicture, type DisplayInfo, type View } from './geometry'
+import { answer, LOOK, OPENED, windowRegion } from './look'
 import type { WinInfo } from './helper'
 import { appLabel, blockedReason } from './policy'
 import { ACT_TOOLS } from './tools-act'
@@ -25,21 +26,42 @@ function where(svc: ComputerService, s: Session, w: WinInfo, displays: DisplayIn
 
 const flags = (w: WinInfo): string => [w.focused ? 'in front' : '', w.maximized ? 'maximized' : ''].filter(Boolean).join(', ')
 
+/** Watches the screen in slices of a second, so a stop is noticed. Undefined where it cannot be watched. */
+async function waitUntil(svc: ComputerService, s: Session, until: 'still' | 'change', total: number): Promise<string | undefined> {
+  const region = s.view?.region
+  if (!region || !svc.capturer.settle) return undefined
+  const start = Date.now()
+  await svc.mark(s)
+  const spent = (): string => `${((Date.now() - start) / 1000).toFixed(1)} s`
+  while (true) {
+    const left = total - (Date.now() - start)
+    if (left < 50) return `Waited ${spent()}, the screen ${until === 'still' ? 'still moves' : 'did not change'}.`
+    const slice = Math.min(1000, left)
+    const r = await svc.capturer.settle(s.sid, region, until === 'still' ? { minMs: 600, quietMs: 500, hopeMs: 600, maxMs: slice } : { minMs: 0, quietMs: 0, hopeMs: slice, maxMs: slice }).catch(() => undefined)
+    if (svc.stopped(s)) throw new UserError('Stopped.')
+    if (!r) return undefined
+    if (until === 'still' ? r.still : r.changed) return `Waited ${spent()}: the screen ${until === 'still' ? 'is still' : 'changed'}.`
+  }
+}
+
 export const TOOLS: ToolDef[] = [
   {
     name: 'computer_screenshot',
     description:
       'Takes a screenshot of one display (default: the primary one) with the mouse pointer drawn in. All coordinates you use afterwards are pixels of this image, origin top-left, and they only reach that display: to work on another monitor, take a screenshot of it first. The answer lists the displays, the pointer position and the window in front.',
-    inputSchema: obj({ display: { type: 'number', description: 'Display index from computer_displays or the list in a previous answer (0 = primary). Default: primary.' } }),
+    inputSchema: obj({ display: { type: 'number', description: 'Display index from computer_displays or the list in a previous answer (0 = primary). Default: primary.' }, area: { type: 'string', enum: ['display', 'window'], description: '"window": only the window in front, in more detail (sharper small text, exact clicks). Default: the whole display.' } }),
     annotations: READ,
     async run(svc, s, a) {
       const st = await svc.begin(s, 'read')
       const displays = svc.capturer.displays()
       const index = a.display === undefined ? Math.max(0, displays.findIndex((d) => d.primary)) : num(a.display, 'display', { min: 0, max: displays.length - 1 })
-      const d = displays[index]
+      const close = a.area === 'window' ? (st.foreground && windowRegion(st.foreground, displays)) : undefined
+      if (a.area === 'window' && !close) throw new UserError('No window is in front to look at. Take a screenshot of the display.')
+      const d = close?.display ?? displays[index]
       if (!d) throw new UserError(`No display ${index}. Displays: ${displays.map((x) => x.index).join(', ')}.`)
-      const shot = await svc.capturer.grab(d, undefined, { x: st.x, y: st.y })
-      svc.setView(s, shot.view)
+      const shot = await svc.capturer.grab(d, close?.region, { x: st.x, y: st.y }, { key: s.sid })
+      const seen: View = close ? { ...shot.view, window: st.foreground?.hwnd } : shot.view
+      svc.setView(s, seen)
       svc.overlay.active(d)
       svc.announce(tr("Se uită la ecran"))
       s.seenFg = st.foreground?.hwnd ?? 0
@@ -49,7 +71,7 @@ export const TOOLS: ToolDef[] = [
       return {
         content: [
           { type: 'text', text: [
-            `Screenshot of display ${d.index}${d.primary ? ' (primary)' : ''}: ${v.width}x${v.height} px (the display is ${d.w}x${d.h} physical px). Coordinates: pixels of this image, origin top-left, x to the right, y down.`,
+            `Screenshot of ${close ? `the window in front, on display ${d.index}` : `display ${d.index}${d.primary ? ' (primary)' : ''}`}: ${v.width}x${v.height} px (${close ? 'it' : 'the display'} is ${v.region.w}x${v.region.h} physical px). Coordinates: pixels of this image, origin top-left, x to the right, y down.`,
             `Pointer: ${onIt ? `at (${cur.x}, ${cur.y})` : 'not on this display'}.`,
             st.foreground ? `Window in front: "${st.foreground.title}" (${st.foreground.exe}), ${where(svc, s, st.foreground, displays)}.` : 'No window is in front.',
             ...(displays.length > 1 ? [`${displays.length} displays (screenshot another with display=N; computer_windows says which display each window is on):`, ...displays.map((x) => `- ${displayLine(x, displays)}`)] : [])
@@ -120,7 +142,7 @@ export const TOOLS: ToolDef[] = [
   {
     name: 'computer_focus_window',
     description: 'Brings a window to the front (and restores it if minimized). Give its id from computer_windows, or part of its title.',
-    inputSchema: obj({ id: { type: 'number', description: 'Window id from computer_windows' }, title: { type: 'string', description: 'Part of the window title (when no id)' } }),
+    inputSchema: obj({ id: { type: 'number', description: 'Window id from computer_windows' }, title: { type: 'string', description: 'Part of the window title (when no id)' }, ...LOOK }),
     async run(svc, s, a) {
       const st = await svc.begin(s, 'act')
       const list = await svc.input.windows()
@@ -132,14 +154,15 @@ export const TOOLS: ToolDef[] = [
       svc.announce(tr("Deschide {app}", { app: appLabel(win) }), win)
       const ok = await svc.input.focus(win.hwnd)
       svc.acted(s)
-      const note = await svc.afterAction(s, 220)
-      return text(ok ? `Brought "${win.title}" to the front.` : `Asked Windows to bring "${win.title}" to the front, but it did not come (another program may hold the focus).`, note)
+      // in a computer_do the next steps are meant for this window
+      if (ok && s.batch) s.seenFg = win.hwnd
+      return answer(svc, s, ok ? `Brought "${win.title}" to the front.` : `Asked Windows to bring "${win.title}" to the front, but it did not come (another program may hold the focus).`, { look: a.look, times: OPENED, pauseMs: 220 })
     }
   },
   {
     name: 'computer_open_app',
     description: 'Starts a program or opens a file or link the way the Start menu or Explorer would: a program name (notepad, calc), a full path, or a link (https://..., ms-settings:). No arguments. Asks the user every time.',
-    inputSchema: obj({ target: { type: 'string', description: 'Program name, path, or link' } }, ['target']),
+    inputSchema: obj({ target: { type: 'string', description: 'Program name, path, or link' }, ...LOOK }, ['target']),
     async run(svc, s, a) {
       const st = await svc.begin(s, 'act')
       const target = str(a.target, 'target').trim()
@@ -153,21 +176,22 @@ export const TOOLS: ToolDef[] = [
       const pid = await svc.input.launch(target)
       svc.acted(s)
       let opened: WinInfo | undefined
-      for (let i = 0; i < 28 && !opened; i++) {
-        await svc.sleep(300)
+      for (let i = 0; i < 84 && !opened; i++) {
+        await svc.sleep(100)
         opened = (await svc.input.windows()).find((w) => !before.has(w.hwnd))
       }
-      const note = await svc.afterAction(s, 200)
-      return text(
+      return answer(
+        svc,
+        s,
         opened ? `Started ${path.basename(target)}${pid > 0 ? ` (process ${pid})` : ''}. A new window appeared: id ${opened.hwnd} "${opened.title}" (${opened.exe}).` : `Started ${target}${pid > 0 ? ` (process ${pid})` : ''}, but no new window showed up yet.`,
-        note
+        { look: a.look, times: OPENED, pauseMs: 200 }
       )
     }
   },
   {
     name: 'computer_ui_tree',
     description:
-      'Lists the controls of a window (the one in front by default) from Windows UI Automation: type, name, automation id, center position in screenshot pixels, size, state. More exact than reading positions off the picture. Password fields are marked and their values never shown. Some programs (games, custom-drawn apps) expose little.',
+      'Lists the controls of a window (the one in front by default) from Windows UI Automation: type, name, automation id, center position in screenshot pixels, size, state. More exact than reading positions off the picture: click one by its number with ref. Password fields are marked and their values never shown. Some programs (games, custom-drawn apps) expose little.',
     inputSchema: obj({ id: { type: 'number', description: 'Window id from computer_windows. Default: the window in front.' }, max_nodes: { type: 'number', description: 'Default 150, up to 400' } }),
     annotations: READ,
     async run(svc, s, a) {
@@ -178,7 +202,8 @@ export const TOOLS: ToolDef[] = [
       const blocked = blockedReason({ exe: win.exe, title: win.title, cls: win.cls }, st.secure)
       if (blocked) throw new UserError(blocked)
       const max = Math.min(400, num(a.max_nodes, 'max_nodes', { def: 150, min: 10 }))
-      const r = await svc.input.uiTree(hwnd, max, 14)
+      const r = await svc.input.uiTree(hwnd, max, 14, s.sid)
+      s.tree = true
       if (r.error && !r.nodes.length) throw new UserError(`The window did not give its controls: ${r.error}`)
       const v = svc.ensureView(s)
       s.seenFg = st.foreground?.hwnd ?? 0
@@ -195,17 +220,20 @@ export const TOOLS: ToolDef[] = [
   },
   {
     name: 'computer_wait',
-    description: 'Waits (for a window to open, a page to load) up to 30 seconds. Take a screenshot afterwards.',
-    inputSchema: obj({ seconds: { type: 'number', description: '0.2 to 30' } }, ['seconds']),
+    description: 'Waits (for a window to open, a page to load) up to 30 seconds. With until it goes on as soon as the screen changes, or is still. Shows the screen afterwards.',
+    inputSchema: obj({ seconds: { type: 'number', description: '0.2 to 30, the longest wait' }, until: { type: 'string', enum: ['still', 'change'], description: '"still": until nothing moves any more (a page finished loading). "change": until something on the screen changes.' }, ...LOOK }, ['seconds']),
     annotations: READ,
     async run(svc, s, a) {
       await svc.begin(s, 'read')
       const total = num(a.seconds, 'seconds', { min: 0.2, max: 30 }) * 1000
+      if (a.until !== undefined && a.until !== 'still' && a.until !== 'change') throw new UserError('"until" is still or change')
+      const said = a.until ? await waitUntil(svc, s, a.until, total) : undefined
+      if (said) return answer(svc, s, said, { look: a.look, plain: '' })
       for (let t = 0; t < total; t += 500) {
         await svc.sleep(Math.min(500, total - t))
         if (svc.stopped(s)) throw new UserError('Stopped.')
       }
-      return text(`Waited ${(total / 1000).toFixed(1)} s.`)
+      return answer(svc, s, `Waited ${(total / 1000).toFixed(1)} s.`, { look: a.look, plain: '' })
     }
   },
   {

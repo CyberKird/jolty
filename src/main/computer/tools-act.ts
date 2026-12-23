@@ -3,17 +3,14 @@
 import { tr } from '@shared/i18n'
 import { clickPoint, chordPlan, clickPlan, dragPlan, later, movePlan, parseCombo, planEnd, scrollPlan, typeDuration, typePlan, type Button, type Ev } from './plan'
 import { appLabel, isTerminal, reachesPastApp, secretField } from './policy'
-import { num, obj, str, text, UserError, type ToolDef } from './result'
+import { answer, LOOK } from './look'
+import { num, obj, str, UserError, type ToolDef } from './result'
+import { checkCovered, CONTROL, SIZE, target, XY } from './target'
 import type { ComputerService, Session } from './service'
 import type { HelperState, WinInfo } from './helper'
 import type { View } from './geometry'
 
 const BUTTONS = ['left', 'right', 'middle']
-const XY = { x: { type: 'number', description: 'Screenshot pixel, from the left' }, y: { type: 'number', description: 'Screenshot pixel, from the top' } }
-const SIZE = {
-  w: { type: 'number', description: 'Width of the thing you click, in screenshot pixels (from computer_ui_tree). Optional: lets the click land naturally inside it and sets how carefully the pointer approaches.' },
-  h: { type: 'number', description: 'Height of the thing you click. Optional.' }
-}
 
 const button = (v: unknown): Button => {
   const b = v === undefined ? 'left' : String(v)
@@ -43,45 +40,42 @@ export const ACT_TOOLS: ToolDef[] = [
   {
     name: 'computer_mouse_move',
     description: 'Moves the pointer to a point of the latest screenshot (hover, to reveal a menu or tooltip). Takes a human-like curved path.',
-    inputSchema: obj({ ...XY, ...SIZE }, ['x', 'y']),
+    inputSchema: obj({ ...XY, ...CONTROL, ...SIZE, ...LOOK }),
     annotations: { readOnlyHint: true },
     async run(svc, s, a) {
       const st = await svc.begin(s, 'read')
-      const v = svc.needView(s)
-      const at = svc.physical(s, num(a.x, 'x'), num(a.y, 'y'))
+      const { at, w, label } = await target(svc, s, a)
       const mode = svc.host.settings().human
-      const w = Number.isFinite(num(a.w, 'w', { optional: true })) ? num(a.w, 'w') / v.scale : undefined
       svc.announce(tr("Mută cursorul"))
       await svc.readingPause(s, st)
       await svc.perform(s, movePlan(st, at, mode, svc.rng, w))
       const under = await svc.input.windowAt(at.x, at.y)
-      return text(`Moved the pointer to (${a.x}, ${a.y})${under ? `, over "${under.title}" (${under.exe})` : ''}.`)
+      return answer(svc, s, `Moved the pointer to ${label}${under ? `, over "${under.title}" (${under.exe})` : ''}.`, { look: a.look, plain: '' })
     }
   },
   {
     name: 'computer_click',
     description:
-      'Clicks at a point of the latest screenshot: the pointer travels there on a human-paced curve, rests a moment, then presses. Use count 2 for a double click. Optionally hold modifier keys (ctrl, shift, alt) during the click. Works on the window under the point; asks the user once per application.',
+      'Clicks at a point of the latest screenshot: the pointer travels there on a human-paced curve, rests a moment, then presses. Use count 2 for a double click. Optionally hold modifier keys (ctrl, shift, alt) during the click. Works on the window under the point; asks the user once per application. Give x and y, or a control by ref or name.',
     inputSchema: obj(
-      { ...XY, ...SIZE, button: { type: 'string', enum: BUTTONS, description: 'Default left' }, count: { type: 'number', description: '1 (default), 2 or 3' }, hold: { type: 'string', description: 'Modifier keys held during the click, like "ctrl" or "ctrl+shift"' } },
-      ['x', 'y']
+      { ...XY, ...CONTROL, ...SIZE, button: { type: 'string', enum: BUTTONS, description: 'Default left' }, count: { type: 'number', description: '1 (default), 2 or 3' }, hold: { type: 'string', description: 'Modifier keys held during the click, like "ctrl" or "ctrl+shift"' }, ...LOOK }
     ),
     async run(svc, s, a) {
       const st = await svc.begin(s, 'act')
-      const v = svc.needView(s)
-      const target = svc.physical(s, num(a.x, 'x'), num(a.y, 'y'))
       const btn = button(a.button)
       const count = Math.round(num(a.count, 'count', { def: 1, min: 1, max: 3 }))
       svc.checkFront(s, st)
+      const aim = await target(svc, s, a)
+      const { w, h, label } = aim
       const mode = svc.host.settings().human
-      const w = Number.isFinite(num(a.w, 'w', { optional: true })) ? num(a.w, 'w') / v.scale : undefined
-      const h = Number.isFinite(num(a.h, 'h', { optional: true })) ? num(a.h, 'h') / v.scale : undefined
-      const land = clickPoint(target, mode, svc.rng, w, h)
+      const land = clickPoint(aim.at, mode, svc.rng, w, h)
       const win = await svc.input.windowAt(land.x, land.y)
+      checkCovered(aim, win)
       const what = `${count === 2 ? 'Double-click' : count === 3 ? 'Triple-click' : btn === 'left' ? 'Click' : `${btn[0].toUpperCase()}${btn.slice(1)}-click`} in ${win?.exe || 'a window'}`
-      await svc.authorize(s, win, st, { title: what, detail: `${win?.title ?? ''} at (${a.x}, ${a.y})${onDisplay(svc, v)}` })
+      await svc.authorize(s, win, st, { title: what, detail: `${win?.title ?? ''} at ${label}${onDisplay(svc, svc.ensureView(s))}` })
       const now = await fresh(svc, s)
       svc.announce(tr("Click în {app}", { app: win ? appLabel(win) : '?' }), win)
+      const hit = s.tree && !aim.control ? svc.input.elementAt(land.x, land.y).catch(() => null) : undefined
       await svc.readingPause(s, now)
       const mods = typeof a.hold === 'string' && a.hold ? parseCombo(a.hold) : []
       const path = movePlan(now, land, mode, svc.rng, w)
@@ -97,14 +91,14 @@ export const ACT_TOOLS: ToolDef[] = [
       await svc.perform(s, events)
       svc.overlay.pulse(land.x, land.y)
       svc.acted(s)
-      const note = await svc.afterAction(s)
-      return text(`${count > 1 ? `${count} clicks` : 'Clicked'} (${btn}) at (${a.x}, ${a.y}).`, note)
+      const on = await hit
+      return answer(svc, s, `${count > 1 ? `${count} clicks` : 'Clicked'} (${btn}) at ${label}${on?.type ? `, on ${on.type}${on.name ? ` "${on.name.slice(0, 80)}"` : ''}` : ''}.`, { look: a.look })
     }
   },
   {
     name: 'computer_drag',
     description: 'Presses at one point, carries the pointer to another and lets go (move a window, select text, drag a file). Points are pixels of the latest screenshot.',
-    inputSchema: obj({ x: XY.x, y: XY.y, to_x: { type: 'number', description: 'Where to let go, screenshot pixel from the left' }, to_y: { type: 'number', description: 'Where to let go, from the top' }, button: { type: 'string', enum: BUTTONS } }, ['x', 'y', 'to_x', 'to_y']),
+    inputSchema: obj({ x: XY.x, y: XY.y, to_x: { type: 'number', description: 'Where to let go, screenshot pixel from the left' }, to_y: { type: 'number', description: 'Where to let go, from the top' }, button: { type: 'string', enum: BUTTONS }, ...LOOK }, ['x', 'y', 'to_x', 'to_y']),
     async run(svc, s, a) {
       const st = await svc.begin(s, 'act')
       svc.needView(s)
@@ -128,13 +122,13 @@ export const ACT_TOOLS: ToolDef[] = [
       await svc.perform(s, events)
       svc.overlay.pulse(end.x, end.y)
       svc.acted(s)
-      return text(`Dragged from (${a.x}, ${a.y}) to (${a.to_x}, ${a.to_y}).`, await svc.afterAction(s))
+      return answer(svc, s, `Dragged from (${a.x}, ${a.y}) to (${a.to_x}, ${a.to_y}).`, { look: a.look })
     }
   },
   {
     name: 'computer_scroll',
     description: 'Scrolls with the mouse wheel in notches, with a short flick-like slowdown. Optionally moves the pointer to a point first (scrolling works on the thing under the pointer).',
-    inputSchema: obj({ x: XY.x, y: XY.y, direction: { type: 'string', enum: ['down', 'up', 'right', 'left'], description: 'Default down' }, amount: { type: 'number', description: 'Wheel notches, 1 to 40 (default 3)' } }),
+    inputSchema: obj({ ...XY, ...CONTROL, direction: { type: 'string', enum: ['down', 'up', 'right', 'left'], description: 'Default down' }, amount: { type: 'number', description: 'Wheel notches, 1 to 40 (default 3)' }, ...LOOK }),
     annotations: { readOnlyHint: true },
     async run(svc, s, a) {
       const st = await svc.begin(s, 'read')
@@ -145,9 +139,8 @@ export const ACT_TOOLS: ToolDef[] = [
       const moves: Ev[] = []
       let lead = 0
       let pos = { x: st.x, y: st.y }
-      if (a.x !== undefined || a.y !== undefined) {
-        svc.needView(s)
-        pos = svc.physical(s, num(a.x, 'x'), num(a.y, 'y'))
+      if ([a.x, a.y, a.ref, a.name].some((v) => v !== undefined)) {
+        pos = (await target(svc, s, a)).at
         await svc.readingPause(s, st)
         moves.push(...movePlan(st, pos, mode, svc.rng))
         lead = planEnd(moves) + (mode === 'fast' ? 10 : 70)
@@ -156,14 +149,14 @@ export const ACT_TOOLS: ToolDef[] = [
       const signed = dir === 'down' || dir === 'right' ? amount : -amount
       await svc.perform(s, [...moves, ...later(scrollPlan(signed, dir === 'left' || dir === 'right', mode, svc.rng), lead)])
       const under = await svc.input.windowAt(pos.x, pos.y)
-      return text(`Scrolled ${dir} by ${amount} notch${amount > 1 ? 'es' : ''}${under ? ` over "${under.title}"` : ''}. Take a screenshot to see the result.`)
+      return answer(svc, s, `Scrolled ${dir} by ${amount} notch${amount > 1 ? 'es' : ''}${under ? ` over "${under.title}"` : ''}.`, { look: a.look, plain: ' Take a screenshot to see the result.' })
     }
   },
   {
     name: 'computer_type',
     description:
       'Types text into the window in front, one key at a time with human rhythm (pauses at word and sentence ends, rare slips that it corrects itself). The focus must already be in the field: click it first. Newlines press Enter. Refuses password fields. In a terminal the user is asked about every command.',
-    inputSchema: obj({ text: { type: 'string', description: 'What to type' }, paste: { type: 'boolean', description: 'Paste through the clipboard instead of typing; only honoured when the user allowed it in Settings, for long text' } }, ['text']),
+    inputSchema: obj({ text: { type: 'string', description: 'What to type' }, paste: { type: 'boolean', description: 'Paste through the clipboard instead of typing; only honoured when the user allowed it in Settings, for long text' }, ...LOOK }, ['text']),
     async run(svc, s, a) {
       const st = await svc.begin(s, 'act')
       const body = str(a.text, 'text')
@@ -194,7 +187,7 @@ export const ACT_TOOLS: ToolDef[] = [
           await svc.host.clipboard.writeText(keep)
         }
         svc.acted(s)
-        return text(`Pasted ${body.length} characters.`, await svc.afterAction(s))
+        return answer(svc, s, `Pasted ${body.length} characters.`, { look: a.look })
       }
       let chars = body
       const typos = settings.human === 'max' && body.length >= 12 && body.includes(' ') && !terminal
@@ -217,9 +210,11 @@ export const ACT_TOOLS: ToolDef[] = [
       }
       await svc.perform(s, events, { guard: front })
       svc.acted(s)
-      return text(
+      return answer(
+        svc,
+        s,
         rest ? `Typed the first ${chars.length} of ${body.length} characters (one call has a time limit). Call computer_type again with the rest, starting at: ${JSON.stringify(rest.slice(0, 40))}.` : `Typed ${chars.length} characters.`,
-        await svc.afterAction(s)
+        { look: a.look }
       )
     }
   },
@@ -227,7 +222,7 @@ export const ACT_TOOLS: ToolDef[] = [
     name: 'computer_key',
     description:
       'Presses a key or a chord in the window in front: "enter", "tab", "esc", "ctrl+c", "ctrl+shift+t", "alt+f4", "f5", "pagedown". Modifiers are held in the right order and released in reverse. Use repeat for several presses. Chords with the Windows key ask the user every time.',
-    inputSchema: obj({ keys: { type: 'string', description: 'Key or combo joined with +' }, repeat: { type: 'number', description: 'How many times (1 to 20)' } }, ['keys']),
+    inputSchema: obj({ keys: { type: 'string', description: 'Key or combo joined with +' }, repeat: { type: 'number', description: 'How many times (1 to 20)' }, ...LOOK }, ['keys']),
     async run(svc, s, a) {
       const st = await svc.begin(s, 'act')
       const combo = str(a.keys, 'keys')
@@ -249,7 +244,7 @@ export const ACT_TOOLS: ToolDef[] = [
       await svc.readingPause(s, now)
       await svc.perform(s, chordPlan(vks, repeat, mode, svc.rng), { guard: needFront(now).hwnd })
       svc.acted(s)
-      return text(`Pressed ${pretty(combo)}${repeat > 1 ? ` x${repeat}` : ''}.`, await svc.afterAction(s))
+      return answer(svc, s, `Pressed ${pretty(combo)}${repeat > 1 ? ` x${repeat}` : ''}.`, { look: a.look })
     }
   }
 ]

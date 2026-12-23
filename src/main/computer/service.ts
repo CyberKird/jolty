@@ -4,13 +4,13 @@
 import { noQuestions, type PermissionDecision, type PermissionMode } from '@shared/types'
 import { tr } from '@shared/i18n'
 import { stillThere, toPhysical, viewOf, type DisplayInfo, type View } from './geometry'
-import type { HelperState, InputBackend, PlayResult, WinInfo } from './helper'
+import type { HelperState, InputBackend, PlayResult, Settled, SettleTimes, WinInfo } from './helper'
 import { makeRng, readingPauseMs, type Humanness, type Rng } from './human'
 import type { Capturer } from './capture'
 import type { Overlay } from './overlay'
 import { driftPlan, planEnd, type Ev } from './plan'
 import { appKey, appLabel, classify, type WinFacts } from './policy'
-import { fail, UserError, type ToolResult } from './result'
+import { fail, TakenOver, UserError, type ToolResult } from './result'
 import { TOOLS } from './tools'
 
 export { fail, text, UserError, type ToolResult } from './result'
@@ -69,6 +69,10 @@ export interface Session {
   lastActEnd: number
   /** this turn's first move of the real mouse was announced */
   warned?: boolean
+  /** a computer_do call is running: its steps answer in words and the window in front must stay the one the model saw */
+  batch?: boolean
+  /** the model has read controls: the programs already serve them, so asking what is under the pointer costs nothing new */
+  tree?: boolean
 }
 
 const defaultSleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
@@ -120,6 +124,7 @@ export class ComputerService {
   release(sid: string): void {
     this.sessions.delete(sid)
     this.killed.add(sid)
+    void this.input.forget?.(sid)
   }
 
   /** Kill switch: stop everything now. Returns the chats that had it on. */
@@ -140,6 +145,16 @@ export class ComputerService {
   /** Stops what is under way in a chat that was switched off or stopped meanwhile. */
   alive(s: Session): void {
     if (this.stopped(s)) throw new UserError('Stopped by the user. Do not continue; tell the user.')
+  }
+
+  /** Manual mode, or a session whose lead is in it: every single call is approved by the user, looks included. */
+  manual(s: Session): boolean {
+    return this.host.mode(s.sid) === 'ask' || this.host.askEach?.(s.sid) === true
+  }
+
+  /** Whether actions answer with a picture: only for a model that looks at pictures, and never past an approval. */
+  sees(s: Session): boolean {
+    return s.view !== undefined && !this.manual(s)
   }
 
   // ------------------------------------------------------------------ the gate
@@ -231,7 +246,7 @@ export class ComputerService {
       idle = await this.input.idleMs()
     }
     this.overlay.paused(false)
-    if (idle < 1500) throw new UserError('The user is using the mouse or keyboard right now, so Jolty paused. Wait a little (computer_wait), then take a screenshot and continue only if the screen is as expected.')
+    if (idle < 1500) throw new TakenOver('The user is using the mouse or keyboard right now, so Jolty paused. Wait a little (computer_wait), then take a screenshot and continue only if the screen is as expected.')
   }
 
   /** The look-before-you-act pause of a person, once per screenshot, with the hand resting. */
@@ -255,7 +270,7 @@ export class ComputerService {
 
   /** Plays events; turns the helper's stop reasons into messages the model can act on. */
   async perform(s: Session, events: Ev[], opts: { guard?: number } = {}): Promise<PlayResult> {
-    await this.yieldToUser(s)
+    await Promise.all([this.yieldToUser(s), this.mark(s)])
     // the real mouse and keyboard are about to move: say so on screen and give the user a moment to let go
     if (!s.warned) {
       s.warned = true
@@ -271,7 +286,7 @@ export class ComputerService {
     s.lastActEnd = Date.now()
     if (res.reason === 'user') {
       this.overlay.paused(true)
-      throw new UserError(`The user moved the mouse or pressed a key, so Jolty stopped after ${res.done} of ${res.total} steps and gave control back. Wait a few seconds, take a screenshot, and continue only if the screen is as expected.`)
+      throw new TakenOver(`The user moved the mouse or pressed a key, so Jolty stopped after ${res.done} of ${res.total} steps and gave control back. Wait a few seconds, take a screenshot, and continue only if the screen is as expected.`)
     }
     if (res.reason === 'abort') throw new UserError('Stopped by the user (kill key). Do not continue; tell the user.')
     if (res.reason === 'foreground') throw new UserError(`The window in front changed while typing (${res.done} of ${res.total} key steps done). Take a screenshot to see what happened.`)
@@ -286,6 +301,18 @@ export class ComputerService {
   acted(s: Session): void {
     s.acts++
     s.lookedSinceAct = false
+  }
+
+  /** Remembers the screen as it is, so settle() can tell whether something happened. */
+  async mark(s: Session): Promise<void> {
+    if (s.view) await this.capturer.mark?.(s.sid, s.view.region).catch(() => undefined)
+  }
+
+  /** Waits until the screen came to rest after an action; a plain pause where it cannot be watched. */
+  async settle(s: Session, t: SettleTimes, pauseMs = 140): Promise<Settled | undefined> {
+    const seen = s.view && (await this.capturer.settle?.(s.sid, s.view.region, t).catch(() => undefined))
+    if (!seen) await this.sleep(pauseMs)
+    return seen || undefined
   }
 
   /** What is in front now, for the end of an action's answer; the window becomes the one the model "saw". */

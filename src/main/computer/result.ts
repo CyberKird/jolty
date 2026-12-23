@@ -3,6 +3,8 @@ export type ToolResult = { content: ({ type: 'text'; text: string } | { type: 'i
 
 /** An expected refusal or stop: its message goes to the model as the tool's answer. */
 export class UserError extends Error {}
+/** The user has their hands on the mouse or keyboard. */
+export class TakenOver extends UserError {}
 
 export const text = (...parts: string[]): ToolResult => ({ content: [{ type: 'text', text: parts.join('\n\n') }] })
 export const fail = (msg: string): ToolResult => ({ content: [{ type: 'text', text: msg }], isError: true })
