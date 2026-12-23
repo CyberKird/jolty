@@ -57,6 +57,7 @@
 }
 .inbox-head {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   margin: 0 0 8px;
   font-size: inherit;
@@ -144,10 +145,7 @@
 }
 .inbox-x {
   flex: none;
-  margin: -4px -6px 0 0;
-}
-[dir='rtl'] .inbox-x {
-  margin: -4px 0 0 -6px;
+  margin-top: -4px;
 }
 .inbox-say {
   display: flex;
