@@ -226,6 +226,8 @@ html:not(.remote) .app {
   font-weight: 400;
 }
 .new-chat {
+  /* in a window of the default height the column below asked for its room and pressed it flat */
+  flex: none;
   margin: 14px 14px 6px;
 }
 .nav {
@@ -1018,9 +1020,68 @@ html:not(.remote) .app {
   text-overflow: ellipsis;
 }
 
+/* The title comes first. When the column is narrow the limits leave (they are in the sidebar too), then the chips (they are in the title's
+   tooltip), each of them whole, never cut to a letter: a row that holds one line lets what does not fit wrap below its edge. Only then
+   is the title shortened. The buttons keep their size. */
+.chat-header > * {
+  flex: none;
+}
+.chat-header > .chat-title {
+  flex: 0 1 auto;
+}
+.chat-header > .spacer {
+  flex: 1 1 0;
+}
+.hdr-chips,
 .mini-limits {
   display: flex;
-  gap: 14px;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: flex-start;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 0;
+}
+.chat-header > .hdr-chips {
+  flex: 0 1000000 auto;
+  height: 24px;
+  column-gap: 14px;
+}
+.chat-header > .mini-limits {
+  flex: 0 10000000000 auto;
+  height: 28px;
+  column-gap: 14px;
+}
+/* the first in the row, with no width: without it a chip that does not fit would still stand there, cut */
+.hdr-chips::before,
+.mini-limits::before {
+  content: '';
+  width: 0;
+  height: 100%;
+  margin-inline-end: -14px;
+}
+.chat-header :is(.hdr-chips, .mini-limits) > * {
+  flex: none;
+}
+.hdr-act {
+  gap: 7px;
+}
+.hdr-act > svg {
+  display: none;
+}
+.chat-header[data-tight] {
+  gap: 10px;
+}
+.chat-header[data-tight] .hdr-act {
+  width: 32px;
+  padding-inline: 0;
+  justify-content: center;
+}
+.chat-header[data-tight] .hdr-act > svg {
+  display: block;
+}
+.chat-header[data-tight] .hdr-word {
+  display: none;
 }
 .mini-limit {
   width: 88px;
@@ -1991,30 +2052,41 @@ html:is([data-theme='glass'], [data-theme='frost']) .question-option kbd {
   border-top: 1px solid var(--line);
   min-width: 0;
 }
-/* one row, squeezed in this order: the project name first, then the model's name (a long community model name never takes the room of the
-   rest); the permission label, the switches and the send button keep their words and their size, so nothing reads "A..." */
+/* How much is on, how long its words are in this language and how wide the chat's column is decide together whether it all fits in one
+   row, so no width is written here: what does not fit goes to the next row, inside the box. Every control keeps its words; a long model
+   name (a community one) is shortened, but never below what a usual name with its effort needs. Stop and send stand beside the rows. */
+.composer-tools {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+}
+.composer-send {
+  flex: none;
+  display: flex;
+  align-items: center;
+  align-self: flex-end;
+  gap: 8px;
+}
 .cwd-btn {
-  flex: 0 4 auto;
-  min-width: 34px;
+  flex: none;
   max-width: 230px;
 }
-.composer-bar > .picker-model {
-  flex: 0 2 auto;
-  min-width: 120px;
+.composer-tools > .picker-model {
+  flex: 1 1 172px;
+  max-width: max-content;
+  min-width: 0;
 }
-.composer-bar > .picker-mode {
+.composer-tools > .picker-mode {
   flex: none;
 }
-.composer-bar > .picker-model .picker-btn {
-  max-width: 100%;
+.composer-tools > .picker-model .picker-btn {
+  max-width: min(280px, 100%);
 }
 .cwd-btn span {
   min-width: 0;
-}
-@media (max-width: 640px) {
-  .composer-bar {
-    flex-wrap: wrap;
-  }
 }
 .attachments {
   display: flex;
@@ -3923,19 +3995,12 @@ html:is([data-theme='glass'], [data-theme='frost']) .question-option kbd {
     gap: 2px;
     padding-inline: 8px 8px;
   }
+  .composer-tools,
+  .composer-send {
+    column-gap: 2px;
+  }
   .composer-bar .chrome-toggle {
     padding: 0 8px;
-  }
-  /* the live panel can leave the box narrow in a wide window: the controls go to a second row instead of squeezing over each other */
-  .composer-bar {
-    flex-wrap: wrap;
-  }
-  /* on the wrapped rows the model takes the room the first row has left instead of a row of its own */
-  .composer-bar > .picker-model {
-    flex: 1 1 150px;
-  }
-  .composer-bar .send-btn:last-child {
-    margin-inline-start: auto;
   }
   .picker-btn .ellipsis {
     min-width: 4ch;

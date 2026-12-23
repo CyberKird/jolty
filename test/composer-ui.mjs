@@ -47,7 +47,7 @@ try {
       const r = await win.evaluate(() => {
         const bar = document.querySelector('.composer-bar')
         const barBox = bar.getBoundingClientRect()
-        const kids = [...bar.children].filter((k) => k.getBoundingClientRect().width > 0 && getComputedStyle(k).display !== 'none')
+        const kids = [...bar.querySelectorAll('.composer-tools > *, .composer-send > *')].filter((k) => k.getBoundingClientRect().width > 0 && getComputedStyle(k).display !== 'none')
         const boxes = kids.map((k) => ({ cls: k.className, text: (k.textContent || '').trim().slice(0, 30), r: k.getBoundingClientRect() }))
         const overlap = []
         for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {

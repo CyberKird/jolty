@@ -31,7 +31,8 @@ const side = '.side-chat'
 try {
   const win = await app.firstWindow()
   win.setDefaultTimeout(60000)
-  await win.setViewportSize({ width: 1500, height: 920 })
+  // the window itself, not only the page in it: a page bigger than its window looks cut off to whoever sees it
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(1500, 920))
   await win.waitForSelector('.composer textarea')
   // a main chat with a plan and an answer
   await win.fill('.composer textarea', 'Planifică migrarea RUN_TODO')
