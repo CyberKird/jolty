@@ -3,14 +3,20 @@ import http from 'http'
 import path from 'path'
 import type { Duplex } from 'stream'
 import { WebSocketServer, type WebSocket } from 'ws'
-import { getLang } from '@shared/i18n'
-import type { RemoteStatus, WakeConfig, WakeStatus, WakeTest } from '@shared/remote'
-import { DEFAULT_PORT, DeviceStore, same, type Stored, type Who } from './remote-devices'
+import { getLang, tr } from '@shared/i18n'
+import type { LineTest, RemoteProblem, RemoteStatus, WakeConfig, WakeStatus, WakeTest } from '@shared/remote'
+import type { ChatEvent } from '@shared/types'
+import { DEFAULT_PORT, DeviceStore, deviceName, same, type Stored, type Who } from './remote-devices'
 import { Address } from './remote-address'
+import { Alarm } from './remote-alarm'
+import { Handover, samePeer, TICKET, tailnetPeer, TICKET_MS } from './remote-handover'
+import { PhonePush, type PushApp } from './remote-push'
+import type { Post } from './remote-webpush'
+import * as tailscale from './remote-tailscale'
 import { CUT_BACKLOG, EventLog, Once, Outbox, Parts, coalesce, send as sendEvents } from './remote-events'
 import { PhoneFiles } from './remote-files'
 import { PhoneMedia, type Shrink } from './remote-media'
-import { remoteArgs, unpack } from './remote-policy'
+import { OWN, remoteArgs, unpack } from './remote-policy'
 import { lanMacs, validAgentUrl } from './remote-wake'
 import type { RemoteScreen, ScreenClient } from './remote-screen'
 import { loadSettings } from './store'
@@ -40,11 +46,34 @@ function hostOk(host: string | undefined): boolean {
   return h === '127.0.0.1' || h === 'localhost' || h.endsWith('.ts.net')
 }
 
+/** One connected phone. */
+interface Client {
+  ws: WebSocket
+  device: string
+  out: Outbox
+  /** its address in the user's Tailscale network, empty when it did not come through Tailscale */
+  peer: string
+  /** the page says it is in view; `spoke` is the last thing it sent by itself (a phone put in a pocket may not get to say it left) */
+  view: boolean
+  spoke: number
+}
+
+/** a page in view asks for a sign of life every ten seconds; silent for longer than this, it is not in view any more */
+const VIEW_MS = 25_000
+
+export interface RemoteOptions {
+  watchMs?: number[]
+  /** tests: what sends the notifications, and its waits */
+  push?: ConstructorParameters<typeof PhonePush>[2] & { post?: Post }
+  alarmMs?: number
+}
+
 export class Remote {
   private handlers = new Map<string, Handler>()
+  private devices = new DeviceStore()
   private server?: http.Server
   private wss?: WebSocketServer
-  private clients = new Set<{ ws: WebSocket; device: string; out: Outbox }>()
+  private clients = new Set<Client>()
   private events = new EventLog()
   private media = new PhoneMedia()
   private files: PhoneFiles
@@ -61,16 +90,52 @@ export class Remote {
   constructor(
     private onChange: () => void = () => undefined,
     root = path.join(__dirname, '../renderer'),
-    watchMs?: number[]
+    o: RemoteOptions | number[] = {}
   ) {
+    const { watchMs, push, alarmMs } = Array.isArray(o) ? ({ watchMs: o } as RemoteOptions) : o
     this.files = new PhoneFiles(root, () => this.agentOrigin())
     this.address = new Address({
       port: () => this.load().port,
       wanted: () => Boolean(this.server?.listening) && this.load().enabled,
-      changed: () => this.onChange(),
+      changed: () => (this.alarm.look(), this.onChange()),
       inUse: () => this.clients.size > 0,
       watchMs
     })
+    this.push = new PhonePush(this.devices, { enabled: () => this.load().enabled, visible: (id) => [...this.clients].some((c) => c.device === id && c.view && Date.now() - c.spoke < VIEW_MS) }, push)
+    this.alarm = new Alarm({
+      trouble: () => this.trouble(),
+      warned: () => this.load().warned,
+      remember: (warned) => this.save({ ...this.load(), warned }),
+      tell: (p, first) => this.onTrouble(p, first),
+      waitMs: alarmMs
+    })
+  }
+
+  /** Notifications on the phones (remote-push.ts). */
+  readonly push: PhonePush
+  private alarm: Alarm
+  private handover = new Handover()
+
+  /** Told once when phones cannot reach this PC and Jolty cannot repair it, and again (undefined) when they can. */
+  onTrouble: (p: RemoteProblem | undefined, first: boolean) => void = () => undefined
+
+  port(): number {
+    return this.load().port
+  }
+
+  usePush(app: PushApp): void {
+    this.push.bind(app)
+  }
+
+  /** What keeps the paired phones away right now. One that is connected proves that nothing does. */
+  private trouble(): RemoteProblem | undefined {
+    const s = this.load()
+    if (!s.enabled || !s.devices.length) return undefined
+    // open to the internet keeps nobody away, and that is what is wrong with it
+    if (this.address.problem?.kind === 'public') return this.address.problem
+    if (this.clients.size) return undefined
+    if (!this.server?.listening) return this.error ? { kind: 'port', detail: this.error } : undefined
+    return this.address.problem
   }
 
   private screen?: RemoteScreen
@@ -154,6 +219,7 @@ export class Remote {
   /** Pushes an event (a streamed chunk, a status) to every connected phone. */
   broadcast(channel: string, data: unknown): void {
     if (channel === 'jolty:event' && data && typeof data === 'object') this.track(data as Parameters<Remote['track']>[0])
+    if (channel === 'jolty:event' && data && typeof data === 'object') this.push.event(data as ChatEvent)
     // numbered and kept even with no phone connected: a phone that comes back asks for what it missed
     const phone = this.media.event(channel, data)
     const d = phone as { type?: string; delta?: string }
@@ -166,8 +232,6 @@ export class Remote {
   useImages(shrink: Shrink): void {
     this.media.useShrink(shrink)
   }
-
-  private devices = new DeviceStore()
 
   private load(): Stored {
     return this.devices.load()
@@ -186,12 +250,14 @@ export class Remote {
     await this.firstListen()
     // the address can be gone (Tailscale's settings were reset), or Tailscale connects only later: put back now, looked at again later
     await this.address.check()
+    this.alarm.look()
     this.keepUp()
   }
 
   /** While Remote is on: a server that could not start (its port was taken) is tried again, and the address is looked at. */
   private keepUp(): void {
     this.address.watch(async () => {
+      this.alarm.look()
       if (this.server?.listening || !this.load().enabled) return
       await this.listen().then(
         () => ((this.error = undefined), this.onChange()),
@@ -217,6 +283,7 @@ export class Remote {
 
   async status(): Promise<RemoteStatus> {
     await this.address.check()
+    this.alarm.look()
     const s = this.load()
     const running = Boolean(this.server?.listening)
     return {
@@ -227,7 +294,7 @@ export class Remote {
       url: this.address.url,
       problem: !s.enabled ? undefined : running ? this.address.problem : this.error ? { kind: 'port', detail: this.error } : undefined,
       repairing: (s.enabled && !running && !this.error) || this.address.repairing || undefined,
-      devices: s.devices.map(({ id, name, created, lastSeen }) => ({ id, name, created, lastSeen, online: [...this.clients].some((c) => c.device === id) })),
+      devices: s.devices.map(({ id, name, created, lastSeen, from, push }) => ({ id, name, created, lastSeen, online: [...this.clients].some((c) => c.device === id), ...(from ? { from } : {}), ...(push ? { notify: true } : {}) })),
       screen: { allowed: loadSettings().remoteScreen === true, viewers: this.screen?.viewing() ?? 0 },
       error: this.error
     }
@@ -288,9 +355,90 @@ export class Remote {
   }
 
   revoke(id: string): void {
-    this.devices.revoke(id)
-    for (const c of this.clients) if (c.device === id) c.ws.close(4401, 'revoked')
+    const gone = this.devices.revoke(id)
+    for (const c of this.clients) if (gone.includes(c.device)) c.ws.close(4401, 'revoked')
+    for (const d of gone) this.handover.drop(d)
     this.onChange()
+  }
+
+  /** A phone's name, given at the PC or on the phone itself. */
+  rename(id: string, name: unknown): void {
+    const label = deviceName(name)
+    if (!label) return
+    this.devices.patch(id, { name: label })
+    this.onChange()
+  }
+
+  /** The PC's own switch for a phone's notifications: only off, on is said on the phone. */
+  quiet(id: string): void {
+    this.push.off(id, true)
+    this.onChange()
+  }
+
+  /** How a connected phone reaches this PC and how fast: Tailscale says the way, the line itself is timed. */
+  async testLine(id: string): Promise<LineTest> {
+    const c = [...this.clients].find((x) => x.device === id && x.ws.readyState === 1)
+    if (!c) throw new Error(tr("Telefonul nu e conectat acum. Deschide Jolty pe el și încearcă din nou."))
+    // the way first: asking for it is what makes Tailscale look for a straight one, and the time is measured on what it found
+    const way = c.peer ? await tailscale.route(c.peer) : { path: 'unknown' as const }
+    const took: number[] = []
+    for (let i = 0; i < 6; i++) {
+      const ms = await this.pong(c.ws)
+      if (ms === undefined) break
+      took.push(ms)
+    }
+    // the first one can include waking the phone's radio
+    const list = (took.length > 1 ? took.slice(1) : took).sort((a, b) => a - b)
+    if (!list.length) throw new Error(tr("Telefonul nu a răspuns. Conexiunea e foarte slabă sau tocmai s-a întrerupt."))
+    return { ...way, ms: Math.max(1, Math.round(list[Math.floor(list.length / 2)])) }
+  }
+
+  private pong(ws: WebSocket): Promise<number | undefined> {
+    return new Promise((resolve) => {
+      const mark = crypto.randomBytes(4)
+      const at = performance.now()
+      const end = (ms?: number): void => {
+        clearTimeout(t)
+        ws.off('pong', on)
+        resolve(ms)
+      }
+      const on = (data: Buffer): void => void (mark.equals(data) && end(performance.now() - at))
+      const t = setTimeout(() => end(), 4000)
+      ws.on('pong', on)
+      if (ws.readyState === 1) ws.ping(mark)
+      else end()
+    })
+  }
+
+  /** What a phone asks about itself (remote-policy.ts, OWN): `c` is the phone that asks. */
+  private async own(c: Client, channel: string, args: unknown[]): Promise<unknown> {
+    const me = this.load().devices.find((d) => d.id === c.device)
+    if (!me) throw new Error('Not available')
+    switch (channel) {
+      case 'remote:me':
+        return { id: me.id, name: me.name }
+      case 'remote:setMyName':
+        this.rename(me.id, args[0])
+        return { id: me.id, name: this.load().devices.find((d) => d.id === me.id)?.name ?? me.name }
+      case 'remote:pushState':
+        return this.push.state(me.id)
+      case 'remote:pushSet':
+        this.push.set(me.id, args[0])
+        this.onChange()
+        return this.push.state(me.id)
+      case 'remote:pushOff':
+        this.push.off(me.id)
+        this.onChange()
+        return undefined
+      case 'remote:pushTest':
+        return this.push.test(me.id)
+      case 'remote:testMine':
+        return this.testLine(me.id)
+      case 'remote:handover':
+        if (me.from) throw new Error('Not available')
+        return { ticket: this.handover.give(me.id, c.peer), minutes: TICKET_MS / 60_000 }
+    }
+    throw new Error(`Not available: ${channel}`)
   }
 
   /** Cuts every phone off at once, without removing their pairing. */
@@ -299,6 +447,8 @@ export class Remote {
   }
 
   async stop(): Promise<void> {
+    this.push.stop()
+    this.alarm.stop()
     const open = [...(this.wss?.clients ?? [])]
     for (const ws of open) ws.close(1012, 'restart')
     this.wss?.close()
@@ -365,7 +515,8 @@ export class Remote {
 
   private connection(ws: WebSocket, req: http.IncomingMessage): void {
     let device: string | undefined
-    let client: { ws: WebSocket; device: string; out: Outbox } | undefined
+    let client: Client | undefined
+    const peer = tailnetPeer(req.headers['x-forwarded-for'])
     // a slow line can take a while to deliver the first message: that is not a wrong key (4408 is retried by the phone, 4401 is not)
     const waiting = setTimeout(() => ws.close(4408, 'no key'), 20_000)
     // a phone that went away without closing (out of signal, the browser killed) is found by its silence and cut, so nothing
@@ -402,7 +553,7 @@ export class Remote {
     })
     ws.on('message', (raw) => {
       heard = Date.now()
-      let m: { t?: string; token?: string; id?: number; channel?: string; args?: unknown; k?: unknown; since?: { epoch?: unknown; seq?: unknown } }
+      let m: { t?: string; token?: string; id?: number; channel?: string; args?: unknown; k?: unknown; since?: { epoch?: unknown; seq?: unknown }; on?: unknown }
       try {
         m = JSON.parse(String(raw))
       } catch {
@@ -418,8 +569,9 @@ export class Remote {
         if (who === 'unknown') return ws.close(4401, 'unknown key')
         device = who.id
         clearTimeout(waiting)
-        client = { ws, device, out }
+        client = { ws, device, out, peer, view: false, spoke: Date.now() }
         this.clients.add(client)
+        this.alarm.look()
         this.onChange()
         // a phone coming back says the number of the last event it got: when this run still has what came after, it gets exactly that
         const missed = m.since ? this.events.since(m.since.epoch, m.since.seq) : undefined
@@ -432,6 +584,13 @@ export class Remote {
         for (const [id, since] of this.working) reply({ t: 'ev', channel: 'jolty:event', data: { type: 'status', sessionId: id, status: 'running', ageMs: Date.now() - since } })
         for (const { since, ev } of this.compacting.values()) reply({ t: 'ev', channel: 'jolty:event', data: { ...ev, ageMs: Date.now() - since } })
         for (const ev of this.asking.values()) reply({ t: 'ev', channel: 'jolty:event', data: ev })
+        return
+      }
+      if (client) client.spoke = Date.now()
+      // the page came into view or left it: a phone that shows Jolty needs no notification, and its owner sees what waits
+      if (m.t === 'view' && client) {
+        if (m.on === true && !client.view) this.push.cameBack()
+        client.view = m.on === true
         return
       }
       // the phone checks the line is alive (a connection that went quiet in a pocket says nothing when it dies)
@@ -462,7 +621,8 @@ export class Remote {
       let once = this.once.get(device)
       if (!once) this.once.set(device, (once = new Once()))
       // kept answers are the phone's form of them: a picture's bytes are not held for the minutes an answer is kept
-      const again = (): Promise<unknown> => this.run(channel, m.args)
+      const from = client!
+      const again = (): Promise<unknown> => this.run(channel, m.args, from)
       void once.run(m.k, async () => this.media.result(channel, await again(), again)).then(
         (value) => reply({ t: 'res', id: m.id, ok: true, value: value === undefined ? null : value }),
         (e: unknown) => reply({ t: 'res', id: m.id, ok: false, error: e instanceof Error ? e.message : String(e) })
@@ -470,8 +630,11 @@ export class Remote {
     })
   }
 
-  private async run(channel: string, args: unknown): Promise<unknown> {
+  private async run(channel: string, args: unknown, from: Client): Promise<unknown> {
     const checked = remoteArgs(channel, args)
+    if (OWN.has(channel)) return this.own(from, channel, checked)
+    // looked at on the phone, whatever the PC's window shows
+    if (channel === 'sessions:seen') this.push.seen(String(checked[0]))
     const fn = this.handlers.get(channel)
     if (!fn) throw new Error(`Not available: ${channel}`)
     return fn(...unpack(checked))
@@ -489,10 +652,24 @@ export class Remote {
       this.failures.push(Date.now())
       return locked ? 'locked' : undefined
     }
-    const label = typeof name === 'string' && name.trim() ? name.trim().slice(0, 40) : 'Phone'
+    const label = deviceName(name) || 'Phone'
     // the code is used up only once the phone is written down (a list that cannot be read now keeps the code for another try)
     const { token } = this.devices.add(label)
     this.pairing = undefined
+    this.onChange()
+    return { token }
+  }
+
+  /** The home screen app of a paired phone, opened with the ticket that phone was given (remote-handover.ts). */
+  private async claimTicket(ticket: unknown, name: unknown, peer: string): Promise<{ token: string } | undefined> {
+    // used up before anything else is asked, so two at once cannot both have it
+    const t = this.handover.take(ticket)
+    if (!t || !samePeer(t.peer, peer, t.peer === peer ? [] : await tailscale.nodes())) return undefined
+    const parent = this.load().devices.find((d) => d.id === t.device)
+    if (!parent || parent.from) return undefined
+    const before = this.load().devices.filter((d) => d.from === parent.id).map((d) => d.id)
+    const { token } = this.devices.add(deviceName(`${parent.name.slice(0, 34)} (app)`) || deviceName(name) || 'Phone', parent.id)
+    for (const c of this.clients) if (before.includes(c.device)) c.ws.close(4401, 'revoked')
     this.onChange()
     return { token }
   }
@@ -526,6 +703,11 @@ export class Remote {
     }
     if (url.pathname === '/api/pair' && req.method === 'POST') {
       return body((j) => {
+        if (j.ticket !== undefined)
+          return void this.claimTicket(j.ticket, j.name, tailnetPeer(req.headers['x-forwarded-for'])).then(
+            (got) => (got ? end(200, JSON.stringify(got), 'application/json', keep(got.token)) : end(403, '{"error":"Code not valid or expired"}', 'application/json')),
+            () => end(503, '{"error":"Try again in a moment"}', 'application/json')
+          )
         let out: ReturnType<Remote['claim']>
         try {
           out = this.claim(j.code, j.name)
@@ -563,6 +745,9 @@ export class Remote {
     }
     if (url.pathname === '/lang.js') return end(200, `window.joltyLang=${JSON.stringify(getLang())};window.joltyVersion=${JSON.stringify(typeof __JOLTY_VERSION__ === 'string' ? __JOLTY_VERSION__ : 'dev')};`, 'text/javascript; charset=utf-8')
     if (req.method !== 'GET' && req.method !== 'HEAD') return end(405)
+    // the page of a phone that got a ticket names this one: the app added to the home screen opens with the ticket (any other text is ignored)
+    const app = url.pathname === '/manifest.webmanifest' ? url.searchParams.get('app') : null
+    if (app && TICKET.test(app)) return this.files.manifest(app, end)
     this.files.serve(url.pathname, req.headers.host || '', req, end)
   }
 

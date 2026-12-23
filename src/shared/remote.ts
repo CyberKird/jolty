@@ -6,6 +6,28 @@ export interface RemoteDevice {
   lastSeen?: number
   /** connected to this PC at this moment */
   online?: boolean
+  /** the phone this home screen app got its pairing from: removed together with it */
+  from?: string
+  /** its owner turned notifications on there */
+  notify?: boolean
+}
+
+/** How a phone reaches this PC: straight, or through a relay (slower, and it works everywhere), and how long a question and its answer take. */
+export interface LineTest {
+  path: 'direct' | 'relay' | 'unknown'
+  /** the relay's short name ("fra") when Tailscale says it */
+  relay?: string
+  /** round trip through Jolty itself, in ms (the middle one of several) */
+  ms: number
+}
+
+/** What a phone asks about its own notifications: the key to subscribe with, and the subscription the PC has. */
+export interface PushState {
+  key: string
+  on: boolean
+  endpoint?: string
+  /** switched off at the PC */
+  muted?: boolean
 }
 
 /**

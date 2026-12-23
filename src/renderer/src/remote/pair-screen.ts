@@ -1,5 +1,6 @@
 import { tr } from '@shared/i18n'
 import wordmark from '../assets/joltarise-wordmark-volt.svg'
+import { standalone } from './device'
 
 // Plain DOM on purpose: this screen is shown while the entry module is still waiting for the pairing (top-level await),
 // and a React component would import the entry chunk back and wait for it forever.
@@ -39,9 +40,6 @@ export function brandBar(): HTMLElement {
   bar.append(brand)
   return bar
 }
-
-/** Opened from the phone's home screen (an app of its own), not in the browser. */
-export const standalone = (): boolean => (navigator as unknown as { standalone?: boolean }).standalone === true || window.matchMedia('(display-mode: standalone)').matches
 
 /**
  * The code out of what was typed or pasted: the PC shows it in two groups (a space or a dash comes along), the whole link may be

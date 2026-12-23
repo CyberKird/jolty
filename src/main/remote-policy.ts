@@ -7,7 +7,14 @@ import { BYTES } from '@shared/wire'
 /** Whole groups of channels: each page of the app lives in one. */
 const GROUPS = ['profiles:', 'sessions:', 'schedules:', 'skills:', 'system:', 'local:', 'setup:', 'usage:', 'backup:', 'merge:', 'codexImport:', 'browser:', 'composer:', 'power:', 'voice:', 'library:']
 
+/**
+ * A phone about itself: its name, its notifications, its line, the pairing of its own home screen app. Answered by remote.ts for the
+ * phone that asks, never for another one named in the call.
+ */
+export const OWN = new Set(['remote:me', 'remote:setMyName', 'remote:pushState', 'remote:pushSet', 'remote:pushOff', 'remote:pushTest', 'remote:testMine', 'remote:handover'])
+
 const ALLOWED = new Set([
+  ...OWN,
   'background:state',
   // the phone keeps the way to wake the PC, for when the PC is off and cannot be asked
   'remote:wakeConfig',

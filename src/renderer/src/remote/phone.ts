@@ -6,6 +6,9 @@ import { setupGestures } from './gestures'
 import { setupPullRefresh } from './pull'
 import { setupLongPress } from './longpress'
 import { fitViewport } from './viewport'
+import { isIos, standalone } from './device'
+import { setupOpenChat } from './open-chat'
+import { syncPush } from './push'
 
 /** less height than this above the keyboard: the title bar and the chat's header leave (phone.css) */
 const KB_SHORT = 400
@@ -98,6 +101,8 @@ export function setupPhone(): void {
   installHint()
   phoneSounds()
   keepWake()
+  setupOpenChat()
+  void syncPush()
   window.addEventListener('jolty:resync', resync)
   const line = (): void => useStore.setState({ online: document.documentElement.dataset.link !== 'down' })
   window.addEventListener('jolty:link', line)
@@ -118,6 +123,7 @@ function keepWake(): void {
 
 function resync(): void {
   keepWake()
+  void syncPush()
   const s = useStore.getState()
   // what was running or asked is told again by the PC: forget the old picture first, so a turn that ended while away does not stay "running"
   useStore.setState({ status: {}, permissions: {}, compactions: {}, delivery: {} })
@@ -153,20 +159,54 @@ function phoneSounds(): void {
   })
 }
 
-/** In Safari on an iPhone: how to put Jolty on the home screen (a home screen app keeps its own storage, so it is paired again there). */
+/**
+ * In Safari on an iPhone: how to put Jolty on the home screen. The app there keeps its own storage, so it starts without this page's key:
+ * while the hint is up the page carries a ticket for it (main/remote-handover.ts), good once and for ten minutes.
+ */
 function installHint(): void {
-  const standalone = (navigator as unknown as { standalone?: boolean }).standalone === true || window.matchMedia('(display-mode: standalone)').matches
-  if (standalone || !/iPhone|iPad/.test(navigator.userAgent) || localStorage.getItem('jolty-install-hint')) return
+  if (standalone() || !isIos() || localStorage.getItem('jolty-install-hint')) return
   const box = document.createElement('div')
   box.className = 'install-hint'
   const text = document.createElement('span')
-  text.textContent = tr("Ca aplicație: apasă Partajează, apoi „Adaugă pe ecranul principal”. Aplicația cere din nou un cod: apasă „Împerechează un telefon” pe PC.")
+  const how = tr("Ca aplicație: apasă Partajează, apoi „Adaugă pe ecranul principal”. Aplicația cere din nou un cod: apasă „Împerechează un telefon” pe PC.")
+  text.textContent = how
+  const manifest = document.querySelector<HTMLLinkElement>('link[rel="manifest"]')
+  const plain = manifest?.getAttribute('href') ?? '/manifest.webmanifest'
+  let timer: ReturnType<typeof setTimeout> | undefined
+  let until = 0
+  const plainAgain = (): void => {
+    until = 0
+    manifest?.setAttribute('href', plain)
+    text.textContent = how
+  }
+  const ticket = async (): Promise<void> => {
+    clearTimeout(timer)
+    if (!box.isConnected || document.hidden || !manifest) return
+    try {
+      const t = await api.remote.handover()
+      if (!box.isConnected) return
+      manifest.setAttribute('href', `/manifest.webmanifest?app=${t.ticket}`)
+      until = Date.now() + t.minutes * 60_000
+      text.textContent = tr("Ca aplicație: apasă Partajează, apoi „Adaugă pe ecranul principal”, și deschide-o în cel mult {n} minute: de obicei se conectează singură. Dacă cere un cod, apasă „Împerechează un telefon” pe PC.", { n: t.minutes })
+      // a new one before this one ends, so what the hint says stays true
+      timer = setTimeout(() => void ticket(), (t.minutes - 2) * 60_000)
+    } catch {
+      // not opened through Tailscale, or an older Jolty: the app asks for a code, as the hint says
+      plainAgain()
+    }
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && Date.now() > until - 2 * 60_000) void ticket()
+  })
   const close = document.createElement('button')
   close.textContent = tr("Închide")
   close.onclick = () => {
     localStorage.setItem('jolty-install-hint', '1')
+    clearTimeout(timer)
     box.remove()
+    plainAgain()
   }
   box.append(text, close)
   document.body.append(box)
+  void ticket()
 }

@@ -115,6 +115,8 @@ interface State {
   power: PowerState
   /** skills that need attention, for the badge on the sidebar; undefined until the list was read */
   skillsAttention?: number
+  /** paired phones cannot reach this PC and it does not repair itself: a mark on Settings until it is solved */
+  phoneTrouble?: boolean
   setSkillsAttention(n: number | undefined): void
   /** ids of too-big skills whose alert the user hid (kept in localStorage) */
   hiddenSkills: string[]
@@ -399,7 +401,15 @@ export const useStore = create<State>((set, get) => ({
         void get().openSession(e.open)
         return
       case 'openPage':
-        get().setPage(e.page)
+        if (e.page === 'settings') void import('./phone-trouble').then((m) => m.openPhoneSettings())
+        else get().setPage(e.page)
+        return
+      case 'phoneTrouble':
+        set({ phoneTrouble: Boolean(e.problem) })
+        if (e.problem && e.first) {
+          const { problem, port } = e
+          void import('./phone-trouble').then((m) => m.tellTrouble(problem, port))
+        }
         return
       case 'sessionsChanged':
         void get().loadSessions()

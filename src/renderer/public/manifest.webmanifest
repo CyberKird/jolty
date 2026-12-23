@@ -2,6 +2,7 @@
   "name": "Jolty Remote",
   "short_name": "Jolty Remote",
   "description": "Jolty on your PC, from your phone",
+  "id": "/",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

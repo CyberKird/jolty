@@ -249,7 +249,9 @@ test('streamed text is sent in batches, not one message per token, and a file be
     if (i % 50 === 49) await new Promise((r) => setTimeout(r, 20))
   }
   remote.broadcast('jolty:event', { type: 'status', sessionId: 'b1', status: 'idle' })
-  await until(() => c.msgs.some((m) => m.t === 'ev' && (m.data as M).type === 'status' && (m.data as M).sessionId === 'b1'))
+  // on its own, or together with the last of the text when that had not gone yet
+  const ends = (d: M): boolean => d.type === 'status' && d.sessionId === 'b1'
+  await until(() => c.msgs.some((m) => (m.t === 'ev' && ends(m.data as M)) || (m.t === 'evs' && (m.list as Array<[string, M]>).some((x) => ends(x[1])))))
   const got = c.msgs.slice(n0)
   const deltas = got.flatMap((m) => (m.t === 'evs' ? (m.list as Array<[string, M]>).map((x) => x[1]) : m.t === 'ev' ? [m.data as M] : [])).filter((e) => e.type === 'delta')
   assert.equal(deltas.map((d) => d.delta).join(''), text, 'all the text, in order, once')

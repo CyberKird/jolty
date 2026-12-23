@@ -42,6 +42,8 @@ self.addEventListener('fetch', (e) => {
   const req = e.request
   if (req.method !== 'GET') return
   const url = new URL(req.url)
+  // the manifest made for one phone's own app (main/remote-handover.ts) is never the kept one
+  if (url.pathname === '/manifest.webmanifest' && url.search) return
   if (url.origin !== self.location.origin || url.pathname === '/ws' || url.pathname.startsWith('/api/') || url.pathname === '/shell.json') return
 
   // built files carry a hash in their name: once kept, they never change
@@ -70,5 +72,33 @@ self.addEventListener('fetch', (e) => {
       }
       return fresh.catch(() => Response.error())
     })
+  )
+})
+
+// A notification from the PC (main/remote-push.ts): what happened and which chat to open, nothing of what was said. Something is
+// always shown: Safari takes the permission back from a page that receives one and shows nothing.
+self.addEventListener('push', (e) => {
+  let n = {}
+  try {
+    n = e.data.json().notification || {}
+  } catch {
+    // unreadable: the name alone still says that something happened
+  }
+  e.waitUntil(self.registration.showNotification(n.title || 'Jolty', { body: n.body || '', tag: n.tag || 'jolty', renotify: true, icon: '/icon-192.png', badge: '/icon-192.png', data: { url: n.navigate || '/' } }))
+})
+
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close()
+  const url = new URL((e.notification.data && e.notification.data.url) || '/', self.location.origin)
+  const target = url.origin === self.location.origin ? url.href : '/'
+  e.waitUntil(
+    (async () => {
+      const pages = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+      const page = pages.find((c) => c.visibilityState === 'visible') || pages[0]
+      if (!page) return self.clients.openWindow(target)
+      // the page opens the chat itself: it is not loaded again, so nothing being typed is lost
+      page.postMessage({ type: 'jolty-open', hash: url.hash })
+      return page.focus().catch(() => self.clients.openWindow(target))
+    })()
   )
 })

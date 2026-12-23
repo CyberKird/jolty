@@ -110,6 +110,14 @@ export class PhoneFiles {
     })
   }
 
+  /** The manifest whose app opens with `ticket` (after the #, which is never sent anywhere): see remote-handover.ts. */
+  manifest(ticket: string, end: End): void {
+    fs.readFile(path.join(this.root, 'manifest.webmanifest'), 'utf8', (err, text) => {
+      if (err) return end(404, 'Not found')
+      end(200, JSON.stringify({ ...(JSON.parse(text) as object), start_url: `/#app=${ticket}` }), MIME['.webmanifest'], { 'Cache-Control': 'no-store' })
+    })
+  }
+
   private send(req: http.IncomingMessage, raw: Buffer, type: string, cache: string, key: string, end: End, more: Record<string, string>): void {
     const p = this.entry(key, raw)
     const extra: Record<string, string> = { 'Cache-Control': cache, ETag: p.etag, Vary: 'Accept-Encoding', ...more }

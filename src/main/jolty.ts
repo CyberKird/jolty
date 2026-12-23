@@ -276,6 +276,9 @@ export class Jolty {
     return { infos, resets: Object.values(store.loadResets()) }
   }
 
+  /** whether Jolty can be opened from a phone now (main/index.ts gives it) */
+  phone: () => Promise<{ enabled: boolean; url?: string }> = async () => ({ enabled: false })
+
   constructor(private send: (e: ChatEvent) => void) {
     this.codex.onLimits = (s) => this.recordLimits(s)
     this.claudeWeb.start()
@@ -297,7 +300,13 @@ export class Jolty {
       askable: () => this.askable(),
       ask: (input) => this.askModel(input),
       project: (sid, name, create) => this.setProject(sid, name, create),
-      askUser: (sid, questions, signal) => this.askUser(sid, questions, signal)
+      askUser: (sid, questions, signal) => this.askUser(sid, questions, signal),
+      showPhoneLink: async (sid) => {
+        // the time in the id tells the window that this card was asked for just now, so it shows its code at once (components/PhoneLinkCard.tsx)
+        this.onEngineEvent({ type: 'item', sessionId: sid, item: { kind: 'notice', id: `phone-link-${Date.now()}`, text: tr("Jolty pe telefon"), level: 'info', card: 'phone' } })
+        const s = await this.phone()
+        return { on: s.enabled, address: Boolean(s.url) }
+      }
     })
     // the list is cleaned at start, not only when the user refreshes it
     const all = store.loadSessions()

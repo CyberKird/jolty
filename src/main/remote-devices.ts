@@ -2,6 +2,7 @@ import crypto from 'crypto'
 import fs from 'fs'
 import path from 'path'
 import type { RemoteDevice } from '@shared/remote'
+import type { PushSub, VapidKeys } from './remote-webpush'
 import { dataDir } from './store'
 
 // The paired phones, kept in remote.json. A phone must never be unpaired by the PC having trouble reading this file (Jolty
@@ -14,10 +15,17 @@ export const DEFAULT_PORT = 47821
 /** how many revoked keys are remembered, so a phone revoked while it was away still learns it was revoked */
 const TOMBSTONES = 200
 
+/** A phone as it is kept: `push` once its owner turned notifications on there. `from` is on RemoteDevice. */
+export type StoredDevice = RemoteDevice & { hash: string; push?: PushSub; /** switched off at the PC: the phone does not turn itself on again */ muted?: boolean }
+
 export interface Stored {
   enabled: boolean
   port: number
-  devices: Array<RemoteDevice & { hash: string }>
+  devices: StoredDevice[]
+  /** the key pair this Jolty signs its notifications with */
+  vapid?: VapidKeys
+  /** the trouble with the phone's address the user was already told about (remote-alarm.ts) */
+  warned?: string
   /** the wake agent: where, and the secret shared with it */
   wake?: { url: string; token: string }
   /** hashes of keys revoked at the PC */
@@ -43,7 +51,9 @@ function parse(text: string): Stored {
     port: Number(j.port) || DEFAULT_PORT,
     devices: Array.isArray(j.devices) ? j.devices.filter((d) => d && typeof d.hash === 'string' && typeof d.id === 'string') : [],
     wake: j.wake && typeof j.wake.token === 'string' ? j.wake : undefined,
-    revoked: Array.isArray(j.revoked) ? j.revoked.filter((h) => typeof h === 'string').slice(-TOMBSTONES) : undefined
+    revoked: Array.isArray(j.revoked) ? j.revoked.filter((h) => typeof h === 'string').slice(-TOMBSTONES) : undefined,
+    vapid: j.vapid && typeof j.vapid.pub === 'string' && typeof j.vapid.priv === 'string' ? j.vapid : undefined,
+    warned: typeof j.warned === 'string' ? j.warned : undefined
   }
 }
 
@@ -166,19 +176,45 @@ export class DeviceStore {
     return worst
   }
 
-  add(name: string): { token: string; id: string } {
+  /**
+   * `name`: what the phone calls itself; a second one of the same name gets a number, so two lines of the list never look the same.
+   * `from`: the phone that handed its pairing over (remote-handover.ts); it has one such app at a time, the new one takes the place of the old.
+   */
+  add(name: string, from?: string): { token: string; id: string } {
+    if (from) for (const d of this.load().devices.filter((x) => x.from === from)) this.revoke(d.id)
     const s = this.load()
     const token = crypto.randomBytes(32).toString('base64url')
     const id = crypto.randomBytes(6).toString('hex')
-    s.devices.push({ id, name, created: Date.now(), lastSeen: Date.now(), hash: sha(token) })
+    const taken = new Set(s.devices.map((d) => d.name))
+    let label = name
+    for (let n = 2; taken.has(label); n++) label = `${name} ${n}`
+    s.devices.push({ id, name: label, created: Date.now(), lastSeen: Date.now(), hash: sha(token), ...(from ? { from } : {}) })
     this.save(s)
     return { token, id }
   }
 
-  /** Removes a phone and remembers its key as revoked: the phone is told so the next time it tries, even days later. */
-  revoke(id: string): void {
+  /** Changes what is kept of one phone; nothing when it is no longer paired. */
+  patch(id: string, change: Partial<Pick<StoredDevice, 'name' | 'push' | 'muted'>>): void {
     const s = this.load()
-    const gone = s.devices.filter((d) => d.id === id).map((d) => d.hash)
-    this.save({ ...s, devices: s.devices.filter((d) => d.id !== id), revoked: [...(s.revoked ?? []), ...gone].slice(-TOMBSTONES) })
+    if (!s.devices.some((d) => d.id === id)) return
+    this.save({ ...s, devices: s.devices.map((d) => (d.id === id ? { ...d, ...change } : d)) })
   }
+
+  /**
+   * Removes a phone and remembers its key as revoked: the phone is told so the next time it tries, even days later. The home screen
+   * app that got its pairing from this phone goes with it: a key handed over never outlives the one it came from.
+   */
+  revoke(id: string): string[] {
+    const s = this.load()
+    const out = s.devices.filter((d) => d.id === id || d.from === id)
+    const ids = out.map((d) => d.id)
+    this.save({ ...s, devices: s.devices.filter((d) => !ids.includes(d.id)), revoked: [...(s.revoked ?? []), ...out.map((d) => d.hash)].slice(-TOMBSTONES) })
+    return ids
+  }
+}
+
+/** A name for a phone: one line of plain text, at most 40 characters; empty when nothing is left of it. */
+export function deviceName(v: unknown): string {
+  // control characters and the marks that turn the direction of text around would let one name pass for another
+  return typeof v === 'string' ? [...v.replace(/[\p{Cc}\p{Cf}\s]+/gu, ' ').trim()].slice(0, 40).join('').trim() : ''
 }

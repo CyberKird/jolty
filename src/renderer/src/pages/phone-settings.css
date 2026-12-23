@@ -403,6 +403,161 @@
   animation: none;
 }
 
+/* the rows of paired phones: the name with its pencil, and what can be done with the phone, under it when there is no room beside */
+.ph-device {
+  flex-wrap: wrap;
+}
+.ph-device .ph-dev-text {
+  flex: 1 1 190px;
+}
+.ph-dev-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.ph-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.ph-name > b {
+  min-width: 0;
+}
+.ph-name-box {
+  width: min(260px, 100%);
+}
+.ph-mini {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--grey);
+  cursor: pointer;
+  transition: color 0.2s, background 0.2s;
+}
+.ph-mini:hover,
+.ph-mini:focus-visible {
+  color: var(--white);
+  background: var(--s3);
+}
+.ph-line {
+  /* under all the buttons, not between them */
+  order: 1;
+  flex: 1 1 100%;
+  margin: 2px 0 0;
+  color: var(--grey);
+  animation: ph-rise 0.35s var(--ease) both;
+}
+.ph-line.ph-error {
+  color: var(--danger, #ff8a80);
+}
+.ph-bell-on {
+  color: var(--volt);
+}
+.ph-bell-off,
+.ph-bell:hover .ph-bell-on {
+  display: none;
+}
+.ph-bell:hover .ph-bell-off {
+  display: inline;
+}
+
+/* the card in a chat: the panel of Settings, on its own */
+.phone-card {
+  max-width: 640px;
+  padding: 14px 16px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius, 0);
+  background: var(--s2);
+  animation: ph-rise 0.4s var(--ease) both;
+}
+.phone-card .ph-head {
+  margin-bottom: 10px;
+}
+.phone-card-set {
+  margin-inline-start: auto;
+}
+.phone-card-text {
+  margin: 0 0 10px;
+}
+.phone-card > :last-child {
+  margin-bottom: 0;
+}
+
+/* Settings on the phone: its name, its notifications, its line */
+.phone-mine {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+.phone-mine-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+.phone-mine-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  cursor: pointer;
+}
+.phone-mine-row.off {
+  cursor: default;
+}
+.phone-mine-row > span {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.phone-mine-why {
+  margin-top: 4px;
+  color: var(--warning);
+}
+.phone-mine-quiet {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 0;
+}
+.phone-mine-quiet > svg {
+  flex: none;
+  margin-top: 2px;
+}
+.phone-mine-note {
+  margin: 0;
+  animation: ph-rise 0.35s var(--ease) both;
+}
+.phone-mine-line {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  width: 100%;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+html.remote .phone-mine .ph-mini {
+  width: 44px;
+  height: 44px;
+  margin-block: -9px;
+}
+html.remote .phone-mine .ph-name-box {
+  width: 100%;
+  min-height: 44px;
+}
+html.reduce-motion :is(.ph-line, .phone-card, .phone-mine-note) {
+  animation: none;
+}
+
 /* Start the PC from the phone: one folded block with three steps. */
 .wk {
   margin: 4px 0 16px;
