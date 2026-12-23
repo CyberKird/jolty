@@ -44,7 +44,7 @@ export function setupPhone(): void {
       const root = document.documentElement
       const writing = typing()
       if (!writing) full = Math.max(full, vv.height)
-      const fit = fitViewport({ typing: writing, vvHeight: vv.height, vvTop: vv.offsetTop, full, iphoneApp, underBar: iphoneApp && probe.offsetHeight > 0, screenW: screen.width, screenH: screen.height, landscape: window.matchMedia('(orientation: landscape)').matches })
+      const fit = fitViewport({ typing: writing, vvHeight: vv.height, vvTop: vv.offsetTop, vvPageTop: vv.pageTop, full, iphoneApp, underBar: iphoneApp && probe.offsetHeight > 0, screenW: screen.width, screenH: screen.height, landscape: window.matchMedia('(orientation: landscape)').matches })
       const messages = document.querySelector<HTMLElement>('.messages')
       // at the bottom of the conversation the newest message stays in view when the keyboard comes up
       const atEnd = !!messages && messages.scrollHeight - messages.scrollTop - messages.clientHeight < 90

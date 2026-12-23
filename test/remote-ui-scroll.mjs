@@ -258,6 +258,91 @@ try {
   await phone.evaluate(() => document.activeElement.blur())
   await phone.waitForTimeout(300)
   await fills('home screen app, keyboard down (stale)', FULL)
+
+  // ---- the same app as iOS lays it out: 797 px of page on a screen of 844, so its document can scroll by the status bar's 47 px, and iOS
+  // does that to show the field. The document must not get shorter under the keyboard (iOS then keeps a scroll that is not there any
+  // more: the page under the clock, the caret 47 px below its text), and the page must stand where the visible area is
+  await p.resize(W, 797)
+  await phone.evaluate(() => window.__vv(797))
+  await phone.waitForTimeout(300)
+  const stand = () => phone.evaluate(() => {
+    const r = (q) => document.querySelector(q).getBoundingClientRect()
+    return { doc: document.documentElement.scrollHeight, y: scrollY, top: Math.round(r('body').top), logo: Math.round(r('.brand-name').top), box: Math.round(r('.composer-wrap').bottom), fill: document.documentElement.classList.contains('fill') }
+  })
+  await phone.locator('.composer textarea').focus()
+  await phone.evaluate(() => window.__vv(440))
+  await phone.waitForTimeout(300)
+  let s = await stand()
+  check(s.doc === 844 && s.fill, `home screen app, keyboard up: the document keeps the screen's height (${s.doc})`)
+  await phone.evaluate(() => window.scrollTo(0, 47))
+  await phone.waitForTimeout(200)
+  s = await stand()
+  check(Math.abs(s.y - 47) <= 1, `iOS holds on to its scroll (${s.y})`)
+  check(s.top === 0 && s.box === 440, `the page stands in the visible area all the same (top ${s.top}, message box ends at ${s.box} of 440)`)
+  check(s.logo >= 47, `the top bar is clear of the status bar (logo at ${s.logo}, status bar 47)`)
+
+  // ---- the caret stays in the line it belongs to while the box moves and grows: found by its colour in the picture
+  await phone.addStyleTag({ content: '.composer textarea { caret-color: #ff00ff !important }' })
+  const caret = async (label) => {
+    let found
+    for (let i = 0; i < 12 && !found; i++) {
+      const png = (await phone.screenshot({ caret: 'initial' })).toString('base64')
+      found = await phone.evaluate(async (png) => {
+        const img = new Image()
+        img.src = 'data:image/png;base64,' + png
+        await img.decode()
+        const c = document.createElement('canvas')
+        ;[c.width, c.height] = [img.width, img.height]
+        const g = c.getContext('2d')
+        g.drawImage(img, 0, 0)
+        const d = g.getImageData(0, 0, c.width, c.height).data
+        const k = img.width / innerWidth
+        let [x0, y0, y1] = [1e9, 1e9, -1]
+        for (let i = 0; i < d.length; i += 4) if (d[i] > 200 && d[i + 1] < 60 && d[i + 2] > 200) {
+          const y = Math.floor(i / 4 / c.width)
+          x0 = Math.min(x0, (i / 4) % c.width)
+          y0 = Math.min(y0, y)
+          y1 = Math.max(y1, y)
+        }
+        if (y1 < 0) return
+        const ta = document.querySelector('.composer textarea')
+        const r = ta.getBoundingClientRect()
+        const st = getComputedStyle(ta)
+        const line = parseFloat(st.lineHeight)
+        const n = ta.value.split('\n').length
+        const top = r.top + parseFloat(st.paddingTop) + (n - 1) * line - ta.scrollTop
+        return { mid: Math.round((y0 + y1) / 2 / k), want: Math.round(top + line / 2), x: Math.round(x0 / k), right: Math.round(r.right) }
+      }, png)
+      if (!found) await phone.waitForTimeout(130)
+    }
+    await shot(`caret-${label.replace(/\W+/g, '-')}`)
+    check(found && Math.abs(found.mid - found.want) <= 6 && found.x < found.right, `caret, ${label}: in its line (${JSON.stringify(found)})`)
+  }
+  const type = (t) => phone.keyboard.type(t)
+  await type('one line of text')
+  await caret('typed')
+  await app.evaluate(() => globalThis.joltyTestEvent({ type: 'compacting', sessionId: 's1', active: true, before: 184000 }))
+  await phone.waitForSelector('.compact-strip')
+  await phone.waitForTimeout(500)
+  await caret('a card came in above the box')
+  await phone.keyboard.press('Shift+Enter')
+  await type('second')
+  await phone.keyboard.press('Shift+Enter')
+  await type('third')
+  await phone.waitForTimeout(200)
+  await caret('the box grew')
+  await phone.evaluate(() => window.scrollTo(0, 0))
+  await phone.evaluate(() => window.__vv(400))
+  await phone.waitForTimeout(300)
+  await caret('the keyboard got taller')
+  await app.evaluate(() => globalThis.joltyTestEvent({ type: 'compacting', sessionId: 's1', active: false, stopped: true }))
+  await phone.locator('.composer textarea').fill('')
+  await phone.evaluate(() => document.activeElement.blur())
+  await phone.evaluate(() => window.__vv(797))
+  await phone.waitForTimeout(300)
+  s = await stand()
+  check(s.y === 0 && s.doc === 844, `keyboard down: the page is back at the top, as tall as the screen (${JSON.stringify(s)})`)
+  await p.resize(W, H)
   await phone.evaluate(() => localStorage.removeItem('__fakeApp'))
 
   for (const t of ['volt', 'frost']) {
