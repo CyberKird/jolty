@@ -20,8 +20,25 @@ export interface ComputerChats {
   askEach(sid: string): boolean
   ask(sid: string, q: AskInput): Promise<PermissionDecision>
   notice(sid: string, text: string, level: 'info' | 'warn' | 'error'): void
-  /** the kill key was pressed: the toggle goes off in every chat that had it on */
-  killed(): void
+  /** the kill key was pressed: the toggle goes off in every chat that had it on; `using`: the chats that were at the PC */
+  killed(using: string[]): void
+}
+
+/**
+ * What the kill key does. One press arrives twice (the helper's hook and Electron's shortcut): everything stops on each, the chats
+ * are told once.
+ */
+export function killSwitch(others: () => void, svc: Pick<ComputerService, 'recent' | 'killAll'>, tell: (using: string[]) => void): () => void {
+  let told = 0
+  return () => {
+    others()
+    const using = svc.recent()
+    const done = svc.killAll().catch(() => undefined)
+    if (Date.now() - told < 1000) return
+    told = Date.now()
+    // also when the helper could not be aborted: the chats lose the computer either way
+    void done.then(() => tell(using))
+  }
 }
 
 class NativeComputer {
@@ -77,10 +94,11 @@ class NativeComputer {
       }
     })
     this.svc = svc
-    const stop = (): void => {
-      for (const cb of this.killed) cb()
-      void svc.killAll().then(() => this.chats?.killed())
-    }
+    const stop = killSwitch(
+      () => this.killed.forEach((cb) => cb()),
+      svc,
+      (using) => this.chats?.killed(using)
+    )
     input.onKill(stop)
     void input.setKillKey(KILL.vk, KILL.mods)
     if (app.isReady()) globalShortcut.register(KILL.accelerator, stop)

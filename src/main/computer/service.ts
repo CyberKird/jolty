@@ -127,6 +127,12 @@ export class ComputerService {
     void this.input.forget?.(sid)
   }
 
+  /** Chats whose tools looked or acted in the last moments: the ones that are using the PC, not only allowed to. */
+  recent(ms = 30_000): string[] {
+    const since = Date.now() - ms
+    return [...this.sessions.values()].filter((s) => Math.max(s.lastActEnd, s.lastShotAt) > since).map((s) => s.sid)
+  }
+
   /** Kill switch: stop everything now. Returns the chats that had it on. */
   async killAll(): Promise<string[]> {
     const sids = [...this.sessions.keys()]
