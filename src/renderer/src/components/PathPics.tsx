@@ -1,7 +1,7 @@
 // Thumbnails of the image files a chat mentions: under the lines of an answer that name them, and on the cards of tools that read them.
 // Hovering one shows it bigger, a click opens the app's one image preview (ImageViewer.tsx). Which files may be shown is decided in the main
 // process (main/path-images.ts); everything else stays the text it was. An image embedded with Markdown is not this: Rich.tsx shows it, large.
-import { createContext, memo, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode, type RefObject } from 'react'
+import { createContext, memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { asImagePath, baseName, findImagePaths, hrefImagePath, mentionsImage, pathKey } from '@shared/image-paths'
 import { tr } from '@shared/i18n'
@@ -44,17 +44,16 @@ function whenNear(el: Element, then: () => void): () => void {
   return stop
 }
 
-const PicTile = memo(function PicTile({ pic }: { pic: Pic }) {
+const PicTile = memo(function PicTile({ pic, onBad }: { pic: Pic; onBad: (key: string) => void }) {
   const box = useRef<HTMLButtonElement>(null)
   const [thumb, setThumb] = useState<Thumb>()
-  const [bad, setBad] = useState(false)
   useEffect(() => {
     let live = true
     const el = box.current!
     const stop = whenNear(el, () => {
       thumbOf(pic).then(
         (t) => live && setThumb(t),
-        () => live && setBad(true)
+        () => live && onBad(pic.key)
       )
     })
     return () => {
@@ -70,8 +69,6 @@ const PicTile = memo(function PicTile({ pic }: { pic: Pic }) {
     // the file's own entries, without "Open": the picture's list has it
     showMenu(e, [...imageItems(() => wholeOf(pic), pic.label), ...(pic.path ? (['sep', ...pathItems(pic.path).slice(1)] as const) : [])])
   }
-  // a file that only claims to be an image stays the text it was
-  if (bad) return null
   return (
     <button
       ref={box}
@@ -88,7 +85,7 @@ const PicTile = memo(function PicTile({ pic }: { pic: Pic }) {
       }}
       onContextMenu={menu}
     >
-      <span className="pic-box">{thumb && <img src={thumb.url} alt="" draggable={false} onError={() => setBad(true)} />}</span>
+      <span className="pic-box">{thumb && <img src={thumb.url} alt="" draggable={false} onError={() => onBad(pic.key)} />}</span>
       {/* CSS content, like the other controls in a message: never in a selection, a copy or the find */}
       <span className="pic-name" data-t={pic.label} aria-hidden="true" />
     </button>
@@ -96,10 +93,15 @@ const PicTile = memo(function PicTile({ pic }: { pic: Pic }) {
 })
 
 export function PicGrid({ pics }: { pics: Pic[] }) {
+  // a file that only claims to be an image stays the text it was
+  const [bad, setBad] = useState<readonly string[]>([])
+  const onBad = useCallback((key: string) => setBad((b) => [...b, key]), [])
+  const good = bad.length ? pics.filter((p) => !bad.includes(p.key)) : pics
+  if (!good.length) return null
   return (
     <div className="pics" role="group" aria-label={tr("Imagini")}>
-      {pics.map((p) => (
-        <PicTile key={p.key} pic={p} />
+      {good.map((p) => (
+        <PicTile key={p.key} pic={p} onBad={onBad} />
       ))}
     </div>
   )
@@ -158,12 +160,12 @@ const sign = (list: Pic[][]): string => list.map((g) => g.map((p) => `${p.key}|$
 /**
  * Puts the thumbnails under the blocks that name image files: blocks that follow each other share one grid, a file named twice is shown once.
  * The message's HTML is replaced on every streamed flush, so the grids live in boxes of their own that are put back in the same frame, their
- * pictures still loaded. While an answer streams, its last block (still being written) shows nothing yet.
+ * pictures still loaded. `named`: the text has an image's name in it at all (mentionsImage). While an answer streams, its last block (still being written) shows nothing yet.
  */
-export function usePathPics(ref: RefObject<HTMLDivElement | null>, html: string, text: string, streaming: boolean): ReactNode {
+export function usePathPics(ref: RefObject<HTMLDivElement | null>, html: string, named: boolean, streaming: boolean): ReactNode {
   const scope = useContext(PicScope)
   const round = useSyncExternalStore(picSettings.subscribe, picSettings.round)
-  const may = Boolean(scope) && picSettings.on() && mentionsImage(text)
+  const may = Boolean(scope) && picSettings.on() && named
   const [near, setNear] = useState(false)
   const [asked, setAsked] = useState(0)
   const [groups, setGroups] = useState(NONE)

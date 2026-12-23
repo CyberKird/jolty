@@ -6,15 +6,10 @@
   gap: 10px;
   user-select: none;
 }
-.md .md-pics {
+/* on the grid, not on its box: a box whose files turned out not to be pictures is empty and takes no room (no :has() here, it would be
+   looked at again on every streamed change of the page) */
+.md-pics > .pics {
   margin: 10px 0 14px;
-}
-.md > .md-pics:last-child {
-  margin-bottom: 4px;
-}
-/* every file in it turned out not to be a picture */
-.md .md-pics:not(:has(.pic)) {
-  display: none;
 }
 .pics-spot {
   display: block;

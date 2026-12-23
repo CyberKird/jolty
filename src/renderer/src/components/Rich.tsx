@@ -12,7 +12,7 @@ import { openViewer } from './ImageViewer'
 import { tr } from '@shared/i18n'
 import { markMentionSizes } from './mention-sizes'
 import { embeddable, needsClick } from '@shared/chat-image'
-import { guardImagePaths, hrefImagePath } from '@shared/image-paths'
+import { guardImagePaths, hrefImagePath, mentionsImage } from '@shared/image-paths'
 import { usePathPics } from './PathPics'
 
 function escapeHtml(s: string): string {
@@ -244,14 +244,16 @@ function onMdKey(e: KeyboardEvent<HTMLDivElement>): void {
 }
 
 export const Markdown = memo(function Markdown({ text, streaming = false }: { text: string; streaming?: boolean }) {
+  // looked for once per flush; without one, nothing about images is done for the message
+  const named = useMemo(() => mentionsImage(text), [text])
   const html = useMemo(() => {
-    const out = (streaming ? markedLive : marked).parse(guardImagePaths(imagePaths(plainDashes(text))), { async: false }) as string
+    const out = (streaming ? markedLive : marked).parse(named ? guardImagePaths(imagePaths(plainDashes(text))) : imagePaths(plainDashes(text)), { async: false }) as string
     return DOMPurify.sanitize(out.includes('<table>') ? out.replace(/<table>/g, tableOpen()).replace(/<\/table>/g, '</table></div></div>') : out)
   }, [text, streaming])
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => loadImages(ref.current), [html])
   useEffect(() => (streaming ? undefined : markMentionSizes(ref.current)), [html, streaming])
-  const pics = usePathPics(ref, html, text, streaming)
+  const pics = usePathPics(ref, html, named, streaming)
   return (
     <>
       <div ref={ref} className="md" onClick={onMdClick} onKeyDown={onMdKey} dangerouslySetInnerHTML={{ __html: html }} />
