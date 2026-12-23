@@ -97,6 +97,12 @@ function alive(pid: number): boolean {
   }
 }
 
+/** A leftover's size when it is a day old and holds no work; undefined when it must stay. Shared with test/clean-temp.ts. */
+export function finished(at: string, st: fs.Stats, now = Date.now()): number | undefined {
+  const l = look(at, st)
+  return now - l.newest < DAY || l.repos.some(hasWork) ? undefined : l.bytes
+}
+
 /** Everything that would go now, with its size: the dry run and the cleanup are this one list. */
 export function plan(r: CareRoots, now = Date.now()): CareItem[] {
   const out: CareItem[] = []
@@ -108,9 +114,8 @@ export function plan(r: CareRoots, now = Date.now()): CareItem[] {
     if (!st || st.isSymbolicLink() || (dir ? !st.isDirectory() : !st.isFile())) continue
     // Jolty's own data can live in a temporary folder (test runs)
     if (inside(r.data, at) || inside(at, r.data)) continue
-    const l = look(at, st)
-    if (now - l.newest < DAY || l.repos.some(hasWork)) continue
-    out.push({ kind: 'temp', path: at, bytes: l.bytes })
+    const bytes = finished(at, st, now)
+    if (bytes !== undefined) out.push({ kind: 'temp', path: at, bytes })
   }
   for (const dir of [r.data, path.join(r.data, 'transcripts')]) {
     // the folder itself may be a link to another disk the user chose: what is there is still Jolty's, but it is left alone
@@ -142,6 +147,14 @@ export function removeTree(dir: string): void {
   fs.rmdirSync(dir)
 }
 
+/** Removes a leftover; throws, with the folder whole, while something inside is open. */
+export function take(at: string): void {
+  const going = at.endsWith(GOING) ? at : at + GOING
+  if (going !== at) fs.renameSync(at, going)
+  if (fs.lstatSync(going).isDirectory()) removeTree(going)
+  else fs.unlinkSync(going)
+}
+
 /**
  * Removes what a plan made now still lists; with `only`, just those of it (what the user saw). Something in use stays, for the next run.
  */
@@ -149,11 +162,9 @@ export function clean(r: CareRoots, only?: string[], now = Date.now()): CareItem
   const gone: CareItem[] = []
   for (const it of plan(r, now)) {
     if (only && !only.includes(it.path)) continue
-    const going = it.path.endsWith(GOING) || it.kind !== 'temp' ? it.path : it.path + GOING
     try {
-      if (going !== it.path) fs.renameSync(it.path, going)
-      if (fs.lstatSync(going).isDirectory()) removeTree(going)
-      else fs.unlinkSync(going)
+      if (it.kind === 'temp') take(it.path)
+      else fs.unlinkSync(it.path)
       if (it.kind === 'installer') fs.rmSync(path.join(path.dirname(it.path), 'update-info.json'), { force: true })
       gone.push(it)
     } catch {
