@@ -1,0 +1,70 @@
+/* The disk space card (DiskCareCard.tsx): sizes as quiet bars, the lists of files under them. */
+.care {
+  display: grid;
+  gap: 12px;
+}
+.care-rows {
+  display: grid;
+  gap: 6px;
+}
+.care-row {
+  display: grid;
+  grid-template-columns: minmax(120px, 220px) 1fr 76px;
+  align-items: center;
+  gap: 12px;
+  font-size: 12.5px;
+}
+.care-row b,
+.care-list b {
+  font-weight: 500;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.care-bar {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line);
+  overflow: hidden;
+}
+.care-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--volt);
+  transform-origin: left;
+}
+[dir='rtl'] .care-bar i {
+  transform-origin: right;
+}
+.care p {
+  margin: 0;
+}
+.care-auto {
+  align-items: flex-start;
+  cursor: pointer;
+}
+.care-log summary {
+  cursor: pointer;
+  font-size: 12.5px;
+}
+.care-log > div {
+  margin-top: 8px;
+}
+.care-list {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  max-height: 220px;
+  overflow: auto;
+  font-size: 12px;
+}
+.care-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 70px;
+  gap: 12px;
+  padding: 4px 0;
+}
+.care-list li + li {
+  border-top: 1px solid var(--line);
+}

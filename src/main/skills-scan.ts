@@ -4,7 +4,7 @@ import fs from 'fs'
 import os from 'os'
 import path from 'path'
 import type { SkillHome, SkillInfo, SkillProblem, SkillSource, SkillStatus } from '@shared/skills'
-import { hashSkillDir, readSources, skillRoot, skippedNames } from './skill-fs'
+import { hashSkillDirInTurns, readSources, skillRoot, skippedNames } from './skill-fs'
 import { clearRepoCache, isDirty, localRepo, type LocalRepo } from './skills-git'
 import { parseFrontmatter, validGitUrl, validSubdir } from './skills-parse'
 import { dataDir } from './store'
@@ -77,9 +77,10 @@ const readHome = <T>(...p: string[]): T | undefined => {
 }
 
 /** files, bytes and newest mtime of a skill folder, seeing exactly what hashSkillDir sees, stopping at MAX_FILES. */
-function walk(dir: string): { files: number; bytes: number; modifiedAt: number; capped: boolean } {
+async function walk(dir: string, breathe: () => Promise<void>): Promise<{ files: number; bytes: number; modifiedAt: number; capped: boolean }> {
   const r = { files: 0, bytes: 0, modifiedAt: 0, capped: false }
-  const go = (d: string): void => {
+  const go = async (d: string): Promise<void> => {
+    await breathe()
     let list: fs.Dirent[]
     try {
       list = fs.readdirSync(d, { withFileTypes: true })
@@ -90,7 +91,7 @@ function walk(dir: string): { files: number; bytes: number; modifiedAt: number; 
     for (const e of list) {
       if (r.capped || skippedNames.has(e.name)) continue
       const p = path.join(d, e.name)
-      if (e.isDirectory()) go(p)
+      if (e.isDirectory()) await go(p)
       else if (e.isFile()) {
         if (++r.files > MAX_FILES) r.capped = true
         try {
@@ -103,7 +104,7 @@ function walk(dir: string): { files: number; bytes: number; modifiedAt: number; 
       }
     }
   }
-  go(dir)
+  await go(dir)
   return r
 }
 
@@ -149,7 +150,7 @@ export function currentRev(e: Entry, st: CheckState | undefined): string | undef
 /** Copied from a subfolder of a repo and its tree id is known: compare trees, so commits elsewhere in the repo do not count. */
 export const treeMode = (e: Entry, st: CheckState | undefined): boolean => !e.repo && e.info.source.kind === 'git' && !!e.info.source.subdir && !!(st?.tree ?? e.lockTree)
 
-/** Lets the main process answer other things between two skill folders: a scan of a big collection reads for seconds. */
+/** Lets the main process answer other things every few milliseconds of a scan: a big collection is read for seconds, one big skill for one. */
 function breather(): () => Promise<void> {
   let last = Date.now()
   return async () => {
@@ -230,10 +231,10 @@ export async function scan(): Promise<Entry[]> {
           name = fm.name || folder
           description = (fm.description ?? '').slice(0, DESC_MAX)
         }
-        const w = walk(real)
+        const w = await walk(real, breathe)
         const sig = `${w.files}:${w.bytes}:${w.modifiedAt}`
         const old = cache[real]
-        row = old?.sig === sig ? old : { sig, hash: w.capped ? '' : hashSkillDir(real), files: w.files, bytes: w.bytes, modifiedAt: w.modifiedAt }
+        row = old?.sig === sig ? old : { sig, hash: w.capped ? '' : await hashSkillDirInTurns(real, breathe), files: w.files, bytes: w.bytes, modifiedAt: w.modifiedAt }
         nextCache[real] = row
         modifiedAt = w.modifiedAt
         if (w.capped || mdBytes > MAX_MD || w.bytes > MAX_BYTES) problems.push('too-big')

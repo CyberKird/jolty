@@ -7,6 +7,7 @@ import { pickReading } from '@shared/limits'
 import type { ScheduledTask } from '@shared/schedule'
 import type { ClaudeResets } from '@shared/claude-resets'
 import type { SeenFile } from './model-watch-core'
+import { slimTranscript } from './transcript-slim'
 import { appendLines, forgetUnsaved, saveFile, unsavedTail, unsavedText } from './disk'
 
 /** Root folder for Jolty's own data. JOLTY_DATA_DIR overrides it (used by tests). */
@@ -158,53 +159,51 @@ export function getSecret(profileId: string): string | undefined {
 // ---------------------------------------------------------------------------
 // Sessions and transcripts
 // ---------------------------------------------------------------------------
+/** sessions.json as last read, with what the file looked like then: thousands of conversations were parsed again several times per turn */
+let sessionList: { key: string; list: SessionMeta[] } | undefined
+
+/** Copies, so a caller that changes one of its own changes nothing here until it saves. */
 export function loadSessions(): SessionMeta[] {
-  return readJson<SessionMeta[]>('sessions.json', [])
+  const at = file('sessions.json')
+  let key: string | undefined
+  try {
+    if (unsavedText(at) === undefined) {
+      const st = fs.statSync(at)
+      key = `${at}:${st.ino}:${st.mtimeMs}:${st.size}`
+    }
+  } catch {
+    // missing or out of reach: readJson decides
+  }
+  if (!key || sessionList?.key !== key) {
+    const list = readJson<SessionMeta[]>('sessions.json', [])
+    sessionList = key && Array.isArray(list) ? { key, list } : undefined
+    if (!sessionList) return list
+  }
+  return sessionList!.list.map((s) => ({ ...s, ...(s.mcpOff && { mcpOff: [...s.mcpOff] }), ...(s.worktree && { worktree: { ...s.worktree } }) }))
 }
 
 export function saveSessions(sessions: SessionMeta[]): void {
+  sessionList = undefined
   writeJson('sessions.json', sessions)
 }
 
-// A tool result can be megabytes (a Read of a big file, a browser screenshot). The engine keeps the
-// original in its own session file; Jolty's copy only has to show the chat again, so it is clipped.
-const CLIP = 20000
-
-function clipText(s: string): string {
-  if (s.length <= CLIP) return s
-  const head = Math.floor(CLIP * 0.7)
-  return `${s.slice(0, head)}
-... [${s.length - CLIP} characters omitted] ...
-${s.slice(s.length - (CLIP - head))}`
-}
-
-function clipDeep(v: unknown): unknown {
-  if (typeof v === 'string') return clipText(v)
-  if (Array.isArray(v)) return v.map(clipDeep)
-  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, clipDeep(x)]))
-  return v
-}
-
-export function slimTranscript(items: ChatItem[]): ChatItem[] {
-  return items.map((i) => {
-    if (i.kind !== 'tool') return i
-    // images a tool returned are shown live; they are the bulk of the file (54 of 61 MB in one chat) and are not kept
-    const { images: _images, ...rest } = i
-    return {
-      ...rest,
-      command: rest.command && clipText(rest.command),
-      output: rest.output && clipText(rest.output),
-      input: rest.input === undefined ? undefined : clipDeep(rest.input),
-      diffs: rest.diffs?.map((d) => ({ ...d, diff: clipText(d.diff) }))
-    }
-  })
-}
+export { slimTranscript }
 
 /** The transcript was written by transcript-save.ts: an older copy still waiting for room must not replace it. */
 export const transcriptWritten = (sessionId: string): void => forgetUnsaved(transcriptFile(sessionId))
 
 export function transcriptFile(sessionId: string): string {
   return file(path.join('transcripts', `${sessionId}.json`))
+}
+
+/** The conversations among `ids` whose last save still waits for room on the disk, with the text that waits. */
+export function unsavedTranscripts(ids: string[]): Record<string, string> {
+  const out: Record<string, string> = {}
+  for (const id of ids) {
+    const text = unsavedText(transcriptFile(id))
+    if (text !== undefined) out[id] = text
+  }
+  return out
 }
 
 export function loadTranscript(sessionId: string): ChatItem[] {
@@ -223,27 +222,35 @@ export function saveTranscript(sessionId: string, items: ChatItem[]): void {
   writeJson(path.join('transcripts', `${sessionId}.json`), slimTranscript(items), false)
 }
 
-/** Shrinks transcripts written before clipping existed; files under 1 MB are left alone, so it is cheap to run at every start. */
-export async function shrinkTranscripts(): Promise<void> {
+/**
+ * Shrinks transcripts written before clipping existed, once: every save clips since then. It used to run at every start and write each
+ * file over 1 MB again whether or not anything changed (329 files, 960 MB a start). `fat` reads one file elsewhere (the reader thread)
+ * and says whether it would get smaller.
+ */
+export async function shrinkTranscripts(fat: (id: string) => Promise<boolean>): Promise<void> {
+  if (loadSettings().transcriptsSlim) return
   const dir = file('transcripts')
-  let names: string[]
+  let names: string[] = []
   try {
     names = fs.readdirSync(dir)
   } catch {
-    return
+    // no conversation yet: nothing old here either
   }
+  let whole = true
   for (const name of names) {
     if (!name.endsWith('.json')) continue
     try {
       const target = path.join(dir, name)
-      if (fs.statSync(target).size < 1024 * 1024) continue
+      if (fs.statSync(target).size < 1024 * 1024 || !(await fat(name.slice(0, -5)))) continue
       const items = slimTranscript(JSON.parse(fs.readFileSync(target, 'utf8')) as ChatItem[])
       writeJson(path.join('transcripts', name), items, false)
     } catch {
-      // a file that cannot be read stays as it is
+      // a file that cannot be read stays as it is; the next start looks again
+      whole = false
     }
     await new Promise((r) => setTimeout(r, 50))
   }
+  if (whole) saveSettings({ transcriptsSlim: true })
 }
 
 /** Engine files of temporary chats still to wipe: ids only, no content. A crash leaves them here for the next start. */

@@ -1,9 +1,9 @@
 // Search over the user's earlier Jolty conversations, for the model (Hermes calls it session search).
 // Only what was said is indexed (user and assistant text, not tool output), kept per transcript file and
 // rebuilt when the file changes, so a search after the first one reads only the chats that moved.
-import fs from 'fs'
+// Runs on the reader thread (transcript-query.ts): the first search goes through every saved conversation.
 import type { ChatItem, SessionMeta } from '@shared/types'
-import { loadTranscript, transcriptFile } from './store'
+import { readItems, stamp } from './transcript-read'
 
 export interface Turn {
   role: 'user' | 'assistant'
@@ -94,16 +94,11 @@ export function turnsOf(items: ChatItem[]): Turn[] {
 const cache = new Map<string, Doc>()
 
 function doc(id: string): Doc | undefined {
-  let st: fs.Stats
-  try {
-    st = fs.statSync(transcriptFile(id))
-  } catch {
-    return undefined
-  }
-  const key = `${st.mtimeMs}:${st.size}`
+  const key = stamp(id)
+  if (!key) return undefined
   const hit = cache.get(id)
   if (hit?.key === key) return hit
-  const turns = turnsOf(loadTranscript(id))
+  const turns = turnsOf(readItems(id))
   const d = { key, turns, digest: digestOf(turns), folded: turns.map((t) => fold(t.text)) }
   cache.set(id, d)
   return d

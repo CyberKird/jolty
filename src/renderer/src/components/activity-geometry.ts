@@ -89,25 +89,53 @@ export const WIRES: { id: string; d: string; nodes: Node[] }[] = [
   })
 ]
 
-/** The points of an SVG path every `step` units, measured by the browser (arcs come out exact), and the length. */
-let probe: SVGPathElement | null = null
-export function sample(d: string, step = 1): { pts: P[]; len: number } {
-  if (!probe) {
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
-    svg.setAttribute('width', '0')
-    svg.setAttribute('height', '0')
-    svg.style.position = 'absolute'
-    svg.style.visibility = 'hidden'
-    probe = document.createElementNS('http://www.w3.org/2000/svg', 'path')
-    svg.appendChild(probe)
-    document.body.appendChild(svg)
+/** Small steps along one of the routes above (M, L, a cubic C, a quarter circle A), close enough that the bends between them are gone. */
+function trace(d: string): P[] {
+  const out: P[] = []
+  for (const m of d.matchAll(/([MCLA])([^MCLA]+)/g)) {
+    const v = m[2].trim().split(/[ ,]+/).map(Number)
+    const p0 = out[out.length - 1]
+    if (m[1] === 'C') {
+      for (let i = 1; i <= 400; i++) {
+        const t = i / 400
+        const u = 1 - t
+        const [a, b, c, e] = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t]
+        out.push({ x: a * p0.x + b * v[0] + c * v[2] + e * v[4], y: a * p0.y + b * v[1] + c * v[3] + e * v[5] })
+      }
+    } else if (m[1] === 'A') {
+      // radius, radius, 0, 0 (the short way), sweep, x, y: the centre is on the middle line of the chord, on the side the sweep says
+      const [r, sweep, x, y] = [v[0], v[4], v[5], v[6]]
+      const half = Math.hypot(x - p0.x, y - p0.y) / 2
+      const h = Math.sqrt(Math.max(0, r * r - half * half)) * (sweep ? 1 : -1)
+      const cx = (p0.x + x) / 2 - (h * (y - p0.y)) / (2 * half)
+      const cy = (p0.y + y) / 2 + (h * (x - p0.x)) / (2 * half)
+      const from = Math.atan2(p0.y - cy, p0.x - cx)
+      let by = Math.atan2(y - cy, x - cx) - from
+      if (sweep && by < 0) by += 2 * Math.PI
+      if (!sweep && by > 0) by -= 2 * Math.PI
+      const q = Math.hypot(p0.x - cx, p0.y - cy)
+      for (let i = 1; i <= 100; i++) out.push({ x: cx + q * Math.cos(from + (by * i) / 100), y: cy + q * Math.sin(from + (by * i) / 100) })
+    } else out.push({ x: v[0], y: v[1] })
   }
-  probe.setAttribute('d', d)
-  const len = probe.getTotalLength()
+  return out
+}
+
+/**
+ * The points of a route every `step` units, and its length. Computed here: asking the browser (getPointAtLength, 2300 times) held the
+ * window for 100 ms the first time a conversation opened; the points are the same to 0.02 of a unit (test/activity-routes-test.ts).
+ */
+export function sample(d: string, step = 1): { pts: P[]; len: number } {
+  const line = trace(d)
+  const upTo = [0]
+  for (let i = 1; i < line.length; i++) upTo.push(upTo[i - 1] + Math.hypot(line[i].x - line[i - 1].x, line[i].y - line[i - 1].y))
+  const len = upTo[upTo.length - 1]
   const n = Math.max(2, Math.ceil(len / step) + 1)
+  let k = 1
   const pts = Array.from({ length: n }, (_, i) => {
-    const q = probe!.getPointAtLength((len * i) / (n - 1))
-    return { x: q.x, y: q.y }
+    const s = (len * i) / (n - 1)
+    while (k < line.length - 1 && upTo[k] < s) k++
+    const f = Math.min(1, (s - upTo[k - 1]) / (upTo[k] - upTo[k - 1] || 1))
+    return { x: line[k - 1].x + (line[k].x - line[k - 1].x) * f, y: line[k - 1].y + (line[k].y - line[k - 1].y) * f }
   })
   return { pts, len }
 }

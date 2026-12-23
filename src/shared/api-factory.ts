@@ -216,6 +216,12 @@ export function createApi(call: Call, listen: Listen, filePath: (file: File) => 
       quickClose: () => call('quick:close'),
       onQuickShown: (cb) => listen('quick:shown', () => cb())
     },
+    disk: {
+      report: () => call('disk:report'),
+      plan: () => call('disk:plan'),
+      log: () => call('disk:log'),
+      clean: (paths) => call('disk:clean', paths)
+    },
     library: {
       list: () => call('library:list'),
       image: (sessionId, itemId, index, small) => call('library:image', sessionId, itemId, index, small)

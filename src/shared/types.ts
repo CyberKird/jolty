@@ -537,6 +537,10 @@ export interface AppSettings {
   learningLoop?: boolean
   /** closing the window hides Jolty to the tray and chats, tasks and sessions keep running; unset: on in the installed app, off in dev and test runs */
   keepInBackground?: boolean
+  /** once a day Jolty removes its own finished leftovers from the disk (main/housekeeping-core.ts says which); on unless false */
+  diskCare?: boolean
+  /** the transcripts of versions that saved tool results whole were made smaller (store.ts, shrinkTranscripts): done once */
+  transcriptsSlim?: boolean
   /** the "Jolty still runs in the tray" notice was shown once */
   backgroundNoticeShown?: boolean
   /** Jolty starts hidden in the tray when Windows starts; off unless true */
@@ -987,6 +991,15 @@ export interface JoltyApi {
     onQuickShown(cb: () => void): () => void
   }
   /** pictures, files and links of every conversation, for the Library page */
+  /** what takes space and the cleanup of what has no reason to stay (main/housekeeping.ts); at the PC only */
+  disk: {
+    report(): Promise<import('./disk-care').DiskReport>
+    /** the dry run: exactly what a cleanup would remove now */
+    plan(): Promise<import('./disk-care').CareItem[]>
+    log(): Promise<import('./disk-care').CareLog>
+    /** removes those of `paths` that a new plan still lists */
+    clean(paths: string[]): Promise<import('./disk-care').CareRun>
+  }
   library: {
     list(): Promise<import('./library').Library>
     /** one picture of a conversation; `small` is a thumbnail for the grid. Null when it is no longer there. */

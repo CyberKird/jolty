@@ -23,7 +23,7 @@ import * as local from './local'
 import * as modelWatch from './model-watch'
 import * as signinWatch from './signin-watch'
 import * as store from './store'
-import { buildLibrary } from './library'
+import { isFat, libraryImage, listLibrary } from './transcript-query'
 import * as skills from './skills'
 import * as pack from './share-pack'
 import * as system from './system'
@@ -32,6 +32,7 @@ import * as backup from './backup'
 import { sendBugReport } from './bug-report'
 import * as diag from './diag'
 import { absorbDiskFull, diskProblem, onDiskProblem } from './disk'
+import * as care from './housekeeping'
 import { sweep as sweepCheckpoints } from './checkpoints'
 import { clearBrowserData, confirmWipe, wipeIfRequested } from './wipe'
 import * as useTime from './use-time'
@@ -432,14 +433,14 @@ function registerIpc(): void {
   handle('sessions:referenceFile', (id: string) => jolty.referenceFile(String(id)))
   // the Library page: what was attached or linked, and the pictures one by one (small ones for the grid)
   const thumbs = new Map<string, string>()
-  handle('library:list', () => buildLibrary(jolty.sessions(), (id) => store.loadTranscript(id)))
-  handle('library:image', (sessionId: unknown, itemId: unknown, index: unknown, small: unknown) => {
+  // in pieces: the page asks again while older conversations are still being read
+  handle('library:list', () => listLibrary(jolty.sessions(), 400))
+  handle('library:image', async (sessionId: unknown, itemId: unknown, index: unknown, small: unknown) => {
     if (typeof sessionId !== 'string' || typeof itemId !== 'string' || typeof index !== 'number') return null
     const key = `${sessionId}:${itemId}:${index}:${small === true}`
     const hit = thumbs.get(key)
     if (hit) return hit
-    const item = store.loadTranscript(sessionId).find((x) => x.id === itemId)
-    const url = item && item.kind === 'user' ? item.images?.[index]?.dataUrl : undefined
+    const url = await libraryImage(sessionId, itemId, index)
     if (!url) return null
     let out = url
     if (small === true) {
@@ -579,6 +580,11 @@ function registerIpc(): void {
     fs.mkdirSync(diag.logDir(), { recursive: true })
     await shell.openPath(diag.logDir())
   })
+  // the disk space card in Settings: at the PC only, like the two above
+  handle('disk:report', () => care.report())
+  handle('disk:plan', () => care.plan())
+  handle('disk:log', () => care.log())
+  handle('disk:clean', (paths: unknown) => care.clean(true, Array.isArray(paths) ? paths.map(String) : []))
   handle('app:wipeData', () =>
     confirmWipe(win, async () => {
       background.apply({ startWithWindows: false })
@@ -693,6 +699,7 @@ if (!app.requestSingleInstanceLock()) {
       background.reveal,
       store.loadSettings().autoUpdate !== false
     )
+    care.start(__JOLTY_VERSION__, () => ['downloading', 'ready'].includes(updater.current().state), app.isPackaged && !process.env.JOLTY_TEST)
     background.init({ window: () => win, focus: (sessionId) => send({ type: 'focus', open: sessionId }), quickEntry: quick.open, quickKeyBusy: quick.keyBusy }, icon)
     quick.init({
       start: async ({ profileId, cwd, text }) => {
@@ -743,7 +750,7 @@ if (!app.requestSingleInstanceLock()) {
     // automated runs start with What's new already seen, unless the run sets an older seenVersion itself
     if (process.env.JOLTY_TEST && !store.loadSettings().seenVersion) store.saveSettings({ seenVersion: __JOLTY_VERSION__ })
     if (!process.env.JOLTY_TEST) {
-      setTimeout(() => void store.shrinkTranscripts(), 10000)
+      setTimeout(() => void store.shrinkTranscripts(isFat), 10000)
       setTimeout(() => void sweepCheckpoints(store.dataDir()), 20000)
     }
     app.on('activate', () => {

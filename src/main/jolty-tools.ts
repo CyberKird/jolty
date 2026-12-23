@@ -5,7 +5,8 @@
 import { parseChildPick, type ChildPickInput } from './child-pick'
 import type { AskQuestion, ChatItem, PermissionMode, SessionMeta } from '@shared/types'
 import type { ScheduledTask } from '@shared/schedule'
-import { pageOf, savedTurns, search, turnsOf } from './recall'
+import { pageOf, turnsOf } from './recall'
+import { savedTurns, searchConversations } from './transcript-query'
 import type { Scheduler } from './scheduler'
 import { projectOf, readLedger, writeLedger } from './workers'
 import { formatAskable, parseAskInput, type AskInput, type AskProfile } from './ask-model'
@@ -243,7 +244,7 @@ async function run(h: ToolHost, sid: string, name: string, a: Record<string, unk
     const query = String(a.query || '').trim()
     if (!query) return fail('query is empty')
     const limit = Math.max(1, Math.min(20, Math.round(Number(a.limit) || 8)))
-    const hits = search(h.sessions().filter((s) => s.id !== sid), query, limit)
+    const hits = await searchConversations(h.sessions().filter((s) => s.id !== sid), query, limit)
     if (!hits.length) return ok(`No earlier conversation matches "${query}".`)
     const lines = hits.map((x, i) =>
       [
@@ -260,7 +261,7 @@ async function run(h: ToolHost, sid: string, name: string, a: Record<string, unk
     const id = String(a.id || '')
     const meta = h.sessions().find((s) => s.id === id)
     if (!meta) return fail(`No saved conversation with id ${id}.`)
-    const turns = savedTurns(id) ?? turnsOf(await h.history(id))
+    const turns = (await savedTurns(id)) ?? turnsOf(await h.history(id))
     if (!turns.length) return ok(`"${meta.title}" has no messages.`)
     const page = pageOf(turns, Math.round(Number(a.offset) || 0))
     const head = `# ${meta.title}\n${day(meta.createdAt)} to ${day(meta.updatedAt)} · ${meta.cwd} · ${meta.engine}\n\n`

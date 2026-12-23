@@ -11,11 +11,39 @@ const MAX_FILES = 5000
 const MAX_BYTES = 50 * 1024 * 1024
 const busy = new Set<string>()
 
+const backupDir = (id: string): string => path.join(dataDir(), 'skill-backups', `${id.replace(/[^\w.-]/g, '-')}-${Date.now()}`)
+
 /** Copies the skill folder (without .git and node_modules, like the hash) to Jolty's data folder. */
-export function backup(id: string, dir: string): string {
-  const dest = path.join(dataDir(), 'skill-backups', `${id.replace(/[^\w.-]/g, '-')}-${Date.now()}`)
-  fs.mkdirSync(path.dirname(dest), { recursive: true })
-  fs.cpSync(dir, dest, { recursive: true, dereference: false, filter: (s) => !skippedNames.has(path.basename(s)) })
+export async function backup(id: string, dir: string): Promise<string> {
+  const dest = backupDir(id)
+  await fs.promises.mkdir(path.dirname(dest), { recursive: true })
+  await fs.promises.cp(dir, dest, { recursive: true, dereference: false, filter: (s) => !skippedNames.has(path.basename(s)) })
+  return dest
+}
+
+const listed = async (args: string[], dir: string): Promise<string[]> => (await git(args, dir)).split('\0').filter(Boolean)
+
+/**
+ * The same for a clean clone about to be pulled, without what the pull cannot touch: a skill that builds its own tools keeps hundreds of
+ * MB of ignored files (591 MB copied for 72 MB of skill). What goes in: the files git tracks, and any other file here that the new
+ * commits bring as well, which git would write over.
+ */
+export async function backupClone(id: string, dir: string): Promise<string> {
+  await git(['fetch'], dir, 120_000)
+  const tracked = await listed(['ls-files', '-z', '--', '.'], dir)
+  const incoming = await listed(['diff', '--name-only', '--relative', '-z', 'HEAD', '@{u}', '--', '.'], dir)
+  const dest = backupDir(id)
+  await fs.promises.mkdir(dest, { recursive: true })
+  for (const f of new Set([...tracked, ...incoming])) {
+    const from = path.join(dir, f)
+    const st = await fs.promises.lstat(from).catch(() => undefined)
+    // a file only the new commits have, or a submodule's folder (the pull leaves it as it is)
+    if (!st || st.isDirectory()) continue
+    const to = path.join(dest, f)
+    await fs.promises.mkdir(path.dirname(to), { recursive: true })
+    if (st.isSymbolicLink()) await fs.promises.symlink(await fs.promises.readlink(from), to).catch(() => fs.promises.copyFile(from, to).catch(() => undefined))
+    else await fs.promises.copyFile(from, to)
+  }
   return dest
 }
 
@@ -49,7 +77,7 @@ export async function updateEntry(e: Entry, all: Entry[]): Promise<void> {
   try {
     if (e.repo) {
       if (await isDirty(real)) throw new Error('has-local-changes')
-      backup(e.info.id, real)
+      await backupClone(e.info.id, real)
       await git(['pull', '--ff-only'], e.repo.top, 120_000)
       const commit = (await git(['rev-parse', 'HEAD'], e.repo.top)).trim()
       remember(e, all, commit, undefined, undefined)
@@ -73,7 +101,7 @@ export async function updateEntry(e: Entry, all: Entry[]): Promise<void> {
           fs.mkdirSync(path.dirname(path.join(stage, f)), { recursive: true })
           fs.copyFileSync(path.join(from, f), path.join(stage, f))
         }
-        backup(e.info.id, real)
+        await backup(e.info.id, real)
         fs.renameSync(real, old)
         try {
           fs.renameSync(stage, real)
