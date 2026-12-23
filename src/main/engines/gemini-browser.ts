@@ -6,6 +6,7 @@ import fs from 'fs'
 import path from 'path'
 import { writeAtomic } from '../disk'
 import { dataDir } from '../store'
+import { COMPOSER_SCRIPT } from './gemini-page'
 import { sleep, type Catalog, type GeminiBrowser, type SeenAccount } from './gemini-web'
 
 const catalogFile = (): string => path.join(dataDir(), 'gemini-models.json')
@@ -45,20 +46,29 @@ export const realBrowser: GeminiBrowser = {
       }
     }
   },
+  // a new tab in Firefox brings its window to the front, in the middle of what the user is writing
+  quiet: () => nativeBrowser.service.hub.connected && !/Firefox\//.test(nativeBrowser.service.hub.extension?.agent ?? 'Firefox/'),
   async open(key, url) {
     const svc = nativeBrowser.service
     await nativeBrowser.start()
     if (!svc.hub.connected) await svc.opts.ensureBrowser?.()
     if (!svc.hub.connected) throw new Error(svc.opts.notConnected())
     const tab: Tab = await svc.openTab(key, url)
-    await tab.waitLoad(25000)
+    // the new page can be used before it has loaded everything; the old one is waited for to the end
+    let waiting = true
+    const usable = async (): Promise<void> => {
+      while (waiting && !(await tab.eval<boolean>(COMPOSER_SCRIPT).catch(() => false))) await sleep(60)
+    }
+    await Promise.race([tab.waitLoad(25000), usable()])
+    waiting = false
     return {
+      alive: () => !tab.dead,
       eval: <T,>(script: string) => tab.eval<T>(script),
       async upload(trigger, files) {
         const chooser = (): Tab['chooser'] => tab.chooser
         tab.chooser = undefined
         if (!(await tab.eval<boolean>(trigger))) throw new Error('no upload button')
-        for (let i = 0; i < 40 && !chooser(); i++) await sleep(100)
+        for (let i = 0; i < 160 && !chooser(); i++) await sleep(25)
         const open = chooser()
         if (!open) throw new Error('no file chooser')
         await tab.send('DOM.setFileInputFiles', { files, backendNodeId: open.backendNodeId })

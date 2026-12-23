@@ -14,6 +14,7 @@ import { ChatImage } from './ImageViewer'
 import { MessageItem, PermissionCard, QuestionCard } from './Messages'
 import { DeliveryLine, MessageDelivery } from './DeliveryLine'
 import { useCompactAhead } from './useCompactAhead'
+import { usePrepare } from './usePrepare'
 import { PicScope } from './PathPics'
 import { useWindowedItems } from './useWindowedItems'
 import { useStickToBottom } from './useStickToBottom'
@@ -838,6 +839,7 @@ export function ChatView({ session }: { session: SessionMeta }) {
   const { toast, liveOpen, setLiveOpen, loadSessions, openSession } = useStore(useShallow(({ toast, liveOpen, setLiveOpen, loadSessions, openSession }) => ({ toast, liveOpen, setLiveOpen, loadSessions, openSession })))
   const running = status === 'running'
   useCompactAhead(session)
+  usePrepare(session)
   const profile = profiles.find((p) => p.id === session.profileId)
   const { ref: scrollRef, stickNow } = useStickToBottom(items)
   // a chat created moments ago has no history to wait for; an old one is settled once its transcript is in

@@ -14,7 +14,7 @@ import { claudeToolTitle, truncate } from './format'
 import { callTool, imageFiles, listTools, MAX_STEPS, resultMessage, splitReply, toolsPrompt, type ToolCall, type ToolDefLite, type ToolOutcome, type ToolSet } from './gemini-tools'
 import { geminiOnce } from './gemini-once'
 import { MID_RUN_NOTE } from './prompt'
-import { ACCOUNT_SCRIPT, ATTACHED_SCRIPT, CLOSE_MENU_SCRIPT, MENU_SCRIPT, PAGE_LIB, SEND_SCRIPT, STOP_SCRIPT, UPLOAD_SCRIPT, pickScript, typeScript } from './gemini-page'
+import { ACCOUNT_SCRIPT, ATTACHED_SCRIPT, CLOSE_MENU_SCRIPT, MENU_SCRIPT, PAGE_LIB, SEND_SCRIPT, STATE_SCRIPT, STOP_SCRIPT, UPLOAD_SCRIPT, isFresh, nextScript, pace, pickScript, quietNeeded, readScript, typeScript, type PageState } from './gemini-page'
 
 export const GEMINI_URL = 'https://gemini.google.com/app'
 export const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
@@ -24,6 +24,8 @@ export interface GeminiPage {
   eval<T = unknown>(script: string): Promise<T>
   upload(trigger: string, files: string[]): Promise<void>
   dispose(): Promise<void>
+  /** false once the tab is gone (the user closed it, the browser quit): the next message opens another */
+  alive?(): boolean
 }
 
 /** The tool groups a chat can switch on (the browser, the PC) and the few things the loop needs from the app around it. */
@@ -55,19 +57,12 @@ export interface SeenAccount {
 
 export interface GeminiBrowser {
   open(key: string, url: string): Promise<GeminiPage>
+  /** whether a tab can open behind the user's back: the browser is there already and does not come to the front for it */
+  quiet?(): boolean
   /** the last model list read from the page, kept between runs: the only thing listing models looks at */
   catalog?: { read(): Catalog | undefined; write(c: Catalog): void }
   /** the last known sign-in, kept between runs: what a page shows without opening Gemini */
   account?: { read(): SeenAccount | undefined; write(a: SeenAccount): void }
-}
-
-interface PageState {
-  responses: number
-  busy: boolean
-  stop: boolean
-  markdown: string
-  composer: boolean
-  url: string
 }
 
 interface MenuRead {
@@ -91,10 +86,12 @@ export function parseMenu(menu: MenuRead): ModelOption[] {
   const efforts = effortIds(menu.levels?.length ?? 0)
   const models = (menu.models ?? []).filter((m) => !m.locked && m.title)
   const current = Math.max(0, models.findIndex((m) => m.selected))
+  const named = Boolean(menu.current) && models.some((m) => m.selected && m.note && menu.current!.startsWith(m.note))
   const level = menu.levels?.findIndex((l) => l.selected) ?? -1
   return models.map((m, i): ModelOption => {
     // the menu names a row by what it is for ("Fast answers") and gives the model under it ("3.6 Flash"), or the other way round: the row shows the model's name, the other line is its hover note
-    const swap = Boolean(m.note) && !/\d/.test(m.title) && /\d/.test(m.note)
+    // (a name without a number, "Helium", is known by the button of the menu, which shows the model that is on)
+    const swap = Boolean(m.note) && !/\d/.test(m.title) && (/\d/.test(m.note) || (named && !/\s/.test(m.note)))
     return {
     id: m.title, label: swap ? m.note : m.title, tip: (swap ? m.title : m.note) || undefined, isDefault: i === current, vision: true,
     ...(efforts.length ? { efforts, defaultEffort: efforts[level >= 0 ? level : Math.floor((efforts.length - 1) / 2)] } : {})
@@ -136,6 +133,14 @@ function keepCatalog(browser: GeminiBrowser, menu: MenuRead): void {
   if (models.length) browser.catalog?.write({ at: Date.now(), models })
 }
 
+/** the address of a chat that has begun, not the empty page a new one starts on */
+const CHAT_URL = /\/app\/[0-9a-f]+/i
+
+/** a tab opened ahead of a message that never came is closed again after this long */
+const UNUSED_MS = 10 * 60_000
+/** when an answer that is over is read again: the page loads what draws its first formula or code block only then, and redraws */
+const REREAD_MS = [700, 2000, 5000]
+
 const LOGIN_MESSAGE = (): string => tr("Nu ești conectat la Google în browserul Jolty. Deschide gemini.google.com acolo, conectează-te cu abonamentul tău și încearcă din nou.")
 
 export class GeminiWebSession implements EngineSession {
@@ -149,6 +154,8 @@ export class GeminiWebSession implements EngineSession {
   private stops = 0
   /** what the user wrote while Gemini worked: it goes with the next tool result, or right after the answer being written */
   private held: { text: string; images: Attachment[]; id?: string }[] = []
+  /** the page of this tab has shown its message box and, for a chat that goes on, what was said in it */
+  private settledIn = false
   /** the model and level the page is on, so a message only touches the menu when the chat's choice changed */
   private applied: { model?: string; effort?: string } = {}
   /** tool groups the model has been told about, so the instructions go once */
@@ -158,6 +165,14 @@ export class GeminiWebSession implements EngineSession {
   private site?: string
   private trusted = new Set<string>()
   private pending = new Map<string, { resolve: (d: PermissionDecision) => void; site?: string }>()
+  /** the tab being made ready while the user still writes */
+  private preparing?: Promise<boolean>
+  private unused?: ReturnType<typeof setTimeout>
+  /** ends the wait for the page at once when the user presses Stop */
+  private wake?: () => void
+  /** the press on the page's stop button: false when there was none yet */
+  private halting?: Promise<boolean>
+  private rereads = new Set<ReturnType<typeof setTimeout>>()
 
   constructor(readonly meta: SessionMeta, private profile: Profile, private host: EngineHost, private browser: GeminiBrowser, private tools?: GeminiTools) {
     this.key = `gemini-web-${meta.id}`
@@ -165,9 +180,22 @@ export class GeminiWebSession implements EngineSession {
 
   private async tab(): Promise<GeminiPage> {
     if (this.closed) throw new Error(tr("Conversația Gemini este închisă."))
-    if (this.page) return this.page
+    if (this.page) {
+      if (this.page.alive?.() !== false) return this.page
+      // the user closed the tab: what is left of it goes, and the chat comes back in a new one
+      const gone = this.page
+      this.page = undefined
+      await gone.dispose().catch(() => undefined)
+    }
     this.opening ??= this.browser.open(this.key, this.meta.engineSessionId || GEMINI_URL).then(async (page) => {
+      if (this.closed) {
+        await page.dispose().catch(() => undefined)
+        throw new Error(tr("Conversația Gemini este închisă."))
+      }
       this.page = page
+      this.settledIn = false
+      // a new conversation there has not been told about the tools
+      if (!this.meta.engineSessionId) this.announced.clear()
       this.applied = {}
       return page
     }).finally(() => {
@@ -176,22 +204,65 @@ export class GeminiWebSession implements EngineSession {
     return this.opening
   }
 
+  /**
+   * Opens the chat's page while the user writes the first message, so sending it does not wait for the page to load. Only when the
+   * browser is open already, the account is known to be signed in, and a tab opens without coming to the front. Tells the chat nothing.
+   */
+  prepare(): Promise<boolean> {
+    const seen = this.browser.account?.read()
+    if (this.closed || this.busy || (this.page && this.page.alive?.() !== false) || !this.browser.quiet?.() || seen?.profileId !== this.profile.id || !seen.loggedIn) return Promise.resolve(false)
+    this.preparing ??= (async () => {
+      try {
+        const page = await this.tab()
+        await this.ready(page)
+        await this.choose(page)
+        if (!this.busy) this.unused = setTimeout(() => void this.drop(), UNUSED_MS)
+        return true
+      } catch {
+        // the message itself will say what is wrong
+        await this.drop()
+        return false
+      } finally {
+        this.preparing = undefined
+      }
+    })()
+    return this.preparing
+  }
+
+  /** Closes the tab; the next message opens another. */
+  private async drop(): Promise<void> {
+    const page = this.page
+    this.page = undefined
+    await page?.dispose().catch(() => undefined)
+  }
+
   /** The page is ready when the message box is there; a sign-in page instead means the login is gone. */
   private async ready(page: GeminiPage): Promise<void> {
     await page.eval(PAGE_LIB)
-    for (let i = 0; i < 50; i++) {
+    const start = Date.now()
+    for (;;) {
       const a = await page.eval<{ composer: boolean; signIn: boolean; email?: string }>(ACCOUNT_SCRIPT)
       if (a.composer) {
         this.browser.account?.write({ profileId: this.profile.id, at: Date.now(), loggedIn: true, email: a.email || undefined })
-        return
-      }
-      if (a.signIn && i > 4) {
-        this.browser.account?.write({ profileId: this.profile.id, at: Date.now(), loggedIn: false })
         break
       }
-      await sleep(200)
+      const waited = Date.now() - start
+      if (a.signIn && waited > 1000) {
+        this.browser.account?.write({ profileId: this.profile.id, at: Date.now(), loggedIn: false })
+        throw new Error(LOGIN_MESSAGE())
+      }
+      if (waited > 10_000) throw new Error(LOGIN_MESSAGE())
+      await sleep(50)
     }
-    throw new Error(LOGIN_MESSAGE())
+    if (this.settledIn || !CHAT_URL.test(this.meta.engineSessionId ?? '')) return
+    // The message box of an old chat is there before the chat itself: an answer from before that arrives after the
+    // message was sent would be taken for the answer to it.
+    for (let i = 0; i < 160; i++) {
+      const st = await page.eval<PageState | null>(STATE_SCRIPT)
+      if (!st || st.responses > 0 || !CHAT_URL.test(st.url)) break
+      await sleep(50)
+    }
+    this.settledIn = true
   }
 
   /** Model and thinking level of the chat, put on the page before the message. */
@@ -210,16 +281,14 @@ export class GeminiWebSession implements EngineSession {
       if (model && model !== this.applied.model) {
         const row = menu.models?.find((m) => m.title === model && !m.locked)
         if (row) {
-          await page.eval(pickScript('model', row.id))
           // choosing a model closes the menu: opening it again shows the levels of the new model
-          await sleep(400)
-          if (effort) await page.eval(MENU_SCRIPT)
+          if (!row.selected && (await page.eval(pickScript('model', row.id))) !== 'taken') await sleep(400)
         }
       }
       if (effort && effort !== this.applied.effort) {
         const again = await page.eval<MenuRead>(MENU_SCRIPT)
         const index = effortIds(again.levels?.length ?? 0).indexOf(effort)
-        if (index >= 0) await page.eval(pickScript('level', index))
+        if (index >= 0 && !again.levels![index].selected) await page.eval(pickScript('level', index))
       }
     }
     await page.eval(CLOSE_MENU_SCRIPT)
@@ -229,12 +298,14 @@ export class GeminiWebSession implements EngineSession {
   private async attach(page: GeminiPage, items: Attachment[]): Promise<() => void> {
     const { dir, files } = writeFiles(items)
     try {
+      // files a stopped message left in the box are there already
+      const there = (await page.eval<{ count: number }>(ATTACHED_SCRIPT)).count
       await page.upload(UPLOAD_SCRIPT, files)
       // sending before the page has read the files would send the message without them
-      for (let i = 0; i < 1200; i++) {
+      for (const end = Date.now() + 300_000; Date.now() < end; ) {
         const a = await page.eval<{ count: number; loading: number }>(ATTACHED_SCRIPT)
-        if (a.count >= items.length && a.loading === 0) break
-        await sleep(250)
+        if (a.count >= there + items.length && a.loading === 0) break
+        await sleep(80)
       }
     } catch (e) {
       fs.rmSync(dir, { recursive: true, force: true })
@@ -266,6 +337,8 @@ export class GeminiWebSession implements EngineSession {
     this.cancelled = false
     this.host.emit({ type: 'status', sessionId: this.meta.id, status: 'running' })
     try {
+      await this.preparing
+      clearTimeout(this.unused)
       const page = await this.tab()
       await this.ready(page)
       await this.choose(page)
@@ -339,16 +412,31 @@ export class GeminiWebSession implements EngineSession {
     let cleanup: (() => void) | undefined
     try {
       if (files.length) cleanup = await this.attach(page, files)
-      const before = (await page.eval<PageState>('window.__joltyGemini.state()')).responses
-      const typed = await page.eval<{ ok: boolean; why?: string }>(typeScript(text))
+      const before = await page.eval<PageState>(STATE_SCRIPT)
+      const typed = await page.eval<{ ok: boolean; why?: string; quick?: boolean }>(typeScript(text))
       if (!typed.ok) throw new Error(typed.why || 'no message box')
       let sent = false
-      for (let i = 0; i < 60 && !sent; i++) {
-        await sleep(i ? 150 : 300)
+      for (let i = 0; i < (typed.quick ? 300 : 60) && !sent; i++) {
+        // the old page needs a moment after typing before its button means it
+        if (!typed.quick) await sleep(i ? 150 : 300)
+        else if (i) await sleep(30)
+        if (this.cancelled) {
+          // stopped before it went out: it goes along with the next message, as its files do, which are in the box
+          this.held.unshift({ text, images: [] })
+          return ''
+        }
         sent = (await page.eval<{ ok: boolean }>(SEND_SCRIPT)).ok
       }
       if (!sent) throw new Error(tr("Gemini nu a primit mesajul (butonul de trimitere nu s-a activat)."))
-      return await this.follow(page, before, owner)
+      const at = Date.now()
+      const raw = await this.follow(page, before, owner)
+      // Stop pressed as the message left found no stop button yet: Gemini would go on writing for nobody
+      while (this.cancelled && !this.closed && Date.now() - at < 1500) {
+        if (await this.halting) break
+        await sleep(50)
+        this.halting = page.eval<boolean>(STOP_SCRIPT).catch(() => true)
+      }
+      return raw
     } finally {
       cleanup?.()
     }
@@ -397,48 +485,89 @@ export class GeminiWebSession implements EngineSession {
   }
 
   /** Reads the new answer while it grows, shows it (without the tool block), and returns the final markdown. */
-  private async follow(page: GeminiPage, before: number, owner?: (name: string) => ToolSet | undefined): Promise<string> {
+  private async follow(page: GeminiPage, before: PageState, owner?: (name: string) => ToolSet | undefined): Promise<string> {
     const id = randomUUID()
-    const started = Date.now()
+    let started = Date.now()
+    const stopped = new Promise<undefined>((r) => (this.wake = () => r(undefined)))
     let shown = ''
     let raw = ''
     let changed = Date.now()
-    let seen = ''
-    let last: PageState | undefined
+    let last: PageState
+    let version = -1
+    let wait = 500
+    let lost = 0
     for (;;) {
       if (this.cancelled || this.closed) return raw
-      const st = await page.eval<PageState>('window.__joltyGemini.state()')
+      // the page answers as soon as something on it changes, so words show when they are written and the end is seen when it comes
+      const st = await Promise.race([page.eval<PageState | null>(nextScript(version, wait)), stopped])
+      if (this.cancelled || this.closed) return raw
+      if (!st) {
+        // the page was loaded again (it does that itself after an update): it shows the same chat once it is back
+        lost ||= Date.now()
+        if (Date.now() - lost > 90_000) throw new Error(tr("Gemini nu a răspuns în 90 de secunde. Verifică fereastra browserului Jolty."))
+        await page.eval(PAGE_LIB)
+        version = -1
+        // its answers take a moment to be back
+        started = Date.now()
+        await sleep(200)
+        continue
+      }
       last = st
-      if (st.responses > before) {
-        raw = st.markdown
+      lost = 0
+      version = st.version ?? -1
+      wait = 500
+      if (isFresh(st, before)) {
         // the quiet time runs from the last change of the whole reply, also while a tool block (not shown) grows
-        if (raw !== seen) {
-          seen = raw
+        if (st.markdown !== raw) {
+          raw = st.markdown
           changed = Date.now()
         }
-        const visible = owner ? splitReply(raw, (n) => Boolean(owner(n))).text : raw
+        const reply = owner ? splitReply(raw, (n) => Boolean(owner(n))) : { text: raw }
+        const visible = reply.text
         if (visible !== shown) {
           if (visible.startsWith(shown) && visible.length > shown.length) this.host.emit({ type: 'delta', sessionId: this.meta.id, itemId: id, kind: 'assistant', delta: visible.slice(shown.length) })
           // a rewrite of earlier text is not streamed: the final item below replaces what was shown
           shown = visible
-          changed = Date.now()
         }
-        // The stop button is the sign that Gemini is still writing. The page's aria-busy can stay "true" after the answer is
-        // done (seen on gemini.google.com, Nov 2026), which kept the chat running for ever: it only makes the wait longer.
-        const quiet = Date.now() - changed
-        if (!st.stop && quiet > (st.busy ? 3500 : 900) && (raw.trim() || quiet > 8000)) break
+        // a whole tool block is there to be run; formulas and code may still be redrawn, plain words are not
+        const settled = reply.call ? 150 : /[`$\\]/.test(raw) ? 900 : 250
+        const left = quietNeeded(st, 900, 3500, settled) - (Date.now() - changed)
+        if (left <= 0) break
+        wait = Math.min(500, left)
       } else if (Date.now() - started > 90000) {
         throw new Error(tr("Gemini nu a răspuns în 90 de secunde. Verifică fereastra browserului Jolty."))
       }
-      await sleep(250)
+      const nap = Math.min(pace(raw.length), wait)
+      await sleep(nap)
+      wait = Math.max(1, wait - nap)
     }
-    if (shown) this.host.emit({ type: 'item', sessionId: this.meta.id, item: { kind: 'assistant', id, text: shown } as ChatItem })
+    if (shown) {
+      this.host.emit({ type: 'item', sessionId: this.meta.id, item: { kind: 'assistant', id, text: shown } as ChatItem })
+      if (last.status === 'settled' && last.id) this.reread(page, last.id, id, raw, owner)
+    }
     // the address of the chat on gemini.google.com is what brings the conversation back after a restart
-    if (last && /\/app\/[0-9a-f]+/i.test(last.url) && this.meta.engineSessionId !== last.url) {
+    if (CHAT_URL.test(last.url) && this.meta.engineSessionId !== last.url) {
       this.meta.engineSessionId = last.url
       this.host.emit({ type: 'meta', sessionId: this.meta.id, meta: this.meta })
     }
     return raw
+  }
+
+  /** Looks at a finished answer a few more times, while the chat already goes on: a formula drawn late takes the place of its bare letters. */
+  private reread(page: GeminiPage, turn: string, itemId: string, raw: string, owner?: (name: string) => ToolSet | undefined): void {
+    for (const ms of REREAD_MS) {
+      const timer = setTimeout(() => {
+        this.rereads.delete(timer)
+        if (this.closed || this.page !== page) return
+        void page.eval<string>(readScript(turn)).then((now) => {
+          if (typeof now !== 'string' || !now.trim() || now === raw || this.closed) return
+          raw = now
+          const text = owner ? splitReply(now, (n) => Boolean(owner(n))).text : now
+          if (text) this.host.emit({ type: 'item', sessionId: this.meta.id, item: { kind: 'assistant', id: itemId, text } as ChatItem, late: true })
+        }).catch(() => undefined)
+      }, ms)
+      this.rereads.add(timer)
+    }
   }
 
   private denyAll(): void {
@@ -456,9 +585,11 @@ export class GeminiWebSession implements EngineSession {
   async interrupt(): Promise<void> {
     this.stops++
     this.cancelled = true
+    this.wake?.()
     this.denyAll()
     this.tools?.interrupt?.(this.meta.id)
-    if (this.page) await this.page.eval(STOP_SCRIPT).catch(() => undefined)
+    this.halting = this.page?.eval<boolean>(STOP_SCRIPT).catch(() => true)
+    await this.halting
   }
 
   async setModel(model: string): Promise<void> {
@@ -501,6 +632,9 @@ export class GeminiWebSession implements EngineSession {
 
   async close(): Promise<void> {
     this.closed = true
+    clearTimeout(this.unused)
+    for (const t of this.rereads) clearTimeout(t)
+    this.rereads.clear()
     await this.interrupt()
     const page = this.page
     this.page = undefined

@@ -9,7 +9,7 @@ import { bindJoltyTools, handleJoltyTools, JOLTY_READ_TOOLS, JOLTY_TOOLS_PROMPT,
 import type { GeminiBrowser, GeminiPage } from '../src/main/engines/gemini-web'
 import { GeminiWebDriver } from '../src/main/engines/gemini-web'
 import { geminiOnce } from '../src/main/engines/gemini-once'
-import { ACCOUNT_SCRIPT, ATTACHED_SCRIPT, CLOSE_MENU_SCRIPT, MENU_SCRIPT, PAGE_LIB, SEND_SCRIPT, UPLOAD_SCRIPT, pickScript } from '../src/main/engines/gemini-page'
+import { ACCOUNT_SCRIPT, ATTACHED_SCRIPT, CLOSE_MENU_SCRIPT, MENU_SCRIPT, PAGE_LIB, SEND_SCRIPT, STATE_SCRIPT, UPLOAD_SCRIPT, pickScript } from '../src/main/engines/gemini-page'
 
 const abs = (...p: string[]): string => path.resolve(os.tmpdir(), ...p)
 
@@ -157,7 +157,7 @@ function fakeOnce(opts: { states: object[]; account?: object }): { page: GeminiP
         sent = true
         return { ok: true } as T
       }
-      if (script === 'window.__joltyGemini.state()') return (sent ? opts.states[Math.min(at++, opts.states.length - 1)] : { responses: 1, busy: false, stop: false, markdown: '' }) as T
+      if (script === STATE_SCRIPT || script.includes('__joltyGemini.next(')) return (sent ? opts.states[Math.min(at++, opts.states.length - 1)] : { responses: 1, busy: false, stop: false, markdown: '' }) as T
       if (script === pickScript('model', 'bard-mode-option-c')) {
         calls.push('pick:3.1 Pro')
         return true as T

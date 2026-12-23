@@ -586,6 +586,12 @@ export class Jolty {
       if (!afterStop(e, (id) => this.transcript(e.sessionId).find((x) => x.id === id))) return
       if (e.type === 'status') this.stopped.delete(e.sessionId)
     }
+    if (e.type === 'item' && e.late) {
+      // the chat may have gone back to before this answer; the mark of its turn stays on it
+      const old = this.transcript(e.sessionId).find((x) => x.id === e.item.id)
+      if (old?.kind !== 'assistant' || e.item.kind !== 'assistant') return
+      if (old.turn) e.item.turn = old.turn
+    }
     if (e.type === 'status') {
       this.announced.delete(e.sessionId)
       if (e.status === 'running') {
@@ -1147,6 +1153,14 @@ export class Jolty {
     if (!s?.compactAhead || !meta || meta.temporary || meta.sideOf || meta.parentId || meta.scheduled || meta.archived) return false
     if (this.busy.has(sessionId) || this.handing.has(sessionId) || this.announced.has(sessionId) || store.loadSettings().compactAhead === false) return false
     return s.compactAhead()
+  }
+
+  /** The user writes in a chat: its engine opens what the message would wait for (Gemini: the page). Never more than a head start: nothing is told or sent. */
+  async prepare(sessionId: string): Promise<boolean> {
+    const meta = this.findMeta(sessionId)
+    // the other engines have nothing to open, and are not started for it
+    if (meta?.engine !== 'gemini' || meta.archived || this.busy.has(sessionId) || this.announced.has(sessionId)) return false
+    return (await this.liveSession(sessionId).prepare?.()) ?? false
   }
 
   /** Going back, forking or switching works on the conversation as it is: a compaction started ahead ends first and leaves it whole. */

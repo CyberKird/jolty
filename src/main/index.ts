@@ -335,6 +335,7 @@ function registerIpc(): void {
   handle('sessions:setPermissionMode', (id: string, mode) => jolty.setPermissionMode(id, mode as never))
   handle('sessions:compact', (id: string) => jolty.compact(id))
   handle('sessions:compactAhead', (id: string) => jolty.compactAhead(String(id)))
+  handle('sessions:prepare', (id: string) => jolty.prepare(String(id)))
   handle('sessions:compactAndWait', (id: string) => jolty.compactAndWait(String(id)))
   handle('sessions:rewind', (id: string, itemId: string, dryRun?: boolean) => jolty.rewind(id, String(itemId), dryRun === true))
   handle('sessions:branchPreview', (id: string, itemId: string) => jolty.branchPreview(String(id), String(itemId)))
