@@ -46,10 +46,11 @@ const until = async (fn, what, ms = 60000) => {
   check(false, `timed out: ${what}`)
   return false
 }
-let app, win
+let app, win, proc
 const start = async () => {
   app = await electron.launch({ args: [path.resolve('out/main/index.js'), '--user-data-dir=' + path.join(root, 'electron')], env, timeout: 60000 })
-  console.log('electron pid', app.process().pid)
+  proc = app.process()
+  console.log('electron pid', proc.pid)
   win = await app.firstWindow()
   await app.evaluate(({ BrowserWindow, ipcMain }, models) => {
     BrowserWindow.getAllWindows()[0].setPosition(-6000, 100)
@@ -80,7 +81,7 @@ const say = async (text) => {
 }
 const pickModel = async (label) => {
   await win.locator('.picker-model .picker-btn').click()
-  await win.locator('.picker-opt', { hasText: label }).click()
+  await win.locator('.picker-group', { hasText: 'Mock' }).locator('.picker-opt', { hasText: label }).click()
   await pause(500)
 }
 const use = (args) => `RUN_MCP=mcp__jolty__project_folder MCP_ARGS=${JSON.stringify(args)}`
@@ -232,8 +233,8 @@ try {
   const no = await win.evaluate(() => window.jolty.sessions.start({ profileId: 'mock', cwd: '', autoProject: true, permissionMode: 'autoEdit' }).then(() => '', (e) => String(e)))
   check(no !== '', 'and the main process holds to it')
   await win.evaluate(() => window.jolty.app.saveSettings({ askEffort: true, autoProject: true }))
-  await win.keyboard.press('Control+,')
-  await win.locator('.page-tab', { hasText: /models/i }).click()
+  await win.locator('.nav-item', { hasText: 'Settings' }).click()
+  await win.locator('[role=tab]', { hasText: /models/i }).click()
   await pause(500)
   await sig('settings')
   check((await win.locator('.settings-pane').innerText()).includes(general), 'Settings shows where the general folder is')
@@ -250,7 +251,7 @@ try {
   await win?.screenshot({ path: path.join(shots, 'error.png') }).catch(() => undefined)
 } finally {
   await Promise.race([app?.close().catch(() => undefined), pause(10000)])
-  if (app && app.process().exitCode === null) app.process().kill()
+  if (proc && proc.exitCode === null) proc.kill()
   mock.kill()
 }
 console.log(failed ? `${failed} FAILED` : 'all passed', '| shots in', shots, '| run in', root)

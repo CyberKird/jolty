@@ -11,7 +11,6 @@ import type { ChatEvent } from '../src/shared/types'
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'jolty-projeng-'))
 process.env.JOLTY_DATA_DIR = path.join(root, 'data')
-process.env.USERPROFILE = process.env.HOME = path.join(root, 'home')
 for (const d of ['data', 'home']) fs.mkdirSync(path.join(root, d))
 process.env.JOLTY_CLAUDE_JSON = path.join(root, 'no-connectors.json')
 fs.writeFileSync(process.env.JOLTY_CLAUDE_JSON, '{}')
@@ -19,8 +18,14 @@ fs.writeFileSync(process.env.JOLTY_CLAUDE_JSON, '{}')
 const events: ChatEvent[] = []
 const mocks: ChildProcess[] = []
 let failures = 0
+// Electron on Windows loses what it prints when its output is piped: LOG=<file> keeps it
+const keep = process.env.LOG && path.resolve(process.env.LOG)
+const print = (line: string): void => {
+  console.log(line)
+  if (keep) fs.appendFileSync(keep, line + '\n')
+}
 const check = (ok: boolean, what: string): void => {
-  console.log(`${ok ? 'PASS' : 'FAIL'}  ${what}`)
+  print(`${ok ? 'PASS' : 'FAIL'}  ${what}`)
   if (!ok) failures++
 }
 const pause = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
@@ -33,6 +38,8 @@ const freePort = (): Promise<number> =>
   })
 
 app.whenReady().then(async () => {
+  // not before Electron is up: it does not start in a home that has no profile folders
+  process.env.USERPROFILE = process.env.HOME = path.join(root, 'home')
   const { Jolty } = await import('../src/main/jolty')
   const { nativeBrowser } = await import('../src/main/jbrowser/native')
   const store = await import('../src/main/store')
@@ -112,16 +119,16 @@ app.whenReady().then(async () => {
     check(jolty.history(o.id).some((i) => i.kind === 'assistant') && get(o.id).cwd === general, 'OpenCode: answers from the general folder')
 
     // the setup helper works in the same general folder; switched off, in ~/Jolty as before
-    const helper = await jolty.startSetupHelper(codex, 'mock-model')
+    const helper = await jolty.startSetupHelper(open.id, undefined)
     check(helper.cwd === general && helper.engineCwd === general, 'the setup helper starts in the general folder')
     store.saveSettings({ autoProject: false })
-    const old = await jolty.startSetupHelper(codex, 'mock-model')
+    const old = await jolty.startSetupHelper(open.id, undefined)
     check(old.cwd === path.join(os.homedir(), 'Jolty') && old.engineCwd === undefined, `switched off: where it always worked (${old.cwd})`)
     await pause(1500)
   } catch (e) {
     check(false, e instanceof Error ? e.stack || e.message : String(e))
   }
-  console.log(failures ? `\n${failures} FAILED` : '\nALL PASSED')
+  print(failures ? `\n${failures} FAILED` : '\nALL PASSED')
   await jolty.shutdown()
   await nativeBrowser.stop?.()
   for (const m of mocks) m.kill()

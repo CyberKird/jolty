@@ -1127,9 +1127,9 @@ export function NewChat() {
   const [temporary, setTemporary] = useState(false)
   const [cwd, setCwd] = useState<string>()
   // no folder chosen: the chat starts in the general Jolty folder and its model picks the project (main/projects.ts)
-  const [autoOn, setAutoOn] = useState(false)
-  const auto = autoOn && !cwd
   const choices = useEffortChoices()
+  const autoOn = Boolean(choices) && choices?.autoProject !== false
+  const auto = autoOn && !cwd
   const [seed, setSeed] = useState<string>()
   const groups = useAllModels(profiles)
   const [lastModels, setLastModels] = useState<AppSettings['lastModels']>()
@@ -1148,7 +1148,6 @@ export function NewChat() {
   useEffect(() => {
     void api.app.settings().then((s) => {
       setCwd(s.lastCwd || undefined)
-      setAutoOn(s.autoProject !== false)
       setLastModels(s.lastModels)
       setLastComposer(s.lastComposer)
       setSettingsRead(true)
