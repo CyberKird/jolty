@@ -141,6 +141,16 @@ export interface Attachment {
   size?: number
 }
 
+/** How big a conversation was after its last call to the model, and how long the provider keeps it cached (shared/resume-cost.ts). */
+export interface ChatContext {
+  used: number
+  window?: number
+  /** when that call ended (ms) */
+  at: number
+  /** how long the prompt cache lives (ms), as the engine reports it; missing where it says nothing */
+  ttl?: number
+}
+
 export interface SessionMeta {
   id: string
   profileId: string
@@ -173,6 +183,12 @@ export interface SessionMeta {
   handoffFrom?: string
   /** moved here but not sent yet: the history goes out with the user's first message */
   handoffPending?: boolean
+  /** a new chat that points at this earlier one (which stays as it is): its first message carries a brief of it, built on this PC */
+  refFrom?: string
+  /** the last known size of the conversation and when it was read; kept so a chat opened days later still knows it */
+  ctx?: ChatContext
+  /** what the person answered when asked about resuming this big old chat: never ask here again, or go on (and when) */
+  resumeAsk?: { muted?: boolean; continuedAt?: number }
   /** `computer` was taken over from the lead session: its questions follow the lead's permission mode when that one is stricter */
   computerFromLead?: boolean
   /** the lead session that started this one with start_session */
@@ -362,7 +378,7 @@ export type ChatEvent =
   /** output tokens the running turn has produced so far, as the engine reports them (Claude: at the end of each model message; Codex: with its token updates) */
   | { type: 'turnOut'; sessionId: string; out: number }
   /** how full the model's context window is after the last request */
-  | { type: 'context'; sessionId: string; used: number; window?: number }
+  | { type: 'context'; sessionId: string; used: number; window?: number; /** when the call behind it ended (now, when missing) */ at?: number; /** the cache's lifetime, when the engine says it */ ttl?: number }
   /** a conversation is being compacted (active) or just was (before and after are context tokens when the engine says) */
   | ({ type: 'compacting'; sessionId: string } & CompactEvent)
   /** where a message of the user is: Jolty has it, it waits for the running turn to take it, or the model has it */
@@ -498,6 +514,10 @@ export interface AppSettings {
   modelEfforts?: Record<string, string>
   /** the first message to a model asks for its thinking level; on unless false */
   askEffort?: boolean
+  /** before a message to a big chat whose cache has expired, the box offers a new chat that points at it; on unless false */
+  costlyChats?: boolean
+  /** from how many tokens; COSTLY_TOKENS when unset */
+  costlyChatTokens?: number
   /** the permission mode, Browser and Computer switches as the user left them: a new chat opens on them (set in the bar of a new chat or of an open one) */
   /** the browser tabs Jolty opened for a chat close when the chat is done with them; on unless false */
   browserAutoClose?: boolean
@@ -777,6 +797,10 @@ export interface JoltyApi {
     /** `answers`: for a question card, the answer to each question, keyed by the question text */
     respond(sessionId: string, requestId: string, decision: PermissionDecision, answers?: Record<string, string>): Promise<void>
     handoff(sessionId: string, targetProfileId: string, model?: string, effort?: string, fresh?: boolean): Promise<SessionMeta>
+    /** a new chat, set up like this one, whose first message carries a short brief of it and where to read the rest; no model is asked for anything */
+    continueFresh(sessionId: string): Promise<SessionMeta>
+    /** the answer to "this chat is expensive to resume": go on here this time, or do not ask here again */
+    resumeChoice(sessionId: string, choice: 'continue' | 'mute'): Promise<void>
     /** a read-only review of the current changes by a model from the other family */
     review(sessionId: string): Promise<void>
     /** the composer text rewritten clearer by the cheapest model there is, in the same language; `question` instead of `text` when it cannot tell what the message is about; rejects when it fails */
