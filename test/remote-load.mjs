@@ -31,7 +31,7 @@ fs.writeFileSync(path.join(data, 'profiles.json'), JSON.stringify([{ id: 'p1', n
 const sessions = [{ id: 's1', profileId: 'p1', engine: 'claude', cwd: data, title: 'Big chat', permissionMode: 'ask', createdAt: 1, updatedAt: 1000 }]
 for (let i = 0; i < 60; i++) sessions.push({ id: `o${i}`, profileId: 'p1', engine: 'claude', cwd: data, title: `Older ${i}`, permissionMode: 'ask', createdAt: 1, updatedAt: 500 - i })
 fs.writeFileSync(path.join(data, 'sessions.json'), JSON.stringify(sessions))
-fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: 'en', lastCwd: data }))
+fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: 'en', newChatFolder: 'last', lastCwd: data }))
 fs.writeFileSync(path.join(data, 'remote.json'), JSON.stringify({ enabled: true, port: PORT, devices: [] }))
 fs.mkdirSync(path.join(data, 'transcripts'))
 const items = []

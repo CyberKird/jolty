@@ -13,7 +13,7 @@ fs.mkdirSync(data, { recursive: true })
 const project = fs.mkdtempSync(path.join(os.tmpdir(), 'jolty-plan-'))
 fs.writeFileSync(path.join(data, 'profiles.json'), JSON.stringify([{ id: 'mock', name: 'DeepSeek (test)', engine: 'claude', auth: 'endpoint', isDefaultDir: true, baseUrl: process.env.MOCK_ANTHROPIC || 'http://127.0.0.1:8766', models: ['mock-model'], vision: false, color: '#e0a23b' }]))
 fs.writeFileSync(path.join(data, 'secrets.json'), JSON.stringify({ mock: { enc: false, value: 'sk-mock' } }))
-fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ lastCwd: project, lastProfileId: 'mock' }))
+fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ newChatFolder: 'last', lastCwd: project, lastProfileId: 'mock' }))
 
 const fails = []
 const check = (ok, what) => {

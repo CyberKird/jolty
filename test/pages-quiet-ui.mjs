@@ -8,7 +8,7 @@ import { _electron as electron } from 'playwright-core'
 
 const data = fs.mkdtempSync(path.join(os.tmpdir(), 'jolty-quiet-'))
 fs.writeFileSync(path.join(data, 'profiles.json'), JSON.stringify([{ id: 'g1', name: 'Gemini', engine: 'gemini', auth: 'existing', isDefaultDir: true, color: '#6c8cff' }]))
-fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: 'en', lastCwd: data, mascot: false, lowPower: 'off' }))
+fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: 'en', newChatFolder: 'last', lastCwd: data, mascot: false, lowPower: 'off' }))
 // an installed extension: the old status check would go on to start the browser
 fs.cpSync('browser-extension', path.join(data, 'browser-extension'), { recursive: true })
 const env = { ...process.env, JOLTY_TEST: '1', JOLTY_DATA_DIR: data }

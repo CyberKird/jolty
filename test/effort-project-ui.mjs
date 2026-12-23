@@ -16,7 +16,7 @@ for (const d of [data, byHand, shots, path.join(root, 'home'), path.join(root, '
 const write = (f, v) => fs.writeFileSync(path.join(data, f), JSON.stringify(v))
 write('profiles.json', [{ id: 'mock', name: 'Mock', engine: 'claude', auth: 'endpoint', isDefaultDir: true, baseUrl: `http://127.0.0.1:${port}`, models: ['five', 'three', 'plain'], vision: false, color: '#e0a23b' }])
 write('secrets.json', { mock: { enc: false, value: 'sk-mock' } })
-write('settings.json', { language: 'en', lastProfileId: 'mock', mascot: false, lowPower: 'off', learningLoop: false })
+write('settings.json', { language: 'en', lastProfileId: 'mock', lastCwd: byHand, mascot: false, lowPower: 'off', learningLoop: false })
 const MODELS = [
   { id: 'five', label: 'Five levels', isDefault: true, efforts: ['low', 'medium', 'high', 'xhigh', 'max'] },
   { id: 'three', label: 'Three levels', efforts: ['low', 'medium', 'high'], defaultEffort: 'medium' },
@@ -90,7 +90,7 @@ const asking = () => win.locator('.effort-ask').count()
 try {
   await start()
   // ---- the first chat ever: no project chosen, no level chosen
-  check(/picks or creates the project/.test(await win.locator('.welcome .context').innerText()), 'the new chat says the model picks the project')
+  check(/picks or creates the project/.test(await win.locator('.welcome .context').innerText()), 'the new chat is on the automatic project, though a folder was chosen before')
   check(!fs.existsSync(general), 'the general folder is not made before a chat needs it')
   check((await asking()) === 1, 'the level is asked')
   check((await win.locator('.ea-chip').allInnerTexts()).join().toLowerCase() === 'auto,low,medium,high,xhigh,max', 'one button per level, and auto')
@@ -202,16 +202,27 @@ try {
   await pause(400)
   check(/chosen-by-hand/.test(await win.locator('.welcome .context').innerText()), 'one click and the dialog still choose a folder')
   await sig('folder-by-hand')
+  await win.locator('.nav-item', { hasText: 'Settings' }).click()
+  await win.waitForSelector('.settings-pane')
+  await newChat()
+  check(/chosen-by-hand/.test(await win.locator('.welcome .context').innerText()), 'the choice stays with the chat being written through a look at another page')
   await say('plain question')
   s = sessions()[0]
   check(s.cwd === byHand && s.engineCwd === undefined, 'the chat works in the chosen folder')
   check(s.model === 'three' && s.effort === 'low', 'on the model and level last used')
   check(!requests().at(-1).all_text.includes('general folder'), 'and hears nothing about projects')
   await newChat()
-  check((await win.locator('.auto-cwd').count()) === 1, 'the chosen folder stays, the automatic one is one click away')
+  check(/picks or creates/.test(await win.locator('.welcome .context').innerText()), 'the next new chat is automatic again')
+  await win.locator('.cwd-btn').click()
+  await pause(300)
   await win.locator('.auto-cwd').click()
   await pause(300)
-  check(json('settings.json').lastCwd === '' && /picks or creates/.test(await win.locator('.welcome .context').innerText()), 'back to automatic')
+  check(json('settings.json').lastCwd === byHand && /picks or creates/.test(await win.locator('.welcome .context').innerText()), 'back to automatic is one click, and the last folder is not forgotten')
+  await win.evaluate(() => window.jolty.app.saveSettings({ newChatFolder: 'last' }))
+  await pause(400)
+  check(/chosen-by-hand/.test(await win.locator('.welcome .context').innerText()) && (await win.locator('.auto-cwd').count()) === 1, 'set to the last folder: new chats open on it, as before')
+  await win.evaluate(() => window.jolty.app.saveSettings({ newChatFolder: 'auto' }))
+  await pause(400)
 
   // ---- sessions nobody watches never wait for an answer
   await win.evaluate(() => window.jolty.app.saveSettings({ modelEfforts: {} }))
@@ -229,7 +240,7 @@ try {
   await win.evaluate(() => window.jolty.app.saveSettings({ askEffort: false, autoProject: false }))
   await newChat()
   check((await asking()) === 0, 'asking switched off: nothing asked')
-  check(/Choose the project folder first|project folder/i.test(await win.locator('.welcome .context').innerText()) && !/picks or creates/.test(await win.locator('.welcome .context').innerText()), 'automatic project switched off: a folder is asked for, as before')
+  check(/chosen-by-hand/.test(await win.locator('.welcome .context').innerText()) && (await win.locator('.auto-cwd').count()) === 0, 'automatic project switched off: the last folder, as before')
   const no = await win.evaluate(() => window.jolty.sessions.start({ profileId: 'mock', cwd: '', autoProject: true, permissionMode: 'autoEdit' }).then(() => '', (e) => String(e)))
   check(no !== '', 'and the main process holds to it')
   await win.evaluate(() => window.jolty.app.saveSettings({ askEffort: true, autoProject: true }))

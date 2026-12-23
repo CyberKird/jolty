@@ -2101,5 +2101,8 @@
  "O conversație fără folder ales lucrează în folderul Jolty: modelul folosește un proiect potrivit de acolo sau creează unul nou, iar conversația apare la acel proiect. Debifat, Jolty îți cere întâi un folder.": "Percakapan tanpa folder pilihan bekerja di folder Jolty: model memakai proyek yang cocok di sana atau membuat yang baru, dan percakapan muncul di bawah proyek itu. Jika tidak dicentang, Jolty meminta folder terlebih dahulu.",
  "Alege unde stau proiectele noi. Cele de acum rămân unde sunt.": "Pilih tempat proyek baru disimpan. Proyek yang sudah ada tetap di tempatnya.",
  "Schimbă folderul": "Ubah folder",
- "Înapoi la folderul implicit": "Kembali ke folder bawaan"
+ "Înapoi la folderul implicit": "Kembali ke folder bawaan",
+ "O conversație nouă pornește pe": "Percakapan baru dibuka di",
+ "Ultimul folder ales": "Folder yang terakhir dipilih",
+ "Oricum ai lăsa aici, poți alege alt folder pentru o conversație din caseta de mesaj": "Apa pun pengaturan ini, Anda dapat memilih folder lain untuk satu percakapan dari kotak pesan"
 }

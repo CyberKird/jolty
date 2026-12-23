@@ -36,7 +36,7 @@ const chats = [
   ['s3', 'Idei pentru video']
 ]
 fs.writeFileSync(path.join(A.data, 'sessions.json'), JSON.stringify(chats.map(([id, title], i) => ({ id, profileId: 'p1', engine: 'claude', cwd: project, title, permissionMode: 'ask', createdAt: 1000 + i, updatedAt: Date.now() - i * 60000 }))))
-fs.writeFileSync(path.join(A.data, 'settings.json'), JSON.stringify({ language: 'ro', lastCwd: project, lastProfileId: 'p1', theme: 'frost' }))
+fs.writeFileSync(path.join(A.data, 'settings.json'), JSON.stringify({ language: 'ro', newChatFolder: 'last', lastCwd: project, lastProfileId: 'p1', theme: 'frost' }))
 fs.mkdirSync(path.join(A.data, 'transcripts'))
 for (const [id, title] of chats) fs.writeFileSync(path.join(A.data, 'transcripts', `${id}.json`), JSON.stringify([{ kind: 'user', id: 'u1', text: title }, { kind: 'assistant', id: 'a1', text: `Răspuns despre ${title.toLowerCase()}.`.repeat(40) }]))
 fs.mkdirSync(path.join(A.data, 'ledgers'))

@@ -2110,5 +2110,8 @@
  "O conversație fără folder ales lucrează în folderul Jolty: modelul folosește un proiect potrivit de acolo sau creează unul nou, iar conversația apare la acel proiect. Debifat, Jolty îți cere întâi un folder.": "A chat with no folder chosen works in the Jolty folder: the model uses a project there that fits or creates a new one, and the chat shows under that project. Unchecked, Jolty asks you for a folder first.",
  "Alege unde stau proiectele noi. Cele de acum rămân unde sunt.": "Choose where new projects go. The ones you have stay where they are.",
  "Schimbă folderul": "Change folder",
- "Înapoi la folderul implicit": "Back to the default folder"
+ "Înapoi la folderul implicit": "Back to the default folder",
+ "O conversație nouă pornește pe": "A new chat opens on",
+ "Ultimul folder ales": "The last chosen folder",
+ "Oricum ai lăsa aici, poți alege alt folder pentru o conversație din caseta de mesaj": "Whatever you set here, you can choose another folder for one chat from the message box"
 }

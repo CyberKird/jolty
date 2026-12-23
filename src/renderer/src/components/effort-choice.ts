@@ -4,14 +4,14 @@ import { effortKey } from '@shared/effort-choice'
 import type { AppSettings, EngineKind } from '@shared/types'
 import { api } from '../store'
 
-type Choices = Pick<AppSettings, 'askEffort' | 'modelEfforts' | 'autoProject'>
+type Choices = Pick<AppSettings, 'askEffort' | 'modelEfforts' | 'autoProject' | 'newChatFolder'>
 let now: Choices | undefined
 const waiting = new Set<() => void>()
 const set = (next: Choices): void => {
   now = next
   for (const w of waiting) w()
 }
-const read = (): void => void api.app.settings().then((s) => set({ askEffort: s.askEffort, modelEfforts: s.modelEfforts, autoProject: s.autoProject })).catch(() => undefined)
+const read = (): void => void api.app.settings().then((s) => set({ askEffort: s.askEffort, modelEfforts: s.modelEfforts, autoProject: s.autoProject, newChatFolder: s.newChatFolder })).catch(() => undefined)
 
 function subscribe(cb: () => void): () => void {
   // the first box on screen reads the settings; a change made anywhere (Settings, a phone) comes with the event

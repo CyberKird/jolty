@@ -19,7 +19,7 @@ for (const lang of LANGS) {
   const data = fs.mkdtempSync(path.join(os.tmpdir(), 'jolty-layout-'))
   fs.writeFileSync(path.join(data, 'profiles.json'), JSON.stringify([{ id: 'p1', name: 'Tools', engine: 'claude', auth: 'subscription', color: '#d97757' }]))
   fs.writeFileSync(path.join(data, 'sessions.json'), JSON.stringify([{ id: 's1', profileId: 'p1', engine: 'claude', cwd: data, title: long, permissionMode: 'ask', createdAt: 1, updatedAt: 100 }, ...Array.from({ length: 5 }, (_, i) => ({ id: `o${i}`, profileId: 'p1', engine: 'claude', cwd: data, title: `${long} ${i}`, permissionMode: 'ask', createdAt: 1, updatedAt: 50 - i }))]))
-  fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: lang, lastCwd: data }))
+  fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: lang, newChatFolder: 'last', lastCwd: data }))
   const env = { ...process.env, JOLTY_TEST: '1', JOLTY_DATA_DIR: data }
   delete env.ELECTRON_RUN_AS_NODE
   const app = await electron.launch({ args: [path.resolve('out/main/index.js'), '--user-data-dir=' + path.join(data, 'electron'), '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding'], env, timeout: 60000 })

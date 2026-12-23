@@ -18,7 +18,7 @@ fs.writeFileSync(path.join(data, 'profiles.json'), JSON.stringify(profiles))
 fs.writeFileSync(path.join(data, 'sessions.json'), JSON.stringify(profiles.map((p) => ({
   id: `chat-${p.id}`, profileId: p.id, engine: p.engine, cwd: data, title: `Chat ${p.id}`, permissionMode: 'ask', createdAt: 1, updatedAt: 1
 }))))
-fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: 'ro', lastCwd: data }))
+fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: 'ro', newChatFolder: 'last', lastCwd: data }))
 for (const profile of profiles.filter((p) => !p.isDefaultDir)) {
   const dir = path.join(data, 'profiles', profile.id, profile.engine)
   fs.mkdirSync(dir, { recursive: true })

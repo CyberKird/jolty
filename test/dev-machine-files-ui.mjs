@@ -32,7 +32,7 @@ delete env.ELECTRON_RUN_AS_NODE
 const pause = (ms) => new Promise((r) => setTimeout(r, ms))
 
 async function session(settings, run) {
-  fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: 'en', lastCwd: data, ...settings }))
+  fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: 'en', newChatFolder: 'last', lastCwd: data, ...settings }))
   const app = await electron.launch({ args: [path.resolve('out/main/index.js'), '--user-data-dir=' + path.join(data, 'electron')], env, timeout: 60000 })
   try {
     const win = await app.firstWindow()

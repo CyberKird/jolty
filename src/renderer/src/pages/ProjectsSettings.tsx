@@ -2,6 +2,7 @@ import { FolderOpen, FolderSync, RotateCcw } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { AppSettings } from '@shared/types'
 import { tr } from '@shared/i18n'
+import { Select } from '../components/Select'
 import { onPhone } from '../remote/save-image'
 import { api, errMsg, useStore } from '../store'
 
@@ -32,6 +33,15 @@ export function ProjectsSettings({ s, setS }: { s: AppSettings; setS: (s: AppSet
           </span>
         </span>
       </label>
+      {on && (
+        <div className="row" style={{ marginTop: 12, flexWrap: 'wrap', gap: 8 }}>
+          <span className="small" style={{ flex: '1 1 200px' }}>{tr("O conversație nouă pornește pe")}</span>
+          <Select className="select" style={{ width: 'auto' }} title={tr("Oricum ai lăsa aici, poți alege alt folder pentru o conversație din caseta de mesaj")} value={s.newChatFolder ?? 'auto'} onChange={async (e) => setS(await api.app.saveSettings({ newChatFolder: e.target.value as 'auto' | 'last' }))}>
+            <option value="auto">{tr("Proiect automat")}</option>
+            <option value="last">{tr("Ultimul folder ales")}</option>
+          </Select>
+        </div>
+      )}
       {on && (
         <div className="row" style={{ marginTop: 12, flexWrap: 'wrap', gap: 8 }}>
           <FolderSync size={16} color="var(--volt)" aria-hidden />

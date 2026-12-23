@@ -7,7 +7,7 @@ import { secretHint } from '@shared/secrets'
 import { personalHint } from '@shared/personal'
 import { usageRisk } from '@shared/usage-risk'
 import type { AppSettings, Attachment, ChatItem, ModelOption, PermissionMode, Profile, SessionMeta } from '@shared/types'
-import { hasJoltyBrowser, hasJoltyComputer, hasJoltyTools, isAcp } from '@shared/types'
+import { hasJoltyBrowser, hasJoltyComputer, hasJoltyTools, isAcp, opensAuto } from '@shared/types'
 import { sameProvider } from '@shared/provider'
 import { asksEffort, chosenEffort } from '@shared/effort-choice'
 import { api, basename, compactBefore, compactFirst, ENGINE_LABEL, errMsg, levelColor, resetIn, setCompactFirst, timeAgo, useStore } from '../store'
@@ -1114,6 +1114,9 @@ const STARTS = [
   tr("Pregătește-l pentru lansare")
 ]
 
+/** the folder chosen by hand for the chat being written: it stays with the draft through a look at another page, until the chat starts */
+let handPicked: string | undefined
+
 export function NewChat() {
   const profiles = useStore((s) => s.profiles)
   const { loadSessions, toast } = useStore(useShallow(({ loadSessions, toast }) => ({ loadSessions, toast })))
@@ -1129,12 +1132,12 @@ export function NewChat() {
   // no folder chosen: the chat starts in the general Jolty folder and its model picks the project (main/projects.ts)
   const choices = useEffortChoices()
   const autoOn = Boolean(choices) && choices?.autoProject !== false
-  const auto = autoOn && !cwd
   const [seed, setSeed] = useState<string>()
   const groups = useAllModels(profiles)
   const [lastModels, setLastModels] = useState<AppSettings['lastModels']>()
   const [lastComposer, setLastComposer] = useState<AppSettings['lastComposer']>()
   const [settingsRead, setSettingsRead] = useState(false)
+  const auto = settingsRead && autoOn && !cwd
   // the mode and the switches were put back once, from what was set last
   const composerRestored = useRef(false)
   // the profile whose last model and level were already put in the picker (or that the user picked by hand)
@@ -1147,13 +1150,13 @@ export function NewChat() {
 
   useEffect(() => {
     void api.app.settings().then((s) => {
-      setCwd(s.lastCwd || undefined)
+      setCwd(handPicked ?? (opensAuto(s) ? undefined : s.lastCwd || undefined))
       setLastModels(s.lastModels)
       setLastComposer(s.lastComposer)
       setSettingsRead(true)
       setProfileId((cur) => cur || s.lastProfileId || profiles[0]?.id)
     })
-  }, [profiles])
+  }, [profiles, choices?.autoProject, choices?.newChatFolder])
 
   // a new chat opens on what this profile used last, not on the default
   useEffect(() => {
@@ -1192,14 +1195,17 @@ export function NewChat() {
   // a phone has no folder dialog on the PC to click: it picks among the projects Jolty already knows
   const [folders, setFolders] = useState(false)
   const choose = (dir: string): void => {
-    setCwd(dir || undefined)
+    handPicked = dir || undefined
+    setCwd(handPicked)
     setFolders(false)
-    void api.app.saveSettings({ lastCwd: dir })
+    // back to automatic is for this chat; it is kept only where new chats open on what was chosen last
+    if (dir || !choices || !opensAuto(choices)) void api.app.saveSettings({ lastCwd: dir })
   }
   const pickCwd = async (): Promise<void> => {
     if (document.documentElement.classList.contains('remote')) return setFolders(true)
     const dir = await api.app.pickFolder()
     if (dir) {
+      handPicked = dir
       setCwd(dir)
       await api.app.saveSettings({ lastCwd: dir })
     }
@@ -1363,6 +1369,7 @@ export function NewChat() {
               computer: computer || undefined,
               temporary: temporary || undefined
             })
+            handPicked = undefined
             const id = meta.id
             const all = [m, ...launchQueue.current.splice(0)].map((x) => ({ ...x, sessionId: id }))
             // in the conversation before it opens, so nothing blinks between the two

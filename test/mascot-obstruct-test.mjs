@@ -18,7 +18,7 @@ fs.writeFileSync(
   JSON.stringify([{ id: 'mock', name: 'Mock', engine: 'claude', auth: 'endpoint', isDefaultDir: true, baseUrl: `http://127.0.0.1:${MOCK_PORT}`, models: ['mock-model'], vision: false, color: '#e0a23b' }])
 )
 fs.writeFileSync(path.join(data, 'secrets.json'), JSON.stringify({ mock: { enc: false, value: 'sk-mock' } }))
-fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ lastCwd: project, lastProfileId: 'mock', mascotSounds: false }))
+fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ newChatFolder: 'last', lastCwd: project, lastProfileId: 'mock', mascotSounds: false }))
 
 const mock = spawn('python', [path.resolve('test/mocks/mock_anthropic.py'), String(MOCK_PORT)], { stdio: 'ignore' })
 const failures = []
