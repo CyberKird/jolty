@@ -55,13 +55,13 @@ try {
       await win.locator('.new-chat').first().click()
       await win.waitForTimeout(800)
     },
-    // the narrowest PC window with the live panel open: the model menu of a model with every thinking level (7 buttons at its foot)
+    // the narrowest PC window with the live panel open: the model menu of a model with every thinking level (the slider at its foot)
     thinking: async () => {
       await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(960, 700))
       await win.locator('.session-item').first().click({ position: { x: 12, y: 12 } })
       await win.waitForSelector('.msg-assistant .md')
       await win.locator('.composer-bar .picker > .picker-btn').first().click()
-      await win.waitForSelector('.picker-foot .segmented')
+      await win.waitForSelector('.picker-foot [role=slider], .picker-foot-label')
       // the pointer off the list, so no row's tooltip lies over the others
       await win.mouse.move(2, 2)
       await win.waitForTimeout(400)

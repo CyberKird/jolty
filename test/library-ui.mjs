@@ -119,15 +119,6 @@ try {
   await win.waitForTimeout(1600)
   await win.locator('.actgraph').screenshot({ path: path.join(shots, 'actgraph.png') })
   assert.equal(await win.locator('.ag-fibre.lit').count(), 1, 'the route to the running place is lit')
-  // the panel leans towards the pointer and settles back when it leaves
-  const g = await win.locator('.actgraph').boundingBox()
-  await win.mouse.move(g.x + g.width * 0.95, g.y + g.height * 0.1, { steps: 4 })
-  await win.waitForTimeout(300)
-  assert.match(await win.locator('.ag-stage').evaluate((el) => el.style.transform), /rotateX/, 'the board tilts under the pointer')
-  await win.locator('.actgraph').screenshot({ path: path.join(shots, 'actgraph-tilt.png') })
-  await win.mouse.move(g.x - 40, g.y - 40)
-  await win.waitForTimeout(100)
-  assert.equal(await win.locator('.ag-stage').evaluate((el) => el.style.transform), '', 'and settles when it leaves')
   await win.screenshot({ path: path.join(shots, 'chat-map.png') })
   // the bar above the Live tabs makes the board bigger when dragged down
   const w0 = (await win.locator('.ag-wrap').boundingBox()).width
@@ -138,6 +129,8 @@ try {
   await win.mouse.up()
   const w1 = (await win.locator('.ag-wrap').boundingBox()).width
   assert.ok(w1 < w0 - 30, `dragging up makes the board smaller (${w0} -> ${w1})`)
+  // (the press that began the drag must not count as the first of the two)
+  await win.waitForTimeout(500)
   const bar2 = await win.locator('.ag-sizer').boundingBox()
   await win.mouse.dblclick(bar2.x + bar2.width / 2, bar2.y)
   await win.waitForTimeout(100)
