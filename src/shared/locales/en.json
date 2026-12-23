@@ -2072,8 +2072,6 @@
  "Adaugă un folder": "Add a folder",
  "Folderele de pe rețea nu pot fi folosite pentru previzualizări.": "Network folders cannot be used for previews.",
  "Prima dictare descarcă modelul pe PC: apasă o dată microfonul în Jolty de pe PC.": "The first dictation downloads the model on the PC: press the microphone once in Jolty on the PC.",
- "Sarcinile grele merg la Opus 5.5": "Hard jobs go to Opus 5.5",
- "Când chatul pornește o sesiune pentru o sarcină grea, ea rulează pe Opus 5.5, cu nivelul de gândire ales aici. Se folosește contul chatului, dacă are Opus. Are prioritate față de „Sarcini grele” de mai sus.": "When the chat starts a session for a hard job, it runs on Opus 5.5 with the thinking level chosen here. The chat's own account is used if it has Opus. It takes priority over “Hard tasks” above.",
  "Se trimite": "Sending",
  "Fără legătură cu PC-ul, pleacă singur când revine": "No connection to the PC, it goes by itself when it is back",
  "Pornesc conversația": "Starting the conversation",
