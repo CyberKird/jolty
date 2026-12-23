@@ -1,0 +1,96 @@
+/* Jolty on a paired tablet (an iPad, an Android tablet, an unfolded foldable on its side): the desktop's layout, with the conversations
+   beside the chat, made for fingers. The touch targets, the drawer that scrolls whole and the sideways rules are the phone's own
+   (phone.css and phone-fit.css name (pointer: coarse) too); here is what only a wide touch screen needs: the page pinned to the
+   screen, the status bar and the home bar, and a page that ends above the keyboard. A PC's browser (a mouse) never matches. */
+@media (min-width: 761px) and (min-height: 521px) and (pointer: coarse) {
+  html.remote {
+    height: 100%;
+    background: var(--black);
+  }
+  html.remote #root {
+    height: 100%;
+  }
+  html.remote body {
+    position: fixed;
+    inset: 0;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* a field has focus: iOS lays the keyboard over the page, so the page takes the area left above it (remote/phone.ts) */
+  html.remote.vv body {
+    bottom: auto;
+    height: var(--vvh, 100%);
+    transform: translateY(var(--vvt, 0px));
+  }
+  /* iOS zooms the page when a field under 16 px gets focus */
+  html.remote :is(input, textarea, select) {
+    font-size: 16px;
+  }
+  html.remote :is(button, [role='button'], a) {
+    touch-action: manipulation;
+  }
+
+  /* the column and what is in it: rows with 44 px buttons need a little more than the PC's width */
+  html.remote {
+    --tab-side: calc(clamp(264px, 34vw, 300px) + env(safe-area-inset-left));
+  }
+  html.remote .app {
+    grid-template-columns: var(--tab-side) minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  html.remote .app.no-sidebar {
+    grid-template-columns: 0 minmax(0, 1fr) auto;
+  }
+  html.remote .titlebar {
+    height: auto;
+    min-height: 46px;
+    padding: env(safe-area-inset-top) max(12px, env(safe-area-inset-right)) 0 max(8px, env(safe-area-inset-left));
+  }
+  html.remote .app > .sidebar {
+    width: var(--tab-side);
+    padding-inline-start: env(safe-area-inset-left);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  html.remote:is([data-theme='glass'], [data-theme='frost']) #root .app > .sidebar {
+    width: calc(var(--tab-side) - 16px);
+  }
+  /* a sheet is solid in every theme, as on a phone (phone-fit.css) */
+  html.remote .sheet {
+    background: var(--glass-pop-solid, var(--s2));
+  }
+  /* no edge to drag with a finger */
+  html.remote .resizer {
+    display: none;
+  }
+  html.remote .page {
+    padding: 28px max(28px, env(safe-area-inset-right)) calc(48px + env(safe-area-inset-bottom)) 28px;
+  }
+  html.remote .composer-wrap {
+    padding: 0 max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) 20px;
+  }
+  html.remote .app.no-sidebar :is(.composer-wrap, .page) {
+    padding-inline-start: max(20px, env(safe-area-inset-left));
+  }
+  /* on its side the welcome screen is taller than what is left above the message box: it scrolls, the box stays in view */
+  html.remote .welcome {
+    min-height: 0;
+    overflow-y: auto;
+    justify-content: flex-start;
+  }
+  html.remote .welcome > :first-child {
+    margin-top: auto;
+  }
+  /* there is room for two columns of recent conversations here (one on a phone) */
+  html.remote .starts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* the header's buttons next to each other: the title gives way, not the buttons */
+  html.remote .chat-header {
+    padding-inline: 18px max(12px, env(safe-area-inset-right));
+  }
+  html.remote .chat-header :is(button, .btn) {
+    flex: none;
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

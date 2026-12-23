@@ -41,6 +41,8 @@ export function measurePhone() {
   if (document.documentElement.scrollWidth > W + 1) out.scroll.push(`html ${document.documentElement.scrollWidth} > ${W}`)
   for (const e of document.querySelectorAll('body, #root, .app, .page, .messages, .sidebar, .main, .welcome, .composer-wrap, .chat-header, .titlebar, .pair, .pair-body, .sheet, .offline-over, .pcs')) {
     if (!shown(e)) continue
+    // on a tablet the closed Live panel waits beside the page, clipped: nothing scrolls to it
+    if (W > 760 && H > 520 && getComputedStyle(e).overflowX === 'clip') continue
     if (e.scrollWidth > e.clientWidth + 1) out.scroll.push(`${name(e)} ${e.scrollWidth} > ${e.clientWidth}`)
   }
   // 2. drawn past the left or right edge of the screen
@@ -148,7 +150,7 @@ export function measurePhone() {
     return { r: v[0], g: v[1], b: v[2], a: v.length > 3 ? v[3] : 1 }
   }
   // 6b. a layer over the page (the drawer, a sheet, a menu) must hide what is under it: solid enough, or blurring what is behind
-  for (const e of document.querySelectorAll('.app:not(.no-sidebar) > .sidebar, .sheet, .picker-pop[data-state="open"], .pcs, .offline-over')) {
+  for (const e of document.querySelectorAll((W > 760 && H > 520 ? '' : '.app:not(.no-sidebar) > .sidebar, ') + '.sheet, .picker-pop[data-state="open"], .pcs, .offline-over')) {
     if (!onScreen(e)) continue
     const s = getComputedStyle(e)
     const fill = rgba(s.backgroundColor)?.a || 0

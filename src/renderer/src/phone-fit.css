@@ -2,7 +2,7 @@
    screen, and every control a thumb taps is at least 44 px. Where a control has to stay small to look right (an icon in a row of
    them), a transparent ::before lays the 44 px around it; the rest simply grows. A phone on its side is short, not narrow: it gets
    the phone layout too (the same query as phone.css). */
-@media (max-width: 760px), (max-height: 520px) and (orientation: landscape) {
+@media (max-width: 760px), (max-height: 520px) and (orientation: landscape), (pointer: coarse) {
   /* the recent conversations on the welcome screen: one column that can shrink, so a long title ends in an ellipsis */
   html.remote .starts {
     grid-template-columns: minmax(0, 1fr);
@@ -305,4 +305,13 @@ html.remote:is([data-theme='glass'], [data-theme='frost']) .picker-pop {
     -webkit-mask-image: linear-gradient(to bottom, transparent 58px, #000 82px);
     mask-image: linear-gradient(to bottom, transparent 58px, #000 82px);
   }
+}
+
+/* small grey text on a phone or tablet keeps 4.5:1 also where an orb of the aurora lies right behind it */
+html.remote[data-theme='glass'] {
+  --grey: #d6d5e6;
+  --grey-2: #cccbdf;
+}
+html.remote .connector-count {
+  opacity: 1;
 }
