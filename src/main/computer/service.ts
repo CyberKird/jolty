@@ -4,13 +4,13 @@
 import { noQuestions, type PermissionDecision, type PermissionMode } from '@shared/types'
 import { tr } from '@shared/i18n'
 import { stillThere, toPhysical, viewOf, type DisplayInfo, type View } from './geometry'
-import type { HelperState, InputBackend, PlayResult, WinInfo } from './helper'
+import type { HelperState, InputBackend, PlayResult, Settled, SettleTimes, WinInfo } from './helper'
 import { makeRng, readingPauseMs, type Humanness, type Rng } from './human'
 import type { Capturer } from './capture'
 import type { Overlay } from './overlay'
 import { driftPlan, planEnd, type Ev } from './plan'
 import { appKey, appLabel, classify, type WinFacts } from './policy'
-import { fail, UserError, type ToolResult } from './result'
+import { fail, TakenOver, UserError, type ToolResult } from './result'
 import { TOOLS } from './tools'
 
 export { fail, text, UserError, type ToolResult } from './result'
@@ -69,6 +69,10 @@ export interface Session {
   lastActEnd: number
   /** this turn's first move of the real mouse was announced */
   warned?: boolean
+  /** a computer_do call is running: its steps answer in words and the window in front must stay the one the model saw */
+  batch?: boolean
+  /** the model has read controls: the programs already serve them, so asking what is under the pointer costs nothing new */
+  tree?: boolean
 }
 
 const defaultSleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
@@ -120,6 +124,7 @@ export class ComputerService {
   release(sid: string): void {
     this.sessions.delete(sid)
     this.killed.add(sid)
+    void this.input.forget?.(sid)
   }
 
   /** Kill switch: stop everything now. Returns the chats that had it on. */
@@ -132,14 +137,30 @@ export class ComputerService {
     return sids
   }
 
-  stopped(sid: string): boolean {
-    return this.killed.has(sid)
+  /** The chat was switched off or stopped. Its session is dropped then, so a call still under way stays stopped even when the next message turns the tools on again. */
+  stopped(s: Session): boolean {
+    return this.killed.has(s.sid) || this.sessions.get(s.sid) !== s
+  }
+
+  /** Stops what is under way in a chat that was switched off or stopped meanwhile. */
+  alive(s: Session): void {
+    if (this.stopped(s)) throw new UserError('Stopped by the user. Do not continue; tell the user.')
+  }
+
+  /** Manual mode, or a session whose lead is in it: every single call is approved by the user, looks included. */
+  manual(s: Session): boolean {
+    return this.host.mode(s.sid) === 'ask' || this.host.askEach?.(s.sid) === true
+  }
+
+  /** Whether actions answer with a picture: only for a model that looks at pictures, and never past an approval. */
+  sees(s: Session): boolean {
+    return s.view !== undefined && !this.manual(s)
   }
 
   // ------------------------------------------------------------------ the gate
   /** Checks that every tool call starts with. Returns the machine state for the checks that follow. */
   async begin(s: Session, kind: 'read' | 'act'): Promise<HelperState> {
-    if (this.killed.has(s.sid) || !this.host.enabled(s.sid)) throw new UserError('Computer control is off for this chat (the user switched it off or pressed the kill key). Do not try again; tell the user.')
+    if (this.stopped(s) || !this.host.enabled(s.sid)) throw new UserError('Computer control is off for this chat (the user switched it off or pressed the kill key). Do not try again; tell the user.')
     const mode = this.host.mode(s.sid)
     if (kind === 'act') {
       if (mode === 'plan') throw new UserError('Plan mode: you can look (screenshot, windows, ui_tree) but not act. Describe the steps you would take.')
@@ -225,7 +246,7 @@ export class ComputerService {
       idle = await this.input.idleMs()
     }
     this.overlay.paused(false)
-    if (idle < 1500) throw new UserError('The user is using the mouse or keyboard right now, so Jolty paused. Wait a little (computer_wait), then take a screenshot and continue only if the screen is as expected.')
+    if (idle < 1500) throw new TakenOver('The user is using the mouse or keyboard right now, so Jolty paused. Wait a little (computer_wait), then take a screenshot and continue only if the screen is as expected.')
   }
 
   /** The look-before-you-act pause of a person, once per screenshot, with the hand resting. */
@@ -249,7 +270,7 @@ export class ComputerService {
 
   /** Plays events; turns the helper's stop reasons into messages the model can act on. */
   async perform(s: Session, events: Ev[], opts: { guard?: number } = {}): Promise<PlayResult> {
-    await this.yieldToUser(s)
+    await Promise.all([this.yieldToUser(s), this.mark(s)])
     // the real mouse and keyboard are about to move: say so on screen and give the user a moment to let go
     if (!s.warned) {
       s.warned = true
@@ -258,12 +279,14 @@ export class ComputerService {
       await this.sleep(3000)
       await this.yieldToUser(s)
     }
+    // the kill key or Stop may have come during one of the waits above, when there was no plan to abort yet
+    this.alive(s)
     this.overlay.active(this.displayOf(s))
     const res = await this.input.play(events, opts)
     s.lastActEnd = Date.now()
     if (res.reason === 'user') {
       this.overlay.paused(true)
-      throw new UserError(`The user moved the mouse or pressed a key, so Jolty stopped after ${res.done} of ${res.total} steps and gave control back. Wait a few seconds, take a screenshot, and continue only if the screen is as expected.`)
+      throw new TakenOver(`The user moved the mouse or pressed a key, so Jolty stopped after ${res.done} of ${res.total} steps and gave control back. Wait a few seconds, take a screenshot, and continue only if the screen is as expected.`)
     }
     if (res.reason === 'abort') throw new UserError('Stopped by the user (kill key). Do not continue; tell the user.')
     if (res.reason === 'foreground') throw new UserError(`The window in front changed while typing (${res.done} of ${res.total} key steps done). Take a screenshot to see what happened.`)
@@ -278,6 +301,18 @@ export class ComputerService {
   acted(s: Session): void {
     s.acts++
     s.lookedSinceAct = false
+  }
+
+  /** Remembers the screen as it is, so settle() can tell whether something happened. */
+  async mark(s: Session): Promise<void> {
+    if (s.view) await this.capturer.mark?.(s.sid, s.view.region).catch(() => undefined)
+  }
+
+  /** Waits until the screen came to rest after an action; a plain pause where it cannot be watched. */
+  async settle(s: Session, t: SettleTimes, pauseMs = 140): Promise<Settled | undefined> {
+    const seen = s.view && (await this.capturer.settle?.(s.sid, s.view.region, t).catch(() => undefined))
+    if (!seen) await this.sleep(pauseMs)
+    return seen || undefined
   }
 
   /** What is in front now, for the end of an action's answer; the window becomes the one the model "saw". */
@@ -340,7 +375,8 @@ export class ComputerService {
   private async run(s: Session, name: string, args: Record<string, unknown>): Promise<ToolResult> {
     const def = TOOLS.find((t) => t.name === name)
     if (!def) return fail(`Unknown tool ${name}`)
-    if (!this.host.enabled(s.sid) || this.killed.has(s.sid)) return fail('Computer control is off for this chat. Do not try again; tell the user.')
+    if (!this.host.enabled(s.sid) || this.stopped(s)) return fail('Computer control is off for this chat. Do not try again; tell the user.')
+    let timer: NodeJS.Timeout | undefined
     try {
       if (this.host.askEach?.(s.sid)) {
         const detail = Object.keys(args).length ? JSON.stringify(args, null, 2).slice(0, 4000) : undefined
@@ -348,13 +384,15 @@ export class ComputerService {
       }
       return await Promise.race([
         def.run(this, s, args),
-        this.sleep(110000).then(() => {
-          throw new UserError(`${name} took more than 110 seconds`)
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(new UserError(`${name} took more than 110 seconds`)), 110000)
         })
       ])
     } catch (e) {
       if (e instanceof UserError) return fail(e.message)
       return fail(`${name} failed: ${e instanceof Error ? e.message : String(e)}`)
+    } finally {
+      clearTimeout(timer)
     }
   }
 }

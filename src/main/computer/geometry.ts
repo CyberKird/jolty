@@ -28,6 +28,8 @@ export interface View {
   scale: number
   width: number
   height: number
+  /** the picture is of this window (hwnd), not of the whole display */
+  window?: number
 }
 
 export function viewOf(display: DisplayInfo, region: Rect = display, scaleOverride?: number): View {
