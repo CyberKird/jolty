@@ -4,6 +4,7 @@ import { ChatView, NewChat } from './components/Chat'
 import wordmark from './assets/joltarise-wordmark-volt.svg'
 import { ContextMenu } from './components/ContextMenu'
 import { ViewerHost } from './components/ImageViewer'
+import { PicPeekHost } from './components/PicPeek'
 import { LivePanel } from './components/LivePanel'
 import { WhatsNewHost } from './components/WhatsNew'
 import { ShortcutsHost } from './components/Shortcuts'
@@ -245,6 +246,7 @@ export function App() {
       {isChat && <div className="live-scrim" data-state={liveOpen ? 'open' : 'closed'} onClick={() => setLiveOpen(false)} aria-hidden />}
       <ContextMenu />
       <ViewerHost />
+      <PicPeekHost />
       <PowerBar />
       <ScreenBar />
       {document.documentElement.classList.contains('remote') && (

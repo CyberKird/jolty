@@ -32,25 +32,28 @@ async function ask(w: WakeConfig): Promise<string | undefined> {
   }
 }
 
-/** Puts the screen up; the connection keeps trying behind it and the app takes over the moment the PC answers. */
-export function offlineScreen(retry: () => void, over = false): void {
+/**
+ * Puts the screen up; the connection keeps trying behind it and the app takes over the moment the PC answers.
+ * `cut`: someone at the PC pressed "Disconnect the phones now": nothing tries until the button here is pressed.
+ */
+export function offlineScreen(retry: () => void, over = false, cut = false): void {
   // over a page that is already up (opened from the last picture of the PC): the screen covers it and goes away when the PC answers
   const root = over ? Object.assign(document.createElement('div'), { id: 'offline-host', className: 'offline-over' }) : document.getElementById('root')!
   if (over) document.body.append(root)
-  const wake = savedWake()
+  const wake = cut ? null : savedWake()
   root.replaceChildren()
   const page = el('div', 'pair offline')
   const form = el('div', 'pair-body')
-  const headline = el('h1', 'pair-headline', tr("PC-ul nu răspunde"))
+  const headline = el('h1', 'pair-headline', cut ? tr("Deconectat de pe PC") : tr("PC-ul nu răspunde"))
   headline.append(el('span', undefined, '.'))
-  const note = el('p', 'pair-note', wake ? tr("Dacă e oprit, îl poți porni de aici.") : tr("Verifică dacă PC-ul e pornit și Jolty deschis. Pornirea de pe telefon se activează din Setări, Telefon, pe PC."))
+  const note = el('p', 'pair-note', cut ? tr("Telefoanele au fost deconectate din Jolty de pe PC. Telefonul rămâne împerecheat.") : wake ? tr("Dacă e oprit, îl poți porni de aici.") : tr("Verifică dacă PC-ul e pornit și Jolty deschis. Pornirea de pe telefon se activează din Setări, Telefon, pe PC."))
   const pulse = el('div', 'offline-pulse')
   pulse.hidden = true
   pulse.innerHTML = '<svg width="20" height="72" viewBox="0 0 205 740" aria-hidden="true"><polygon points="52,0 170,0 118,300 205,284 56,740 84,408 0,426"/></svg>'
   const status = el('p', 'pair-note offline-status')
   const go = el('button', 'btn primary pair-go', tr("Pornește PC-ul"))
   go.type = 'button'
-  const again = el('button', 'btn pair-go ghost-go', tr("Încearcă din nou"))
+  const again = el('button', cut ? 'btn primary pair-go' : 'btn pair-go ghost-go', cut ? tr("Reconectează") : tr("Încearcă din nou"))
   again.type = 'button'
   const error = el('p', 'pair-error')
   error.setAttribute('role', 'alert')

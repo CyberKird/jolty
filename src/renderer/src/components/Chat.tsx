@@ -14,6 +14,7 @@ import { ChatImage } from './ImageViewer'
 import { MessageItem, PermissionCard, QuestionCard } from './Messages'
 import { DeliveryLine, MessageDelivery } from './DeliveryLine'
 import { useCompactAhead } from './useCompactAhead'
+import { PicScope } from './PathPics'
 import { useWindowedItems } from './useWindowedItems'
 import { useStickToBottom } from './useStickToBottom'
 import { FindBar } from './FindBar'
@@ -35,6 +36,7 @@ import { CompactStrip, LimitStrip, TaskStrip, UpdateStrip, VerificationStrip } f
 import { getLang, tr } from '@shared/i18n'
 import { Liquid } from './Liquid'
 import { VoiceButton } from './VoiceButton'
+import { LiveWords, useLiveText } from '../live-text'
 import { AwaitingStatus, useAwaiting, WorkStatus } from './WorkStatus'
 import { endKindNow, markStopped, type EndKind } from './OrbitDots'
 import { StepsGroup } from './Steps'
@@ -359,7 +361,10 @@ function Composer(p: ComposerProps) {
   // parallel: the same message, plus an instruction for the model to split the job into sessions (hidden from the chat)
   const submit = async (parallel = false): Promise<void> => {
     const own = text.trim()
-    if (improving || (!own && !atts.length)) return
+    if (improving) return
+    // sent while dictating: the dictation ends, and the message goes with the final words
+    if (live.hold(parallel)) return
+    if (!own && !atts.length) return
     if (parallel && (!own || !hasJoltyTools(engine))) return
     setNotice(null)
     const store = useStore.getState()
@@ -380,6 +385,8 @@ function Composer(p: ComposerProps) {
       setAtts((cur) => (cur.length ? cur : a))
     }
   }
+
+  const live = useLiveText(text, setText, taRef, submit)
 
   // the box is read-only while the model rewrites it; the result goes in as a paste over the old text, so Ctrl+Z brings the old one back
   const improve = async (): Promise<void> => {
@@ -480,60 +487,64 @@ function Composer(p: ComposerProps) {
         {mentions.open && <MentionMenu items={mentions.items} index={mentions.index} onPick={pickMention} onHover={(i) => mentions.move(i - mentions.index)} />}
         <QuoteBar sessionId={p.sessionId} />
         <MentionBar sessionId={p.sessionId} />
-        <textarea
-          ref={taRef}
-          value={text}
-          readOnly={improving}
-          style={improving ? { opacity: 0.55 } : undefined}
-          placeholder={p.running ? tr("Scrie un mesaj: intră direct în răspunsul curent.") : tr("Descrie ce vrei să facă. / pentru skill-uri, @ pentru fișiere.")}
-          onChange={(e) => {
-            setText(e.target.value)
-            setCaret(e.target.selectionStart)
-          }}
-          onSelect={(e) => { if (document.activeElement === e.currentTarget) setCaret(e.currentTarget.selectionStart) }}
-          onKeyDown={(e) => {
-            if (mentions.open) {
-              if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        <div className="live-field">
+          <textarea
+            ref={taRef}
+            className={live.view ? 'dictating' : undefined}
+            value={text}
+            readOnly={improving}
+            style={improving ? { opacity: 0.55 } : undefined}
+            placeholder={p.running ? tr("Scrie un mesaj: intră direct în răspunsul curent.") : tr("Descrie ce vrei să facă. / pentru skill-uri, @ pentru fișiere.")}
+            onChange={(e) => {
+              setText(e.target.value)
+              setCaret(e.target.selectionStart)
+            }}
+            onSelect={(e) => { if (document.activeElement === e.currentTarget) setCaret(e.currentTarget.selectionStart) }}
+            onKeyDown={(e) => {
+              if (mentions.open) {
+                if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                  e.preventDefault()
+                  mentions.move(e.key === 'ArrowDown' ? 1 : -1)
+                  return
+                }
+                if ((e.key === 'Enter' && !e.shiftKey) || e.key === 'Tab') {
+                  e.preventDefault()
+                  pickMention(mentions.items[mentions.index])
+                  return
+                }
+                if (e.key === 'Escape') {
+                  e.preventDefault()
+                  mentions.close()
+                  return
+                }
+              }
+              if (e.key === 'Escape' && p.running && p.onStop) {
                 e.preventDefault()
-                mentions.move(e.key === 'ArrowDown' ? 1 : -1)
+                stop()
                 return
               }
-              if ((e.key === 'Enter' && !e.shiftKey) || e.key === 'Tab') {
+              // Shift+Tab cycles the permission mode, like Claude Code
+              if (e.key === 'Tab' && e.shiftKey) {
                 e.preventDefault()
-                pickMention(mentions.items[mentions.index])
+                const modes = modesFor(engine).map((m) => m.id).filter((id) => isAcp(engine) || !OPEN_MODES.includes(id))
+                const i = modes.findIndex((mode) => mode === p.mode)
+                p.onMode(modes[(i + 1) % modes.length])
                 return
               }
-              if (e.key === 'Escape') {
+              if (e.key === 'Enter' && e.ctrlKey && e.shiftKey && !e.nativeEvent.isComposing) {
                 e.preventDefault()
-                mentions.close()
+                void submit(true)
                 return
               }
-            }
-            if (e.key === 'Escape' && p.running && p.onStop) {
-              e.preventDefault()
-              stop()
-              return
-            }
-            // Shift+Tab cycles the permission mode, like Claude Code
-            if (e.key === 'Tab' && e.shiftKey) {
-              e.preventDefault()
-              const modes = modesFor(engine).map((m) => m.id).filter((id) => isAcp(engine) || !OPEN_MODES.includes(id))
-              const i = modes.findIndex((mode) => mode === p.mode)
-              p.onMode(modes[(i + 1) % modes.length])
-              return
-            }
-            if (e.key === 'Enter' && e.ctrlKey && e.shiftKey && !e.nativeEvent.isComposing) {
-              e.preventDefault()
-              void submit(true)
-              return
-            }
-            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-              e.preventDefault()
-              void submit()
-            }
-          }}
-          rows={1}
-        />
+              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault()
+                void submit()
+              }
+            }}
+            rows={1}
+          />
+          {live.view && <LiveWords text={text} view={live.view} field={taRef} />}
+        </div>
         <Advice
           text={text}
           images={atts.length}
@@ -564,22 +575,12 @@ function Composer(p: ComposerProps) {
           <VoiceButton
             field={taRef}
             ptt={ptt}
-            onText={(said) => {
-              // at the cursor, with a space if it lands right after a word
-              const ta = taRef.current
-              const at = ta?.selectionStart ?? text.length
-              const before = text.slice(0, at) + (at && !/\s$/.test(text.slice(0, at)) ? ' ' : '') + said
-              setText(before + text.slice(at))
-              requestAnimationFrame(() => {
-                ta?.focus()
-                ta?.setSelectionRange(before.length, before.length)
-              })
-            }}
+            target={live.target}
           />
           <button
             className="btn ghost small icon"
             onClick={() => void improve()}
-            disabled={!text.trim() || improving}
+            disabled={!text.trim() || improving || Boolean(live.view)}
             aria-label={tr("Îmbunătățește mesajul")}
             title={improving ? tr("Îmbunătățesc mesajul...") : tr("Îmbunătățește mesajul: un model îl rescrie mai clar, în aceeași limbă. Ctrl+Z aduce textul vechi înapoi.")}
           >
@@ -669,9 +670,10 @@ function Composer(p: ComposerProps) {
               className="btn primary send-btn"
               onClick={() => void submit()}
               disabled={!text.trim() && !atts.length}
-              title={tr("Trimite (Enter)")}
+              title={live.held ? tr("Pleacă imediat ce sunt scrise ultimele cuvinte dictate") : tr("Trimite (Enter)")}
+              aria-busy={live.held || undefined}
             >
-              <ArrowUp size={17} />
+              {live.held ? <Spin size={16} /> : <ArrowUp size={17} />}
             </button>
           )}
         </div>
@@ -907,6 +909,7 @@ export function ChatView({ session }: { session: SessionMeta }) {
       <AgentsDock session={session} />
       <FindBar items={items} scroller={scrollRef} start={start} reveal={reveal} />
       <BranchContext.Provider value={branch}>
+      <PicScope.Provider value={session.id}>
       <div className="messages" ref={scrollRef}>
         <div className="messages-inner" data-live={settled ? '' : undefined}>
           {start > 0 && (
@@ -957,6 +960,7 @@ export function ChatView({ session }: { session: SessionMeta }) {
           ))}
         </div>
       </div>
+      </PicScope.Provider>
       </BranchContext.Provider>
       <SelectionPopup root={scrollRef} sessionId={session.id} />
       <ChatTools />

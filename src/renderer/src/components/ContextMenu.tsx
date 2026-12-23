@@ -11,6 +11,7 @@ import { api, errMsg, useStore } from '../store'
 import { tr } from '@shared/i18n'
 import { usePresence } from '../usePresence'
 import { onPhone } from '../remote/save-image'
+import { approveItem } from './path-pics'
 
 export interface MenuItem {
   label: string
@@ -62,15 +63,34 @@ export function pathItems(p: string): Entry[] {
   return [
     { label: tr("Deschide"), icon: FileCode, run: () => void api.app.openLocal(p).catch((err) => useStore.getState().toast(errMsg(err), true)) },
     { label: tr("Arată în Explorer"), icon: FolderOpen, run: () => void api.app.revealPath(p) },
-    copyItem(tr("Copiază calea"), p, Link)
+    copyItem(tr("Copiază calea"), p, Link),
+    ...[approveItem(p)].flatMap((x) => (x ? [{ ...x, icon: ImageIcon }] : []))
   ]
 }
 
-export function imageItems(image: string, name: string): Entry[] {
+/** The PC's side takes a picture as a data: URL; one read from a file is held here as a blob: until it is needed. */
+async function asData(image: string): Promise<string> {
+  if (!image.startsWith('blob:')) return image
+  const blob = await (await fetch(image)).blob()
+  return new Promise((done, fail) => {
+    const r = new FileReader()
+    r.onload = () => done(String(r.result))
+    r.onerror = () => fail(r.error)
+    r.readAsDataURL(blob)
+  })
+}
+
+/** `image`: the picture, or how to get it (a thumbnail reads the whole file only when an item is picked). */
+export function imageItems(image: string | (() => Promise<string>), name: string): Entry[] {
+  const act = (kind: 'copy' | 'save' | 'open') => () =>
+    void Promise.resolve(typeof image === 'string' ? image : image())
+      .then(asData)
+      .then((data) => api.app.image(kind, data, name))
+      .catch((err) => useStore.getState().toast(errMsg(err), true))
   return [
-    { label: tr("Copiază imaginea"), icon: Copy, run: () => void api.app.image('copy', image, name) },
-    { label: tr("Salvează imaginea..."), icon: Download, run: () => void api.app.image('save', image, name) },
-    { label: tr("Deschide imaginea"), icon: ImageIcon, run: () => void api.app.image('open', image, name) }
+    { label: tr("Copiază imaginea"), icon: Copy, run: act('copy') },
+    { label: tr("Salvează imaginea..."), icon: Download, run: act('save') },
+    { label: tr("Deschide imaginea"), icon: ImageIcon, run: act('open') }
   ]
 }
 
@@ -91,7 +111,7 @@ function chipItems(chip: HTMLElement): Entry[] {
   if (kind === 'path') {
     const { sessions, activeId } = useStore.getState()
     const full = resolvePath(text, sessions.find((x) => x.id === activeId)?.cwd)
-    if (full) out.push(copyItem(tr("Copiază ca cale"), quotePath(full), Link), ...pathItems(full).slice(0, 2))
+    if (full) out.push(copyItem(tr("Copiază ca cale"), quotePath(full), Link), ...pathItems(full).filter((_, i) => i !== 2))
   }
   return out
 }

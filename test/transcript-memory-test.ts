@@ -40,6 +40,9 @@ test('it stays while something works on it, while it has no file, and while the 
   c.set('long', [tool({ output: 'y'.repeat(3e5) })])
   assert.equal(c.sweep(later), 0)
   assert.equal(c.size, 3)
+  // read back from the file, the long one is what the file holds: it can go
+  c.set('long', loadTranscript('long'))
+  assert.equal(c.sweep(later), 1)
   assert.equal(sameOnDisk([tool()]), true)
 })
 

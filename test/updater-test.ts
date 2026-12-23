@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 import { test } from 'node:test'
 import { autoUpdater, shown } from './updater-stubs'
 import { current, init, install, setAuto } from '../src/main/updater'
+import { installedInstaller } from '../src/main/update-cache'
 
 test('the restart installs the version shown; a newer one is found by a check, shown, and then installed', async () => {
   init(() => undefined, () => undefined)
@@ -51,4 +55,22 @@ test('with automatic updates off, a found version waits for Update, then downloa
   setAuto(true)
   assert.equal(autoUpdater.autoDownload, true)
   assert.equal(autoUpdater.autoInstallOnAppQuit, true)
+})
+
+test('the installer of the version that runs is finished; one that waits, or is the only copy, is not', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'jolty-upd-'))
+  const exe = path.join(dir, 'pending', 'Jolty-Setup-0.42.0.exe')
+  const at = (v: string): number | undefined => installedInstaller(dir, v)?.bytes
+  fs.mkdirSync(path.join(dir, 'pending'))
+  fs.writeFileSync(exe, 'x'.repeat(100))
+  fs.writeFileSync(path.join(dir, 'pending', 'update-info.json'), JSON.stringify({ fileName: 'Jolty-Setup-0.42.0.exe', sha512: 'a' }))
+  assert.equal(at('0.42.0'), undefined, 'no installer.exe beside it')
+  fs.writeFileSync(path.join(dir, 'installer.exe'), 'x')
+  assert.equal(at('0.41.9'), undefined, 'still to be installed')
+  assert.equal(at('0.9.0'), undefined, 'numbers, not letters')
+  assert.deepEqual([at('0.42.0'), at('0.42.1'), at('1.0.0')], [100, 100, 100])
+  fs.writeFileSync(path.join(dir, 'pending', 'update-info.json'), JSON.stringify({ fileName: '../installer.exe' }))
+  assert.equal(at('0.42.0'), undefined)
+  assert.equal(installedInstaller(path.join(dir, 'none'), '0.42.0'), undefined)
+  fs.rmSync(dir, { recursive: true, force: true })
 })

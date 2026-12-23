@@ -118,3 +118,45 @@ test('refresh makes a new, not resumed, line: the PC tells everything again and 
   link.listen('jolty:event', (e) => got.push(e))
   assert.equal(got.length, 0, 'what was kept from before the refresh is forgotten until the PC says it again')
 })
+
+test('cut off at the PC: the phone does not come back by itself, only when asked there', async () => {
+  // the screen that says so is plain DOM: a small stand-in keeps its buttons
+  const buttons: Array<{ text: string; click: () => void }> = []
+  const element = (tag: string): Record<string, unknown> => {
+    const n: Record<string, unknown> = { style: {}, append: () => undefined, replaceChildren: () => undefined, insertAdjacentHTML: () => undefined, setAttribute: () => undefined, remove: () => undefined }
+    n.addEventListener = (_: string, f: () => void) => tag === 'button' && buttons.push({ text: String(n.textContent), click: f })
+    return n
+  }
+  Object.assign(document as unknown as Record<string, unknown>, { createElement: element, getElementById: () => null, body: element('body') })
+
+  const link = new Link('tok4')
+  const started = link.start()
+  await tick()
+  const ws = FakeWs.all.at(-1)!
+  ws.say({ t: 'ready', epoch: 'e4', seq: 0, resumed: false, version: '1' })
+  await started
+  ws.onclose?.({ code: 4000, reason: 'disconnected' })
+  await new Promise((r) => setTimeout(r, 1200))
+  link.refresh()
+  await tick()
+  assert.equal(FakeWs.all.at(-1), ws, 'no new line, also when it is refreshed')
+  assert.ok(buttons.length >= 1)
+  buttons.at(-1)!.click()
+  await tick()
+  assert.notEqual(FakeWs.all.at(-1), ws, 'the button connects again')
+
+  // Jolty restarting or updating is not that: the phone comes back by itself
+  const second = FakeWs.all.at(-1)!
+  second.say({ t: 'ready', epoch: 'e4', seq: 0, resumed: true, version: '1' })
+  second.onclose?.({ code: 1012, reason: 'restart' })
+  await new Promise((r) => setTimeout(r, 1200))
+  assert.notEqual(FakeWs.all.at(-1), second)
+  // no more tries after the test (they would keep the process alive)
+  FakeWs.all.at(-1)!.onclose?.({ code: 4000, reason: 'disconnected' })
+})
+
+test('the pairing code is read the way people type and paste it', async () => {
+  const { cleanCode } = await import('../src/renderer/src/remote/pair-screen')
+  for (const typed of ['0A1B2C3D4E', ' 0a1b2 c3d4e ', '0A1B2-C3D4E', 'OAIB2C3D4E', 'oAlB2c3d4E', 'https://pc.tail1.ts.net/#pair=0A1B2C3D4E']) assert.equal(cleanCode(typed), '0A1B2C3D4E', typed)
+  assert.equal(cleanCode('  -  '), '')
+})

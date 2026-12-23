@@ -75,6 +75,12 @@ test('list: problems found offline, attention only for what needs it', async () 
   await assert.rejects(api.update('claude:good'), /no-source/)
 })
 
+test('the scan hashes a folder as the packs do, big files included', async () => {
+  write(path.join(skills, 'good', 'tools', 'big.bin'), 'ab\0c'.repeat(900_000))
+  write(path.join(skills, 'good', 'tools', 'empty'), '')
+  assert.equal((await api.list()).find((s) => s.id === 'claude:good')!.hash, hashSkillDir(path.join(skills, 'good')))
+})
+
 test('setSource refuses a source that could inject git flags', async () => {
   for (const source of [{ kind: 'git', url: '--upload-pack=x' }, { kind: 'git', url: 'https://github.com/a/b.git', ref: '-x' }, { kind: 'git', url: 'https://github.com/a/b.git', subdir: '../x' }, { kind: 'pack' }, { kind: 'git', url: 'git@h:a/b' }])
     await assert.rejects(api.setSource('claude:good', source as never), /bad-source/)
@@ -146,9 +152,23 @@ test('a skill folder that is a clone is pulled, and refused when it has local ch
   await assert.rejects(api.update('claude:cloned'), /has-local-changes/)
   fs.rmSync(path.join(skills, 'cloned', 'notes.txt'))
 
+  // ignored files: one the pull leaves alone (what the skill built), one the new commits bring too (git writes over it)
+  write(path.join(skills, 'cloned', '.git', 'info', 'exclude'), 'dist/\nlocal.txt\n')
+  write(path.join(skills, 'cloned', 'dist', 'tool.bin'), 'built')
+  write(path.join(skills, 'cloned', 'local.txt'), 'mine')
+  write(path.join(repo, 'local.txt'), 'theirs')
+  git(repo, 'add', '-A')
+  git(repo, 'commit', '-qm', 'three')
+
   s = await api.update('claude:cloned')
   assert.equal(s.status, 'ok')
   assert.match(fs.readFileSync(path.join(skills, 'cloned', 'SKILL.md'), 'utf8'), /v2/)
+  assert.equal(fs.readFileSync(path.join(skills, 'cloned', 'dist', 'tool.bin'), 'utf8'), 'built')
+  const all = path.join(tmp, 'data', 'skill-backups')
+  const kept = path.join(all, fs.readdirSync(all).find((n) => n.includes('cloned'))!)
+  assert.match(fs.readFileSync(path.join(kept, 'SKILL.md'), 'utf8'), /v1/)
+  assert.equal(fs.readFileSync(path.join(kept, 'local.txt'), 'utf8'), 'mine', 'a file the pull replaces is in the backup')
+  assert.equal(fs.existsSync(path.join(kept, 'dist')), false, 'what the pull cannot touch is not copied')
 })
 
 test('an unreachable source leaves the last result alone', async () => {

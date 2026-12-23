@@ -12,6 +12,9 @@ import path from 'path'
 import type { ChatEvent } from '../src/shared/types'
 
 process.env.JOLTY_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'jolty-ack-'))
+// not the connectors of this PC: they load when they like, and announce themselves in the middle of a conversation
+process.env.JOLTY_CLAUDE_JSON = path.join(process.env.JOLTY_DATA_DIR, 'no-connectors.json')
+fs.writeFileSync(process.env.JOLTY_CLAUDE_JSON, '{}')
 
 const t0 = Date.now()
 const events: { at: number; e: ChatEvent }[] = []

@@ -75,7 +75,7 @@ import { addWorktree, removeWorktree } from './workers'
 import * as trash from './trash'
 import { learnedFiles, learnedSince, learningNudge } from './learning'
 import { reviewChat, setHelper } from './gemini-learning'
-import { forget } from './recall'
+import { forgetTranscript } from './transcript-query'
 import { Scheduler } from './scheduler'
 import * as modelWatch from './model-watch'
 import { modelScore } from '@shared/scores'
@@ -83,6 +83,7 @@ import { isNanoGptProfile, summarizePrivacy, UNKNOWN_PRIVACY, type PrivacySummar
 import { nanoCatalog, nanoModelNow } from './nanogpt-catalog'
 import { canHelpSetup, setupHelperBrief } from '@shared/setup'
 import { candidates, FULL_PERCENT, pickAuto, rankHelpers, worthRouting, type Candidate } from './auto-model'
+import { newestOpus } from '../shared/claude-models'
 import type { ScheduledTask } from '@shared/schedule'
 import { dateLocale, getLang, LANG_ENGLISH_NAME, tr } from '@shared/i18n'
 import { newExtras } from '@shared/limits'
@@ -1345,7 +1346,7 @@ export class Jolty {
     if (kind === 'hard' && st.childOpus) {
       const opus = await this.opusModel(lead.profileId)
       if (opus) pick = { ...opus, effort: st.childOpusEffort || 'high' }
-      else note += ' Opus 5.5 is not available now (not signed in, or at its limit): this one uses the other model settings.'
+      else note += ' Opus is not available now (not signed in, or at its limit): this one uses the other model settings.'
     }
     if (kind && !pick && st.childAutoModel) pick = await this.autoModel(kind)
     let own = pick && store.loadProfiles().some((p) => p.id === pick.profileId) ? pick : undefined
@@ -1392,10 +1393,9 @@ export class Jolty {
     return pickAuto(kind, await this.usableModels())
   }
 
-  /** Opus 5.5 on the lead's own account when it has it, else on any other usable account. */
+  /** The newest Opus on the lead's own account when it has one, else on any other usable account. */
   private async opusModel(leadProfileId: string): Promise<Candidate | undefined> {
-    const opus = (await this.usableModels()).filter((c) => /opus/i.test(`${c.model} ${c.label}`))
-    return opus.find((c) => c.profileId === leadProfileId) ?? opus[0]
+    return newestOpus(await this.usableModels(), leadProfileId)
   }
 
   /** The welcome screen's last step: routing by job size starts on when the models found give a real choice, and a choice the user already made is kept. */
@@ -2145,12 +2145,12 @@ export class Jolty {
     if (gone) {
       for (const old of trash.stash(gone, this.transcript(sessionId))) {
         if (old.worktree) void removeWorktree(old.worktree)
-        drop(store.dataDir(), old.id)
+        void drop(store.dataDir(), old.id)
       }
     }
     this.transcripts.delete(sessionId)
-    forget(sessionId)
     store.removeTranscript(sessionId)
+    forgetTranscript(sessionId)
     store.saveSessions(store.loadSessions().filter((s) => s.id !== sessionId))
   }
 

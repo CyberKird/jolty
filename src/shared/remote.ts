@@ -8,6 +8,20 @@ export interface RemoteDevice {
   online?: boolean
 }
 
+/**
+ * Why the phone has no address to open: Tailscale is not installed or not connected, its share of this page is missing
+ * ("gone": Jolty puts it back), port 443 is used by something else of the user's ("taken"), the address is open to the
+ * internet ("public"), Serve waits for a yes in the user's account ("consent", with the page to open), its settings cannot be
+ * read, the local port is taken by another program ("port"), or it refused for another reason.
+ */
+export interface RemoteProblem {
+  kind: 'missing' | 'off' | 'gone' | 'taken' | 'public' | 'consent' | 'unreadable' | 'port' | 'failed'
+  /** what Tailscale or Windows said */
+  detail?: string
+  /** the page of the user's own Tailscale account that has to be opened once */
+  link?: string
+}
+
 export interface RemoteStatus {
   enabled: boolean
   /** the local server is listening */
@@ -20,6 +34,10 @@ export interface RemoteStatus {
   devices: RemoteDevice[]
   /** the PC's screen on the phone: switched on at the PC only, and how many phones look at it now */
   screen: { allowed: boolean; viewers: number }
+  /** Remote is on, but the phone cannot reach this PC, or the address is not private */
+  problem?: RemoteProblem
+  /** the address is being put back right now (`remote:changed` tells when it is done) */
+  repairing?: boolean
   /** what went wrong last, in words the user can act on */
   error?: string
 }

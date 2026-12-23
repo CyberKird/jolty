@@ -76,7 +76,7 @@ export function WakeSetup() {
         </span>
         <ChevronDown size={16} className={open ? 'up' : ''} />
       </button>
-      <div className={`ph-collapse ${open ? 'open' : ''}`}>
+      <div className={`ph-collapse ${open ? 'open' : ''}`} inert={!open}>
         <div className="ph-collapse-in">
           {w && (
             <ol className="wk-steps">

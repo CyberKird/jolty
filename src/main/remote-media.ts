@@ -1,4 +1,5 @@
 import crypto from 'crypto'
+import type { PicData } from '@shared/image-paths'
 
 // A conversation kept on the PC can weigh tens of megabytes, nearly all of it pictures pasted or captured along the way
 // (a real one: 35 MB, 30 of them screenshots). The phone gets the conversation with each picture replaced by a link to a
@@ -11,7 +12,7 @@ const PREFIX = '/api/img/'
 const RASTER = /^data:image\/(png|jpeg|webp|gif);base64,/
 
 /** Turns a picture into a smaller one for a phone screen; the PC wires in Electron's image tools. */
-export type Shrink = (data: Buffer, mime: string) => { data: Buffer; mime: string } | undefined
+export type Shrink = (data: Buffer, mime: string, max?: number) => { data: Buffer; mime: string } | undefined
 
 function cut(text: string): string {
   if (text.length <= TOOL_TEXT) return text
@@ -33,6 +34,8 @@ export class PhoneMedia {
   /** smaller copies already made, by link id */
   private small = new Map<string, { data: Buffer; mime: string }>()
   private smallBytes = 0
+  /** link id -> reads an image file a message mentions (path-images.ts): asked again each time, so its folder rules hold then too */
+  private files = new Map<string, () => Promise<unknown>>()
 
   constructor(private shrink?: Shrink) {}
 
@@ -78,8 +81,17 @@ export class PhoneMedia {
     return e.type === 'item' && e.item ? { ...e, item: this.item(e.item) } : data
   }
 
-  /** What a call returns to a phone: a conversation's history comes in the phone's form. */
-  result(channel: string, value: unknown): unknown {
+  /** What a call returns to a phone: a conversation's history comes in the phone's form, an image file as a link. `again` runs the same call. */
+  result(channel: string, value: unknown, again?: () => Promise<unknown>): unknown {
+    if (channel === 'app:pathImage' && again && value && typeof value === 'object') {
+      const { bytes, mime, width, height } = value as PicData
+      if (!bytes) return null
+      const id = crypto.createHmac('sha256', this.secret).update(bytes).digest('base64url').slice(0, 32)
+      this.files.delete(id)
+      this.files.set(id, again)
+      if (this.files.size > 1000) this.files.delete(this.files.keys().next().value as string)
+      return { mime, width, height, url: PREFIX + id }
+    }
     return channel === 'sessions:history' && Array.isArray(value) ? value.map((x) => this.item(x)) : value
   }
 
@@ -102,13 +114,45 @@ export class PhoneMedia {
     } catch {
       // the picture as it is
     }
+    this.keep(id, out)
+    return out
+  }
+
+  private keep(id: string, out: { data: Buffer; mime: string }): void {
+    this.smallBytes += out.data.length - (this.small.get(id)?.data.length ?? 0)
     this.small.set(id, out)
-    this.smallBytes += out.data.length
     for (const [k, v] of this.small) {
       if (this.smallBytes <= 64 * 1024 * 1024) break
       this.small.delete(k)
       this.smallBytes -= v.data.length
     }
-    return out
+  }
+
+  /** Serves an image file by its link: the file itself, a copy for the screen, or one for a thumbnail. Undefined when the link is not one of a file. */
+  serveFile(pathname: string, size: 'full' | 'screen' | 'thumb'): Promise<{ data: Buffer; mime: string } | undefined> | undefined {
+    const id = pathname.slice(PREFIX.length)
+    const read = this.files.get(id)
+    if (!read) return undefined
+    const key = `${id}:${size}`
+    const hit = this.small.get(key)
+    if (hit) return Promise.resolve(hit)
+    return read().then(
+      (v) => {
+        const { bytes, mime } = v as PicData
+        if (!bytes) return undefined
+        const raw = { data: Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength), mime }
+        if (size === 'full') return raw
+        let out = raw
+        try {
+          const s = this.shrink?.(raw.data, mime, size === 'thumb' ? 480 : undefined)
+          if (s && s.data.length < raw.data.length) out = s as typeof raw
+        } catch {
+          // the picture as it is
+        }
+        this.keep(key, out)
+        return out
+      },
+      () => undefined
+    )
   }
 }

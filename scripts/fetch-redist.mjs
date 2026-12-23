@@ -19,11 +19,12 @@ if (fs.existsSync(target) && fs.statSync(target).size > 1e6) {
   console.log(`vc_redist.x64.exe downloaded (${(data.length / 1e6).toFixed(1)} MB)`)
 }
 
-// whisper-cli built with Vulkan by .github/workflows/whisper.yml, for voice input in the composer
-const whisperTag = 'whisper-v1.9.5'
+// whisper-cli and whisper-live built with Vulkan by .github/workflows/whisper.yml, for voice input in the composer
+const whisperTag = 'whisper-v1.9.5-live'
 const whisperExe = path.resolve('build/whisper/whisper-cli.exe')
-if (fs.existsSync(whisperExe) && fs.statSync(whisperExe).size > 1e6) {
-  console.log('whisper-cli.exe already present')
+const liveExe = path.resolve('build/whisper/whisper-live.exe')
+if ([whisperExe, liveExe].every((f) => fs.existsSync(f) && fs.statSync(f).size > 1e6)) {
+  console.log('whisper-cli.exe and whisper-live.exe already present')
 } else {
   const dir = path.dirname(whisperExe)
   fs.mkdirSync(dir, { recursive: true })
@@ -34,6 +35,6 @@ if (fs.existsSync(whisperExe) && fs.statSync(whisperExe).size > 1e6) {
   // Windows' own tar reads zip files (a Git Bash or MSYS tar first on PATH does not)
   execFileSync(path.join(process.env.SystemRoot || 'C:/Windows', 'System32', 'tar.exe'), ['-xf', zip, '-C', dir])
   fs.rmSync(zip)
-  if (fs.readFileSync(whisperExe).toString('latin1', 0, 2) !== 'MZ') throw new Error('whisper-cli.exe is not a Windows executable')
-  console.log('whisper-cli.exe downloaded')
+  for (const f of [whisperExe, liveExe]) if (fs.readFileSync(f).toString('latin1', 0, 2) !== 'MZ') throw new Error(`${path.basename(f)} is not a Windows executable`)
+  console.log('whisper-cli.exe and whisper-live.exe downloaded')
 }

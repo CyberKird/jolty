@@ -479,7 +479,7 @@ html.remote .ghost-go {
 }
 
 /* The drawer: everything in it scrolls together, from the new conversation button down to the usage meters. */
-@media (max-width: 760px), (max-height: 520px) and (orientation: landscape) {
+@media (max-width: 760px), (max-height: 520px) and (orientation: landscape), (pointer: coarse) {
   html.remote .sidebar,
   html.remote .app.no-sidebar .sidebar {
     overflow-x: hidden;
@@ -540,7 +540,7 @@ html.remote .link-pill i {
 }
 
 /* ---- the page never moves sideways: only what is made to (a code block, a table) scrolls that way ---- */
-@media (max-width: 760px), (max-height: 520px) and (orientation: landscape) {
+@media (max-width: 760px), (max-height: 520px) and (orientation: landscape), (pointer: coarse) {
   html.remote,
   html.remote body {
     overflow-x: hidden;
@@ -688,7 +688,7 @@ html.remote .offline-over {
 }
 
 /* ---- thumbs: every row and button that is tapped is at least 44 px tall, and the drawer rows have room between them ---- */
-@media (max-width: 760px), (max-height: 520px) and (orientation: landscape) {
+@media (max-width: 760px), (max-height: 520px) and (orientation: landscape), (pointer: coarse) {
   html.remote :is(.nav-item, .session-item, .meter-row, .session-more, .titlebar-btn, .btn) {
     min-height: 44px;
   }

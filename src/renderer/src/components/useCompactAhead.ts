@@ -32,9 +32,15 @@ export function useCompactAhead(session: SessionMeta): void {
       if (box instanceof HTMLTextAreaElement && box.closest('.composer') && box.value.trim().length > 2) ask()
     }
     const look = setInterval(() => document.visibilityState === 'visible' && document.hasFocus() && ask(), LOOKING_MS)
+    // dictated words do not come as typing
+    const spoken = (e: Event): void => {
+      if ((e as CustomEvent).detail === 'listen') ask()
+    }
+    window.addEventListener('jolty:voice', spoken)
     document.addEventListener('input', typed)
     return () => {
       clearInterval(look)
+      window.removeEventListener('jolty:voice', spoken)
       document.removeEventListener('input', typed)
     }
   }, [on, used, session.id])

@@ -12,6 +12,7 @@ import { api } from '../store'
 import { AgentMark, durationText } from './AgentsDock'
 import { Elapsed } from './Elapsed'
 import { MessageItem } from './Messages'
+import { PicScope } from './PathPics'
 import { StepsGroup } from './Steps'
 import { useStickToBottom } from './useStickToBottom'
 
@@ -134,15 +135,17 @@ export function AgentView({ sessionId, agent, onBack }: { sessionId: string; age
                   {tr("Mai vechi ({n})", { n: win.from })}
                 </button>
               )}
-              {items.map((it, i) => (
-                <Fragment key={it.id}>
-                  {runOf[i] ? (
-                    i === runOf[i]!.from && <StepsGroup items={items} run={runOf[i]!} first={0} live={live && runOf[i]!.last} />
-                  ) : isPlanTool(it) ? null : (
-                    <MessageItem item={it} live={false} streaming={false} />
-                  )}
-                </Fragment>
-              ))}
+              <PicScope.Provider value={sessionId}>
+                {items.map((it, i) => (
+                  <Fragment key={it.id}>
+                    {runOf[i] ? (
+                      i === runOf[i]!.from && <StepsGroup items={items} run={runOf[i]!} first={0} live={live && runOf[i]!.last} />
+                    ) : isPlanTool(it) ? null : (
+                      <MessageItem item={it} live={false} streaming={false} />
+                    )}
+                  </Fragment>
+                ))}
+              </PicScope.Provider>
             </>
           )}
         </div>

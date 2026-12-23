@@ -107,7 +107,9 @@ export function createApi(call: Call, listen: Listen, filePath: (file: File) => 
     voice: {
       status: () => call('voice:status'),
       download: () => call('voice:download'),
-      transcribe: (wav, lang) => call('voice:transcribe', wav, lang)
+      transcribe: (wav, lang) => call('voice:transcribe', wav, lang),
+      warm: () => call('voice:warm'),
+      live: (pcm, lang, prompt) => call('voice:live', pcm, lang, prompt)
     },
     local: {
       hardware: () => call('local:hardware'),
@@ -198,6 +200,10 @@ export function createApi(call: Call, listen: Listen, filePath: (file: File) => 
       openLocal: (p) => call('app:openLocal', p),
       openLink: (u) => call('app:openLink', u),
       chatImage: (src) => call('app:chatImage', src),
+      pathImages: (sessionId, paths) => call('app:pathImages', sessionId, paths),
+      pathImage: (sessionId, path) => call('app:pathImage', sessionId, path),
+      addImageFolder: (start) => call('app:addImageFolder', start),
+      removeImageFolder: (dir) => call('app:removeImageFolder', dir),
       version: () => call('app:version'),
       devBuild: () => call('app:devBuild'),
       machineName: () => call('app:machineName'),
@@ -217,6 +223,12 @@ export function createApi(call: Call, listen: Listen, filePath: (file: File) => 
       quickClose: () => call('quick:close'),
       onQuickShown: (cb) => listen('quick:shown', () => cb())
     },
+    disk: {
+      report: () => call('disk:report'),
+      plan: () => call('disk:plan'),
+      log: () => call('disk:log'),
+      clean: (paths) => call('disk:clean', paths)
+    },
     library: {
       list: () => call('library:list'),
       image: (sessionId, itemId, index, small) => call('library:image', sessionId, itemId, index, small)
@@ -224,6 +236,7 @@ export function createApi(call: Call, listen: Listen, filePath: (file: File) => 
     remote: {
       status: () => call('remote:status'),
       enable: (on) => call('remote:enable', on),
+      repair: () => call('remote:repair'),
       pair: () => call('remote:pair'),
       revoke: (id) => call('remote:revoke', id),
       disconnect: () => call('remote:disconnect'),

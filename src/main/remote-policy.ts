@@ -16,6 +16,8 @@ const ALLOWED = new Set([
   'app:notificationsBlocked',
   // images inside answers: the phone shows the same chat
   'app:chatImage',
+  'app:pathImages',
+  'app:pathImage',
   'updates:status',
   'updates:check',
   // the phone's own tap is the yes (the PC's dialog is for someone sitting at the PC): Jolty restarts and the phone reconnects by itself
@@ -29,11 +31,14 @@ const REFUSED = new Set([
   'browser:installNative',
   'local:installOllama',
   // the phone's own browser and clipboard are used there (remote/boot.ts)
-  'voice:download'
+  'voice:download',
+  // sound goes to the phone link as JSON: the live passes of a dictation would not keep up
+  'voice:warm',
+  'voice:live'
 ])
 
 /** Preferences a phone may not change: where the PC's own doors are. */
-const SETTINGS_REFUSED = new Set(['remoteScreen', 'dataDir', 'uiScale'])
+const SETTINGS_REFUSED = new Set(['remoteScreen', 'dataDir', 'uiScale', 'imageFolders'])
 
 function plain(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v)

@@ -2,6 +2,7 @@
 import type { CompactEvent } from './compaction'
 import type { DeliveryState } from './outbox'
 import type { ScheduledTask, TaskInput } from './schedule'
+import type { PicData, PicInfo } from './image-paths'
 import type { ModelScore } from './scores'
 import type { PrivacySummary } from './nanogpt'
 import type { ClaudeResets, ClaudeWebInfo } from './claude-resets'
@@ -442,6 +443,8 @@ export interface FileInfo {
 export interface AppSettings {
   /** hold Alt in the composer to dictate; 'alt' unless 'off' */
   pushToTalk?: 'alt' | 'off'
+  /** the words of a dictation show up in the message while you speak; on unless 'off' */
+  liveDictation?: 'on' | 'off'
   /** where Jolty keeps profiles, conversations and usage (read-only) */
   dataDir: string
   /** shows the computer's name in the chat header, before the folder */
@@ -460,7 +463,7 @@ export interface AppSettings {
   childModels?: { simple?: ChildModel; hard?: ChildModel }
   /** a job's model is chosen from the models Jolty has (by score), where Settings gives none; off unless true */
   childAutoModel?: boolean
-  /** hard jobs go to Opus 5.5 at the thinking level below (the lead's own account first); off unless true */
+  /** hard jobs go to the newest Opus at the thinking level below (the lead's own account first); off unless true */
   childOpus?: boolean
   childOpusEffort?: string
   claudePath?: string
@@ -491,6 +494,10 @@ export interface AppSettings {
   glassClear?: number
   /** a second line under each conversation in the sidebar (what it does or its last answer), a waiting and a finished mark and the elapsed time; on unless false */
   sessionSubtitles?: boolean
+  /** image files a message mentions by path are shown under it; on unless false */
+  imagePreview?: boolean
+  /** more folders those images may be read from, each picked by the user in the PC's folder dialog (addImageFolder) */
+  imageFolders?: string[]
   /** calmer UI: no entrance animations or panel slides (independent of the Windows setting) */
   reduceMotion?: boolean
   /** flat look and a lighter mascot for weak PCs; 'auto' (the default) turns on for 4 cores or fewer, or 4 GB of memory or less */
@@ -543,6 +550,10 @@ export interface AppSettings {
   compactAhead?: boolean
   /** closing the window hides Jolty to the tray and chats, tasks and sessions keep running; unset: on in the installed app, off in dev and test runs */
   keepInBackground?: boolean
+  /** once a day Jolty removes its own finished leftovers from the disk (main/housekeeping-core.ts says which); on unless false */
+  diskCare?: boolean
+  /** the transcripts of versions that saved tool results whole were made smaller (store.ts, shrinkTranscripts): done once */
+  transcriptsSlim?: boolean
   /** the "Jolty still runs in the tray" notice was shown once */
   backgroundNoticeShown?: boolean
   /** Jolty starts hidden in the tray when Windows starts; off unless true */
@@ -837,10 +848,15 @@ export interface JoltyApi {
   }
   /** dictation in the composer: whisper.cpp on this PC */
   voice: {
-    status(): Promise<{ engine: boolean; model: boolean; sizeMB: number }>
+    /** live: this build can show the words while you speak */
+    status(): Promise<{ engine: boolean; model: boolean; sizeMB: number; live: boolean }>
     /** fetches the speech model once; progress comes as 'pull' events with tag 'whisper' */
     download(): Promise<void>
     transcribe(wav: Uint8Array, lang?: string): Promise<string>
+    /** loads the model ahead of the first words; false when it cannot stay loaded */
+    warm(): Promise<boolean>
+    /** one quick pass over a stretch of a running dictation (16 kHz mono, 16 bit); undefined when it was dropped or failed */
+    live(pcm: Uint8Array, lang: string, prompt: string): Promise<{ text: string; lang: string; ms: number } | undefined>
   }
   local: {
     hardware(): Promise<HardwareInfo>
@@ -967,6 +983,13 @@ export interface JoltyApi {
     openLink(url: string): Promise<void>
     /** an image an answer embeds (https or a local image file) as a data: URL */
     chatImage(src: string): Promise<string>
+    /** which image files mentioned in a conversation can be shown: only in its folder, the memory folder, Jolty's temp folders and the approved ones */
+    pathImages(sessionId: string, paths: string[]): Promise<PicInfo[]>
+    /** one of those images; checked again */
+    pathImage(sessionId: string, path: string): Promise<PicData>
+    /** the folder dialog at the PC: the folder picked there may be read for image previews from now on */
+    addImageFolder(start?: string): Promise<AppSettings>
+    removeImageFolder(dir: string): Promise<AppSettings>
     version(): Promise<string>
     /** null in an installed build; in a dev build the branch and short hash of the repo it runs from */
     devBuild(): Promise<{ branch?: string; hash?: string } | null>
@@ -996,6 +1019,15 @@ export interface JoltyApi {
     onQuickShown(cb: () => void): () => void
   }
   /** pictures, files and links of every conversation, for the Library page */
+  /** what takes space and the cleanup of what has no reason to stay (main/housekeeping.ts); at the PC only */
+  disk: {
+    report(): Promise<import('./disk-care').DiskReport>
+    /** the dry run: exactly what a cleanup would remove now */
+    plan(): Promise<import('./disk-care').CareItem[]>
+    log(): Promise<import('./disk-care').CareLog>
+    /** removes those of `paths` that a new plan still lists */
+    clean(paths: string[]): Promise<import('./disk-care').CareRun>
+  }
   library: {
     list(): Promise<import('./library').Library>
     /** one picture of a conversation; `small` is a thumbnail for the grid. Null when it is no longer there. */
@@ -1005,6 +1037,8 @@ export interface JoltyApi {
   remote: {
     status(): Promise<RemoteStatus>
     enable(on: boolean): Promise<RemoteStatus>
+    /** the user's click on Repair: starts the server again when it stopped and puts the Tailscale address back */
+    repair(): Promise<RemoteStatus>
     /** a one-time code and link for pairing a new phone */
     pair(): Promise<{ code: string; link?: string; minutes: number }>
     revoke(id: string): Promise<RemoteStatus>

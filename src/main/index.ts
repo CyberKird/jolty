@@ -23,7 +23,7 @@ import * as local from './local'
 import * as modelWatch from './model-watch'
 import * as signinWatch from './signin-watch'
 import * as store from './store'
-import { buildLibrary } from './library'
+import { isFat, libraryImage, listLibrary } from './transcript-query'
 import * as skills from './skills'
 import * as pack from './share-pack'
 import * as system from './system'
@@ -32,6 +32,8 @@ import * as backup from './backup'
 import { sendBugReport } from './bug-report'
 import * as diag from './diag'
 import { absorbDiskFull, diskProblem, onDiskProblem } from './disk'
+import * as care from './housekeeping'
+import { sweep as sweepCheckpoints } from './checkpoints'
 import { clearBrowserData, confirmWipe, wipeIfRequested } from './wipe'
 import * as useTime from './use-time'
 import * as obsidian from './obsidian'
@@ -49,6 +51,8 @@ import * as devInfo from './dev-info'
 import { getLang, setLang, tr } from '@shared/i18n'
 import { openableUrl } from '@shared/links'
 import { chatImage } from './chat-images'
+import { sharedMemoryDir } from './learning'
+import { askImages, readImage, tempRoot, type Root } from './path-images'
 import { AgentsReader } from './agents'
 
 /** Links from chats and pages open in the browser only when they are plain web links. */
@@ -96,12 +100,12 @@ remote.useScreen(new RemoteScreen(nativeScreenSource, nativeScreenInput, () => s
 nativeComputer.onKill(() => remote.stopScreen())
 remote.useImages(shrinkForPhone)
 
-/** A picture of a conversation, at most 1600 px on its long side for a phone; PNG only when it has see-through parts. */
-function shrinkForPhone(data: Buffer, mime: string): { data: Buffer; mime: string } | undefined {
+/** A picture of a conversation, at most 1600 px on its long side for a phone (`max`: less, for a thumbnail); PNG only when it has see-through parts. */
+function shrinkForPhone(data: Buffer, mime: string, max = 1600): { data: Buffer; mime: string } | undefined {
   const img = nativeImage.createFromBuffer(data)
   if (img.isEmpty()) return undefined
   const { width, height } = img.getSize()
-  const scale = Math.min(1, 1600 / Math.max(width, height))
+  const scale = Math.min(1, max / Math.max(width, height))
   const small = scale < 1 ? img.resize({ width: Math.round(width * scale), height: Math.round(height * scale), quality: 'good' }) : img
   if (mime === 'image/png') {
     const px = small.toBitmap()
@@ -295,6 +299,7 @@ function registerIpc(): void {
   // the phone link is managed at the PC only: these channels are not in the phone's allowed list (remote-policy.ts)
   handle('remote:status', () => remote.status())
   handle('remote:enable', (on: boolean) => remote.enable(on === true))
+  handle('remote:repair', () => remote.repair())
   handle('remote:pair', () => remote.startPairing())
   handle('remote:revoke', async (id: string) => (remote.revoke(String(id)), remote.status()))
   handle('remote:disconnect', () => remote.disconnectAll())
@@ -412,6 +417,12 @@ function registerIpc(): void {
       }
     )
   )
+  handle('voice:warm', () => voice.warm())
+  handle('voice:live', (pcm: unknown, lang: unknown, prompt: unknown) => {
+    // one stretch of speech: 30 seconds at most, longer ones do not fit one pass of Whisper
+    if (!(pcm instanceof Uint8Array) || pcm.length < 3200 || pcm.length > 960_000) return undefined
+    return voice.live(pcm, typeof lang === 'string' && /^(auto|[a-z]{2,3})$/.test(lang) ? lang : 'auto', typeof prompt === 'string' ? prompt.slice(-800) : '')
+  })
   handle('voice:transcribe', (wav: unknown, lang: unknown) => {
     // a 16 kHz mono 16-bit WAV: 50 MB is about 26 minutes
     if (!(wav instanceof Uint8Array) || wav.length < 44 || wav.length > 50e6) return ''
@@ -432,14 +443,14 @@ function registerIpc(): void {
   handle('sessions:referenceFile', (id: string) => jolty.referenceFile(String(id)))
   // the Library page: what was attached or linked, and the pictures one by one (small ones for the grid)
   const thumbs = new Map<string, string>()
-  handle('library:list', () => buildLibrary(jolty.sessions(), (id) => store.loadTranscript(id)))
-  handle('library:image', (sessionId: unknown, itemId: unknown, index: unknown, small: unknown) => {
+  // in pieces: the page asks again while older conversations are still being read
+  handle('library:list', () => listLibrary(jolty.sessions(), 400))
+  handle('library:image', async (sessionId: unknown, itemId: unknown, index: unknown, small: unknown) => {
     if (typeof sessionId !== 'string' || typeof itemId !== 'string' || typeof index !== 'number') return null
     const key = `${sessionId}:${itemId}:${index}:${small === true}`
     const hit = thumbs.get(key)
     if (hit) return hit
-    const item = store.loadTranscript(sessionId).find((x) => x.id === itemId)
-    const url = item && item.kind === 'user' ? item.images?.[index]?.dataUrl : undefined
+    const url = await libraryImage(sessionId, itemId, index)
     if (!url) return null
     let out = url
     if (small === true) {
@@ -552,6 +563,8 @@ function registerIpc(): void {
   // read synchronously by the preload, before the interface builds any text
   ipcMain.on('app:lang', (e) => (e.returnValue = getLang()))
   handle('app:saveSettings', async (patch) => {
+    // the folders images may be read from change only through the PC's folder dialog (app:addImageFolder)
+    if (patch && typeof patch === 'object') delete (patch as { imageFolders?: unknown }).imageFolders
     const saved = store.saveSettings(patch as never)
     if (patch && typeof patch === 'object' && 'language' in patch) setLang(saved.language)
     if (patch && typeof patch === 'object' && 'remoteScreen' in patch && saved.remoteScreen !== true) remote.stopScreen()
@@ -579,6 +592,11 @@ function registerIpc(): void {
     fs.mkdirSync(diag.logDir(), { recursive: true })
     await shell.openPath(diag.logDir())
   })
+  // the disk space card in Settings: at the PC only, like the two above
+  handle('disk:report', () => care.report())
+  handle('disk:plan', () => care.plan())
+  handle('disk:log', () => care.log())
+  handle('disk:clean', (paths: unknown) => care.clean(true, Array.isArray(paths) ? paths.map(String) : []))
   handle('app:wipeData', () =>
     confirmWipe(win, async () => {
       background.apply({ startWithWindows: false })
@@ -643,6 +661,35 @@ function registerIpc(): void {
   })
   // an image an answer embeds with Markdown: fetched or read here, handed back as data: (the page's CSP allows only that)
   handle('app:chatImage', (src: string) => chatImage(src))
+  // image files a conversation only mentions by path: the folders come from what the main process knows, never from the page
+  const imagePlaces = (sessionId: unknown): { cwd?: string; roots: Root[] } => {
+    const s = jolty.sessions().find((x) => x.id === sessionId)
+    const dirs = [s?.cwd, s?.worktree?.path, sharedMemoryDir(), ...(store.loadSettings().imageFolders ?? [])]
+    return { cwd: s?.cwd, roots: [...dirs.filter((d): d is string => typeof d === 'string' && d !== '').map((dir) => ({ dir })), tempRoot()] }
+  }
+  handle('app:pathImages', (id: unknown, paths: unknown) => {
+    const { cwd, roots } = imagePlaces(id)
+    return askImages(paths, cwd, roots)
+  })
+  handle('app:pathImage', (id: unknown, p: unknown) => {
+    const { cwd, roots } = imagePlaces(id)
+    return readImage(p, cwd, roots)
+  })
+  handle('app:addImageFolder', async (start: unknown) => {
+    const had = store.loadSettings().imageFolders ?? []
+    const r = win && (await dialog.showOpenDialog(win, { properties: ['openDirectory'], defaultPath: typeof start === 'string' && /^[a-z]:[\\/]/i.test(start) ? path.normalize(start) : undefined }))
+    const dir = r && !r.canceled ? r.filePaths[0] : undefined
+    // a server folder is never read, so approving one would do nothing
+    if (dir && /^[\\/]{2}/.test(dir)) throw new Error(tr("Folderele de pe rețea nu pot fi folosite pentru previzualizări."))
+    const saved = store.saveSettings(dir && !had.some((d) => d.toLowerCase() === dir.toLowerCase()) ? { imageFolders: [...had, dir] } : {})
+    send({ type: 'settingsChanged' })
+    return saved
+  })
+  handle('app:removeImageFolder', (dir: unknown) => {
+    const saved = store.saveSettings({ imageFolders: (store.loadSettings().imageFolders ?? []).filter((d) => d !== dir) })
+    send({ type: 'settingsChanged' })
+    return saved
+  })
   handle('app:version', () => __JOLTY_VERSION__)
   handle('app:devBuild', () => devInfo.devBuild())
   handle('app:machineName', () => devInfo.machineName())
@@ -693,6 +740,7 @@ if (!app.requestSingleInstanceLock()) {
       background.reveal,
       store.loadSettings().autoUpdate !== false
     )
+    care.start(__JOLTY_VERSION__, () => ['downloading', 'ready'].includes(updater.current().state), app.isPackaged && !process.env.JOLTY_TEST)
     background.init({ window: () => win, focus: (sessionId) => send({ type: 'focus', open: sessionId }), quickEntry: quick.open, quickKeyBusy: quick.keyBusy }, icon)
     quick.init({
       start: async ({ profileId, cwd, text }) => {
@@ -743,7 +791,8 @@ if (!app.requestSingleInstanceLock()) {
     // automated runs start with What's new already seen, unless the run sets an older seenVersion itself
     if (process.env.JOLTY_TEST && !store.loadSettings().seenVersion) store.saveSettings({ seenVersion: __JOLTY_VERSION__ })
     if (!process.env.JOLTY_TEST) {
-      setTimeout(() => void store.shrinkTranscripts(), 10000)
+      setTimeout(() => void store.shrinkTranscripts(isFat), 10000)
+      setTimeout(() => void sweepCheckpoints(store.dataDir()), 20000)
     }
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow()
@@ -759,6 +808,7 @@ app.on('before-quit', (e) => {
   e.preventDefault()
   quitting = true
   preview.stop()
+  voice.stop()
   void remote.stop()
   screenVideo.dispose()
   const vault = store.loadSettings().obsidianVault

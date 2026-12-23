@@ -86,6 +86,8 @@ export class Link {
   private slowTries = 0
   /** the PC said this key is not to be used: no more tries from this link */
   private stopped = false
+  /** someone at the PC cut the phones off: no tries until the user asks here */
+  private cut = false
   private started = false
   /** when the system froze the page (Android Chrome's Page Lifecycle), to judge the line when it comes back */
   private frozenAt = 0
@@ -162,7 +164,7 @@ export class Link {
    * are read again (remote/phone.ts), whatever the phone thought it knew. 'jolty:refreshed' tells the pull indicator it is done.
    */
   refresh(): void {
-    if (!this.started || this.stopped) return
+    if (!this.started || this.stopped || this.cut) return
     this.refreshing = true
     this.epoch = undefined
     this.delay = 400
@@ -354,6 +356,15 @@ export class Link {
       this.stopped = true
       return this.fail?.(new Error('unknown key'))
     }
+    if (code === 4000 && reason === 'disconnected') {
+      this.cut = true
+      this.offlineShown = true
+      return offlineScreen(() => {
+        this.cut = false
+        this.delay = 400
+        this.open()
+      }, true, true)
+    }
     // the PC does not answer (off, asleep, no Tailscale): the page says so and offers to start it, the tries go on behind it
     if (!this.everReady && ++this.failed >= 2 && !this.offlineShown) {
       this.offlineShown = true
@@ -376,7 +387,7 @@ export class Link {
       return
     }
     // no line and none on its way (closed for the back-forward cache, or a timer the system froze): made now
-    if (!ws && this.started && !this.stopped) {
+    if (!ws && this.started && !this.stopped && !this.cut) {
       this.delay = 400
       this.open()
     } else if (ws && ws.readyState === WebSocket.CONNECTING) {
