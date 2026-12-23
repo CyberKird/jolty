@@ -6,6 +6,7 @@ import type { PermissionDecision, PermissionMode } from '@shared/types'
 import { tr } from '@shared/i18n'
 import { dataDir, loadSettings, saveSettings } from '../store'
 import { electronCapturer } from './capture'
+import { helperCapturer } from './capture-helper'
 import { NativeInput, type InputBackend } from './helper'
 import { ScreenOverlay } from './overlay'
 import { ComputerService, type AskInput } from './service'
@@ -55,7 +56,7 @@ class NativeComputer {
     this.input = input
     const svc = new ComputerService({
       input,
-      capturer: electronCapturer,
+      capturer: helperCapturer(input, electronCapturer),
       overlay: new ScreenOverlay(() => tr("Jolty folosește PC-ul · {key} oprește", { key: KILL.label })),
       host: {
         settings: () => {

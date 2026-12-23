@@ -1,17 +1,35 @@
-// Screenshots through Electron's desktopCapturer, with the pointer painted in (the capturer leaves it out).
+// Screenshots with the pointer painted in: from the native helper when it can, which takes a fraction of the time, else
+// through Electron's desktopCapturer (it also sees full screen games that the helper gets as black).
 import { desktopCapturer, nativeImage, screen } from 'electron'
-import { fitScale, viewOf, type DisplayInfo, type View } from './geometry'
-import type { Rect } from './helper'
+import { arrowSize, contains, grabScale, QUALITY } from './capture-helper'
+import { viewOf, type DisplayInfo, type View } from './geometry'
+import type { Rect, Settled, SettleTimes } from './helper'
 
 export interface Shot {
   jpeg: Buffer
   view: View
+  /** nothing changed since the chat's last picture of the same region: `jpeg` is empty (only with `skipSame`) */
+  same?: boolean
+  /** what changed since then, in physical pixels of the desktop */
+  changed?: Rect
+}
+
+export interface GrabOptions {
+  /** the chat whose model works from this picture: remembered, to tell later what changed. A region without it is a zoom. */
+  key?: string
+  skipSame?: boolean
 }
 
 export interface Capturer {
   displays(): DisplayInfo[]
   /** `region` is physical pixels of the display; `cursor` physical pixels of the desktop */
-  grab(display: DisplayInfo, region: Rect | undefined, cursor: { x: number; y: number } | undefined): Promise<Shot>
+  grab(display: DisplayInfo, region: Rect | undefined, cursor: { x: number; y: number } | undefined, o?: GrabOptions): Promise<Shot>
+  /** remembers how a region looks right before an action */
+  mark?(key: string, region: Rect): Promise<void>
+  /** waits until a region stopped changing */
+  settle?(key: string, region: Rect, t: SettleTimes): Promise<Settled>
+  /** share of a spot that no longer looks like the chat's last picture; -1 when that picture does not show it */
+  spot?(key: string, region: Rect): Promise<number>
 }
 
 /** The pointer arrow, as a polygon in a 12 x 19 box. */
@@ -71,7 +89,7 @@ export const electronCapturer: Capturer = {
     })
   },
 
-  async grab(display, region, cursor): Promise<Shot> {
+  async grab(display, region, cursor, o): Promise<Shot> {
     const sources = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: display.w, height: display.h }, fetchWindowIcons: false })
     const src = sources.find((s) => s.display_id === String(display.id)) || sources[display.index]
     if (!src || src.thumbnail.isEmpty()) throw new Error('The screen could not be captured (is it locked or asleep?).')
@@ -86,16 +104,16 @@ export const electronCapturer: Capturer = {
     if (region) {
       img = img.crop({ x: Math.round((reg.x - display.x) * fx), y: Math.round((reg.y - display.y) * fy), width: Math.round(reg.w * fx), height: Math.round(reg.h * fy) })
     }
-    // a zoom may enlarge (up to 4x) so small print becomes readable; a whole screen is only ever reduced
-    const scale = region ? Math.min(4, 1568 / Math.max(reg.w, reg.h), Math.sqrt(1_150_000 / (reg.w * reg.h))) : fitScale(reg.w, reg.h)
-    const out = scale < 1 ? img.resize({ width: Math.max(1, Math.round(reg.w * scale)), height: Math.max(1, Math.round(reg.h * scale)), quality: 'best' }) : img
+    const scale = grabScale(reg, region !== undefined && !o?.key)
+    // an enlarged zoom has to be enlarged for real: its answer tells the model how to turn picture pixels back
+    const out = scale !== 1 ? img.resize({ width: Math.max(1, Math.round(reg.w * scale)), height: Math.max(1, Math.round(reg.h * scale)), quality: 'best' }) : img
     const final = viewOf(display, reg, scale)
-    if (cursor && cursor.x >= reg.x && cursor.y >= reg.y && cursor.x < reg.x + reg.w && cursor.y < reg.y + reg.h) {
+    if (cursor && contains(reg, cursor)) {
       const { width, height } = out.getSize()
       const bitmap = Buffer.from(out.toBitmap())
-      paintCursor(bitmap, width, height, (cursor.x - reg.x) * scale, (cursor.y - reg.y) * scale, Math.max(18, 19 * scale * 1.2))
-      return { jpeg: nativeImage.createFromBitmap(bitmap, { width, height }).toJPEG(82), view: final }
+      paintCursor(bitmap, width, height, (cursor.x - reg.x) * scale, (cursor.y - reg.y) * scale, arrowSize(scale))
+      return { jpeg: nativeImage.createFromBitmap(bitmap, { width, height }).toJPEG(QUALITY), view: final }
     }
-    return { jpeg: out.toJPEG(82), view: final }
+    return { jpeg: out.toJPEG(QUALITY), view: final }
   }
 }

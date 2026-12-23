@@ -68,6 +68,8 @@ export interface UiNode {
   focus: boolean
   offscreen: boolean
   password: boolean
+  /** the program it belongs to */
+  pid?: number
   value?: string
 }
 
@@ -80,6 +82,36 @@ export interface FocusedElement {
   password: boolean
 }
 
+/** What the helper is asked to look at: physical pixels of the desktop, remembered under the chat's `key`. */
+export interface LookAt extends Rect {
+  key: string
+}
+
+export interface Grabbed {
+  jpeg?: string
+  /** nothing at all changed since the look before (only when asked for with skipSame) */
+  same?: boolean
+  /** what differs from the look before it, when that was of the same region; no x, y, w, h = nothing */
+  changed?: { share: number } & Partial<Rect>
+  /** share of the picture that is pure black */
+  black?: number
+}
+
+export interface Settled {
+  /** something moved since the mark (or while waiting) */
+  changed: boolean
+  still: boolean
+  ms: number
+}
+
+export interface SettleTimes {
+  minMs: number
+  quietMs: number
+  /** how long to hope for a first change */
+  hopeMs: number
+  maxMs: number
+}
+
 /** What the service needs from the machine. The real one is NativeInput; tests bring a fake. */
 export interface InputBackend {
   start(): Promise<void>
@@ -90,7 +122,14 @@ export interface InputBackend {
   focus(hwnd: number): Promise<boolean>
   play(events: Ev[], opts?: { guard?: number; allowUser?: boolean }): Promise<PlayResult>
   focused(): Promise<FocusedElement | null>
-  uiTree(hwnd: number, maxNodes: number, maxDepth: number): Promise<{ nodes: UiNode[]; truncated: boolean; error?: string }>
+  /** with a `key` the controls stay addressable by their number in the answer, see element() */
+  uiTree(hwnd: number, maxNodes: number, maxDepth: number, key?: string): Promise<{ nodes: UiNode[]; truncated: boolean; error?: string }>
+  /** control `ref` of the last list made under this key, as it is now; null when it is gone, `listed` = how many the list has */
+  element(key: string, ref: number): Promise<{ element: UiNode | null; listed: number; hwnd?: number; timeout?: boolean }>
+  /** the visible controls of a window with exactly this name */
+  find(hwnd: number, name: string): Promise<{ nodes: UiNode[]; timeout?: boolean }>
+  elementAt(x: number, y: number): Promise<UiNode | null>
+  forget(key: string): Promise<void>
   launch(target: string): Promise<number>
   abort(): Promise<void>
   idleMs(): Promise<number>
@@ -114,7 +153,7 @@ export async function compileHelper(dir: string): Promise<string> {
   await new Promise<void>((resolve, reject) => {
     execFile(
       csc(),
-      ['-nologo', '-target:exe', '-platform:x64', '-optimize+', `-out:${exe}`, `-lib:${wpf}`, '-r:System.Web.Extensions.dll', '-r:UIAutomationClient.dll', '-r:UIAutomationTypes.dll', '-r:WindowsBase.dll', '-r:System.Core.dll', src],
+      ['-nologo', '-target:exe', '-platform:x64', '-optimize+', '-unsafe', `-out:${exe}`, `-lib:${wpf}`, '-r:System.Web.Extensions.dll', '-r:UIAutomationClient.dll', '-r:UIAutomationTypes.dll', '-r:WindowsBase.dll', '-r:System.Core.dll', '-r:System.Drawing.dll', src],
       { windowsHide: true, timeout: 90000 },
       (err, out, errOut) => (err ? reject(new Error(`Building the computer helper failed: ${String(out || errOut).slice(0, 600)}`)) : resolve())
     )
@@ -278,9 +317,51 @@ export class NativeInput extends EventEmitter implements InputBackend {
     return ((await this.call('focused', {}, 6000)) as unknown as { element: FocusedElement | null }).element
   }
 
-  async uiTree(hwnd: number, maxNodes: number, maxDepth: number): Promise<{ nodes: UiNode[]; truncated: boolean; error?: string }> {
+  async uiTree(hwnd: number, maxNodes: number, maxDepth: number, key = ''): Promise<{ nodes: UiNode[]; truncated: boolean; error?: string }> {
     await this.ready()
-    return (await this.call('uitree', { hwnd, maxNodes, maxDepth }, 15000)) as never
+    return (await this.call('uitree', { hwnd, maxNodes, maxDepth, key }, 15000)) as never
+  }
+
+  async element(key: string, ref: number): Promise<{ element: UiNode | null; listed: number; hwnd?: number; timeout?: boolean }> {
+    await this.ready()
+    return (await this.call('element', { key, ref }, 6000)) as never
+  }
+
+  async find(hwnd: number, name: string): Promise<{ nodes: UiNode[]; timeout?: boolean }> {
+    await this.ready()
+    return (await this.call('find', { hwnd, name }, 8000)) as never
+  }
+
+  async elementAt(x: number, y: number): Promise<UiNode | null> {
+    await this.ready()
+    return ((await this.call('elementAt', { x, y }, 3000)) as unknown as { element: UiNode | null }).element
+  }
+
+  async forget(key: string): Promise<void> {
+    if (this.child) await this.call('forget', { key }, 3000).catch(() => undefined)
+  }
+
+  // ------------------------------------------------------------------ looking (its own thread in the helper)
+  async grab(at: LookAt, o: { ow: number; oh: number; quality: number; skipSame?: boolean; maxBlackPct?: number; cursor?: { x: number; y: number; size: number } }): Promise<Grabbed> {
+    await this.ready()
+    const { cursor, ...rest } = o
+    return (await this.call('grab', { ...at, ...rest, skipSame: o.skipSame ? 1 : 0, ...(cursor ? { cursorX: cursor.x, cursorY: cursor.y, cursorSize: cursor.size } : {}) }, 8000)) as never
+  }
+
+  async mark(at: LookAt): Promise<void> {
+    await this.ready()
+    await this.call('mark', { ...at }, 4000)
+  }
+
+  async settle(at: LookAt, t: SettleTimes): Promise<Settled> {
+    await this.ready()
+    return (await this.call('settle', { ...at, ...t }, t.maxMs + 6000)) as never
+  }
+
+  /** share (0 to 1) of a spot that no longer looks like the picture last made under this key; -1 when it is not in that picture */
+  async spot(at: LookAt): Promise<number> {
+    await this.ready()
+    return ((await this.call('spot', { ...at }, 4000)) as unknown as { differs: number }).differs
   }
 
   async launch(target: string): Promise<number> {

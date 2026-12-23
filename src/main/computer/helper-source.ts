@@ -2,7 +2,10 @@
 // It speaks JSON lines on stdin / stdout. Input is injected with SendInput, the clock is a spin-wait on a
 // Stopwatch, and two low level hooks tell real hardware input from injected input. C# 5 only: that is what csc has.
 // Keep this free of backticks and dollar-brace sequences, it lives in a template string.
-export const HELPER_VERSION = 4
+import { CAPTURE_SOURCE } from './helper-capture'
+import { UIA_SOURCE } from './helper-uia'
+
+export const HELPER_VERSION = 5
 
 export const HELPER_SOURCE = String.raw`
 using System;
@@ -14,6 +17,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 using System.Windows.Automation;
 
@@ -97,7 +101,7 @@ class Helper
         lock (OutLock) { Stdout.WriteLine(line); Stdout.Flush(); }
     }
 
-    static Dictionary<string, object> D(params object[] kv)
+    public static Dictionary<string, object> D(params object[] kv)
     {
         var d = new Dictionary<string, object>();
         for (int i = 0; i + 1 < kv.Length; i += 2) d[(string)kv[i]] = kv[i + 1];
@@ -123,6 +127,11 @@ class Helper
         });
         worker.IsBackground = true;
         worker.Start();
+        // looking has its own thread: a picture never waits for a plan being played, nor a tap from the phone for a picture
+        var looks = new BlockingCollection<Dictionary<string, object>>();
+        var viewer = new Thread(delegate () { foreach (var req in looks.GetConsumingEnumerable()) Handle(req); });
+        viewer.IsBackground = true;
+        viewer.Start();
         var stdin = new StreamReader(Console.OpenStandardInput(), new UTF8Encoding(false));
         string line;
         while ((line = stdin.ReadLine()) != null)
@@ -136,7 +145,7 @@ class Helper
             if (cmd == "idle") { Emit(D("id", req["id"], "ok", true, "idleMs", IdleMs())); continue; }
             if (cmd == "killkey") { killVk = (int)Num(req["vk"]); killMods = (int)Num(req["mods"]); Emit(D("id", req["id"], "ok", true)); continue; }
             if (cmd == "quit") break;
-            queue.Add(req);
+            if (cmd == "grab" || cmd == "mark" || cmd == "settle" || cmd == "spot" || cmd == "elementAt") looks.Add(req); else queue.Add(req);
         }
         Environment.Exit(0);
     }
@@ -213,14 +222,22 @@ class Helper
             object r;
             switch (cmd)
             {
-                case "hello": r = D("version", 3, "virtual", Virtual(), "pid", Process.GetCurrentProcess().Id); break;
+                case "hello": r = D("version", 5, "virtual", Virtual(), "pid", Process.GetCurrentProcess().Id); break;
                 case "state": r = State(); break;
                 case "windows": r = Windows(); break;
                 case "windowAt": r = WindowAt((int)Num(req["x"]), (int)Num(req["y"])); break;
                 case "focus": r = Focus(new IntPtr((long)Num(req["hwnd"]))); break;
                 case "play": r = Play((ArrayList)ToList(req["events"]), req.ContainsKey("guard") ? new IntPtr((long)Num(req["guard"])) : IntPtr.Zero, req.ContainsKey("allowUser") && Convert.ToBoolean(req["allowUser"])); break;
-                case "focused": r = FocusedElement(); break;
-                case "uitree": r = UiTree(new IntPtr((long)Num(req["hwnd"])), (int)Num(req["maxNodes"]), (int)Num(req["maxDepth"])); break;
+                case "focused": r = Uia.FocusedElement(); break;
+                case "uitree": r = Uia.Tree(new IntPtr((long)Num(req["hwnd"])), (int)Num(req["maxNodes"]), (int)Num(req["maxDepth"]), req.ContainsKey("key") ? Str(req["key"]) : ""); break;
+                case "element": r = Uia.Element(Str(req["key"]), (int)Num(req["ref"])); break;
+                case "find": r = Uia.Find(new IntPtr((long)Num(req["hwnd"])), Str(req["name"])); break;
+                case "elementAt": r = Uia.At(Num(req["x"]), Num(req["y"])); break;
+                case "forget": Uia.Forget(Str(req["key"])); Cap.Forget(Str(req["key"])); r = D(); break;
+                case "grab": r = Cap.Grab(req); break;
+                case "mark": r = Cap.Mark(req); break;
+                case "spot": r = Cap.Spot(req); break;
+                case "settle": { int seq = abortSeq; r = Cap.Settle(req, delegate () { return abortSeq != seq; }); break; }
                 case "launch": r = Launch(Str(req["target"])); break;
                 case "cursor": { Win.POINT p; Win.GetCursorPos(out p); r = D("x", p.x, "y", p.y); break; }
                 case "setcursor": { Win.SetCursorPos((int)Num(req["x"]), (int)Num(req["y"])); r = D("ok", true); break; }
@@ -343,7 +360,7 @@ class Helper
         Win.BringWindowToTop(h);
         Win.SetForegroundWindow(h);
         if (attached) Win.AttachThreadInput(me, fgThread, false);
-        Thread.Sleep(120);
+        for (int i = 0; i < 12 && Win.GetForegroundWindow() != h; i++) Thread.Sleep(10);
         return D("focused", Win.GetForegroundWindow() == h);
     }
 
@@ -525,124 +542,5 @@ class Helper
         }
         return Fin(n, n, "ok", lateSum / Math.Max(1, n), lateMax, null);
     }
-
-    // ---------------------------------------------------------------- UI Automation
-    static string TypeName(AutomationElement e)
-    {
-        try { return e.Cached.ControlType.ProgrammaticName.Replace("ControlType.", ""); } catch { return ""; }
-    }
-
-    static Dictionary<string, object> Node(AutomationElement e, int depth)
-    {
-        var c = e.Cached;
-        var r = c.BoundingRectangle;
-        bool pwd = false;
-        try { pwd = c.IsPassword; } catch { }
-        return D("d", depth, "type", TypeName(e), "name", c.Name, "id", c.AutomationId, "cls", c.ClassName,
-            "x", double.IsInfinity(r.X) ? 0 : (int)r.X, "y", double.IsInfinity(r.Y) ? 0 : (int)r.Y,
-            "w", double.IsInfinity(r.Width) ? 0 : (int)r.Width, "h", double.IsInfinity(r.Height) ? 0 : (int)r.Height,
-            "enabled", c.IsEnabled, "focus", c.HasKeyboardFocus, "offscreen", c.IsOffscreen, "password", pwd);
-    }
-
-    static object FocusedElement()
-    {
-        object result = null;
-        var t = new Thread(delegate ()
-        {
-            try
-            {
-                var e = AutomationElement.FocusedElement;
-                if (e == null) return;
-                var c = e.Current;
-                var d = D("type", c.ControlType.ProgrammaticName.Replace("ControlType.", ""), "name", c.Name, "id", c.AutomationId, "cls", c.ClassName, "pid", c.ProcessId, "password", c.IsPassword);
-                result = d;
-            }
-            catch { }
-        });
-        t.IsBackground = true;
-        t.SetApartmentState(ApartmentState.MTA);
-        t.Start();
-        if (!t.Join(2500)) return D("element", null, "timeout", true);
-        return D("element", result);
-    }
-
-    static object UiTree(IntPtr hwnd, int maxNodes, int maxDepth)
-    {
-        var nodes = new ArrayList();
-        string error = null;
-        bool cut = false;
-        var t = new Thread(delegate ()
-        {
-            try
-            {
-                if (hwnd == IntPtr.Zero) hwnd = Win.GetForegroundWindow();
-                var cr = new CacheRequest();
-                cr.Add(AutomationElement.NameProperty);
-                cr.Add(AutomationElement.ControlTypeProperty);
-                cr.Add(AutomationElement.BoundingRectangleProperty);
-                cr.Add(AutomationElement.IsPasswordProperty);
-                cr.Add(AutomationElement.IsEnabledProperty);
-                cr.Add(AutomationElement.IsOffscreenProperty);
-                cr.Add(AutomationElement.AutomationIdProperty);
-                cr.Add(AutomationElement.ClassNameProperty);
-                cr.Add(AutomationElement.HasKeyboardFocusProperty);
-                cr.TreeScope = TreeScope.Element;
-                var walker = TreeWalker.ControlViewWalker;
-                var sw = Stopwatch.StartNew();
-                var q = new Queue<KeyValuePair<AutomationElement, int>>();
-                using (cr.Activate())
-                {
-                    q.Enqueue(new KeyValuePair<AutomationElement, int>(AutomationElement.FromHandle(hwnd), 0));
-                    int visited = 0;
-                    while (q.Count > 0)
-                    {
-                        var cur = q.Dequeue();
-                        visited++;
-                        if (visited > 4000 || sw.ElapsedMilliseconds > 6000) { cut = true; break; }
-                        AutomationElement el = cur.Key;
-                        Dictionary<string, object> node = null;
-                        try { node = Node(el, cur.Value); } catch { continue; }
-                        string type = (string)node["type"];
-                        string name = (string)node["name"];
-                        bool off = (bool)node["offscreen"];
-                        int w = (int)node["w"], h = (int)node["h"];
-                        bool useful = !off && w > 0 && h > 0 && (name.Length > 0 || type == "Edit" || type == "Document" || type == "CheckBox" || type == "RadioButton" || type == "ComboBox" || type == "Button");
-                        if (useful && !(bool)node["password"] && (type == "Edit" || type == "ComboBox" || type == "Document"))
-                        {
-                            try
-                            {
-                                object p;
-                                if (el.TryGetCurrentPattern(ValuePattern.Pattern, out p))
-                                {
-                                    string v = ((ValuePattern)p).Current.Value;
-                                    if (v != null) node["value"] = v.Length > 120 ? v.Substring(0, 120) : v;
-                                }
-                            }
-                            catch { }
-                        }
-                        if (useful) { nodes.Add(node); if (nodes.Count >= maxNodes) { cut = true; break; } }
-                        if (cur.Value >= maxDepth) continue;
-                        try
-                        {
-                            AutomationElement ch = walker.GetFirstChild(el, cr);
-                            while (ch != null)
-                            {
-                                q.Enqueue(new KeyValuePair<AutomationElement, int>(ch, cur.Value + 1));
-                                ch = walker.GetNextSibling(ch, cr);
-                                if (q.Count > 6000) { cut = true; break; }
-                            }
-                        }
-                        catch { }
-                    }
-                }
-            }
-            catch (Exception e) { error = e.Message; }
-        });
-        t.IsBackground = true;
-        t.SetApartmentState(ApartmentState.MTA);
-        t.Start();
-        if (!t.Join(9000)) { cut = true; error = "the application did not answer in time"; }
-        return D("nodes", nodes, "truncated", cut, "error", error);
-    }
 }
-`
+` + UIA_SOURCE + CAPTURE_SOURCE
