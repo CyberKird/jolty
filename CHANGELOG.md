@@ -38,6 +38,8 @@
 - Glass and Frost: the thinking text in the Live panel no longer loses the first letter of its lines, and the New conversation button is no longer pressed flat in a window of the default size.
 - Dictation from the phone works. The recording reached the PC in a form it refused without saying anything. On a slow line it now goes in pieces, and after a cut only the rest is sent.
 - Pressing Stop during the 3 second warning before computer control starts really stops it, and a zoomed screenshot is really enlarged, so clicks after a zoom land where they should.
+- Stopping computer control with Ctrl+Alt+Esc no longer gives old conversations today's date and moves them over the recent ones. A conversation moves up the list only when a message is sent or an answer arrives.
+- A conversation that waits for other sessions is woken once for each report, not again and again by the same one, and at a usage limit it waits for the reset.
 - A new Jolty on a PC that is not in Romanian no longer turns Romanian at its second start. Nobody's current language changes; you can pick another one in Settings, General.
 - Turning Remote off no longer waits half a minute for a phone that is asleep.
 - Tailscale is found where Windows installs it.

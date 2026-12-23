@@ -66,7 +66,7 @@ import { isGreeting, readTitle, titlePrompt } from './auto-title'
 import { writeReference } from './reference'
 import { removeProfileFiles } from './profile-files'
 import { turnFooterIndex } from '@shared/work-status'
-import { LeadWake, wakeDisplay, wakePrompt, type KidReport } from '@shared/lead-wake'
+import { LeadWake, wakeDisplay, wakePrompt, type KidReport, type TurnEnd } from '@shared/lead-wake'
 import { bindJoltyTools } from './jolty-tools'
 import { cleanNames, guessSource, mergeConnectors, type ChatConnectors, type ConnectorInfo } from '@shared/connectors'
 import { allKnownConnectors, rememberSeen } from './connectors'
@@ -248,7 +248,7 @@ export class Jolty {
       lastAnswer: (id) => this.lastAnswer(id),
       problem: (id) => this.lastProblem(id),
       waitIdle: (ids, ms, lead) => this.waitIdle(ids, ms, lead),
-      seen: (lead, ids) => this.leadWake.seen(lead, ids, (id) => this.busy.has(id)),
+      seen: (lead, ids) => this.readByLead(lead, ids),
       sendTo: (lead, id, text) => this.sendToChild(lead, id, text),
       askable: () => this.askable(),
       ask: (input) => this.askModel(input),
@@ -266,7 +266,7 @@ export class Jolty {
       askEach: (sid) => this.computerCap(sid)?.askEach === true,
       ask: (sid, q) => this.askComputer(sid, q),
       notice: (sid, text, level) => this.onEngineEvent({ type: 'item', sessionId: sid, item: { kind: 'notice', id: randomUUID(), text, level } }),
-      killed: () => this.computerKilled()
+      killed: (using) => this.computerKilled(using)
     })
     this.addDetectedAgents()
     store.fixProfileColors()
@@ -596,12 +596,14 @@ export class Jolty {
       if (old.turn) e.item.turn = old.turn
     }
     if (e.type === 'status') {
-      this.announced.delete(e.sessionId)
+      const announced = this.announced.delete(e.sessionId)
+      // a turn ends once: a second "idle", or the "idle" after an error, ends nothing
+      let ended = false
       if (e.status === 'running') {
         if (!this.busy.has(e.sessionId)) this.turnClock.set(e.sessionId, { start: Date.now() - (e.ageMs ?? 0) })
         this.busy.add(e.sessionId)
       } else {
-        this.busy.delete(e.sessionId)
+        ended = this.busy.delete(e.sessionId) || announced
         this.stampTurn(e.sessionId, e.status === 'error' ? 'error' : this.stopping.has(e.sessionId) ? 'stopped' : undefined)
       }
       this.power.onStatus(e.status, e.error)
@@ -610,7 +612,7 @@ export class Jolty {
       if (e.status === 'idle') this.learnFromGemini(e.sessionId)
       if (e.status !== 'running') nativeBrowser.closeLater(e.sessionId)
       if (e.status !== 'running') this.learnReport(e.sessionId)
-      if (e.status !== 'running') this.onTurnEnd(e.sessionId)
+      if (ended) this.onTurnEnd(e.sessionId)
     }
     if (e.type === 'compacting') {
       if (!e.active) this.compacting.delete(e.sessionId)
@@ -631,18 +633,39 @@ export class Jolty {
       const i = lastIndexWhere(t, (x) => x.id === e.item.id)
       if (i >= 0) t[i] = { ...e.item }
       else t.push({ ...e.item })
+      if (e.item.kind === 'assistant' && !e.late) this.hear(e.sessionId)
       this.scheduleSave(e.sessionId)
     } else if (e.type === 'delta') {
       const t = this.transcript(e.sessionId)
       const it = t[lastIndexWhere(t, (x) => x.id === e.itemId)]
       if (it && (it.kind === 'assistant' || it.kind === 'reasoning')) it.text += e.delta
       else t.push({ kind: e.kind, id: e.itemId, text: e.delta })
+      if (e.kind === 'assistant') this.hear(e.sessionId)
       this.scheduleSave(e.sessionId)
     } else if (e.type === 'meta') {
       this.saveMeta(e.meta)
     }
-    if (e.type === 'status' && e.status !== 'running') this.noteSnippet(e.sessionId)
+    if (e.type === 'status' && e.status !== 'running') {
+      if (this.heard.delete(e.sessionId)) this.touch(e.sessionId)
+      this.noteSnippet(e.sessionId)
+    }
     this.send(e)
+  }
+
+  /** chats whose running turn has brought some answer: their date moves when it ends */
+  private heard = new Set<string>()
+
+  private hear(sessionId: string): void {
+    if (this.busy.has(sessionId) || this.announced.has(sessionId)) this.heard.add(sessionId)
+  }
+
+  /** A message went out or an answer came in: the only thing that moves a chat up the list (settings, switches and notes do not). */
+  private touch(sessionId: string): void {
+    const meta = this.live.get(sessionId)?.meta ?? this.findMeta(sessionId)
+    if (!meta) return
+    meta.updatedAt = Date.now()
+    this.saveMeta(meta)
+    this.send({ type: 'meta', sessionId, meta: { ...meta } })
   }
 
   // -------------------------------------------------------------------------
@@ -662,18 +685,23 @@ export class Jolty {
     return m
   }
 
+  /** Keeps what a chat is set to. It leaves the date alone: only touch() moves a chat up the list. */
   private saveMeta(meta: SessionMeta): void {
     if (this.temps.has(meta.id)) {
-      meta.updatedAt = Date.now()
       this.temps.set(meta.id, meta)
       this.trackTemp(meta)
       return
     }
     const all = store.loadSessions()
     const i = all.findIndex((s) => s.id === meta.id)
-    meta.updatedAt = Date.now()
-    if (i >= 0) all[i] = { ...all[i], ...meta }
-    else all.push(meta)
+    if (i < 0) all.push(meta)
+    else {
+      // a copy kept since before the last message must not take the date back
+      meta.updatedAt = Math.max(meta.updatedAt, all[i].updatedAt)
+      const next = { ...all[i], ...meta }
+      if (JSON.stringify(next) === JSON.stringify(all[i])) return
+      all[i] = next
+    }
     store.saveSessions(all)
   }
 
@@ -951,6 +979,7 @@ export class Jolty {
         files: prepared.files.map((f) => ({ name: f.name, mime: f.mime })), ...(auto ? { auto: true } : {}), at: Date.now() }
     })
     this.onEngineEvent({ type: 'delivery', sessionId, itemId: userId, state: queued ? 'queued' : 'received' })
+    this.touch(sessionId)
     // the user writes again after a Stop: their started sessions may wake this chat again
     if (!auto) this.leadWake.resume(sessionId)
     nativeComputer.newTurn(sessionId)
@@ -1290,27 +1319,64 @@ export class Jolty {
    * its turn reads the result with wait_for_sessions, or gets it when its turn ends. Nothing runs while it waits.
    */
   private onTurnEnd(id: string): void {
-    const lead = this.leadWake.turnEnded(id, this.findMeta(id)?.parentId, (x) => this.busy.has(x))
-    if (!lead) return
+    const lead = this.leadWake.turnEnded(id, this.findMeta(id)?.parentId, (x) => this.working(x))
+    if (lead) this.wakeLater(lead, 3000)
+  }
+
+  private wakeLater(lead: string, ms: number): void {
     clearTimeout(this.wakeTimers.get(lead))
     this.wakeTimers.set(
       lead,
       setTimeout(() => {
         this.wakeTimers.delete(lead)
         void this.wakeLead(lead)
-      }, 3000)
+      }, ms)
     )
   }
 
+  /** A turn under way, or a message still on its way to the engine: the chat is not waiting for anything. */
+  private working(sessionId: string): boolean {
+    return this.busy.has(sessionId) || this.announced.has(sessionId)
+  }
+
+  private turnEndOf(sessionId: string): TurnEnd {
+    const job = [...this.transcript(sessionId)].reverse().find((i) => i.kind === 'user')?.id ?? ''
+    return { job, said: `${this.lastAnswer(sessionId)}\n${this.lastProblem(sessionId)}` }
+  }
+
+  /** list_sessions and wait_for_sessions told the lead how these sessions stand: no wake-up repeats it. */
+  private readByLead(lead: string, ids: string[]): void {
+    for (const id of ids) if (!this.working(id)) this.leadWake.heard(id, this.turnEndOf(id))
+    this.leadWake.seen(lead, ids, (id) => this.working(id))
+  }
+
+  /** When an account that refused the last turn of this chat opens again; undefined when it can be asked now. */
+  private refusedUntil(meta: SessionMeta): number | undefined {
+    const items = this.transcript(meta.id)
+    const last = items.slice(lastIndexWhere(items, (i) => i.kind === 'user') + 1)
+    if (!last.some((i) => i.kind === 'notice' && i.level === 'error')) return undefined
+    const full = store.loadLimits()[meta.profileId]?.windows.filter((w) => !w.extra && w.usedPercent >= 100 && (w.resetsAt ?? 0) > Date.now())
+    return full?.length ? Math.max(...full.map((w) => w.resetsAt!)) : undefined
+  }
+
   private async wakeLead(lead: string): Promise<void> {
-    const busy = (x: string): boolean => this.busy.has(x)
+    const busy = (x: string): boolean => this.working(x)
     const meta = this.findMeta(lead)
     if (!meta || this.wiped.has(lead) || !this.leadWake.ready(lead, busy)) return
+    // at its limit the lead would only be refused again, once per session: the results wait for the reset
+    const until = this.refusedUntil(meta)
+    if (until) return this.wakeLater(lead, Math.min(until - Date.now() + 30_000, 6 * 3600_000))
     const ids = this.leadWake.take(lead, busy)
     const kids = store.loadSessions().filter((k) => k.parentId === lead)
-    const done: KidReport[] = kids
-      .filter((k) => ids.includes(k.id))
-      .map((k) => ({ id: k.id, title: k.title, branch: k.worktree?.branch, folder: k.worktree?.path, answer: this.lastAnswer(k.id), problem: this.lastProblem(k.id) || undefined }))
+    const done: KidReport[] = []
+    for (const k of kids) {
+      if (!ids.includes(k.id)) continue
+      const end = this.turnEndOf(k.id)
+      const news = this.leadWake.news(k.id, end)
+      if (!news) continue
+      this.leadWake.heard(k.id, end)
+      done.push({ id: k.id, title: k.title, branch: k.worktree?.branch, folder: k.worktree?.path, answer: this.lastAnswer(k.id), problem: this.lastProblem(k.id) || undefined, again: news === 'more' })
+    }
     if (!done.length) return
     const running = kids.filter((k) => busy(k.id)).map((k) => k.title)
     try {
@@ -1714,7 +1780,6 @@ export class Jolty {
     meta.computer = on || undefined
     meta.computerFromLead = (on && fromLead) || undefined
     this.saveMeta(meta)
-    // the kill key also lands here with off, so new chats do not start with the PC under control again
     if (!fromLead) this.rememberComposer({ computer: on })
     if (!on) {
       this.denyComputerAsks(sessionId)
@@ -1722,13 +1787,33 @@ export class Jolty {
     }
   }
 
-  /** The kill key: every chat that had computer use on loses it, and the ones waiting for a yes are answered no. */
-  private computerKilled(): void {
-    for (const m of this.sessions()) {
-      if (!m.computer) continue
-      void this.setComputer(m.id, false)
-      this.send({ type: 'meta', sessionId: m.id, meta: this.live.get(m.id)?.meta ?? { ...m, computer: undefined } })
-      this.onEngineEvent({ type: 'item', sessionId: m.id, item: { kind: 'notice', id: randomUUID(), level: 'warn', text: tr("Controlul PC-ului a fost oprit (Ctrl+Alt+Esc). Pornește-l din nou din butonul Computer.") } })
+  /**
+   * The kill key: every chat that had computer use on loses it at once, and the ones waiting for a yes are answered no. It is not
+   * activity of any chat, so no date moves and the list is written once, however many chats there are. The note goes only to the
+   * chats that were at work: a turn running, a question waiting, or the PC used moments ago.
+   */
+  private computerKilled(using: string[] = []): void {
+    const off = { computer: undefined, computerFromLead: undefined }
+    const ids = new Set(
+      [...store.loadSessions(), ...this.temps.values()].filter((m) => m.computer || this.live.get(m.id)?.meta.computer).map((m) => m.id)
+    )
+    if (!ids.size) return
+    const atWork = new Set([...ids].filter((id) => this.busy.has(id) || using.includes(id) || [...this.computerAsks.values()].some((a) => a.sessionId === id)))
+    for (const id of ids) {
+      this.denyComputerAsks(id)
+      nativeComputer.release(id)
+      // before the flag is cleared: an engine that already reads "off" would keep its tools loaded
+      const s = this.live.get(id)
+      void s?.setComputer(false).catch((err) => console.warn('[computer] could not take the tools from a chat:', err instanceof Error ? err.message : err))
+      for (const m of [s?.meta, this.temps.get(id)]) if (m) Object.assign(m, off)
+    }
+    store.saveSessions(store.loadSessions().map((m) => (ids.has(m.id) ? { ...m, ...off } : m)))
+    // the kill key also means new chats do not start with the PC under control again
+    this.rememberComposer({ computer: false })
+    for (const id of ids) {
+      const meta = this.live.get(id)?.meta ?? this.findMeta(id)
+      if (meta) this.send({ type: 'meta', sessionId: id, meta: { ...meta, ...off } })
+      if (atWork.has(id)) this.onEngineEvent({ type: 'item', sessionId: id, item: { kind: 'notice', id: randomUUID(), level: 'warn', text: tr("Controlul PC-ului a fost oprit (Ctrl+Alt+Esc). Pornește-l din nou din butonul Computer.") } })
     }
   }
 
@@ -1876,6 +1961,7 @@ export class Jolty {
     note(tr("{name} verifică modificările (doar citire)…", { name: reviewer.name }), 'info')
     try {
       const verdict = await this.driver(reviewer.engine).describe(reviewer, [], reviewPrompt(diff), reviewer.engine === 'claude' ? 'sonnet' : undefined)
+      this.touch(sessionId)
       this.onEngineEvent({ type: 'item', sessionId, item: { kind: 'assistant', id: randomUUID(), text: tr("**Review de la {name}**\n\n{verdict}", { name: reviewer.name, verdict }) } })
     } catch (err) {
       note(tr("Review-ul nu a mers: {v0}", { v0: err instanceof Error ? err.message : err }), 'error')
@@ -1945,7 +2031,7 @@ export class Jolty {
     const meta = this.temps.get(sideId)
     if (!meta?.sideOf) throw new Error(tr("Conversația nu mai există."))
     // the running engine reads the same flags: from now on it is an ordinary chat
-    for (const m of new Set([meta, this.live.get(sideId)?.meta])) if (m) Object.assign(m, { sideOf: undefined, temporary: undefined, updatedAt: Date.now() })
+    for (const m of new Set([meta, this.live.get(sideId)?.meta])) if (m) Object.assign(m, { sideOf: undefined, temporary: undefined })
     this.temps.delete(sideId)
     this.sideBriefs.delete(sideId)
     if (meta.engineSessionId) {
@@ -2229,7 +2315,7 @@ export class Jolty {
     return meta
   }
 
-  /** Pins / archives conversations without touching their last-activity time (saveMeta would bump it). */
+  /** Pins / archives conversations; like every setting, without touching their last-activity time. */
   setFlags(ids: string[], flags: { pinned?: boolean; archived?: boolean }): void {
     const patch: Pick<SessionMeta, 'pinned' | 'archived'> = {}
     if (typeof flags.pinned === 'boolean') patch.pinned = flags.pinned

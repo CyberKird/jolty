@@ -64,3 +64,21 @@ test('the chat shows a short Romanian line', () => {
   assert.equal(awaitingText(1), 'Așteaptă o sesiune')
   assert.equal(awaitingText(4), 'Așteaptă 4 sesiuni')
 })
+
+test('a session is news once for each job, and a follow-up only when it says something else', () => {
+  const w = new LeadWake()
+  assert.equal(w.news('k1', { job: 'm1', said: 'done' }), 'new')
+  w.heard('k1', { job: 'm1', said: 'done' })
+  assert.equal(w.news('k1', { job: 'm1', said: 'done' }), undefined)
+  assert.equal(w.news('k1', { job: 'm1', said: 'done, tests passed' }), 'more')
+  assert.equal(w.news('k1', { job: 'm2', said: 'done' }), 'new')
+  w.forget('k1')
+  assert.equal(w.news('k1', { job: 'm1', said: 'done' }), 'new')
+})
+
+test('a follow-up asks for one line and does not repeat that nothing runs', () => {
+  const text = wakePrompt([{ id: 'k1', title: 'Tests', answer: 'Also the slow one passed.', again: true }], [])
+  assert.match(text, /already heard from has added/)
+  assert.match(text, /answer in one line/)
+  assert.doesNotMatch(text, /None of your sessions|[\u2013\u2014]/)
+})
