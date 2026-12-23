@@ -52,6 +52,8 @@ const env = { ...process.env, JOLTY_TEST: '1', JOLTY_DATA_DIR: data }
 delete env.ELECTRON_RUN_AS_NODE
 const app = await electron.launch({ args: [path.resolve('out/main/index.js'), '--user-data-dir=' + path.join(data, 'electron')], env, timeout: 60000 })
 const pause = (ms) => new Promise((r) => setTimeout(r, ms))
+// the clipboard is the person's own: what was in it comes back at the end
+const own = await app.evaluate(({ clipboard }) => clipboard.readText())
 try {
   const win = await app.firstWindow()
   win.setDefaultTimeout(30000)
@@ -178,7 +180,10 @@ try {
   await pause(200)
   assert.equal(await clip(), 'npm run dist', 'Ctrl+Alt+C copies the last code block')
 
-  // tool rows
+  // tool rows, inside the card of the batch they ran in
+  await reveal(win.locator('.steps-head').first())
+  for (const head of await win.locator('.steps-head[aria-expanded=false]').all()) await head.click()
+  await pause(400)
   const tools = win.locator('.tool')
   const t1 = tools.nth(0)
   await reveal(t1)
@@ -221,12 +226,13 @@ try {
   })
   await pause(200)
   const popup = win.locator('.sel-popup button')
-  assert.equal(await popup.count(), 3, 'Cite, Copy, Copy as Markdown')
-  await popup.nth(2).click()
+  assert.equal(await popup.count(), 5, 'Ask in the side chat, Quote, dictate, Copy, Copy as Markdown')
+  await popup.nth(4).click()
   assert.match(await clip(), /^`package\.json`.*`npm run build`$/s)
 
   console.log('PASS chat tools: code, chips, tables, toolbar, tool rows, selection and shortcuts copy exactly, nothing moves')
 } finally {
+  await app.evaluate(({ clipboard }, t) => clipboard.writeText(t), own).catch(() => undefined)
   await app.close()
   fs.rmSync(data, { recursive: true, force: true })
 }
