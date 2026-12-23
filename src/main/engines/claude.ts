@@ -42,6 +42,7 @@ import { prettyModelName } from '@shared/model-names'
 import { isNanoGptProfile, nanoEfforts, nanoName, nanoSummary } from '@shared/nanogpt'
 import { editDiff, partialJsonString } from './partial-json'
 import { TaskBoard } from '@shared/tasks'
+import { cacheTtl, contextOf } from '@shared/resume-cost'
 import { getSecret, loadSettings, profileDir } from '../store'
 import { emailIn } from '../signin-watch-core'
 import { claudeToolDiffs, claudeToolTitle, toolResultImages, toolResultText, truncate } from './format'
@@ -392,6 +393,9 @@ class ClaudeSession implements EngineSession {
   }
   private contextWindow?: number
   private contextUsed = 0
+  /** when the last call to the model ended, and how long the provider said it keeps the conversation cached */
+  private calledAt = 0
+  private cacheTtl?: number
   /** output tokens of the turn: finished model messages, and the one that just reported its count */
   private turnOut = 0
   private msgOut = 0
@@ -641,7 +645,11 @@ class ClaudeSession implements EngineSession {
         {
           // each request's input is the whole conversation so far: that is what fills the context
           const u = m.message.usage
-          if (u) this.contextUsed = (u.input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0) + (u.output_tokens ?? 0)
+          if (u) {
+            this.contextUsed = contextOf(u)
+            this.calledAt = Date.now()
+            this.cacheTtl = cacheTtl(u) ?? this.cacheTtl
+          }
         }
         const msgId = this.currentMsgId || (m.message as { id?: string }).id || m.uuid
         // each streamed assistant frame carries one block: its position is a running count, not contentBlocks' local index
@@ -697,7 +705,7 @@ class ClaudeSession implements EngineSession {
         {
           const windows = Object.values((m as { modelUsage?: Record<string, { contextWindow?: number }> }).modelUsage || {}).map((x) => x.contextWindow || 0)
           if (windows.length) this.contextWindow = Math.max(...windows) || this.contextWindow
-          if (this.contextUsed) this.host.emit({ type: 'context', sessionId: sid, used: this.contextUsed, window: this.contextWindow })
+          if (this.contextUsed) this.host.emit({ type: 'context', sessionId: sid, used: this.contextUsed, window: this.contextWindow, at: this.calledAt || undefined, ttl: this.cacheTtl })
         }
         const u = m.usage as { input_tokens?: number; output_tokens?: number; cache_read_input_tokens?: number; cache_creation_input_tokens?: number }
         // total_cost_usd grows over the life of the process; keep only this turn's share.

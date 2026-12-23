@@ -441,6 +441,10 @@ function registerIpc(): void {
   handle('sessions:handoff', (id: string, target: string, model?: string, effort?: string, fresh?: boolean) =>
     jolty.handoff(id, target, typeof model === 'string' ? model : undefined, typeof effort === 'string' ? effort : undefined, fresh === true)
   )
+  handle('sessions:continueFresh', (id: string) => jolty.continueFresh(String(id)))
+  handle('sessions:resumeChoice', (id: string, choice: unknown) => {
+    if (choice === 'continue' || choice === 'mute') jolty.resumeChoice(String(id), choice)
+  })
   // a conversation removed, archived, pinned or brought back on the PC or on a phone: every window and phone reads the list again
   const listChanged = <T>(v: T): T => (send({ type: 'sessionsChanged' }), v)
   handle('sessions:remove', async (id: string) => listChanged(await jolty.removeSession(id)))
