@@ -15,7 +15,7 @@ const home = path.join(pc, 'home')
 const updates = path.join(pc, 'local', 'jolty-updater')
 process.env.JOLTY_DATA_DIR = data
 import { clean, keyOf, plan, press, pressDir, report, type CareRoots } from '../src/main/housekeeping-core'
-import { swap } from '../src/main/housekeeping'
+import { clean as cleanNow, log, squeeze, start, swap } from '../src/main/housekeeping'
 import { loadTranscript } from '../src/main/store'
 
 const roots: CareRoots = { data, temp, home, updates, version: '0.42.0' }
@@ -170,6 +170,31 @@ test('old conversations stored smaller: the same bytes, date and size; one that 
   fs.writeFileSync(path.join(t, 'c0.json'), chat(5))
   assert.equal(fs.readFileSync(path.join(t, 'c0.json'), 'utf8'), chat(5))
   assert.ok(fs.existsSync(pressDir(data)))
+})
+
+test('the app: a click during the automatic run gets its own answer, and nothing is swapped before the copies are on the disk', { skip: process.platform !== 'win32' }, async () => {
+  const t = path.join(data, 'transcripts')
+  process.env.JOLTY_TEST = '1'
+  process.env.JOLTY_CARE_PC = path.join(pc, 'app-pc')
+  fs.mkdirSync(path.join(process.env.JOLTY_CARE_PC, 'temp'), { recursive: true })
+  start('0.42.0', () => false, false)
+  put(path.join(t, 'old.json'), chat(7))
+  fs.utimesSync(path.join(t, 'old.json'), 1700000000, 1700000000)
+  const blocks = (): number => fs.statSync(path.join(t, 'old.json')).blocks
+  const was = blocks()
+  const auto = cleanNow(false).then(() => squeeze(1500))
+  const asked = await cleanNow(true, [])
+  assert.equal(asked.asked, true)
+  await new Promise((r) => setTimeout(r, 700))
+  assert.equal(blocks(), was, 'the copy waits beside the original')
+  await auto
+  assert.ok(blocks() < was)
+  assert.equal(fs.readFileSync(path.join(t, 'old.json'), 'utf8'), chat(7))
+  assert.ok(!fs.existsSync(pressDir(data)))
+  assert.ok(log().runs[0].squeezed!.files >= 1 && log().freedTotal > 0)
+  const again = log().runs.length
+  await squeeze(0)
+  assert.equal(log().runs.length, again, 'nothing left to do')
 })
 
 after(() => fs.rmSync(pc, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }))

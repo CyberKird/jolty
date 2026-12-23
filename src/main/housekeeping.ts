@@ -79,33 +79,51 @@ export function swap(done: core.Pressed[]): { files: number; saved: number; pres
   return out
 }
 
-let running: Promise<CareRun> | undefined
-
-async function once(asked: boolean, only?: string[]): Promise<CareRun> {
-  const items = await job<CareItem[]>('clean', now(), only)
+/** adds to the log what one step did; read and written in one go, so two steps never undo each other's lines */
+function record(run: CareRun, pressed?: Record<string, string>): void {
   const s = state()
-  const run: CareRun = { at: Date.now(), asked, items, freed: items.reduce((n, i) => n + i.bytes, 0) }
-  if (!only) {
-    const got = swap(await job<core.Pressed[]>('press', here(), s.pressed))
-    fs.rmSync(core.pressDir(here().data), { recursive: true, force: true })
-    if (got.files) run.squeezed = { files: got.files, saved: got.saved }
-    // entries of conversations that are gone are dropped with them
-    s.pressed = Object.fromEntries(Object.entries({ ...s.pressed, ...got.pressed }).filter(([n]) => fs.existsSync(path.join(store.dataDir(), 'transcripts', n))))
-  }
-  if (items.length || run.squeezed) {
-    for (const i of items) diag.log('cleanup', `removed ${i.kind} ${i.path} (${Math.round(i.bytes / 1e6)} MB)`)
+  // entries of conversations that are gone are dropped with them
+  if (pressed) s.pressed = Object.fromEntries(Object.entries({ ...s.pressed, ...pressed }).filter(([n]) => fs.existsSync(path.join(store.dataDir(), 'transcripts', n))))
+  if (run.items.length || run.squeezed) {
+    for (const i of run.items) diag.log('cleanup', `removed ${i.kind} ${i.path} (${Math.round(i.bytes / 1e6)} MB)`)
     if (run.squeezed) diag.log('cleanup', `${run.squeezed.files} old conversations stored smaller, ${Math.round(run.squeezed.saved / 1e6)} MB`)
     s.freedTotal += run.freed + (run.squeezed?.saved ?? 0)
-    s.runs = [{ ...run, items: items.slice(0, ITEMS_KEPT) }, ...s.runs].slice(0, RUNS_KEPT)
+    s.runs = [{ ...run, items: run.items.slice(0, ITEMS_KEPT) }, ...s.runs].slice(0, RUNS_KEPT)
   }
   saveFile(file(), JSON.stringify(s))
+}
+
+let last: Promise<unknown> = Promise.resolve()
+
+/** One at a time, in order. `only`: just those of the plan (what the user saw in the list). */
+export function clean(asked: boolean, only?: string[]): Promise<CareRun> {
+  const run = last.then(async () => {
+    const items = await job<CareItem[]>('clean', now(), only)
+    const done: CareRun = { at: Date.now(), asked, items, freed: items.reduce((n, i) => n + i.bytes, 0) }
+    record(done)
+    return done
+  })
+  last = run.catch(() => undefined)
   return run
 }
 
-/** One at a time. `only`: just those of the plan (what the user saw in the list). */
-export function clean(asked: boolean, only?: string[]): Promise<CareRun> {
-  running ??= once(asked, only).finally(() => (running = undefined))
-  return running
+/** Windows writes a new file to the disk itself within seconds; a flush by hand would unpack it. Until then a power cut could empty it, so the original stays in place. */
+const SETTLE = 60_000
+let squeezing = false
+
+/** Old conversations, stored smaller. Apart from the cleanup, so a click in Settings never waits for it. */
+export async function squeeze(settle = SETTLE): Promise<void> {
+  if (squeezing) return
+  squeezing = true
+  try {
+    const done = await job<core.Pressed[]>('press', here(), state().pressed)
+    if (done.some((d) => d.file)) await new Promise((r) => setTimeout(r, settle))
+    const got = swap(done)
+    fs.rmSync(core.pressDir(here().data), { recursive: true, force: true })
+    record({ at: Date.now(), asked: false, items: [], freed: 0, ...(got.files && { squeezed: { files: got.files, saved: got.saved } }) }, got.pressed)
+  } finally {
+    squeezing = false
+  }
 }
 
 export function start(version: string, busyUpdating: () => boolean, auto: boolean): void {
@@ -113,7 +131,7 @@ export function start(version: string, busyUpdating: () => boolean, auto: boolea
   updating = busyUpdating
   if (!auto) return
   const run = (): void => {
-    if (store.loadSettings().diskCare !== false) void clean(false).catch((err) => diag.log('cleanup', err))
+    if (store.loadSettings().diskCare !== false) void clean(false).then(() => squeeze()).catch((err) => diag.log('cleanup', err))
   }
   setTimeout(run, FIRST).unref()
   setInterval(run, EVERY).unref()
