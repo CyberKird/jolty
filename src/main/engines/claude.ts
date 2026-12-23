@@ -53,6 +53,7 @@ import { ProfileProcesses } from './profile-processes'
 import type { EngineDriver, EngineHost, EngineSession } from './types'
 import { tr } from '@shared/i18n'
 import { extraWindows, withIdleSession } from '@shared/limits'
+import type { LimitHint } from '@shared/limit-stop'
 import { mergeAccountModels, parseAccountModels, type AccountModel } from '@shared/claude-models'
 import { SIDE_READ_ONLY } from '../side-chat'
 import { askRule, DISMISSED, NOBODY_WATCHING, parseQuestions } from '../ask-user'
@@ -89,6 +90,9 @@ const MODE_MAP: Record<PermissionMode, SdkPermissionMode> = {
   project: 'acceptEdits',
   full: 'bypassPermissions'
 }
+
+/** limits of one model family: the account's other models go on */
+const LIMIT_SCOPES: Record<string, string> = { seven_day_opus: 'Opus', seven_day_sonnet: 'Sonnet' }
 
 const LIMIT_LABELS: Record<string, string> = {
   five_hour: '5 ore',
@@ -420,6 +424,9 @@ class ClaudeSession implements EngineSession {
   /** this Claude Code tells what it does with each message; an older one, chosen by the user, does not */
   private tellsWhenRead = false
   private limitWindows = new Map<string, LimitWindow>()
+  /** the last answer of the turn was "out of usage", and what the server said about the limit */
+  private limited = false
+  private rejected?: LimitHint
 
   constructor(
     readonly meta: SessionMeta,
@@ -608,6 +615,7 @@ class ClaudeSession implements EngineSession {
           this.msgOut = 0
           clearTimeout(this.idleTimer)
           if (!this.tellsWhenRead) this.taken([...this.waiting])
+          this.limited = false
           this.currentMsgId = ev.message.id
           this.blockN = 0
           this.streamed.clear()
@@ -675,6 +683,8 @@ class ClaudeSession implements EngineSession {
           }
         })
         if (inStream) this.blockN += blocks.length
+        // a server that is only busy says "rate_limit" too; the account's own limit is another matter
+        if (m.error === 'rate_limit' || m.error === 'billing_error') this.limited = !blocks.some((b) => /not your usage limit/i.test(String(b.text ?? '')))
         if (m.error) this.notice(tr("Eroare Claude: {error}", { error: m.error }), 'error')
         return
       }
@@ -726,6 +736,8 @@ class ClaudeSession implements EngineSession {
         this.turnOut = this.msgOut = 0
         const early = this.early
         this.endEarly()
+        if (this.limited && !this.stopRequested && !(early && !early.joined)) this.host.limitHit?.(sid, this.rejected ?? {})
+        this.limited = false
         // a message written meanwhile (during a compaction, or while the last words came) starts the next turn at once: the chat goes
         // on, it does not say "done" for a moment in between
         if (this.waiting.size && this.tellsWhenRead && !this.stopRequested) {
@@ -758,6 +770,7 @@ class ClaudeSession implements EngineSession {
           note: info.status === 'rejected' ? tr("Limita abonamentului a fost atinsă") : undefined,
           updatedAt: Date.now()
         })
+        this.rejected = info.status === 'rejected' ? { resetsAt: toMs(info.resetsAt), window: LIMIT_LABELS[key], ...(LIMIT_SCOPES[key] ? { scope: LIMIT_SCOPES[key] } : {}) } : undefined
         if (info.status === 'rejected') this.notice(tr("Ai atins limita abonamentului Claude pentru acest profil."), 'error')
         return
       }

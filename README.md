@@ -44,7 +44,7 @@ Updates install by themselves: Jolty checks at startup, every hour and when you 
 4. For DeepSeek or MiMo: **Add profile → Claude Code → Compatible endpoint**, choose the provider, enter the model name and the key.
 5. **New conversation**: choose the project, the profile, the model and the effort, then write.
 
-Jolty never rotates accounts on its own: each subscription is used only with its own login, for personal use, under the Anthropic and OpenAI terms. Switching accounts at a limit happens only when you click.
+Jolty does not rotate accounts on its own by default: each subscription is used only with its own login, for personal use, under the Anthropic and OpenAI terms. Switching accounts at a limit happens when you click, or by itself only if you turn that on in Settings (never to a paid API key, and to another provider only on the accounts you tick).
 
 ## Where the data lives
 

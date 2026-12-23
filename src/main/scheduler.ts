@@ -5,6 +5,7 @@ import fs from 'fs'
 import { checkSchedule, isDue, TASK_MODES, type ScheduledTask, type TaskInput } from '@shared/schedule'
 import { loadSchedules, saveSchedules } from './store'
 import { tr } from '@shared/i18n'
+import type { SessionMeta } from '@shared/types'
 
 export interface SchedulerHost {
   /** starts the run and returns its conversation id */
@@ -13,6 +14,8 @@ export interface SchedulerHost {
   busy(sessionId: string): boolean
   profileExists(id: string): boolean
   changed(): void
+  /** a chat's planned continuation was taken off the list */
+  dropped?(sessionId: string): void
 }
 
 /** Throws a readable error on anything a run could not use. */
@@ -45,11 +48,40 @@ export class Scheduler {
     return task
   }
 
+  /** A conversation goes on at `at`, by itself: one entry per conversation, on the same list as the user's own tasks. */
+  addResume(meta: SessionMeta, at: number): void {
+    const task: ScheduledTask = {
+      id: randomUUID(),
+      name: meta.title.slice(0, 80),
+      prompt: tr("Continuă de unde ai rămas."),
+      profileId: meta.profileId,
+      model: meta.model,
+      cwd: meta.cwd,
+      permissionMode: meta.permissionMode,
+      schedule: { kind: 'once', at },
+      enabled: true,
+      createdAt: Date.now(),
+      resumes: meta.id
+    }
+    saveSchedules([...loadSchedules().filter((t) => t.resumes !== meta.id), task])
+    this.host.changed()
+  }
+
+  dropResume(sessionId: string): void {
+    const t = loadSchedules().find((x) => x.resumes === sessionId)
+    if (t) this.remove(t.id)
+  }
+
   update(id: string, patch: Partial<TaskInput>): ScheduledTask {
     const all = loadSchedules()
     const i = all.findIndex((t) => t.id === id)
     if (i < 0) throw new Error(tr("Sarcina nu mai există."))
     const prev = all[i]
+    // the continuation of a chat has nothing to edit: it is on, or it is gone
+    if (prev.resumes) {
+      if (patch.enabled === false) this.remove(id)
+      return prev
+    }
     const next: ScheduledTask = { ...prev, ...checkTask({ ...prev, ...patch }, this.host), enabled: patch.enabled ?? prev.enabled }
     // a new time starts counting from now, not from the last run
     if (patch.schedule && JSON.stringify(next.schedule) !== JSON.stringify(prev.schedule)) {
@@ -66,8 +98,10 @@ export class Scheduler {
 
   remove(id: string): void {
     const all = loadSchedules()
-    if (!all.some((t) => t.id === id)) return
+    const gone = all.find((t) => t.id === id)
+    if (!gone) return
     saveSchedules(all.filter((t) => t.id !== id))
+    if (gone.resumes) this.host.dropped?.(gone.resumes)
     this.host.changed()
   }
 
@@ -124,6 +158,8 @@ export class Scheduler {
       throw e
     } finally {
       this.starting.delete(task.id)
+      // done with, unless it was planned again meanwhile (that is another entry)
+      if (task.resumes) saveSchedules(loadSchedules().filter((t) => t.id !== task.id))
       this.host.changed()
     }
   }

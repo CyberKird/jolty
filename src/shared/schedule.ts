@@ -24,6 +24,8 @@ export interface ScheduledTask {
   /** the conversation of the last run */
   lastSessionId?: string
   lastError?: string
+  /** not a new conversation: this one goes on at that time, after its usage limit resets (main/limit-continue.ts); it runs once and is gone */
+  resumes?: string
 }
 
 export type TaskInput = Pick<ScheduledTask, 'name' | 'prompt' | 'profileId' | 'cwd' | 'permissionMode' | 'schedule'> & Partial<Pick<ScheduledTask, 'model' | 'effort' | 'enabled'>>

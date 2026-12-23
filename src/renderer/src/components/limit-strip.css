@@ -1,0 +1,207 @@
+/* The card of a chat stopped by a usage limit, on the message box. Colours come from the theme's tokens only. */
+.limit-strip {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 12px;
+  width: 100%;
+  max-width: 940px;
+  max-height: min(56vh, 460px);
+  overflow-y: auto;
+  box-sizing: border-box;
+  margin: 0 auto 8px;
+  padding: 11px 12px 11px 14px;
+  border: 1px solid color-mix(in srgb, var(--warning) 45%, var(--line-2));
+  border-radius: 14px;
+  background: var(--s2);
+  color: var(--white);
+  font-size: 12.5px;
+  transition: border-color var(--t-base) var(--e-move);
+  animation: limit-in 0.32s var(--ease) both;
+}
+.limit-strip.planned {
+  border-color: var(--volt-line);
+}
+html:is([data-theme='glass'], [data-theme='frost']) .main:has(> .messages) > .composer-wrap .limit-strip {
+  /* the dense fill twice, as on the task strip: the chat scrolls behind it */
+  background: var(--glass-sheen), linear-gradient(var(--glass-bar-solid), var(--glass-bar-solid)), var(--glass-bar-solid);
+}
+.limit-mark {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--warning) 14%, transparent);
+  color: var(--warning);
+}
+.limit-mark svg {
+  /* the glass turns once as the card comes in */
+  animation: limit-turn 0.7s 0.15s var(--ease) both;
+}
+.limit-strip.planned .limit-mark {
+  background: var(--volt-dim);
+  color: var(--volt);
+}
+.limit-words {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.limit-words b {
+  font-weight: 600;
+}
+.limit-words span,
+.limit-note,
+.limit-row small {
+  color: var(--grey);
+  font-size: 11.5px;
+}
+.limit-close {
+  align-self: start;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--grey);
+  cursor: pointer;
+}
+.limit-close:hover {
+  background: var(--s3);
+  color: var(--white);
+}
+.limit-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.limit-actions .btn {
+  max-width: 100%;
+  min-width: 0;
+}
+.limit-go svg {
+  flex: none;
+  transition: transform var(--t-base) var(--e-out);
+}
+.limit-go:hover svg {
+  transform: translateX(2px);
+}
+.limit-more {
+  margin-inline-start: auto;
+}
+.limit-more svg {
+  transition: transform var(--t-base) var(--e-out);
+}
+.limit-more.open svg {
+  transform: rotate(180deg);
+}
+.limit-wait {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--grey);
+}
+.limit-note {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.limit-strip > :last-child:not(.limit-actions, .limit-note) {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.limit-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 4px;
+  border-top: 1px solid var(--line);
+}
+.limit-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--white);
+  font: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.limit-row:hover {
+  background: var(--s3);
+}
+.limit-strip button:focus-visible {
+  outline: 2px solid var(--volt);
+  outline-offset: 1px;
+}
+.limit-auto span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.limit-auto i {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border: 1px solid var(--grey-2);
+  border-radius: 4px;
+}
+.limit-auto[aria-checked='true'] i {
+  border-color: var(--volt);
+  color: var(--volt);
+}
+@keyframes limit-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes limit-turn {
+  from {
+    transform: rotate(-180deg);
+  }
+}
+/* a low window: the box below and the header above keep their place, the card scrolls */
+@media (max-height: 640px) {
+  .limit-strip {
+    max-height: 38dvh;
+  }
+}
+@media (max-width: 760px) {
+  .limit-actions .btn {
+    min-height: 38px;
+  }
+  .limit-actions .limit-go {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+  .limit-close {
+    width: 38px;
+    height: 38px;
+  }
+  .limit-row {
+    min-height: 44px;
+  }
+}
+:is(html.reduce-motion, html.low-power, html.motion-reduced) :is(.limit-strip, .limit-mark svg) {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .limit-strip,
+  .limit-mark svg {
+    animation: none;
+  }
+}
