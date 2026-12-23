@@ -1,4 +1,5 @@
-// Image files a chat mentions by path, read for a preview. The page names a path; which folders may be read is decided here: the
+// Image files a chat mentions by path, found in its text and read for a preview by themselves (an image the answer embeds on purpose, with
+// Markdown, is chat-images.ts and may be anywhere on the PC). The page names a path; which folders may be read is decided here: the
 // conversation's own folder, the user's memory folder, Jolty's temporary folders and the folders the user approved. A path is followed link
 // by link before anything is opened, so a symlink or junction cannot lead out of those folders, and a server path (\\server\share) is
 // refused without being touched (touching one already sends the Windows sign-in to that server).
@@ -6,9 +7,8 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { isImageName, type PicData, type PicInfo, type PicState } from '@shared/image-paths'
-import { sniff } from './chat-images'
+import { MAX_FILE, sniff } from './chat-images'
 
-export const MAX_FILE = 30 * 1024 * 1024
 /** a small file can unpack to gigabytes: above this many pixels it is not decoded */
 const MAX_PIXELS = 150_000_000
 const MAX_ASK = 60

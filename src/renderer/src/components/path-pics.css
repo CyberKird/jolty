@@ -12,8 +12,8 @@
 .md > .md-pics:last-child {
   margin-bottom: 4px;
 }
-.md .md-pic-shown,
-.md .md-pic-only {
+/* every file in it turned out not to be a picture */
+.md .md-pics:not(:has(.pic)) {
   display: none;
 }
 .pics-spot {
@@ -40,7 +40,7 @@
   cursor: zoom-in;
   transition: transform 0.22s var(--ease), border-color 0.18s, box-shadow 0.22s;
 }
-.pics > .pic:is(:hover, :focus-visible):not(:disabled) {
+.pics > .pic:is(:hover, :focus-visible) {
   border-color: var(--volt-line);
   box-shadow: 0 6px 18px var(--volt-dim);
   transform: translateY(-2px);
@@ -48,10 +48,6 @@
 .pics > .pic:focus-visible {
   outline: 2px solid var(--volt);
   outline-offset: 1px;
-}
-.pics > .pic:disabled {
-  cursor: default;
-  opacity: 0.7;
 }
 .pic-box {
   position: relative;

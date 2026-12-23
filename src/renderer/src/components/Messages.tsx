@@ -12,7 +12,7 @@ import { MsgBar } from './MsgBar'
 import { TurnFooter } from './TurnFooter'
 import { UserMsg } from './UserMsgActions'
 import { ChatImage } from './ImageViewer'
-import { ToolPics, usePicsOn, type ReadImage } from './PathPics'
+import { ToolPics, type ReadImage } from './PathPics'
 import { DiffView, Markdown, plainDashes } from './Rich'
 import { msgMenuProps } from './MsgMenu'
 import { RefChips } from './MsgRefs'
@@ -106,9 +106,7 @@ const ToolRow = memo(function ToolRow({ item }: { item: Tool }) {
   const command = kind === 'run' ? (typeof input.command === 'string' && input.command) || target : ''
   const fresh = item.diffs?.length || kind === 'write' || kind === 'edit' ? newContent(item.input, item.diffs) : ''
   const err = item.status === 'error'
-  // an image it read is a thumbnail on the card itself, not once more inside
   const reads = useMemo(() => readImages(item), [item])
-  const picsOn = usePicsOn()
   // the tool's own path is read here, not from `file` (that one only knows forward slashes)
   const changed = useMemo(() => {
     if (kind !== 'write' && kind !== 'edit' && !item.diffs?.length) return []
@@ -147,7 +145,7 @@ const ToolRow = memo(function ToolRow({ item }: { item: Tool }) {
               {fresh ? <CopyButton text={tr("Copiază conținutul nou")} done={tr("Copiat")} label={tr("Copiază conținutul nou al fișierului")} said={tr("Conținut copiat")} get={() => fresh} /> : null}
             </div>
           ) : null}
-          {item.images?.length && !(reads.length && picsOn) ? (
+          {item.images?.length ? (
             <div className="images tool-images">
               {item.images.map((src, i) => (
                 <ChatImage key={i} src={src} name={target.split(/[\\/]/).pop() || `imagine-${i + 1}`} />

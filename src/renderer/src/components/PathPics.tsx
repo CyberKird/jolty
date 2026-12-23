@@ -1,7 +1,6 @@
 // Thumbnails of the image files a chat mentions: under the lines of an answer that name them, and on the cards of tools that read them.
 // Hovering one shows it bigger, a click opens the app's one image preview (ImageViewer.tsx). Which files may be shown is decided in the main
-// process (main/path-images.ts); everything else stays the text it was.
-import { ImageOff } from 'lucide-react'
+// process (main/path-images.ts); everything else stays the text it was. An image embedded with Markdown is not this: Rich.tsx shows it, large.
 import { createContext, memo, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { asImagePath, baseName, findImagePaths, hrefImagePath, mentionsImage, pathKey } from '@shared/image-paths'
@@ -15,9 +14,6 @@ import './path-pics.css'
 
 /** The conversation (its id) whose messages are drawn: relative paths start in its folder. Outside one, paths stay text. */
 export const PicScope = createContext<string | undefined>(undefined)
-
-/** The setting "Preview images from paths". */
-export const usePicsOn = (): boolean => useSyncExternalStore(picSettings.subscribe, picSettings.on)
 
 /** how far outside the visible part files are asked about and thumbnails read */
 const NEAR = 600
@@ -74,16 +70,16 @@ const PicTile = memo(function PicTile({ pic }: { pic: Pic }) {
     // the file's own entries, without "Open": the picture's list has it
     showMenu(e, [...imageItems(() => wholeOf(pic), pic.label), ...(pic.path ? (['sep', ...pathItems(pic.path).slice(1)] as const) : [])])
   }
+  // a file that only claims to be an image stays the text it was
+  if (bad) return null
   return (
     <button
       ref={box}
       type="button"
       className="pic"
-      data-state={bad ? 'bad' : thumb ? 'ready' : 'wait'}
-      disabled={bad}
+      data-state={thumb ? 'ready' : 'wait'}
       aria-label={tr("Deschide imaginea {name}", { name: pic.label })}
-      // the bigger look is the hover hint; a picture that cannot be read has only words
-      title={bad ? tr("Imaginea nu poate fi afișată") : undefined}
+      // no title: the bigger look, with the name under it, is the hover hint
       onPointerEnter={(e) => e.pointerType === 'mouse' && thumb && peekAt(e.currentTarget, pic, thumb)}
       onPointerLeave={(e) => hidePeek(e.currentTarget)}
       onClick={() => {
@@ -92,7 +88,7 @@ const PicTile = memo(function PicTile({ pic }: { pic: Pic }) {
       }}
       onContextMenu={menu}
     >
-      <span className="pic-box">{bad ? <ImageOff size={20} strokeWidth={1.5} aria-hidden /> : thumb && <img src={thumb.url} alt="" draggable={false} onError={() => setBad(true)} />}</span>
+      <span className="pic-box">{thumb && <img src={thumb.url} alt="" draggable={false} onError={() => setBad(true)} />}</span>
       {/* CSS content, like the other controls in a message: never in a selection, a copy or the find */}
       <span className="pic-name" data-t={pic.label} aria-hidden="true" />
     </button>
@@ -113,33 +109,35 @@ export function PicGrid({ pics }: { pics: Pic[] }) {
 
 interface Mention {
   path: string
-  label?: string
-  /** the link a Markdown image left: the thumbnail takes its place */
-  link?: HTMLElement
+  /** embedded with Markdown: it is on the screen already, a mention of the same file adds nothing */
+  embedded?: boolean
 }
 
 /** The image paths of one block of a rendered answer, in text order: plain text, inline code and links, never code blocks. */
-function mentionsIn(block: Element, on: boolean): Mention[] {
+function mentionsIn(block: Element): Mention[] {
   const out: Mention[] = []
   if (block.classList.contains('cb')) return out
-  if (!mentionsImage(block.textContent || '') && ![...block.querySelectorAll('a[href]')].some((a) => mentionsImage(a.getAttribute('href')!))) return out
+  if (!mentionsImage(block.textContent || '') && ![...block.querySelectorAll('a[href], .md-img[data-src]')].some((a) => mentionsImage(a.getAttribute('href') || a.getAttribute('data-src')!))) return out
   const walk = (node: Node): void => {
     if (node.nodeType === Node.TEXT_NODE) {
-      if (on) for (const path of findImagePaths(node.nodeValue || '')) out.push({ path })
+      for (const path of findImagePaths(node.nodeValue || '')) out.push({ path })
       return
     }
-    if (!(node instanceof HTMLElement) || node.matches('.cb, pre, button, .md-img, .cv-size')) return
+    if (!(node instanceof HTMLElement) || node.matches('.cb, pre, button, .cv-size')) return
+    if (node.matches('.md-img')) {
+      const path = hrefImagePath(node.dataset.src || '')
+      if (path) out.push({ path, embedded: true })
+      return
+    }
     if (node.matches('a[href]')) {
       const path = hrefImagePath(node.getAttribute('href')!)
-      if (node.classList.contains('md-pic')) {
-        if (path) out.push({ path, label: node.textContent || undefined, link: node })
-      } else if (on && path) out.push({ path })
+      if (path) out.push({ path })
       return
     }
     if (node.nodeName === 'CODE') {
       const text = node.textContent || ''
       const whole = asImagePath(text)
-      if (on) for (const path of whole ? [whole] : findImagePaths(text)) out.push({ path })
+      for (const path of whole ? [whole] : findImagePaths(text)) out.push({ path })
       return
     }
     node.childNodes.forEach(walk)
@@ -154,10 +152,6 @@ const mayName = (el: Element): boolean => {
   return !el.classList.contains('cb') && (text.length < 24 || /[a-z]:[\\/]/i.test(text) || mentionsImage(text))
 }
 
-/** A paragraph with nothing left in it once its image links are taken out. */
-const onlyPics = (el: Element): boolean =>
-  el.tagName === 'P' && [...el.childNodes].every((n) => (n.nodeType === Node.TEXT_NODE ? !n.nodeValue?.trim() : n.nodeName === 'BR' || (n as Element).classList.contains('md-pic-shown')))
-
 const NONE: Pic[][] = []
 const sign = (list: Pic[][]): string => list.map((g) => g.map((p) => `${p.key}|${p.label}`).join('\n')).join('\n\n')
 
@@ -169,7 +163,7 @@ const sign = (list: Pic[][]): string => list.map((g) => g.map((p) => `${p.key}|$
 export function usePathPics(ref: RefObject<HTMLDivElement | null>, html: string, text: string, streaming: boolean): ReactNode {
   const scope = useContext(PicScope)
   const round = useSyncExternalStore(picSettings.subscribe, picSettings.round)
-  const may = Boolean(scope) && mentionsImage(text)
+  const may = Boolean(scope) && picSettings.on() && mentionsImage(text)
   const [near, setNear] = useState(false)
   const [asked, setAsked] = useState(0)
   const [groups, setGroups] = useState(NONE)
@@ -189,11 +183,10 @@ export function usePathPics(ref: RefObject<HTMLDivElement | null>, html: string,
       if (groups.length) setGroups(NONE)
       return
     }
-    root.querySelectorAll('.md-pic-shown, .md-pic-only').forEach((el) => el.classList.remove('md-pic-shown', 'md-pic-only'))
     const blocks = [...root.children].filter((el) => !el.classList.contains('md-pics'))
     const last = streaming ? blocks[blocks.length - 1] : undefined
-    const found = blocks.map((el) => (el === last ? [] : mentionsIn(el, picSettings.on())))
-    const paths = found.flat().map((m) => m.path)
+    const found = blocks.map((el) => (el === last ? [] : mentionsIn(el)))
+    const paths = found.flat().flatMap((m) => (m.embedded ? [] : [m.path]))
     if (paths.length) void askPics(scope, paths).then((fresh) => fresh && alive.current && setAsked((n) => n + 1))
 
     const seen = new Set<string>()
@@ -201,8 +194,11 @@ export function usePathPics(ref: RefObject<HTMLDivElement | null>, html: string,
     let open: { pics: Pic[]; after: Element } | undefined
     blocks.forEach((el, i) => {
       const shown = found[i].flatMap((m) => {
-        const pic = filePic(scope, m.path, m.label)
-        return pic ? [{ link: m.link, pic }] : []
+        if (m.embedded) {
+          seen.add(pathKey(m.path))
+          return []
+        }
+        return filePic(scope, m.path) ?? []
       })
       if (!shown.length) {
         // held back until the block after it is known, unless it is on the screen already
@@ -210,14 +206,10 @@ export function usePathPics(ref: RefObject<HTMLDivElement | null>, html: string,
         open = undefined
         return
       }
-      for (const { link } of shown) link?.classList.add('md-pic-shown')
-      if (shown.some((s) => s.link) && onlyPics(el)) el.classList.add('md-pic-only')
-      const pics = shown
-        .map((s) => s.pic)
-        .filter((p) => {
-          const k = pathKey(p.path!)
-          return !seen.has(k) && Boolean(seen.add(k))
-        })
+      const pics = shown.filter((p) => {
+        const k = pathKey(p.path!)
+        return !seen.has(k) && Boolean(seen.add(k))
+      })
       if (open) {
         open.pics.push(...pics)
         open.after = el

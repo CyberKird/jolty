@@ -11,7 +11,7 @@ import { chipText, copyText, runAct } from '../copy'
 import { openViewer } from './ImageViewer'
 import { tr } from '@shared/i18n'
 import { markMentionSizes } from './mention-sizes'
-import { needsClick, webImage } from '@shared/chat-image'
+import { embeddable, needsClick } from '@shared/chat-image'
 import { guardImagePaths, hrefImagePath } from '@shared/image-paths'
 import { usePathPics } from './PathPics'
 
@@ -108,9 +108,7 @@ const allowedImages = new Set<string>()
 function imageHtml(href: string, alt: string): string {
   const src = href.trim()
   const label = alt.trim() || tr("imagine")
-  // a file of this PC: its link stays until the thumbnail under the paragraph takes its place (PathPics.tsx)
-  if (hrefImagePath(src)) return `<a class="md-pic" href="${attr(src)}">${escapeHtml(label)}</a>`
-  if (!webImage(src) || failedImages.has(src)) return `<a href="${attr(src)}">${escapeHtml(label)}</a>`
+  if (!embeddable(src) || failedImages.has(src)) return `<a href="${attr(src)}">${escapeHtml(label)}</a>`
   const data = shownImages.get(src)
   if (data) return `<span class="md-img" data-src="${attr(src)}"><img src="${data}" alt="${attr(label)}" title="${attr(label)}" loading="lazy" decoding="async"></span>`
   if (needsClick(src) && !allowedImages.has(src)) {
@@ -227,7 +225,10 @@ function onMdClick(e: MouseEvent<HTMLDivElement>): void {
   if (act) return runAct(act)
   // a shown image opens in Jolty's own preview, as every picture of a chat does
   const img = t.closest<HTMLImageElement>('.md-img img')
-  if (img && img.src.startsWith('data:image/')) return openViewer(img.src, img.alt || tr("imagine"))
+  if (img && img.src.startsWith('data:image/')) {
+    const file = hrefImagePath(img.closest<HTMLElement>('.md-img')?.dataset.src || '')
+    return openViewer(img.src, img.alt || tr("imagine"), file?.replace(/\//g, '\\'))
+  }
   const chip = t.closest<HTMLElement>('code.cv')
   // dragging over a chip to select it is not a click to copy; a chip inside a link follows the link
   if (chip && !chip.closest('a') && window.getSelection()?.isCollapsed !== false) return copyText(chipText(chip), chip)

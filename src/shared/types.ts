@@ -961,7 +961,7 @@ export interface JoltyApi {
     openLocal(path: string): Promise<void>
     /** an http(s) link in the browser Jolty uses for its own browsing */
     openLink(url: string): Promise<void>
-    /** a web image an answer embeds (https) as a data: URL */
+    /** an image an answer embeds (https or a local image file) as a data: URL */
     chatImage(src: string): Promise<string>
     /** which image files mentioned in a conversation can be shown: only in its folder, the memory folder, Jolty's temp folders and the approved ones */
     pathImages(sessionId: string, paths: string[]): Promise<PicInfo[]>

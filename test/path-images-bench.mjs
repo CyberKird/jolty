@@ -6,6 +6,8 @@ import path from 'node:path'
 import { _electron as electron } from 'playwright-core'
 
 const out = process.env.BENCH_OUT_DIR || 'out'
+// BENCH_KINDS=text measures plain text alone: thumbnails left by an earlier answer weigh on the next one's layout
+const kinds = (process.env.BENCH_KINDS || 'text,images').split(',')
 const rounds = Number(process.env.BENCH_ROUNDS || 3)
 const base = fs.mkdtempSync(path.join(os.tmpdir(), 'pathimg-bench-'))
 const project = path.join(base, 'project')
@@ -44,7 +46,7 @@ try {
   })
   const got = {}
   for (let r = 0; r <= rounds; r++) {
-    for (const kind of ['text', 'images']) {
+    for (const kind of kinds) {
       const id = `${kind}${r}`
       const m0 = await read()
       await win.evaluate(() => (window.__lt.length = 0))

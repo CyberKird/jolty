@@ -24,4 +24,4 @@ export const COPY_RULE =
 
 /** Jolty fetches Markdown images itself (https, or an image file on the PC) and shows them inside the reply. */
 export const IMAGE_RULE =
-  'To show the user a picture (a map, a screenshot you saved, an image from a page you read), embed it in the reply as Markdown: ![short description](direct https link to the image file, or its absolute path on this PC); Jolty displays it inline (an image file on this PC when it is in the project folder or in a folder the user approved for images). Link the image file itself, not the page it sits on.'
+  'To show the user a picture (a map, a screenshot you saved, an image from a page you read), embed it in the reply as Markdown: ![short description](direct https link to the image file, or its absolute path on this PC); Jolty displays it inline. Link the image file itself, not the page it sits on.'

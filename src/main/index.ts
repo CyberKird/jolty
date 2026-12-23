@@ -644,9 +644,9 @@ function registerIpc(): void {
       void shell.openPath(file)
     }
   })
-  // a web image an answer embeds with Markdown: fetched here, handed back as data: (the page's CSP allows no web images)
+  // an image an answer embeds with Markdown: fetched or read here, handed back as data: (the page's CSP allows only that)
   handle('app:chatImage', (src: string) => chatImage(src))
-  // image files a conversation mentions: the folders come from what the main process knows, never from the page
+  // image files a conversation only mentions by path: the folders come from what the main process knows, never from the page
   const imagePlaces = (sessionId: unknown): { cwd?: string; roots: Root[] } => {
     const s = jolty.sessions().find((x) => x.id === sessionId)
     const dirs = [s?.cwd, s?.worktree?.path, sharedMemoryDir(), ...(store.loadSettings().imageFolders ?? [])]

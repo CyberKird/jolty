@@ -1,5 +1,5 @@
-// Images an answer embeds with Markdown are shown inside the reply: a local image file as a thumbnail (more of that in
-// path-images-ui.mjs), a web image whose address could carry data out waits behind a button, and right-click offers the
+// Images an answer embeds with Markdown are shown inside the reply: a local image file loads by itself (through the main
+// process, as data:), a web image whose address could carry data out waits behind a button, and right-click offers the
 // image actions. Needs no model and no network: the reply is already in the transcript.
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -44,19 +44,21 @@ try {
   await win.keyboard.press('Escape')
   await win.locator('.session-item').first().click()
 
-  const img = win.locator('.md .pic[aria-label*="Weapon map"]')
-  await img.locator('img').waitFor()
-  assert.equal(await img.locator('img').evaluate((el) => el.naturalWidth), 1, 'the image decodes')
+  const img = win.locator('.md .md-img img')
+  await img.waitFor()
+  assert.match(await img.getAttribute('src'), /^data:image\/png;base64,/, 'the local image is shown as data:')
+  assert.equal(await img.getAttribute('alt'), 'Weapon map')
+  assert.equal(await img.evaluate((el) => el.naturalWidth), 1, 'the image decodes')
 
-  // a file that only claims to be an image is never drawn
-  await win.locator('.md .pic[data-state=bad]').waitFor()
+  // a file that only claims to be an image falls back to a plain link
+  await win.locator('.md a', { hasText: 'Not an image' }).waitFor()
 
   // the address that could carry data out is not fetched until clicked
   const ask = win.locator('.md .md-img.ask .md-img-load')
   await ask.waitFor()
   const label = await ask.evaluate((el) => getComputedStyle(el, '::before').content)
   assert.ok(label.includes('evil.example'), `the button names the host: ${label}`)
-  assert.equal(await win.locator('.md :is(.pic, .md-img) img').count(), 1, 'only the local image is loaded')
+  assert.equal(await win.locator('.md .md-img img').count(), 1, 'only the local image is loaded')
 
   await img.click({ button: 'right' })
   await pause(300)

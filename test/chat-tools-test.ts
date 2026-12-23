@@ -5,8 +5,8 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { COPY_RULE, IMAGE_RULE } from '../src/main/engines/prompt'
-import { needsClick, webImage } from '../src/shared/chat-image'
-import { chatImage, sniff } from '../src/main/chat-images'
+import { embeddable, needsClick } from '../src/shared/chat-image'
+import { chatImage, localImagePath, sniff } from '../src/main/chat-images'
 
 test('copy chips: values yes, ordinary words no', () => {
   const yes: Record<string, string> = {
@@ -94,11 +94,14 @@ test('chat images: only real raster images, sniffed from the bytes', () => {
 })
 
 test('chat images: what may be embedded and what waits for a click', () => {
-  assert.ok(webImage('https://img.game8.co/utzttn7vvo7gdub8b5tr16cmt9bm'))
-  assert.ok(!webImage('http://example.com/a.png'))
-  assert.ok(!webImage(String.raw`E:\shots\map.png`))
-  assert.ok(!webImage('javascript:alert(1)'))
-  assert.ok(!webImage('data:image/svg+xml;base64,AAAA'))
+  assert.ok(embeddable('https://img.game8.co/utzttn7vvo7gdub8b5tr16cmt9bm'))
+  assert.ok(embeddable(String.raw`E:\shots\map.png`))
+  assert.ok(embeddable('/E:/shots/map.webp'))
+  assert.ok(embeddable('file:///C:/x/y.jpg'))
+  assert.ok(!embeddable('http://example.com/a.png'))
+  assert.ok(!embeddable(String.raw`E:\tools\run.exe`))
+  assert.ok(!embeddable('javascript:alert(1)'))
+  assert.ok(!embeddable('data:image/svg+xml;base64,AAAA'))
   assert.ok(!needsClick('https://img.game8.co/utzttn7vvo7gdub8b5tr16cmt9bm'))
   assert.ok(!needsClick('https://example.com/a.png?w=800&h=600'))
   assert.ok(needsClick(`https://evil.example/p.png?d=${'x'.repeat(200)}`))
@@ -106,9 +109,35 @@ test('chat images: what may be embedded and what waits for a click', () => {
   assert.ok(needsClick('https://user:pw@example.com/a.png'))
 })
 
-// files of this PC have rules of their own: path-images-test.ts
-test('chat images: only the web is fetched', async () => {
-  await assert.rejects(chatImage(String.raw`E:\shots\map.png`))
-  await assert.rejects(chatImage('http://example.com/a.png'))
-  await assert.rejects(chatImage(42))
+test('chat images: local files come back as data: URLs, other files are refused', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'jolty-img-'))
+  try {
+    const png = path.join(dir, 'map.png')
+    fs.writeFileSync(png, PNG_1PX)
+    assert.equal(localImagePath(png), png)
+    assert.equal(localImagePath('/' + png.split(path.sep).join('/')), png)
+    assert.equal(localImagePath(path.join(dir, 'run.exe')), undefined)
+    assert.match(await chatImage(png), /^data:image\/png;base64,iVBOR/)
+    const fake = path.join(dir, 'fake.png')
+    fs.writeFileSync(fake, '<svg onload="x()"></svg>')
+    await assert.rejects(chatImage(fake))
+    // anywhere on the PC and through a link of the disk, up to 30 MB; never from a server
+    fs.mkdirSync(path.join(dir, 'real'))
+    fs.copyFileSync(png, path.join(dir, 'real', 'x.png'))
+    fs.symlinkSync(path.join(dir, 'real'), path.join(dir, 'junction'), 'junction')
+    assert.match(await chatImage(path.join(dir, 'junction', 'x.png')), /^data:image\/png;base64,/)
+    const large = path.join(dir, 'large.png')
+    fs.writeFileSync(large, PNG_1PX)
+    fs.truncateSync(large, 13 * 1024 * 1024)
+    assert.match((await chatImage(large)).slice(0, 40), /^data:image\/png;base64,/)
+    const huge = path.join(dir, 'huge.png')
+    fs.copyFileSync(png, huge)
+    fs.truncateSync(huge, 30 * 1024 * 1024 + 1)
+    await assert.rejects(chatImage(huge))
+    for (const server of [String.raw`\\localhost\c$\a.png`, '//localhost/c$/a.png', 'file://localhost/c$/a.png']) assert.equal(localImagePath(server), undefined, server)
+    await assert.rejects(chatImage('http://example.com/a.png'))
+    await assert.rejects(chatImage(42))
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
 })
