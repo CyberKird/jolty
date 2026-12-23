@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.42.1
+
+### Fixed
+
+- Undo in Codex, OpenCode and Hermes chats no longer fills the disk. Every chat kept its own copy of the whole project folder, and a copy that failed stayed behind as gigabytes of unused files. All chats of a folder now share one packed copy, and the unused ones are removed shortly after Jolty starts.
+- Undo now works in folders where it silently failed before, such as a folder with other repositories inside it or a very large one. The first copy of a large folder finishes in the background, so the very first message there may have nothing to undo to.
+- Files over 100 MB are left out of the undo copies, and no new copy is made when less than 2 GB of disk space is free.
+- The setting that sends hard jobs to Opus now uses the newest Opus you have and shows which one that is, instead of naming an older version.
+
 ## 0.42.0
 
 ### New
