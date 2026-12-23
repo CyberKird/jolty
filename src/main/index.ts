@@ -2,7 +2,7 @@
 import './backup/at-start'
 // first: every module after this one builds its texts in the chosen language
 import './lang'
-import { app, BrowserWindow, clipboard, ClipboardItem, dialog, globalShortcut, ipcMain, nativeImage, Notification, screen, session, shell } from 'electron'
+import { app, BrowserWindow, clipboard, ClipboardItem, dialog, globalShortcut, ipcMain, nativeImage, Notification, powerMonitor, screen, session, shell } from 'electron'
 import { execFile } from 'child_process'
 import fs from 'fs'
 import os from 'os'
@@ -101,6 +101,27 @@ const screenVideo = new ScreenVideoAuto(() => nativeScreenSource.displays())
 remote.useScreen(new RemoteScreen(nativeScreenSource, nativeScreenInput, () => store.loadSettings().remoteScreen === true, () => win && !win.isDestroyed() && win.webContents.send('remote:changed'), screenVideo))
 nativeComputer.onKill(() => remote.stopScreen())
 remote.useImages(shrinkForPhone)
+remote.usePush({
+  chat: (id) => {
+    const m = jolty.sessions().find((s) => s.id === id)
+    return { hidden: !m || Boolean(m.temporary || m.sideOf), child: Boolean(m?.parentId) }
+  },
+  // in front, and someone moved the mouse or typed in the last two minutes (a locked PC has nobody at it)
+  watching: () => Boolean(win && !win.isDestroyed() && win.isFocused()) && powerMonitor.getSystemIdleState(120) === 'active'
+})
+// paired phones cannot get here and Jolty cannot repair it: said once at the PC, before the user is away and finds out from the phone
+remote.onTrouble = (problem, first) => {
+  if (!win || win.isDestroyed()) return
+  const away = !win.isFocused()
+  win.webContents.send('jolty:event', { type: 'phoneTrouble', problem, port: remote.port(), first: first && !away } satisfies ChatEvent)
+  if (!problem || !first || !away || process.env.JOLTY_TEST || !Notification.isSupported()) return
+  const n = new Notification({ title: tr("Jolty: telefonul nu mai ajunge la PC"), body: tr("Adresa pentru telefon nu se poate reface singură. Deschide Setări, Telefon ca să vezi ce e de făcut.") })
+  n.on('click', () => {
+    background.reveal()
+    send({ type: 'openPage', page: 'settings' })
+  })
+  n.show()
+}
 
 /** A picture of a conversation, at most 1600 px on its long side for a phone (`max`: less, for a thumbnail); PNG only when it has see-through parts. */
 function shrinkForPhone(data: Buffer, mime: string, max = 1600): { data: Buffer; mime: string } | undefined {
@@ -230,6 +251,8 @@ function createWindow(): void {
   void applyWindowGlass()
   // the user may switch Windows' transparency effects while Jolty runs
   win.on('focus', () => {
+    // back at the PC: the list shows what finished, so the phones may tell about these chats again
+    remote.push.cameBack()
     const s = store.loadSettings()
     if ((s.glassClear || 0) > 0 && (s.theme === 'glass' || s.theme === 'frost')) void applyWindowGlass()
   })
@@ -304,6 +327,9 @@ function registerIpc(): void {
   handle('remote:repair', () => remote.repair())
   handle('remote:pair', () => remote.startPairing())
   handle('remote:revoke', async (id: string) => (remote.revoke(String(id)), remote.status()))
+  handle('remote:rename', async (id: string, name: unknown) => (remote.rename(String(id), name), remote.status()))
+  handle('remote:quiet', async (id: string) => (remote.quiet(String(id)), remote.status()))
+  handle('remote:testLine', (id: string) => remote.testLine(String(id)))
   handle('remote:disconnect', () => remote.disconnectAll())
   handle('remote:stopScreen', () => remote.stopScreen())
   handle('remote:wakeStatus', () => remote.wakeStatus())
@@ -744,6 +770,7 @@ if (!app.requestSingleInstanceLock()) {
     // (the main window's storage and every saved sign-in partition, such as a profile's claude.ai login)
     if (wiped.wiped) void clearBrowserData(app.getPath('userData')).then((n) => diag.log('data', `browser storage cleared in ${n} sessions`))
     jolty = new Jolty(send)
+    jolty.phone = () => remote.status()
     // tests stream fake engine events through the real path (transcript, desktop window, phones); never in a normal run
     if (process.env.JOLTY_TEST) (globalThis as { joltyTestEvent?: (e: ChatEvent) => void }).joltyTestEvent = (e) => (jolty as unknown as { onEngineEvent(e: ChatEvent): void }).onEngineEvent(e)
     void nativeBrowser.start()

@@ -1,5 +1,5 @@
 import { ChevronRight, Paperclip } from 'lucide-react'
-import { memo, useEffect, useMemo, useRef, useState, useLayoutEffect } from 'react'
+import { lazy, memo, Suspense, useEffect, useMemo, useRef, useState, useLayoutEffect } from 'react'
 import { lockPhase } from './phase'
 import type { AskQuestion, ChatItem, PermissionDecision, PermissionRequest } from '@shared/types'
 import { splitQuote } from '@shared/quote'
@@ -23,6 +23,9 @@ import { toolKind, type ToolKind } from '@shared/steps'
 import { asImagePath } from '@shared/image-paths'
 import './chat-cards.css'
 import { exitMs } from '../usePresence'
+
+// with its QR code maker, only for the chat that asked for it
+const PhoneLinkCard = lazy(() => import('./PhoneLinkCard').then((m) => ({ default: m.PhoneLinkCard })))
 
 type Tool = Extract<ChatItem, { kind: 'tool' }>
 
@@ -285,6 +288,12 @@ export const MessageItem = memo(function MessageItem({ item, live, streaming = f
     case 'tool':
       return <ToolRow item={item} />
     case 'notice':
+      if (item.card === 'phone')
+        return (
+          <Suspense fallback={<div className={`msg-notice ${item.level}`}>{item.text}</div>}>
+            <PhoneLinkCard id={item.id} />
+          </Suspense>
+        )
       return <div className={`msg-notice ${item.level}`}>{plainDashes(item.text)}</div>
   }
 })

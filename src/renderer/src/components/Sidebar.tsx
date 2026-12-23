@@ -430,6 +430,7 @@ export function Sidebar() {
   const compactions = useStore((s) => s.compactions)
   const [q, setQ] = useState('')
   const skillsAttention = useStore((s) => s.skillsAttention)
+  const phoneTrouble = useStore((s) => s.phoneTrouble)
   // the badge is there before the Skills page is ever opened; that page keeps it current afterwards
   // not at launch: reading every skill folder keeps the main process busy for a second or more, and the badge can wait
   useEffect(() => {
@@ -571,6 +572,11 @@ export function Sidebar() {
             {n.id === 'skills' && skillsAttention ? (
               <span className="count nav-alert" title={trn("{n} skilluri cer atenție", skillsAttention, undefined, { one: "{n} skill cere atenție", many: "{n} de skilluri cer atenție" })}>
                 {skillsAttention}
+              </span>
+            ) : null}
+            {n.id === 'settings' && phoneTrouble ? (
+              <span className="count nav-alert" role="img" aria-label={tr("Telefonul nu mai ajunge la acest PC.")} title={`${tr("Telefonul nu mai ajunge la acest PC.")} ${tr("Vezi ce e de făcut în Setări, Telefon.")}`}>
+                !
               </span>
             ) : null}
           </button>

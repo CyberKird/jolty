@@ -3,18 +3,19 @@ import { tr } from '@shared/i18n'
 import type { JoltyApi } from '@shared/types'
 import { askPaired, dropKey, loadKey, renewCookie, saveKey } from './keystore'
 import { Link, SNAP } from './link'
+import { deviceKind, PUSH_ON, standalone } from './device'
+import { wantChat } from './wanted'
 
 // The same page runs in a phone's browser: there is no preload there, so the API is built over a WebSocket to the PC's Jolty.
 // A phone is paired once (a code from Settings > Phone) and keeps its own key in this browser.
 
-async function claim(code: string): Promise<string> {
-  const ua = navigator.userAgent
-  // an iPad says it is a Mac; only its touch screen tells
-  const device = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'iPad' : /Android/.test(ua) ? 'Android' : 'Browser'
+const claim = (code: string): Promise<string> => trade({ code })
+
+/** Trades a code, or the ticket this app was put on the home screen with, for a key of its own. */
+async function trade(what: { code: string } | { ticket: string }): Promise<string> {
   // the home screen app is paired apart from the browser of the same phone: two lines in the PC's list that must not look the same
-  const app = (navigator as unknown as { standalone?: boolean }).standalone === true || window.matchMedia('(display-mode: standalone)').matches
-  const name = app ? `${device} (app)` : device
-  const res = await fetch('/api/pair', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, name }) })
+  const name = standalone() ? `${deviceKind()} (app)` : deviceKind()
+  const res = await fetch('/api/pair', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...what, name }) })
   const j = (await res.json().catch(() => ({}))) as { token?: string; error?: string }
   if (!res.ok || !j.token) throw new Error(j.error || 'Pairing failed')
   return j.token
@@ -81,7 +82,9 @@ function refreshIfNewer(version?: string): void {
   void (async () => {
     try {
       for (const k of await caches.keys()) await caches.delete(k)
-      for (const r of (await navigator.serviceWorker?.getRegistrations()) ?? []) await r.unregister()
+      // the worker holds this phone's notifications: with them on it is updated in place, taken away they would stop
+      const keep = localStorage.getItem(PUSH_ON) === 'on'
+      for (const r of (await navigator.serviceWorker?.getRegistrations()) ?? []) await (keep ? r.update() : r.unregister())
     } catch {
       // the page just loads again
     }
@@ -126,6 +129,9 @@ export async function connectRemote(): Promise<void> {
   void navigator.serviceWorker?.register('/sw.js').catch(() => undefined)
   let token = await loadKey()
   let fromLink = /[#&]pair=([0-9A-Za-z]+)/.exec(location.hash)?.[1]
+  // opened from a notification: the chat it was about (open-chat.ts opens it once the list is there)
+  wantChat(location.hash)
+  const ticket = /[#&]app=([\w-]{43})(?:&|$)/.exec(location.hash)?.[1]
   let note: string | undefined
   /** trades the code of the link this page was opened with (once); undefined when there is none or it was refused */
   const useLink = async (): Promise<string | undefined> => {
@@ -142,9 +148,16 @@ export async function connectRemote(): Promise<void> {
     }
   }
   if (!token) token = (await useLink()) ?? ''
+  // the first start from the home screen: the ticket the paired page left for it (main/remote-handover.ts). One that is used or
+  // too old says nothing: the code from the PC is asked for, as without it
+  if (!token && ticket && standalone()) {
+    token = await trade({ ticket }).catch(() => '')
+    if (token) await saveKey(token)
+  }
   history.replaceState(null, '', location.pathname)
   // a pairing link opened in this very tab while it asks for a code changes only the part after #: the page starts over with it
   window.addEventListener('hashchange', () => {
+    if (wantChat(location.hash)) return history.replaceState(null, '', location.pathname)
     if (!/[#&]pair=/.test(location.hash)) return
     if (document.querySelector('.pair:not(.offline)')) location.reload()
     else history.replaceState(null, '', location.pathname)

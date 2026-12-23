@@ -242,13 +242,24 @@ export function createApi(call: Call, listen: Listen, filePath: (file: File) => 
       repair: () => call('remote:repair'),
       pair: () => call('remote:pair'),
       revoke: (id) => call('remote:revoke', id),
+      rename: (id, name) => call('remote:rename', id, name),
+      quiet: (id) => call('remote:quiet', id),
+      testLine: (id) => call('remote:testLine', id),
       disconnect: () => call('remote:disconnect'),
       stopScreen: () => call('remote:stopScreen'),
       wakeStatus: () => call('remote:wakeStatus'),
       wakeSet: (url) => call('remote:wakeSet', url),
       wakeTest: () => call('remote:wakeTest'),
       wakeConfig: () => call('remote:wakeConfig'),
-      onChange: (cb) => listen('remote:changed', () => cb())
+      onChange: (cb) => listen('remote:changed', () => cb()),
+      me: () => call('remote:me'),
+      setMyName: (name) => call('remote:setMyName', name),
+      pushState: () => call('remote:pushState'),
+      pushSet: (sub) => call('remote:pushSet', sub),
+      pushOff: () => call('remote:pushOff'),
+      pushTest: () => call('remote:pushTest'),
+      testMine: () => call('remote:testMine'),
+      handover: () => call('remote:handover')
     }
   }
 }

@@ -6,7 +6,7 @@ import type { PicData, PicInfo } from './image-paths'
 import type { ModelScore } from './scores'
 import type { PrivacySummary } from './nanogpt'
 import type { ClaudeResets, ClaudeWebInfo } from './claude-resets'
-import type { RemoteStatus, WakeConfig, WakeStatus, WakeTest } from './remote'
+import type { LineTest, PushState, RemoteProblem, RemoteStatus, WakeConfig, WakeStatus, WakeTest } from './remote'
 
 export type EngineKind = 'claude' | 'codex' | 'hermes' | 'opencode' | 'gemini'
 
@@ -258,7 +258,7 @@ export type ChatItem =
       images?: string[]
       diffs?: FileDiff[]
     }
-  | { kind: 'notice'; id: string; text: string; level: 'info' | 'warn' | 'error' }
+  | { kind: 'notice'; id: string; text: string; level: 'info' | 'warn' | 'error'; /** drawn as a card: the way to open Jolty on a phone. The code is made by the card itself and is never in here */ card?: 'phone' }
 
 export interface PermissionRequest {
   id: string
@@ -384,7 +384,9 @@ export type ChatEvent =
   /** the tray or the quick entry asks the main window to open a chat (none: a new conversation) */
   | { type: 'focus'; open?: string }
   /** Jolty asks the window to show a page (a notification about an account that signed out opens Accounts) */
-  | { type: 'openPage'; page: 'accounts' }
+  | { type: 'openPage'; page: 'accounts' | 'settings' }
+  /** paired phones cannot reach this PC and Jolty cannot repair it (only the PC's window is told); no `problem`: they can again */
+  | { type: 'phoneTrouble'; problem?: RemoteProblem; port: number; first: boolean }
   /** the list of conversations changed in a way no `meta` event tells (removed, archived, pinned, restored): read it again */
   | { type: 'sessionsChanged' }
   /** a device looked at a finished conversation: it leaves the Live list on every device */
@@ -1068,6 +1070,11 @@ export interface JoltyApi {
     /** a one-time code and link for pairing a new phone */
     pair(): Promise<{ code: string; link?: string; minutes: number }>
     revoke(id: string): Promise<RemoteStatus>
+    rename(id: string, name: string): Promise<RemoteStatus>
+    /** stops the notifications of one phone; only its owner starts them, on the phone */
+    quiet(id: string): Promise<RemoteStatus>
+    /** the way a connected phone reaches this PC, and how fast */
+    testLine(id: string): Promise<LineTest>
     /** drops every connected phone now; they stay paired */
     disconnect(): Promise<void>
     /** every phone loses the screen at once */
@@ -1079,6 +1086,16 @@ export interface JoltyApi {
     /** what a paired phone keeps to wake the PC when it cannot reach it */
     wakeConfig(): Promise<WakeConfig | null>
     onChange(cb: () => void): () => void
+    /** asked by a phone, about itself only */
+    me(): Promise<{ id: string; name: string }>
+    setMyName(name: string): Promise<{ id: string; name: string }>
+    pushState(): Promise<PushState>
+    pushSet(sub: { endpoint: string; p256dh: string; auth: string; origin: string }): Promise<PushState>
+    pushOff(): Promise<void>
+    pushTest(): Promise<void>
+    testMine(): Promise<LineTest>
+    /** a ticket for this phone's own home screen app, so it does not ask for a code (main/remote-handover.ts) */
+    handover(): Promise<{ ticket: string; minutes: number }>
   }
 }
 

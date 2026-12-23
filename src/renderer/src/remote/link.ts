@@ -123,6 +123,8 @@ export class Link {
       this.check()
     }
     document.addEventListener('visibilitychange', wake)
+    // the PC tells a phone about finished chats only while Jolty is not in view on it
+    document.addEventListener('visibilitychange', () => this.view())
     window.addEventListener('online', wake)
     window.addEventListener('pageshow', wake)
     // another network (Wi-Fi to cellular, a new address, Tailscale going from relay to direct): the old line may be dead without a word.
@@ -157,6 +159,10 @@ export class Link {
     setInterval(() => this.beat(), 4000)
     // the user asks for a fresh picture (pull down in the side menu, or the button there)
     window.addEventListener('jolty:refresh', () => this.refresh())
+  }
+
+  private view(): void {
+    if (this.ready && this.ws?.readyState === 1) this.ws.send(JSON.stringify({ t: 'view', on: document.visibilityState === 'visible' }))
   }
 
   private refreshing = false
@@ -287,6 +293,7 @@ export class Link {
     this.epoch = m.epoch
     this.ready = true
     this.everReady = true
+    this.view()
     this.delay = 400
     this.failed = 0
     this.slowTries = 0

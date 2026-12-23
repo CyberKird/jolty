@@ -174,3 +174,27 @@ export async function unserve(port: number): Promise<void> {
   // the user added paths of their own beside Jolty's: only Jolty's goes
   await run(['serve', '--https=443', ...(s.own.only ? [] : ['--set-path=/']), 'off'], 10000)
 }
+
+/** The addresses of each device in the user's network, this PC's own included: one device has an IPv4 and an IPv6 one. */
+export async function nodes(): Promise<string[][]> {
+  try {
+    const j = JSON.parse((await run(['status', '--json'], 8000)).out) as { Peer?: Record<string, { TailscaleIPs?: string[] }>; Self?: { TailscaleIPs?: string[] } }
+    return [j.Self, ...Object.values(j.Peer ?? {})].map((p) => (p?.TailscaleIPs ?? []).map((x) => x.toLowerCase()))
+  } catch {
+    return []
+  }
+}
+
+/** What `tailscale ping` said, by its last answer: straight, or through a relay (Tailscale's own, or a device of the user's). */
+export function readPing(out: string): { path: 'direct' | 'relay' | 'unknown'; relay?: string } {
+  const via = [...out.matchAll(/^pong from .* via (\S+) in /gm)].at(-1)?.[1]
+  if (!via) return { path: 'unknown' }
+  const derp = /^DERP\(([\w-]+)\)$/.exec(via)
+  if (derp) return { path: 'relay', relay: derp[1] }
+  return { path: via.startsWith('peer-relay') ? 'relay' : 'direct' }
+}
+
+/** How a device is reached now. It only asks (nothing is changed), and stops at the first straight answer. `ip` was checked by tailnetPeer. */
+export async function route(ip: string): Promise<ReturnType<typeof readPing>> {
+  return readPing((await run(['ping', '--c=4', '--timeout=2s', ip], 12_000)).out)
+}
