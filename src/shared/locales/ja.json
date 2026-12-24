@@ -2452,5 +2452,20 @@
  "Lucrează cât de repede se poate: cursorul sare direct la țintă, textul intră dintr-odată, mai mulți pași merg într-o singură cerere. Îți scrie și îți arată pe ecran ce face. Îl oprești cu Stop de pe ecran, cu Esc de două ori sau cu scurtătura lui. Când recunoaște că un pas trimite un mesaj sau șterge definitiv, vezi întâi o numărătoare de câteva secunde și poți renunța.": "できるだけ速く動作します。カーソルは目標へ直接移動し、テキストは一度に入力され、複数の手順を1回のリクエストで送ります。何をしているかを画面上に書いて示します。画面の Stop、Esc を2回、または専用のショートカットで停止できます。メッセージの送信や完全な削除だと認識した手順の前には、数秒のカウントダウンが表示され、キャンセルできます。",
  "Scurtătura Skydive": "Skydive のショートカット",
  "Oriunde ai fi: spui sau scrii ce vrei, Enter pornește lucrul pe PC. Apăsată din nou cât lucrează, îl oprește.": "どこにいても、してほしいことを話すか入力して Enter を押すと PC での作業が始まります。作業中にもう一度押すと停止します。",
- "Oprește Skydive cât lucrează": "作業中の Skydive を停止"
+ "Oprește Skydive cât lucrează": "作業中の Skydive を停止",
+ "Un folder de pe rețea nu poate fi folosit aici.": "ネットワークフォルダーはここでは使用できません。",
+ "Alege un folder mai mic: nu un disc întreg și nici folderul tău de utilizator.": "もっと小さいフォルダーを選んでください。ドライブ全体やユーザーフォルダーは指定できません。",
+ "Instrucțiuni salvate. Se aplică de la următorul mesaj, în toate conversațiile.": "指示を保存しました。次のメッセージから、すべての会話に適用されます。",
+ "Instrucțiuni pentru toate conversațiile": "すべての会話への指示",
+ "Scrie o dată cum vrei să lucreze modelele: Jolty le dă textul în fiecare conversație, pe orice motor și orice cont. Se adaugă la fișierele tale CLAUDE.md și AGENTS.md, nu le înlocuiește. Un model îl poate schimba doar cu acordul tău.": "モデルにどう作業してほしいかを一度書くだけで、Jolty がエンジンやアカウントを問わず、すべての会話でその内容をモデルに渡します。CLAUDE.md や AGENTS.md に追加されるもので、置き換えるものではありません。モデルが変更できるのは、あなたが許可した場合だけです。",
+ "De exemplu: Răspunde-mi scurt. Rulează testele înainte să spui că e gata.": "例: 回答は短く。完了したと言う前にテストを実行すること。",
+ "Salvează instrucțiunile": "指示を保存",
+ "Revino la textul salvat": "保存済みのテキストに戻す",
+ "{n} din {max} caractere": "{n} / {max} 文字",
+ "Fișiere salvate din browser": "ブラウザーから保存したファイル",
+ "Modelul poate salva un fișier sau date dintr-o pagină fără fereastra de salvare. Scrie doar în folderul proiectului, în folderul temporar Jolty și în folderele de mai jos, și nu înlocuiește niciodată un fișier.": "モデルは保存ダイアログなしで、ファイルやページのデータを保存できます。書き込み先はプロジェクトフォルダー、Jolty の一時フォルダー、下記のフォルダーだけで、既存のファイルを置き換えることはありません。",
+ "Nu mai salva în acest folder": "このフォルダーへの保存をやめる",
+ "Alege un folder în care modelele au voie să salveze": "モデルが保存してよいフォルダーを選択",
+ "Permite salvarea programelor și a scripturilor": "プログラムとスクリプトの保存を許可",
+ "Fișiere ca .exe, .bat, .ps1 sau .js pot face orice pe PC dacă sunt deschise. Lasă debifat dacă nu ai nevoie. Se schimbă doar de la PC.": "「.exe」「.bat」「.ps1」「.js」などのファイルは、開くと PC 上で何でも実行できます。必要がなければオフのままにしてください。この設定は PC でのみ変更できます。"
 }

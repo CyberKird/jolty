@@ -244,7 +244,7 @@ export class Tab {
 
   // ------------------------------------------------------------------ evaluating
   /** Runs an expression in the page and returns its value. */
-  async eval<T = unknown>(expression: string, opts: { awaitPromise?: boolean } = {}): Promise<T> {
+  async eval<T = unknown>(expression: string, opts: { awaitPromise?: boolean; timeoutMs?: number } = {}): Promise<T> {
     let last: Error | undefined
     // right after a navigation the new document may not have a context yet
     for (let i = 0; i < 12; i++) {
@@ -255,7 +255,7 @@ export class Tab {
           awaitPromise: opts.awaitPromise !== false,
           allowUnsafeEvalBlockedByCSP: true,
           userGesture: true
-        })
+        }, opts.timeoutMs)
         if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text)
         return r.result.value as T
       } catch (e) {

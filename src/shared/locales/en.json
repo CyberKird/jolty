@@ -2470,5 +2470,20 @@
  "Lucrează cât de repede se poate: cursorul sare direct la țintă, textul intră dintr-odată, mai mulți pași merg într-o singură cerere. Îți scrie și îți arată pe ecran ce face. Îl oprești cu Stop de pe ecran, cu Esc de două ori sau cu scurtătura lui. Când recunoaște că un pas trimite un mesaj sau șterge definitiv, vezi întâi o numărătoare de câteva secunde și poți renunța.": "Works as fast as it can: the cursor jumps straight to the target, text goes in all at once, and several steps go in one request. It writes and points on the screen to show what it is doing. Stop it with Stop on the screen, with Esc twice or with its shortcut. When it recognizes that a step sends a message or deletes for good, you first see a countdown of a few seconds and can cancel.",
  "Scurtătura Skydive": "Skydive shortcut",
  "Oriunde ai fi: spui sau scrii ce vrei, Enter pornește lucrul pe PC. Apăsată din nou cât lucrează, îl oprește.": "Wherever you are: say or type what you want, Enter starts the work on the PC. Pressed again while it works, it stops it.",
- "Oprește Skydive cât lucrează": "Stop Skydive while it works"
+ "Oprește Skydive cât lucrează": "Stop Skydive while it works",
+ "Un folder de pe rețea nu poate fi folosit aici.": "A network folder cannot be used here.",
+ "Alege un folder mai mic: nu un disc întreg și nici folderul tău de utilizator.": "Choose a smaller folder: not a whole drive and not your user folder.",
+ "Instrucțiuni salvate. Se aplică de la următorul mesaj, în toate conversațiile.": "Instructions saved. They apply from the next message, in every conversation.",
+ "Instrucțiuni pentru toate conversațiile": "Instructions for every conversation",
+ "Scrie o dată cum vrei să lucreze modelele: Jolty le dă textul în fiecare conversație, pe orice motor și orice cont. Se adaugă la fișierele tale CLAUDE.md și AGENTS.md, nu le înlocuiește. Un model îl poate schimba doar cu acordul tău.": "Write once how you want models to work: Jolty gives them the text in every conversation, on any engine and any account. It is added to your CLAUDE.md and AGENTS.md files and does not replace them. A model can change it only with your approval.",
+ "De exemplu: Răspunde-mi scurt. Rulează testele înainte să spui că e gata.": "For example: Keep answers short. Run the tests before you say it is done.",
+ "Salvează instrucțiunile": "Save the instructions",
+ "Revino la textul salvat": "Go back to the saved text",
+ "{n} din {max} caractere": "{n} of {max} characters",
+ "Fișiere salvate din browser": "Files saved from the browser",
+ "Modelul poate salva un fișier sau date dintr-o pagină fără fereastra de salvare. Scrie doar în folderul proiectului, în folderul temporar Jolty și în folderele de mai jos, și nu înlocuiește niciodată un fișier.": "The model can save a file or data from a page without the Save dialog. It writes only to the project folder, Jolty's temporary folder and the folders below, and never replaces a file.",
+ "Nu mai salva în acest folder": "Stop saving to this folder",
+ "Alege un folder în care modelele au voie să salveze": "Choose a folder models may save to",
+ "Permite salvarea programelor și a scripturilor": "Allow saving programs and scripts",
+ "Fișiere ca .exe, .bat, .ps1 sau .js pot face orice pe PC dacă sunt deschise. Lasă debifat dacă nu ai nevoie. Se schimbă doar de la PC.": "Files such as .exe, .bat, .ps1 or .js can do anything on the PC when opened. Leave this off if you do not need it. It can only be changed at the PC."
 }

@@ -48,6 +48,7 @@ import { emailIn } from '../signin-watch-core'
 import { claudeToolDiffs, claudeToolTitle, toolResultImages, toolResultText, truncate } from './format'
 import { learnNowRule } from '../learning'
 import { COPY_RULE, IMAGE_RULE, LANGUAGE_RULE, PLAN_RULES, STEER_RULE, WRITING_RULES } from './prompt'
+import { userInstructions } from './user-instructions'
 import type { ConnectorInfo } from '@shared/connectors'
 import { claudeConnectors, fromStatus, type RawStatus } from '../connectors'
 import { alwaysFor, offFor } from '../connector-off'
@@ -463,6 +464,10 @@ class ClaudeSession implements EngineSession {
   private denied: string[] = []
   /** the connector list changed in a way the running process cannot follow: it is closed as soon as nothing runs in it */
   private mcpRestart = false
+  /** the user's instructions the process started with: after a change it starts again, like for the connectors */
+  private instructions = ''
+  /** closed only to start again for the message being sent */
+  private replaced?: Query
   private lastStatus?: ConnectorInfo[]
   /** the MCP servers Jolty gave the process: all of them, and the ones named in a setMcpServers call (only those can be taken away again) */
   private given: McpServers = {}
@@ -497,6 +502,7 @@ class ClaudeSession implements EngineSession {
     const canUseTool: CanUseTool = (toolName, input, opts) => this.ask(toolName, input, opts)
     this.denied = offFor(this.meta)
     this.mcpRestart = false
+    this.instructions = userInstructions()
     this.given = this.mcpServers()
     this.named = {}
     const options: Options = {
@@ -516,7 +522,7 @@ class ClaudeSession implements EngineSession {
       // a backup before every edit, so any message can be undone with rewind()
       enableFileCheckpointing: true,
       settingSources: ['user', 'project', 'local'],
-      systemPrompt: { type: 'preset', preset: 'claude_code', append: [APPEND_PROMPT, this.unattended ? NOBODY_WATCHING : askRule('AskUserQuestion'), joltyToolsPrompt(), this.meta.temporary || loadSettings().learningLoop === false ? '' : learnNowRule('claude'), this.meta.browser ? browserPrompt() : '', this.meta.computer ? computerPrompt() : ''].filter(Boolean).join(' ') },
+      systemPrompt: { type: 'preset', preset: 'claude_code', append: [APPEND_PROMPT, this.unattended ? NOBODY_WATCHING : askRule('AskUserQuestion'), joltyToolsPrompt(), this.meta.temporary || loadSettings().learningLoop === false ? '' : learnNowRule('claude'), this.meta.browser ? browserPrompt() : '', this.meta.computer ? computerPrompt() : '', this.instructions].filter(Boolean).join(' ') },
       mcpServers: this.given,
       // a scheduled run or a job of a lead session has nobody to answer: it decides on its own
       disallowedTools: [...(this.unattended ? ['AskUserQuestion'] : []), ...BROWSER_BLOCKED_TOOLS.map((t) => `mcp__${BROWSER_SERVER}__${t}`)],
@@ -547,12 +553,14 @@ class ClaudeSession implements EngineSession {
   private async pump(q: Query): Promise<void> {
     try {
       for await (const m of q) this.onMessage(m)
-      this.host.emit({ type: 'status', sessionId: this.meta.id, status: 'idle' })
+      if (!this.gone(q)) this.host.emit({ type: 'status', sessionId: this.meta.id, status: 'idle' })
     } catch (err) {
+      if (this.gone(q)) return
       const message = err instanceof Error ? err.message : String(err)
       this.notice(message, 'error')
       this.host.emit({ type: 'status', sessionId: this.meta.id, status: 'error', error: message })
     } finally {
+      if (this.gone(q)) return
       if (this.q === q) this.q = undefined
       this.turn = false
       this.tasks.clear()
@@ -562,6 +570,11 @@ class ClaudeSession implements EngineSession {
       this.endEarly()
       clearTimeout(this.idleTimer)
     }
+  }
+
+  /** Another process has taken this one's place: its end says nothing about the turn that runs now. */
+  private gone(q: Query): boolean {
+    return this.replaced === q || (this.q !== undefined && this.q !== q)
   }
 
   private armClose(): void {
@@ -920,7 +933,10 @@ class ClaudeSession implements EngineSession {
 
   async send(text: string, images: Attachment[] = [], clientId?: string): Promise<void> {
     this.stopRequested = false
-    if (this.restartForConnectors()) await this.close()
+    if (this.restartForConnectors()) {
+      this.replaced = this.q
+      await this.close()
+    }
     clearTimeout(this.closeTimer)
     await this.ensureStarted()
     if (this.stopRequested) {
@@ -1111,7 +1127,7 @@ class ClaudeSession implements EngineSession {
 
   /** Closes the process for a changed connector list when nothing runs in it; true when it will. */
   private restartForConnectors(): boolean {
-    const free = (): boolean => this.mcpRestart && Boolean(this.q) && !this.turn && !this.starting && !this.early && !this.waiting.size && !this.backgroundRunning() && !this.pending.size && !this.keepAlive
+    const free = (): boolean => (this.mcpRestart || this.instructions !== userInstructions()) && Boolean(this.q) && !this.turn && !this.starting && !this.early && !this.waiting.size && !this.backgroundRunning() && !this.pending.size && !this.keepAlive
     if (!free()) return false
     // a moment for the process to finish writing the conversation; a message sent meanwhile restarts it itself (send)
     clearTimeout(this.closeTimer)

@@ -195,6 +195,8 @@ export interface SessionMeta {
   engineSessionId?: string
   createdAt: number
   updatedAt: number
+  /** which of the user's instructions for every conversation this one has been told (engines/user-instructions.ts) */
+  instructions?: string
   /** set when this session was started as a handoff from another one */
   handoffFrom?: string
   /** moved here but not sent yet: the history goes out with the user's first message */
@@ -586,6 +588,12 @@ export interface AppSettings {
   imagePreview?: boolean
   /** more folders those images may be read from, each picked by the user in the PC's folder dialog (addImageFolder) */
   imageFolders?: string[]
+  /** the user's own instructions for every conversation on every engine (shared/global-instructions.ts) */
+  globalInstructions?: string
+  /** more folders browser_download and browser_save may write to, each picked by the user in the PC's folder dialog (addSaveFolder) */
+  saveFolders?: string[]
+  /** those tools may also save programs and scripts; off unless true, set at the PC only */
+  saveExecutables?: boolean
   /** calmer UI: no entrance animations or panel slides (independent of the Windows setting) */
   reduceMotion?: boolean
   /** flat look and a lighter mascot for weak PCs; 'auto' (the default) turns on for 4 cores or fewer, or 4 GB of memory or less */
@@ -1134,6 +1142,9 @@ export interface JoltyApi {
     /** the folder dialog at the PC: the folder picked there may be read for image previews from now on */
     addImageFolder(start?: string): Promise<AppSettings>
     removeImageFolder(dir: string): Promise<AppSettings>
+    /** the folder dialog at the PC: models may save files from the browser in the folder picked there */
+    addSaveFolder(): Promise<AppSettings>
+    removeSaveFolder(dir: string): Promise<AppSettings>
     version(): Promise<string>
     /** null in an installed build; in a dev build the branch and short hash of the repo it runs from */
     devBuild(): Promise<{ branch?: string; hash?: string } | null>

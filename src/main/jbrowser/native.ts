@@ -4,15 +4,17 @@ import { randomBytes } from 'crypto'
 import { app, clipboard, shell } from 'electron'
 import fs from 'fs'
 import path from 'path'
-import type { NativeBrowserStatus } from '@shared/types'
+import type { NativeBrowserStatus, SessionMeta } from '@shared/types'
 import { activeBrowser, browsers } from '../browser'
 import { writeAtomic } from '../disk'
 import { dataDir, getSecret, loadSettings, setSecret } from '../store'
+import { saveRules } from '../save-places'
 import { tr } from '@shared/i18n'
 import { handleJoltyTools } from '../jolty-tools'
 import { McpShare, userStdioServers } from '../mcp-share'
 import { nativeComputer } from '../computer/native'
 import { BrowserHub } from './hub'
+import type { SaveRules } from './save-guard'
 import { BrowserService } from './service'
 
 const TOKEN_KEY = 'jbrowser-token'
@@ -74,6 +76,7 @@ class NativeBrowser {
     notConnected: () => this.notConnected(),
     ensureBrowser: () => this.ensureBrowser(),
     autoClose: () => loadSettings().browserAutoClose !== false,
+    saves: (sid) => this.saves(sid),
     log: (m) => process.env.JOLTY_DEBUG && console.error('[jbrowser]', m)
   })
   readonly share = new McpShare({
@@ -81,8 +84,16 @@ class NativeBrowser {
     cacheFile: () => path.join(dataDir(), 'mcp-share-cache.json'),
     log: (m) => process.env.JOLTY_DEBUG && console.error('[mcp-share]', m)
   })
+  /** the conversation behind a tool call (jolty.ts) */
+  chat?: (sid: string) => SessionMeta | undefined
   private started?: Promise<void>
   private launched = 0
+
+  /** Where a chat may save; a side chat only reads, and a call Jolty makes for itself (no chat) saves nothing. */
+  private saves(sid: string): SaveRules | undefined {
+    const chat = this.chat?.(sid)
+    return !chat || chat.sideOf ? undefined : saveRules(chat, loadSettings())
+  }
 
   /** Starts the local server and brings the installed extension up to date. Safe to call again. */
   start(): Promise<void> {

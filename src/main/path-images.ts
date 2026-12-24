@@ -26,7 +26,7 @@ class Refused extends Error {
   }
 }
 
-const isServer = (p: string): boolean => /^[\\/]{2}/.test(p)
+export const isServer = (p: string): boolean => /^[\\/]{2}/.test(p)
 const WIN = process.platform === 'win32'
 
 /** Jolty's own temporary folders (jolty-images, jolty-attachments...), not the rest of the temp folder. */
@@ -41,7 +41,7 @@ function inside(file: string, root: Root): boolean {
 }
 
 /** The real place of a path, one link at a time: a link to a server is refused before Windows would open it. */
-async function follow(p: string, hops = 0): Promise<string> {
+export async function follow(p: string, hops = 0): Promise<string> {
   if (isServer(p)) throw new Refused('outside')
   const start = path.parse(p).root
   const parts = p.slice(start.length).split(path.sep).filter(Boolean)
@@ -63,7 +63,7 @@ async function follow(p: string, hops = 0): Promise<string> {
   return real
 }
 
-const realpath = (p: string): Promise<string> => new Promise((done, fail) => fs.realpath.native(p, (e, r) => (e ? fail(e) : done(r))))
+export const realpath = (p: string): Promise<string> => new Promise((done, fail) => fs.realpath.native(p, (e, r) => (e ? fail(e) : done(r))))
 
 const realRoots = new Map<string, { dir?: string; at: number }>()
 async function realRoot(root: Root): Promise<Root | undefined> {

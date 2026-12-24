@@ -26,7 +26,7 @@ export function acpBrowserServers(sid: string): Record<string, unknown>[] {
 export function codexBrowserServer(sid: string): Record<string, unknown> {
   if (browserMode() === 'jolty') {
     const { url, headers } = nativeBrowser.mcp(sid)
-    return { url, http_headers: headers, tool_timeout_sec: 120 }
+    return { url, http_headers: headers, tool_timeout_sec: 660 }
   }
   return { ...browserServer() }
 }

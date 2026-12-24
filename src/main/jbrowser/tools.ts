@@ -14,26 +14,28 @@ export interface ToolDef {
   description: string
   inputSchema: Record<string, unknown>
   annotations?: Record<string, unknown>
+  /** how long the call may take; 90 seconds unless given */
+  timeoutMs?: number
   run(svc: BrowserService, sid: string, args: Args): Promise<ToolResult>
 }
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
-const text = (...parts: string[]): ToolResult => ({ content: [{ type: 'text', text: parts.join('\n\n') }] })
+export const text = (...parts: string[]): ToolResult => ({ content: [{ type: 'text', text: parts.join('\n\n') }] })
 
-const str = (v: unknown, name: string): string => {
+export const str = (v: unknown, name: string): string => {
   if (typeof v !== 'string' || !v) throw new Error(`"${name}" is required (a string)`)
   return v
 }
 const optStr = (v: unknown): string | undefined => (typeof v === 'string' && v ? v : undefined)
 
-function cur(svc: BrowserService, sid: string): Tab {
+export function cur(svc: BrowserService, sid: string): Tab {
   const t = svc.currentOf(sid)
   if (!t || t.dead) throw new NoTabError()
   return t
 }
 
 /** A dialog freezes the page: every call except answering it has to wait. */
-function free(tab: Tab): void {
+export function free(tab: Tab): void {
   if (tab.dialog) throw new Error(`A JavaScript ${tab.dialog.type} dialog is open (${JSON.stringify(tab.dialog.message)}). Answer it with browser_handle_dialog first.`)
 }
 
@@ -86,7 +88,7 @@ function cleanUrl(raw: string): string {
 
 const REF = { type: 'string', description: 'Exact target element ref from the page snapshot (like e12)' }
 const ELEMENT = { type: 'string', description: 'Human-readable description of the element, for the permission prompt' }
-const obj = (properties: Record<string, unknown>, required: string[] = []): Record<string, unknown> => ({ type: 'object', properties, required, additionalProperties: false })
+export const obj = (properties: Record<string, unknown>, required: string[] = []): Record<string, unknown> => ({ type: 'object', properties, required, additionalProperties: false })
 const READ = { readOnlyHint: true }
 
 async function typeInto(tab: Tab, ref: string, value: string, opts: { slowly?: boolean; submit?: boolean }): Promise<string> {

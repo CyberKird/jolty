@@ -14,6 +14,8 @@ import { ThemeSettings } from './ThemeSettings'
 import { ComputerSettings } from './ComputerSettings'
 import { ConnectorsSettings } from './ConnectorsSettings'
 import { ImagePathsSettings } from './ImagePathsSettings'
+import { InstructionsSettings } from './InstructionsSettings'
+import { SavedFilesSettings } from './SavedFilesSettings'
 import { ChildSessionsSettings } from './ChildSessionsSettings'
 import { ModelAccessSettings } from './ModelAccessSettings'
 import { LimitSettings } from './LimitSettings'
@@ -285,6 +287,7 @@ export function SettingsPage() {
           )}
           {tab === 'models' && (
             <>
+              <InstructionsSettings s={s} setS={setS} />
               <label className="card row" style={{ marginBottom: 14, cursor: 'pointer' }}>
                 <input type="checkbox" checked={s.askEffort !== false} onChange={async (e) => setS(await api.app.saveSettings({ askEffort: e.target.checked }))} />
                 <span>
@@ -403,6 +406,7 @@ export function SettingsPage() {
           {tab === 'tools' && (
             <>
               <BrowserSettings s={s} setS={setS} />
+              <SavedFilesSettings s={s} setS={setS} />
               <ComputerSettings s={s} setS={setS} />
               <ConnectorsSettings setS={setS} />
             </>

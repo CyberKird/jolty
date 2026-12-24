@@ -7,6 +7,7 @@ import { JsonRpcProcess, type RpcRequest } from './jsonrpc'
 import { count, AcpEvents, list, object, str, toolDiffs, type AcpObject } from './acp-events'
 import { HERMES, type AcpAgent } from './acp-agent'
 import { MID_RUN_NOTE } from './prompt'
+import { userInstructions } from './user-instructions'
 import { acpBrowserServers, acpComputerServers, acpJoltyServers, acpSharedServers } from '../browser-mcp'
 import { tr } from '@shared/i18n'
 import { offFor } from '../connector-off'
@@ -42,6 +43,8 @@ export class AcpSession implements EngineSession {
   private stale = false
   /** the connectors that were off when the process started */
   private startedOff = ''
+  /** the user's instructions the process started with, for an agent that takes them then */
+  private instructions = ''
   private pending = new Map<string, Pending>()
   private events: AcpEvents
   /** the turn under way is the agent's compaction command */
@@ -58,6 +61,7 @@ export class AcpSession implements EngineSession {
 
   private async ensure(): Promise<JsonRpcProcess> {
     if (this.closed) throw new Error(tr("Conversația {agent} este închisă.", { agent: this.agent.name }))
+    if (this.ready && this.agent.instructions && this.instructions !== userInstructions()) this.stale = true
     if (this.stale) {
       this.stale = false
       this.rpc?.kill()
@@ -83,6 +87,7 @@ export class AcpSession implements EngineSession {
     await this.agent.prepare?.()
     const off = offFor(this.meta)
     this.startedOff = off.join('\n')
+    if (this.agent.instructions) this.instructions = userInstructions()
     const rpc = this.launch(this.meta.permissionMode, browser, computer, off)
     this.rpc = rpc
     rpc.on('request', (r: RpcRequest) => this.onRequest(r))

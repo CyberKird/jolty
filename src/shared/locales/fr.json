@@ -2470,5 +2470,20 @@
  "Lucrează cât de repede se poate: cursorul sare direct la țintă, textul intră dintr-odată, mai mulți pași merg într-o singură cerere. Îți scrie și îți arată pe ecran ce face. Îl oprești cu Stop de pe ecran, cu Esc de două ori sau cu scurtătura lui. Când recunoaște că un pas trimite un mesaj sau șterge definitiv, vezi întâi o numărătoare de câteva secunde și poți renunța.": "Travaille aussi vite que possible : le curseur saute droit sur la cible, le texte entre d'un coup, plusieurs étapes partent en une seule requête. Il écrit et montre à l'écran ce qu'il fait. Tu l'arrêtes avec Stop à l'écran, avec Échap deux fois ou avec son raccourci. Quand il reconnaît qu'une étape envoie un message ou supprime définitivement, tu vois d'abord un compte à rebours de quelques secondes et tu peux annuler.",
  "Scurtătura Skydive": "Raccourci Skydive",
  "Oriunde ai fi: spui sau scrii ce vrei, Enter pornește lucrul pe PC. Apăsată din nou cât lucrează, îl oprește.": "Où que tu sois : dis ou écris ce que tu veux, Entrée lance le travail sur le PC. Un nouvel appui pendant qu'il travaille l'arrête.",
- "Oprește Skydive cât lucrează": "Arrêter Skydive pendant qu'il travaille"
+ "Oprește Skydive cât lucrează": "Arrêter Skydive pendant qu'il travaille",
+ "Un folder de pe rețea nu poate fi folosit aici.": "Un dossier réseau ne peut pas être utilisé ici.",
+ "Alege un folder mai mic: nu un disc întreg și nici folderul tău de utilizator.": "Choisis un dossier plus petit : ni un disque entier, ni ton dossier utilisateur.",
+ "Instrucțiuni salvate. Se aplică de la următorul mesaj, în toate conversațiile.": "Instructions enregistrées. Elles s'appliquent dès le prochain message, dans toutes les conversations.",
+ "Instrucțiuni pentru toate conversațiile": "Instructions pour toutes les conversations",
+ "Scrie o dată cum vrei să lucreze modelele: Jolty le dă textul în fiecare conversație, pe orice motor și orice cont. Se adaugă la fișierele tale CLAUDE.md și AGENTS.md, nu le înlocuiește. Un model îl poate schimba doar cu acordul tău.": "Écris une seule fois comment les modèles doivent travailler : Jolty leur donne ce texte dans chaque conversation, avec n'importe quel moteur et n'importe quel compte. Il s'ajoute à tes fichiers CLAUDE.md et AGENTS.md, sans les remplacer. Un modèle ne peut le modifier qu'avec ton accord.",
+ "De exemplu: Răspunde-mi scurt. Rulează testele înainte să spui că e gata.": "Par exemple : Réponds brièvement. Lance les tests avant de dire que c'est terminé.",
+ "Salvează instrucțiunile": "Enregistrer les instructions",
+ "Revino la textul salvat": "Revenir au texte enregistré",
+ "{n} din {max} caractere": "{n} caractères sur {max}",
+ "Fișiere salvate din browser": "Fichiers enregistrés depuis le navigateur",
+ "Modelul poate salva un fișier sau date dintr-o pagină fără fereastra de salvare. Scrie doar în folderul proiectului, în folderul temporar Jolty și în folderele de mai jos, și nu înlocuiește niciodată un fișier.": "Le modèle peut enregistrer un fichier ou les données d'une page sans la fenêtre d'enregistrement. Il écrit seulement dans le dossier du projet, le dossier temporaire de Jolty et les dossiers ci-dessous, et ne remplace jamais un fichier.",
+ "Nu mai salva în acest folder": "Ne plus enregistrer dans ce dossier",
+ "Alege un folder în care modelele au voie să salveze": "Choisis un dossier où les modèles peuvent enregistrer",
+ "Permite salvarea programelor și a scripturilor": "Autoriser l'enregistrement de programmes et de scripts",
+ "Fișiere ca .exe, .bat, .ps1 sau .js pot face orice pe PC dacă sunt deschise. Lasă debifat dacă nu ai nevoie. Se schimbă doar de la PC.": "Des fichiers comme .exe, .bat, .ps1 ou .js peuvent tout faire sur le PC quand on les ouvre. Laisse cette option désactivée si tu n'en as pas besoin. Elle ne se modifie que sur le PC."
 }
