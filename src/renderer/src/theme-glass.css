@@ -93,6 +93,11 @@ html:is([data-theme='glass'], [data-theme='frost']) :where(div, button, input, s
 html:is([data-theme='glass'], [data-theme='frost']) :is(#root, .app, .sidebar, .main, .live, .page, .page-inner, .chat-header, .composer-wrap, .resizer, .resizer-x, .resizer-y, .live-scrim) {
   border-radius: 0;
 }
+/* boxes that only cut long text or hide what does not fit: they show no edge, and a round corner bit the first letter off their first
+   and last lines (the thinking text in the Live panel). test/overflow-ui.mjs looks for others like them. */
+html:is([data-theme='glass'], [data-theme='frost']) :is(.state-detail, .hdr-chips, .mini-limits, .chat-title, .ellipsis, .composer-tools, .composer-send) {
+  border-radius: 0;
+}
 /* the mascot's particles keep their own shapes: a round corner turned the bolts into pills and left almost nothing of them */
 /* a 68 px thumbnail with the pane's full corner would read as a pill: a smaller corner, the remove chip round inside it */
 html:is([data-theme='glass'], [data-theme='frost']) .attachment {

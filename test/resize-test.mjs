@@ -17,6 +17,8 @@ const app = await electron.launch({ args: [path.resolve('out/main/index.js'), '-
 try {
   const win = await app.firstWindow()
   win.setDefaultTimeout(30000)
+  // tall enough for the usage list to have room to grow into
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(1320, 1100))
   await win.waitForSelector('.brand-name')
   await win.keyboard.press('Escape')
   await win.locator('.session-item').first().click()

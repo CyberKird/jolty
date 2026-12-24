@@ -40,6 +40,16 @@ export function pickLang(saved?: string, system?: string): Lang {
   return match?.code ?? 'en'
 }
 
+/**
+ * The language a start begins with. An install from before languages existed was all Romanian and stays so until changed: it is known by an
+ * account or folder in use with no language chosen. A new install looks the same after its first use, so it is marked at its first start
+ * (`mark`: save systemLang), and from then on it follows the system.
+ */
+export function startLang(s: { language?: string; lastProfileId?: string; lastCwd?: string; systemLang?: boolean }, system?: string): { lang: Lang; mark: boolean } {
+  const used = Boolean(s.lastProfileId || s.lastCwd)
+  return { lang: pickLang(s.language ?? (used && !s.systemLang ? 'ro' : undefined), system), mark: !s.language && !used && !s.systemLang }
+}
+
 export function setLang(lang: string | undefined): void {
   current = isLang(lang) ? lang : 'en'
 }

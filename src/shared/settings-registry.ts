@@ -133,7 +133,7 @@ export const SETTINGS: Record<keyof AppSettings, SettingDef> = {
   browserOverlay: { group: 'browser', risk: 2, type: 'bool', def: true, label: () => tr("Arată ce face modelul în pagină") },
   browserAutoClose: { group: 'browser', risk: 1, type: 'bool', def: true, label: () => tr("Închide taburile deschise de model") },
 
-  computerHuman: { group: 'computer', risk: 1, type: { of: ['max', 'normal', 'fast', 'skydive'] }, def: 'max', label: () => tr("Cât de uman"), what: 'skydive: as fast as possible, a Stop bar and marks on screen, a countdown before sending or deleting' },
+  computerHuman: { group: 'computer', risk: 1, type: { of: ['max', 'normal', 'fast', 'skydive'] }, def: 'fast', label: () => tr("Cât de uman"), what: 'skydive: as fast as possible, a Stop bar and marks on screen, a countdown before sending or deleting' },
   skydiveKey: { group: 'computer', risk: 1, type: 'hotkey', label: () => tr("Scurtătura Skydive"), what: 'starts and stops Skydive; like Ctrl+Alt+Shift+J; "off" turns it off' },
   computerPaste: { group: 'computer', risk: 2, type: 'bool', def: false, label: () => tr("Textele lungi pot fi lipite") },
   computerTrusted: { group: 'computer', risk: 2, type: 'names', label: () => tr("Programe aprobate pentru totdeauna"), what: 'exe names; the whole list' },
@@ -171,6 +171,7 @@ export const SETTINGS: Record<keyof AppSettings, SettingDef> = {
   ownKeyHintDismissed: own('ownKeyHintDismissed'),
   lastModels: own('lastModels'),
   seenVersion: own('seenVersion'),
+  systemLang: own('systemLang'),
   transcriptsSlim: own('transcriptsSlim'),
   backgroundNoticeShown: own('backgroundNoticeShown')
 }

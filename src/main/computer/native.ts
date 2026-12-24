@@ -2,7 +2,7 @@
 // the kill key is registered, and the chat side (permission asks, notices, mode of a chat) comes in through bind().
 import { clipboard, globalShortcut, app, systemPreferences } from 'electron'
 import path from 'path'
-import type { PermissionDecision, PermissionMode } from '@shared/types'
+import { computerPace, type PermissionDecision, type PermissionMode } from '@shared/types'
 import { tr } from '@shared/i18n'
 import { dataDir, loadSettings, saveSettings } from '../store'
 import { electronCapturer } from './capture'
@@ -69,7 +69,7 @@ class NativeComputer {
   private readonly bar = new SkydiveBar({ stop: () => this.stopSkydive(), calm: () => this.calm() })
 
   private level(sid: string): Humanness {
-    return this.chats?.skydive(sid) ? 'skydive' : (loadSettings().computerHuman ?? 'max')
+    return this.chats?.skydive(sid) ? 'skydive' : computerPace(loadSettings())
   }
 
   private calm(): boolean {

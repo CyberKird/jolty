@@ -2,10 +2,21 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { clickOffset, fittsMs, makeRng, mousePath, neighbours, typeSteps, type Humanness } from '../src/main/computer/human'
+import { computerPrompt } from '../src/main/computer/names'
+import { ACT_TOOLS } from '../src/main/computer/tools-act'
+import { computerPace } from '../src/shared/types'
 import { appKey, classify, reachesPastApp, secretField } from '../src/main/computer/policy'
 import { chordPlan, clickPlan, driftPlan, dragPlan, movePlan, parseCombo, planEnd, scrollPlan, simulateTyping, typePlan } from '../src/main/computer/plan'
 
 const modes: Humanness[] = ['max', 'normal', 'fast']
+
+test('the pace: fast for who never chose one, a choice stays as it is, and no text to the model promises a pace the user may not have', () => {
+  assert.equal(computerPace({}), 'fast')
+  for (const mode of modes) assert.equal(computerPace({ computerHuman: mode }), mode)
+  const texts = [computerPrompt(), ...ACT_TOOLS.map((t) => t.description)].join(' ')
+  assert.doesNotMatch(texts, /human-paced|human-like|human rhythm|the way a person/)
+  assert.match(texts, /pace the user chose/)
+})
 
 test('a path starts and ends exactly on the points, in time order', () => {
   for (const mode of modes) {

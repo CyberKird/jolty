@@ -117,6 +117,9 @@ export type PermissionMode = 'auto' | 'ask' | 'autoEdit' | 'plan' | 'project' | 
 /** The modes that mean "do not ask me": nothing in Jolty may show a permission card in them (the safety policy refuses instead). */
 export const noQuestions = (mode?: PermissionMode): boolean => mode === 'project' || mode === 'full'
 
+/** The pace of computer use: what the user chose in Settings, fast for who never chose. */
+export const computerPace = (s: Pick<AppSettings, 'computerHuman'>): NonNullable<AppSettings['computerHuman']> => s.computerHuman ?? 'fast'
+
 export interface ModelOption {
   id: string
   label: string
@@ -609,6 +612,8 @@ export interface AppSettings {
   obsidianBackupDir?: string
   /** interface language code (see shared/i18n.ts); unset follows the system */
   language?: string
+  /** set at the first start of an install that began with languages: with none chosen it follows the system (shared/i18n.ts, startLang) */
+  systemLang?: boolean
   /** Chrome profile folder for Jolty in Chrome ("Default", "Profile 1"); the last used one when empty */
   browserProfileDir?: string
   /** which Chromium browser Jolty in Chrome drives; the Windows default when empty */
@@ -625,7 +630,7 @@ export interface AppSettings {
   browserMode?: BrowserMode
   /** page actions of a model in the browser: ask every time, once per site (default), or never */
   siteTrust?: SiteTrust
-  /** how human the mouse and keyboard of computer use look: max (default), normal, fast, or skydive (no human pace at all, with its own bar and marks on screen) */
+  /** how human the mouse and keyboard of computer use look: max, normal, fast, or skydive (no human pace at all, with its own bar and marks on screen); unset: the default (computerPace) */
   computerHuman?: 'max' | 'normal' | 'fast' | 'skydive'
   /** long text may go in through the clipboard instead of being typed key by key; off unless true */
   computerPaste?: boolean

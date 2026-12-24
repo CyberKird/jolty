@@ -38,6 +38,7 @@ import { sendBugReport } from './bug-report'
 import * as diag from './diag'
 import { absorbDiskFull, diskProblem, onDiskProblem } from './disk'
 import * as care from './housekeeping'
+import { closeEdge } from './edge-strip'
 import { sweep as sweepCheckpoints } from './checkpoints'
 import { clearBrowserData, confirmWipe, wipeIfRequested } from './wipe'
 import * as useTime from './use-time'
@@ -183,6 +184,13 @@ function glassSupport(): Promise<'ok' | 'os' | 'effects-off'> {
   )
 }
 
+/** the colour of the rows Windows leaves open under a maximized window when the taskbar hides itself (edge-strip.ts) */
+let edgeColour: string | undefined = '#020204'
+let closeEdgeNow: (() => void) | undefined
+
+/** The caption buttons stop above the bar's bottom line (36 px with it), or the line would end where they begin. */
+const captionHeight = (): number => Math.floor(35 * zoom)
+
 /** Glass theme with see-through on: the system draws a blurred acrylic behind a transparent page. */
 async function applyWindowGlass(): Promise<void> {
   if (!win || win.isDestroyed() || process.platform !== 'win32') return
@@ -193,10 +201,12 @@ async function applyWindowGlass(): Promise<void> {
   const clear = (s.theme === 'glass' || frost) && supported && (s.glassClear || 0) > 0
   win.setBackgroundMaterial(clear ? 'acrylic' : 'none')
   win.setBackgroundColor(clear ? '#00000000' : frost ? '#e6e9f1' : '#020204')
+  edgeColour = clear ? undefined : frost ? '#e6e9f1' : '#020204'
+  closeEdgeNow?.()
   // a glass theme draws its own bar: the caption buttons sit on it without a block of their own
   const glass = s.theme === 'glass' || frost
   // the bar is 36 CSS px: at a page zoom the caption buttons follow it, so they never stand taller or shorter than the bar
-  win.setTitleBarOverlay({ color: glass ? '#00000000' : '#060709', symbolColor: frost ? '#1c1e2c' : glass ? '#e6e4f5' : '#a3a3a3', height: Math.round(36 * zoom) })
+  win.setTitleBarOverlay({ color: glass ? '#00000000' : '#060709', symbolColor: frost ? '#1c1e2c' : glass ? '#e6e4f5' : '#a3a3a3', height: captionHeight() })
 }
 
 /** interface size (ui-scale.ts): the page zoom from the setting or the window's screen, applied only when it changes */
@@ -233,7 +243,7 @@ function createWindow(): void {
     show: false,
     // our own dark title bar with the native Windows caption buttons on top of it
     titleBarStyle: 'hidden',
-    titleBarOverlay: { color: '#060709', symbolColor: '#a3a3a3', height: 36 },
+    titleBarOverlay: { color: '#060709', symbolColor: '#a3a3a3', height: 35 },
     webPreferences: {
       preload: path.join(__dirname, '../preload/index.js'),
       contextIsolation: true,
@@ -277,6 +287,7 @@ function createWindow(): void {
     e.preventDefault()
     changeScale(dir)
   })
+  if (process.platform === 'win32') closeEdgeNow = closeEdge(win, () => edgeColour)
   win.once('ready-to-show', () => (background.startHidden() ? undefined : process.env.JOLTY_TEST ? win?.showInactive() : win?.show()))
   // a dead or hung page stays a black window: bring it back, at most 3 times a minute so a real loop cannot spin
   let reloads: number[] = []

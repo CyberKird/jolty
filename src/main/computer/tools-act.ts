@@ -53,7 +53,7 @@ const pretty = (combo: string): string => combo.split('+').map((p) => p.trim()).
 export const ACT_TOOLS: ToolDef[] = [
   {
     name: 'computer_mouse_move',
-    description: 'Moves the pointer to a point of the latest screenshot (hover, to reveal a menu or tooltip). Takes a human-like curved path.',
+    description: 'Moves the pointer to a point of the latest screenshot (hover, to reveal a menu or tooltip). It glides there at the pace the user chose.',
     inputSchema: obj({ ...XY, ...CONTROL, ...SIZE, ...LOOK }),
     annotations: { readOnlyHint: true },
     async run(svc, s, a) {
@@ -70,7 +70,7 @@ export const ACT_TOOLS: ToolDef[] = [
   {
     name: 'computer_click',
     description:
-      'Clicks at a point of the latest screenshot: the pointer travels there on a human-paced curve, rests a moment, then presses. Use count 2 for a double click. Optionally hold modifier keys (ctrl, shift, alt) during the click. Works on the window under the point; asks the user once per application. Give x and y, or a control by ref or name.',
+      'Clicks at a point of the latest screenshot: the pointer glides there at the pace the user chose, then presses. Use count 2 for a double click. Optionally hold modifier keys (ctrl, shift, alt) during the click. Works on the window under the point; asks the user once per application. Give x and y, or a control by ref or name.',
     inputSchema: obj(
       { ...XY, ...CONTROL, ...SIZE, button: { type: 'string', enum: BUTTONS, description: 'Default left' }, count: { type: 'number', description: '1 (default), 2 or 3' }, hold: { type: 'string', description: 'Modifier keys held during the click, like "ctrl" or "ctrl+shift"' }, ...LOOK }
     ),
@@ -174,7 +174,7 @@ export const ACT_TOOLS: ToolDef[] = [
   {
     name: 'computer_type',
     description:
-      'Types text into the window in front, one key at a time with human rhythm (pauses at word and sentence ends, rare slips that it corrects itself). The focus must already be in the field: click it first. Newlines press Enter. Refuses password fields. In a terminal the user is asked about every command.',
+      'Types text into the window in front, one key at a time at the pace the user chose in Settings; at the most human one it pauses at word and sentence ends and makes rare slips that it corrects itself. The focus must already be in the field: click it first. Newlines press Enter. Refuses password fields. In a terminal the user is asked about every command.',
     inputSchema: obj({ text: { type: 'string', description: 'What to type' }, paste: { type: 'boolean', description: 'Paste through the clipboard instead of typing; only honoured when the user allowed it in Settings, for long text' }, ...LOOK }, ['text']),
     async run(svc, s, a) {
       const st = await svc.begin(s, 'act')

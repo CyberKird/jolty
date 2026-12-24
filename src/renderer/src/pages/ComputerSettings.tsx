@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Monitor, X } from 'lucide-react'
-import type { AppSettings, BackgroundState } from '@shared/types'
+import { computerPace, type AppSettings, type BackgroundState } from '@shared/types'
 import { DEFAULT_SKYDIVE_KEY } from '@shared/background'
 import { api, errMsg } from '../store'
 import { HotkeyField } from '../components/HotkeyField'
@@ -20,7 +20,7 @@ export function ComputerSettings({ s, setS }: { s: AppSettings; setS: (v: AppSet
   const trusted = s.computerTrusted ?? []
   const [bg, setBg] = useState<BackgroundState>()
   const [keyError, setKeyError] = useState('')
-  const human = s.computerHuman ?? 'max'
+  const human = computerPace(s)
   // the shortcut comes and goes with the level
   useEffect(() => void api.background.state().then(setBg, () => undefined), [human, s.skydiveKey])
   const setKey = async (key: string): Promise<void> => {

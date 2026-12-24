@@ -45,6 +45,10 @@
     min-width: 44px;
     min-height: 44px;
   }
+  html.remote .chat-header[data-tight] .hdr-act {
+    width: 44px;
+    min-height: 44px;
+  }
   html.remote .search input {
     min-height: 44px;
   }
@@ -333,20 +337,31 @@ html.remote .connector-count {
     flex-wrap: wrap;
     row-gap: 0;
   }
-  html.remote .composer-bar > * {
+  /* one set of rows here: both groups' controls are the bar's own */
+  html.remote :is(.composer-tools, .composer-send) {
+    display: contents;
+  }
+  html.remote .composer-tools > * {
     order: 3;
   }
-  html.remote .composer-bar > :is(.picker, .tool-chip) {
+  html.remote .composer-send > * {
+    order: 5;
+  }
+  html.remote .composer-send > :first-child {
+    margin-inline-start: auto;
+  }
+  html.remote .composer-tools > :is(.picker, .tool-chip) {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
   }
-  html.remote .composer-bar > .picker-model {
+  html.remote .composer-tools > .picker-model {
     order: 1;
     flex: 1 1 0;
+    max-width: none;
     min-width: 116px;
   }
-  html.remote .composer-bar > .picker-mode {
+  html.remote .composer-tools > .picker-mode {
     order: 1;
   }
   html.remote .composer-bar::before,
@@ -361,7 +376,7 @@ html.remote .connector-count {
   html.remote .composer-bar::after {
     order: 4;
   }
-  html.remote .composer-bar > :is(.btn, .spacer, .picker-tools) {
+  html.remote .composer-tools > :is(.btn, .picker-tools) {
     order: 5;
   }
 }
@@ -374,10 +389,10 @@ html.remote .connector-count {
   }
 }
 @media (max-width: 300px) {
-  html.remote .composer-bar > .picker-model {
+  html.remote .composer-tools > .picker-model {
     min-width: 84px;
   }
-  html.remote .composer-bar > .picker-tools {
+  html.remote .composer-tools > .picker-tools {
     order: 3;
   }
 }

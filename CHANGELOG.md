@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.44.0
+
+### New
+
+- A conversation goes on past a usage limit. A card offers it in one click: on another of your accounts or models, or at the reset. When you allow it, Jolty does it by itself. It never picks a paid key on its own, and another provider only if you ticked it in Settings.
+- Ask another model on any answer. One or two models from your accounts answer the same question side by side, a note says where they agree and where they do not, and the conversation can go on from the answer you choose. Before anything is sent you see what goes and to which company.
+- Waiting for you: one page for everything your conversations need from you, on all accounts. Approvals, questions, decisions, failures and finished conversations are there, also after a restart.
+- Phone notifications, with Jolty closed on the phone. They say only that a conversation finished or needs you, nothing from it. There is one per conversation until you look, and none while you work at the PC.
+- Models can work on Jolty itself when you ask: change a setting, a value in an engine's configuration, or rename, pin and archive conversations. Safety settings wait for your click, everything a model changed is in a list in Settings, and what can be put back has an undo button. Each kind of access has its own switch.
+- Skydive, a new level for computer control. The pointer jumps straight to its target and text goes in at once, with a Stop bar and marks on screen and a countdown before sending or deleting. It has its own shortcut, which opens a small box where you say or type what you want done.
+- Started sessions can control the PC, from a setting or when their lead gives it to them. Only one session drives the mouse and keyboard at a time.
+- Automatic project. A conversation with no folder chosen works in the Jolty folder, where the model uses a project that fits or creates one. Settings can keep opening new conversations on the last folder instead.
+- Jolty asks before an expensive message. After a long pause in a large conversation the model reads all of it again at full price, so Jolty offers a new conversation that points at the old one, or lets you stay.
+
+### Improvements
+
+- Connectors start by themselves when the model needs them, so their tools take no room in the context until then. The conversation says which one started and why. A pin keeps a connector's tools there from the first message, for one conversation or for all new ones, and any connector can still be switched off.
+- The thinking level is asked once for each model and remembered for it.
+- Phone: name your phones, test how fast the line to the PC is, and ask for the pairing code right in a conversation. The app on the home screen usually connects without a second code, and the PC tells you when the phone can no longer reach it.
+- In the live list and the sidebar, a conversation whose parallel sessions are working is marked as the lead, with its own title under it.
+
+### Fixed
+
+- Codex: a stopped answer is told once, with the reason.
+- The Jolty mascot keeps off the buttons while a question waits, and stays under dialogs.
+- The question card fits the smallest phones.
+
 ## 0.43.0
 
 ### New
@@ -7,6 +34,7 @@
 - Dictation shows the words while you speak. Words that may still change are lighter, and at the end the whole recording is read once more, so the final text is as accurate as before. You can type around the words or fix them meanwhile, and Enter ends the dictation and sends the message with the final words. It can be switched off in Settings, Dictation.
 - Images show under the line that names them. When an answer writes the path of a PNG, JPG, WEBP or GIF on this PC, you see it as a thumbnail: point at it for a larger preview, click it for the full picture, its path and its folder. Only the project folder, your memory, Jolty's temporary files and the folders you approve are read. There is a switch in Settings.
 - Disk space, in Settings, About. It shows what takes room and exactly what would be deleted. Once a day Jolty removes its own finished leftovers: temporary files left by a crash, the installer of the version you already have (over 400 MB after each update) and interrupted saves that were replaced. Conversations untouched for a month are compressed by Windows with nothing lost. Conversations, memory, skills, settings, accounts and backups are never deleted, there is a log of what went, and you can switch it off.
+- Connectors can be switched off, all of them. The menu under the message box lists every connector the chat loads, also the ones that come from plugins and from your account, and you can turn each one off for that chat, or for every new chat in Settings.
 - Compaction is visible and can be stopped. A card above the message box shows how long it has been running, how much is in the context and how much of the summary is written. You can keep writing meanwhile, and Stop leaves the conversation whole.
 - Full Claude Code conversations are compacted ahead of time, while you read the answer or write the next message, so you no longer wait for it after pressing Enter. It costs extra only if you never write there again. There is a switch in Settings.
 
@@ -15,6 +43,7 @@
 - A message shows in the conversation the moment you press Enter, with a line that says where it is: sending, received, waiting for the current step, with the model. One that did not go stays there with the reason and "Send again", and it can never arrive twice.
 - Computer control is faster. Every action answers with the new screen instead of needing another screenshot, several known steps run in one go, and buttons are clicked by their number or name instead of a guessed position. A series stops at the first surprise, with the same questions and limits as before.
 - Gemini is faster. Its page opens while you write the message, the text goes in at once instead of line by line, and the answer shows as it is written and ends as soon as Gemini is done.
+- Computer control moves and types at the fast pace unless you chose another one. What you picked in Settings stays as it is, and the levels that move and type like a person are still there.
 - The Library and the search through old conversations no longer freeze the window. The Library fills in from the newest conversation while the older ones are still being read.
 - Starting Jolty writes far less to the disk, looking through your skills no longer holds the window, and switching between conversations is quicker.
 - Phone: when Tailscale loses the address, Jolty puts it back by itself. The Phone panel says what is wrong and has a Repair button, and it never replaces something else you share or opens the address to the internet.
@@ -28,8 +57,17 @@
 - Gemini works again on Google's new page. Google rebuilt gemini.google.com, and Jolty no longer found the message box there and said you were not signed in. The page some accounts still have works as before.
 - iPhone, Jolty on the home screen: with the keyboard open the page no longer slides up under the clock and the battery, and the text cursor no longer shows below the message box.
 - Small phones with the keyboard open: the whole message box stays in view, with its send button.
+- Stop, Send and the other controls stay inside the message box at every window size and in every language. What does not fit goes to a second row, and the model's name can always be read.
+- In a small window the chat's title keeps its place. The folder, account and limits next to it leave whole when there is no room, instead of being cut to one letter.
+- The thin bright line along the bottom edge of a maximized window is gone. When the Windows taskbar hides itself, Windows leaves two rows of pixels open there and the window behind showed through. The taskbar still comes up as before.
+- The side chat and the Live panel no longer squeeze the conversation or run off the edge. Where both do not fit, the one you opened last stays, and the Live panel comes back when you close the side chat.
+- The line under the title bar goes all the way to the edge, under the window buttons too.
+- Glass and Frost: the thinking text in the Live panel no longer loses the first letter of its lines, and the New conversation button is no longer pressed flat in a window of the default size.
 - Dictation from the phone works. The recording reached the PC in a form it refused without saying anything. On a slow line it now goes in pieces, and after a cut only the rest is sent.
 - Pressing Stop during the 3 second warning before computer control starts really stops it, and a zoomed screenshot is really enlarged, so clicks after a zoom land where they should.
+- Stopping computer control with Ctrl+Alt+Esc no longer gives old conversations today's date and moves them over the recent ones. A conversation moves up the list only when a message is sent or an answer arrives.
+- A conversation that waits for other sessions is woken once for each report, not again and again by the same one, and at a usage limit it waits for the reset.
+- A new Jolty on a PC that is not in Romanian no longer turns Romanian at its second start. Nobody's current language changes; you can pick another one in Settings, General.
 - Turning Remote off no longer waits half a minute for a phone that is asleep.
 - Tailscale is found where Windows installs it.
 - Conversations with very long tool results no longer stay in memory for as long as Jolty runs.

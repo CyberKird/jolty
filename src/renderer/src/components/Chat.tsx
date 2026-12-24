@@ -1,7 +1,7 @@
-import { ArrowRight, ArrowUp, ClipboardList, FolderOpen, FolderSync, GitFork, Globe, MessageSquareDashed, Monitor, RotateCcw, Paperclip, PanelRightClose, PanelRightOpen, Power, Sparkles, Square, X } from 'lucide-react'
+import { ArrowRight, ArrowUp, ClipboardList, FolderOpen, FolderSync, GitFork, Globe, MessageSquareDashed, Monitor, RotateCcw, Paperclip, PanelRightClose, PanelRightOpen, Power, Sparkles, Square, X, ArrowRightLeft, ScanSearch } from 'lucide-react'
 import { Spin } from './Spin'
 import { Fragment, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
+import type { ReactNode, RefObject } from 'react'
 import { assess, recommend } from '@shared/complexity'
 import { secretHint } from '@shared/secrets'
 import { personalHint } from '@shared/personal'
@@ -628,122 +628,126 @@ function Composer(p: ComposerProps) {
           </div>
         )}
         <div className="composer-bar">
-          <button className="btn ghost small icon" title={tr("Atașează imagini, videouri sau fișiere")} onClick={() => fileRef.current?.click()}>
-            <Paperclip size={15} />
-          </button>
-          <VoiceButton
-            field={taRef}
-            ptt={ptt}
-            target={live.target}
-          />
-          <button
-            className="btn ghost small icon"
-            onClick={() => void improve()}
-            disabled={!text.trim() || improving || Boolean(live.view)}
-            aria-label={tr("Îmbunătățește mesajul")}
-            title={improving ? tr("Îmbunătățesc mesajul...") : tr("Îmbunătățește mesajul: un model îl rescrie mai clar, în aceeași limbă. Ctrl+Z aduce textul vechi înapoi.")}
-          >
-            {improving ? <Spin size={15} /> : <Sparkles size={15} />}
-          </button>
-          <input ref={fileRef} type="file" multiple hidden onChange={(e) => { void addFiles([...(e.target.files || [])]); e.target.value = '' }} />
-          {p.onCwd && (
-            <button className="picker-btn cwd-btn" onClick={p.onCwd} title={p.autoCwd ? tr("Modelul alege sau creează proiectul în folderul Jolty. Clic ca să alegi tu un folder.") : p.cwd || tr("Alege proiectul")}>
-              {p.autoCwd ? <FolderSync size={14} strokeWidth={1.8} /> : <FolderOpen size={14} strokeWidth={1.8} />} <span className="ellipsis">{p.cwd ? basename(p.cwd) : p.autoCwd ? tr("Proiect automat") : tr("Alege proiectul")}</span>
+          {/* these break into rows among themselves; stop and send beside them never move and never leave the box */}
+          <div className="composer-tools">
+            <button className="btn ghost small icon" title={tr("Atașează imagini, videouri sau fișiere")} onClick={() => fileRef.current?.click()}>
+              <Paperclip size={15} />
             </button>
-          )}
-          {p.onAutoCwd && (
-            <button className="btn ghost small icon auto-cwd" onClick={p.onAutoCwd} title={tr("Modelul alege sau creează proiectul în folderul Jolty")} aria-label={tr("Proiect automat")}>
-              <FolderSync size={15} strokeWidth={1.8} />
-            </button>
-          )}
-          <ModelPicker
-            groups={groups}
-            profileId={p.profileId}
-            model={p.model}
-            effort={p.effort}
-            onPick={(pid, m) => {
-              const to = groups.find((g) => g.profile.id === pid)
-              const next = to?.models.find((x) => x.id === m)
-              // the level the user chose for that model comes back with it
-              const chosen = chosenEffort(choices?.modelEfforts, to?.profile.engine, next)
-              p.onPick(pid, m, pid === p.profileId ? chosen : chosen || undefined)
-              // effort levels belong to the model: drop one the new model does not accept
-              // (a new chat has already started over on the new model)
-              if (p.sessionId && chosen === undefined && pid === p.profileId && p.effort && !next?.efforts?.includes(p.effort)) void p.onEffort('')
-            }}
-            onEffort={(e) => void chooseEffort(e)}
-            otherProfileHint={p.otherProfileHint}
-          />
-          <ModePicker mode={p.mode} onMode={p.onMode} engine={engine} />
-          <ToolsMenu
-            tools={[
-              ...(!isAcp(engine) ? [{
-                id: 'plan', icon: <ClipboardList size={14} strokeWidth={1.8} />, label: 'Plan', on: p.mode === 'plan',
-                title: p.mode === 'plan' ? tr("Plan activ: clic ca să revii la Build, unde editează fișiere") : tr("Comută în Plan: modelul doar cercetează și propune un plan, fără să modifice nimic"),
-                onToggle: () => p.onMode(p.mode === 'plan' ? DEFAULT_MODE : 'plan')
-              }] : []),
-              {
-                id: 'browser', icon: <Globe size={14} strokeWidth={1.8} />, label: tr("Browser"), on: Boolean(p.browser), disabled: !hasJoltyBrowser(engine),
-                title: !hasJoltyBrowser(engine) ? tr("Hermes folosește uneltele proprii de browser. Conectarea la browserul Jolty nu este disponibilă.") : p.browser
-                  ? tr("Jolty în browser e pornit: modelul poate folosi browserul tău (Chrome, Vivaldi, Edge, Brave), cu login-urile tale. Clic ca să-l oprești.")
-                  : tr("Jolty în browser: modelul deschide pagini, dă clic, completează și citește în browserul tău. Merge cu orice model. Cere extensia Playwright (Setări)."),
-                onToggle: () => p.onBrowser(!p.browser)
-              },
-              {
-                id: 'computer', icon: <Monitor size={14} strokeWidth={1.8} />, label: tr("Computer"), on: Boolean(p.computer), disabled: !hasJoltyComputer(engine),
-                title: !hasJoltyComputer(engine) ? (engine === 'gemini' ? tr("Controlul PC-ului nu este disponibil pentru Gemini.") : tr("Controlul PC-ului nu este disponibil pentru Hermes.")) : p.computer
-                  ? tr("Computer e pornit: modelul vede ecranul și folosește mouse-ul și tastatura. Ctrl+Alt+Esc îl oprește oricând. Clic ca să-l oprești.")
-                  : tr("Computer: modelul vede ecranul și folosește mouse-ul și tastatura ca un om, în programele pe care le aprobi. Merge cu orice model."),
-                onToggle: () => p.onComputer(!p.computer)
-              },
-              ...(p.onTemporary || p.temporary ? [{
-                id: 'temporary', icon: <MessageSquareDashed size={14} strokeWidth={1.8} />, label: tr("Temporar"), on: Boolean(p.temporary), disabled: isAcp(engine) || !p.onTemporary,
-                title: isAcp(engine) ? tr("Conversația temporară nu este disponibilă pentru Hermes.") : !p.onTemporary
-                  ? tr("Conversație temporară: nu apare în listă și dispare când o părăsești sau închizi Jolty.")
-                  : p.temporary
-                    ? tr("Conversație temporară activă: nu se salvează nimic, nici întrebările, nici răspunsurile. Clic ca s-o oprești.")
-                    : tr("Conversație temporară: nu se salvează în Jolty, nu apare în listă și dispare când o părăsești sau închizi Jolty."),
-                onToggle: () => p.onTemporary?.(!p.temporary)
-              }] : []),
-              {
-                id: 'power', icon: <Power size={14} strokeWidth={1.8} />, label: tr("Oprire PC"), on: false, action: true,
-                title: tr("Oprește, repornește, adoarme sau blochează PC-ul când termină lucrul sau la o oră aleasă."),
-                onToggle: () => setPowerOpen(true)
-              }
-            ]}
-            after={{ browser: !isAcp(engine) ? <BrowserMenu /> : undefined }}
-          />
-          {p.sessionId && engine && engine !== 'gemini' && <ConnectorsMenu key={p.sessionId} sessionId={p.sessionId} running={Boolean(p.running)} />}
-          {p.sessionId && <GithubMenu sessionId={p.sessionId} onIssue={(issue) => { setText((cur) => (cur.trim() ? `${cur.trimEnd()}\n\n${issue}` : issue)); requestAnimationFrame(() => taRef.current?.focus()) }} />}
-          {(powerArmed || powerOpen) && <PowerMenu autoOpen={powerOpen} onClosed={() => setPowerOpen(false)} />}
-          <div className="spacer" />
-          {p.running && (
-            <button className="btn send-btn has-kbd" onClick={stop} title={tr("Oprește (Esc)")} aria-label={tr("Oprește (Esc)")} aria-keyshortcuts="Escape">
-              <Square size={12} fill="currentColor" />
-              <kbd className="kbd-chip stop-kbd" aria-hidden="true">Esc</kbd>
-            </button>
-          )}
-          {hasJoltyTools(engine) && text.trim() && (
+            <VoiceButton
+              field={taRef}
+              ptt={ptt}
+              target={live.target}
+            />
             <button
-              className="btn send-btn"
-              onClick={() => void submit(true)}
-              aria-label={tr("Trimite cu sesiuni paralele")}
-              title={tr("Trimite și lucrează cu sesiuni paralele (Ctrl+Shift+Enter)")}
+              className="btn ghost small icon"
+              onClick={() => void improve()}
+              disabled={!text.trim() || improving || Boolean(live.view)}
+              aria-label={tr("Îmbunătățește mesajul")}
+              title={improving ? tr("Îmbunătățesc mesajul...") : tr("Îmbunătățește mesajul: un model îl rescrie mai clar, în aceeași limbă. Ctrl+Z aduce textul vechi înapoi.")}
             >
-              <GitFork size={15} />
+              {improving ? <Spin size={15} /> : <Sparkles size={15} />}
             </button>
-          )}
-          {(!p.running || text.trim() || atts.length > 0) && (
-            <button
-              className="btn primary send-btn"
-              onClick={() => void submit()}
-              disabled={!text.trim() && !atts.length}
-              title={live.held ? tr("Pleacă imediat ce sunt scrise ultimele cuvinte dictate") : tr("Trimite (Enter)")}
-              aria-busy={live.held || undefined}
-            >
-              {live.held ? <Spin size={16} /> : <ArrowUp size={17} />}
-            </button>
-          )}
+            <input ref={fileRef} type="file" multiple hidden onChange={(e) => { void addFiles([...(e.target.files || [])]); e.target.value = '' }} />
+            {p.onCwd && (
+              <button className="picker-btn cwd-btn" onClick={p.onCwd} title={p.autoCwd ? tr("Modelul alege sau creează proiectul în folderul Jolty. Clic ca să alegi tu un folder.") : p.cwd || tr("Alege proiectul")}>
+                {p.autoCwd ? <FolderSync size={14} strokeWidth={1.8} /> : <FolderOpen size={14} strokeWidth={1.8} />} <span className="ellipsis">{p.cwd ? basename(p.cwd) : p.autoCwd ? tr("Proiect automat") : tr("Alege proiectul")}</span>
+              </button>
+            )}
+            {p.onAutoCwd && (
+              <button className="btn ghost small icon auto-cwd" onClick={p.onAutoCwd} title={tr("Modelul alege sau creează proiectul în folderul Jolty")} aria-label={tr("Proiect automat")}>
+                <FolderSync size={15} strokeWidth={1.8} />
+              </button>
+            )}
+            <ModelPicker
+              groups={groups}
+              profileId={p.profileId}
+              model={p.model}
+              effort={p.effort}
+              onPick={(pid, m) => {
+                const to = groups.find((g) => g.profile.id === pid)
+                const next = to?.models.find((x) => x.id === m)
+                // the level the user chose for that model comes back with it
+                const chosen = chosenEffort(choices?.modelEfforts, to?.profile.engine, next)
+                p.onPick(pid, m, pid === p.profileId ? chosen : chosen || undefined)
+                // effort levels belong to the model: drop one the new model does not accept
+                // (a new chat has already started over on the new model)
+                if (p.sessionId && chosen === undefined && pid === p.profileId && p.effort && !next?.efforts?.includes(p.effort)) void p.onEffort('')
+              }}
+              onEffort={(e) => void chooseEffort(e)}
+              otherProfileHint={p.otherProfileHint}
+            />
+            <ModePicker mode={p.mode} onMode={p.onMode} engine={engine} />
+            <ToolsMenu
+              tools={[
+                ...(!isAcp(engine) ? [{
+                  id: 'plan', icon: <ClipboardList size={14} strokeWidth={1.8} />, label: 'Plan', on: p.mode === 'plan',
+                  title: p.mode === 'plan' ? tr("Plan activ: clic ca să revii la Build, unde editează fișiere") : tr("Comută în Plan: modelul doar cercetează și propune un plan, fără să modifice nimic"),
+                  onToggle: () => p.onMode(p.mode === 'plan' ? DEFAULT_MODE : 'plan')
+                }] : []),
+                {
+                  id: 'browser', icon: <Globe size={14} strokeWidth={1.8} />, label: tr("Browser"), on: Boolean(p.browser), disabled: !hasJoltyBrowser(engine),
+                  title: !hasJoltyBrowser(engine) ? tr("Hermes folosește uneltele proprii de browser. Conectarea la browserul Jolty nu este disponibilă.") : p.browser
+                    ? tr("Jolty în browser e pornit: modelul poate folosi browserul tău (Chrome, Vivaldi, Edge, Brave), cu login-urile tale. Clic ca să-l oprești.")
+                    : tr("Jolty în browser: modelul deschide pagini, dă clic, completează și citește în browserul tău. Merge cu orice model. Cere extensia Playwright (Setări)."),
+                  onToggle: () => p.onBrowser(!p.browser)
+                },
+                {
+                  id: 'computer', icon: <Monitor size={14} strokeWidth={1.8} />, label: tr("Computer"), on: Boolean(p.computer), disabled: !hasJoltyComputer(engine),
+                  title: !hasJoltyComputer(engine) ? (engine === 'gemini' ? tr("Controlul PC-ului nu este disponibil pentru Gemini.") : tr("Controlul PC-ului nu este disponibil pentru Hermes.")) : p.computer
+                    ? tr("Computer e pornit: modelul vede ecranul și folosește mouse-ul și tastatura. Ctrl+Alt+Esc îl oprește oricând. Clic ca să-l oprești.")
+                    : tr("Computer: modelul vede ecranul și folosește mouse-ul și tastatura ca un om, în programele pe care le aprobi. Merge cu orice model."),
+                  onToggle: () => p.onComputer(!p.computer)
+                },
+                ...(p.onTemporary || p.temporary ? [{
+                  id: 'temporary', icon: <MessageSquareDashed size={14} strokeWidth={1.8} />, label: tr("Temporar"), on: Boolean(p.temporary), disabled: isAcp(engine) || !p.onTemporary,
+                  title: isAcp(engine) ? tr("Conversația temporară nu este disponibilă pentru Hermes.") : !p.onTemporary
+                    ? tr("Conversație temporară: nu apare în listă și dispare când o părăsești sau închizi Jolty.")
+                    : p.temporary
+                      ? tr("Conversație temporară activă: nu se salvează nimic, nici întrebările, nici răspunsurile. Clic ca s-o oprești.")
+                      : tr("Conversație temporară: nu se salvează în Jolty, nu apare în listă și dispare când o părăsești sau închizi Jolty."),
+                  onToggle: () => p.onTemporary?.(!p.temporary)
+                }] : []),
+                {
+                  id: 'power', icon: <Power size={14} strokeWidth={1.8} />, label: tr("Oprire PC"), on: false, action: true,
+                  title: tr("Oprește, repornește, adoarme sau blochează PC-ul când termină lucrul sau la o oră aleasă."),
+                  onToggle: () => setPowerOpen(true)
+                }
+              ]}
+              after={{ browser: !isAcp(engine) ? <BrowserMenu /> : undefined }}
+            />
+            {p.sessionId && engine && engine !== 'gemini' && <ConnectorsMenu key={p.sessionId} sessionId={p.sessionId} running={Boolean(p.running)} />}
+            {p.sessionId && <GithubMenu sessionId={p.sessionId} onIssue={(issue) => { setText((cur) => (cur.trim() ? `${cur.trimEnd()}\n\n${issue}` : issue)); requestAnimationFrame(() => taRef.current?.focus()) }} />}
+            {(powerArmed || powerOpen) && <PowerMenu autoOpen={powerOpen} onClosed={() => setPowerOpen(false)} />}
+          </div>
+          <div className="composer-send">
+            {p.running && (
+              <button className="btn send-btn has-kbd" onClick={stop} title={tr("Oprește (Esc)")} aria-label={tr("Oprește (Esc)")} aria-keyshortcuts="Escape">
+                <Square size={12} fill="currentColor" />
+                <kbd className="kbd-chip stop-kbd" aria-hidden="true">Esc</kbd>
+              </button>
+            )}
+            {hasJoltyTools(engine) && text.trim() && (
+              <button
+                className="btn send-btn"
+                onClick={() => void submit(true)}
+                aria-label={tr("Trimite cu sesiuni paralele")}
+                title={tr("Trimite și lucrează cu sesiuni paralele (Ctrl+Shift+Enter)")}
+              >
+                <GitFork size={15} />
+              </button>
+            )}
+            {(!p.running || text.trim() || atts.length > 0) && (
+              <button
+                className="btn primary send-btn"
+                onClick={() => void submit()}
+                disabled={!text.trim() && !atts.length}
+                title={live.held ? tr("Pleacă imediat ce sunt scrise ultimele cuvinte dictate") : tr("Trimite (Enter)")}
+                aria-busy={live.held || undefined}
+              >
+                {live.held ? <Spin size={16} /> : <ArrowUp size={17} />}
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>
@@ -753,6 +757,24 @@ function Composer(p: ComposerProps) {
 // ---------------------------------------------------------------------------
 // Header pieces
 // ---------------------------------------------------------------------------
+/** the header is narrower than this: its two buttons with words show their icon only, and the title keeps the room */
+const HEADER_TIGHT = 620
+
+/** Marks an element `data-tight` while it is narrower than `below` px (the column's width depends on both side panels, not on the window's). */
+function useTight(below: number): RefObject<HTMLDivElement | null> {
+  const ref = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const look = (): void => void el.toggleAttribute('data-tight', el.clientWidth < below)
+    look()
+    const ro = new ResizeObserver(look)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [below])
+  return ref
+}
+
 /** How full the context is, with one click to compact it, like the Claude app's context indicator. */
 function ContextMeter({ session, running }: { session: SessionMeta; running: boolean }) {
   const sessionId = session.id
@@ -809,7 +831,8 @@ function ReviewButton({ session, running, items }: { session: SessionMeta; runni
   if (!changed) return null
   return (
     <button
-      className="btn small"
+      className="btn small hdr-act"
+      aria-label={tr("Verifică")}
       disabled={busy || running}
       title={tr("Un model din altă familie (Codex pentru Claude sau invers) citește modificările și spune ce s-ar putea strica. Doar citire.")}
       onClick={() => {
@@ -820,7 +843,8 @@ function ReviewButton({ session, running, items }: { session: SessionMeta; runni
           .finally(() => setBusy(false))
       }}
     >
-      {busy ? tr("Se verifică…") : tr("Verifică")}
+      {busy ? <Spin size={14} /> : <ScanSearch size={14} aria-hidden />}
+      <span className="hdr-word">{busy ? tr("Se verifică…") : tr("Verifică")}</span>
     </button>
   )
 }
@@ -852,8 +876,9 @@ function HandoffMenu({ session, profiles }: { session: SessionMeta; profiles: Pr
   }
   return (
     <div className="hdr-keep" style={{ position: 'relative' }}>
-      <button className="btn small" onClick={() => setOpen(!open)} title={tr("Continuă conversația cu alt model sau alt cont")}>
-       {tr("Continuă în")}
+      <button className="btn small hdr-act" onClick={() => setOpen(!open)} title={tr("Continuă conversația cu alt model sau alt cont")} aria-label={tr("Continuă în")}>
+        <ArrowRightLeft size={14} aria-hidden />
+        <span className="hdr-word">{tr("Continuă în")}</span>
       </button>
       {pop.shown && (
         <div className="panel continue-pop" data-state={pop.state} style={{ position: 'absolute', right: 0, top: 36, zIndex: 20, width: 290, padding: 6 }} onMouseLeave={() => setOpen(false)}>
@@ -914,6 +939,7 @@ export function ChatView({ session }: { session: SessionMeta }) {
   usePrepare(session)
   const profile = profiles.find((p) => p.id === session.profileId)
   const { ref: scrollRef, stickNow } = useStickToBottom(items)
+  const header = useTight(HEADER_TIGHT)
   // a chat created moments ago has no history to wait for; an old one is settled once its transcript is in
   const loaded = useStore((s) => s.transcripts[session.id] !== undefined) || Date.now() - session.createdAt < 10_000
   const settled = useSettled(loaded)
@@ -962,14 +988,17 @@ export function ChatView({ session }: { session: SessionMeta }) {
 
   return (
     <>
-      <div className="chat-header">
+      <div className="chat-header" ref={header}>
         <ProfileDot profile={profile} size={8} />
-        <div className="chat-title">{session.title}</div>
-        <MachineChip profileName={profile?.name} />
-        <span className="meta-chip" title={session.cwd}>
-          {basename(session.cwd)}
-        </span>
-        <span className="meta-chip" title={profile?.name}>{profile?.name || tr("profil șters")}</span>
+        {/* the chips leave whole when there is no room for them: what they say is here too */}
+        <div className="chat-title" title={[session.title, session.cwd, profile?.name].filter(Boolean).join('\n')}>{session.title}</div>
+        <div className="hdr-chips">
+          <MachineChip profileName={profile?.name} />
+          <span className="meta-chip" title={session.cwd}>
+            {basename(session.cwd)}
+          </span>
+          <span className="meta-chip" title={profile?.name}>{profile?.name || tr("profil șters")}</span>
+        </div>
         <div className="spacer" />
         <ContextMeter session={session} running={running} />
         <MiniLimits profileId={session.profileId} />

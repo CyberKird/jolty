@@ -90,6 +90,8 @@ const app = await electron.launch({
 console.log('electron pid', app.process().pid, 'mock pid', mock.pid)
 try {
   const win = await app.firstWindow()
+  // the folder button is one click away in a new chat: never Windows' own dialog on the person's screen
+  await app.evaluate(({ dialog }, dir) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [dir] }) }, data)
   const errors = []
   win.on('pageerror', (e) => errors.push(String(e)))
   await win.addInitScript(FAST)
@@ -120,7 +122,7 @@ try {
       await win.waitForTimeout(250)
     }
     // 3. a menu is open
-    await win.locator('.composer .picker-btn').first().click()
+    await win.locator('.composer .picker-model .picker-btn').click()
     await win.waitForTimeout(4000)
     await win.keyboard.press('Escape')
     // 4. a conversation with messages, then his own gags
@@ -192,7 +194,7 @@ try {
       const canvas = document.querySelector('.m-canvas').getBoundingClientRect()
       const b = document.createElement('button')
       b.id = 'probe-through'
-      b.style.cssText = `position:fixed;left:${Math.max(0, Math.min(innerWidth - 22, canvas.left + 4))}px;top:${Math.max(0, Math.min(innerHeight - 22, canvas.top + 4))}px;width:18px;height:18px;z-index:40;opacity:0.01`
+      b.style.cssText = `position:fixed;left:${Math.max(0, Math.min(innerWidth - 22, canvas.left + 4))}px;top:${Math.max(0, Math.min(innerHeight - 22, canvas.top + 4))}px;width:18px;height:18px;z-index:${getComputedStyle(document.querySelector('.mascot')).zIndex - 1};opacity:0.01`
       document.body.appendChild(b)
       window.__clicked = 0
       b.addEventListener('click', () => window.__clicked++)
@@ -201,6 +203,8 @@ try {
     })
     if (!real.inHit) {
       await win.mouse.click(real.x, real.y)
+      const top = await win.evaluate(({ x, y }) => { const e = document.elementFromPoint(x, y); return `${e?.tagName}.${e?.className}#${e?.id}` }, real)
+      if (!top.endsWith('#probe-through')) console.log('  on top there:', top)
       check((await win.evaluate(() => window.__clicked)) === 1, `${w}x${h}: a click on a button under his canvas edge reaches the button`)
     }
     await win.evaluate(() => document.getElementById('probe-through')?.remove())
