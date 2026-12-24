@@ -62,6 +62,12 @@ async function main(): Promise<void> {
     await call('computer_screenshot')
     // the first action of a turn on the other levels waits three seconds: done here, so the times below compare the work itself
     await call('computer_click', { name: 'Name' })
+    // the bar slides out of the way of a click, and what is under it can be clicked from the first moment
+    const b = BrowserWindow.getAllWindows().find((x) => x.getTitle() === 'Skydive')!.getBounds()
+    const mid = screen.dipToScreenPoint({ x: Math.round(b.x + b.width / 2), y: Math.round(b.y + b.height / 2) })
+    bar.avoid([mid])
+    assert.notEqual((await input.windowAt(mid.x, mid.y))?.title, 'Skydive', 'a click goes through the bar while it slides away')
+    await pause(400)
     const times: Partial<Record<Humanness, number>> = {}
     for (human of ['fast', 'skydive'] as Humanness[]) {
       await page("a.value=b.value='';o.textContent=''")

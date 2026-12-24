@@ -81,6 +81,13 @@ async function bars(theme: string, l: 'ro' | 'de' | 'ar'): Promise<void> {
   check(w.getBounds().width === home.width, `${tag}: one width while it works`)
   check(!w.isFocusable() && w.isAlwaysOnTop(), `${tag}: never takes the focus, stays on top`)
   bar.avoid([{ x: home.x + 40, y: home.y + 20 }])
+  if (l !== 'de') {
+    // not a jump: seen on its way, and over soon
+    const ys: number[] = []
+    for (let i = 0; i < 12; i++) ys.push(w.getBounds().y), await pause(16)
+    check(ys.some((y) => y > 40 && y < 880) && ys.every((y, i) => !i || y >= ys[i - 1]), `${tag}: it slides out of the way (${[...new Set(ys)].join(' ')})`)
+    await pause(320)
+  }
   check(w.getBounds().y > 900, `${tag}: out of the way of a click under it`)
   bar.paused(true)
   await look('paused')
@@ -109,6 +116,8 @@ async function bars(theme: string, l: 'ro' | 'de' | 'ar'): Promise<void> {
   bar.ask({ title: LONG, detail: LONG, app: 'notepad' }, () => undefined)
   await look('narrow')
   bar.show(false)
+  if (l !== 'de') check(w.isVisible(), `${tag}: it fades out`)
+  await pause(350)
   check(!w.isVisible(), `${tag}: gone when the work ends`)
   bar.destroy()
 }

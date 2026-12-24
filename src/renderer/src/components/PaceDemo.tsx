@@ -26,6 +26,8 @@ export function PaceDemo({ pace }: { pace: Pace }) {
     const [pointer, button, ring, line] = ['.pace-pointer', '.pace-button', '.pace-ring', 'path.pace-line'].map((s) => el.querySelector(s) as HTMLElement)
     let playing: Animation[] = []
     const play = (): void => {
+      // another pace: the pointer goes back to the start from where it is
+      const now = getComputedStyle(pointer).transform
       playing.forEach((a) => a.cancel())
       const { ms, bend, over } = TRIP[pace]
       const box = el.getBoundingClientRect()
@@ -41,11 +43,12 @@ export function PaceDemo({ pace }: { pace: Pace }) {
       const at = (p: { x: number; y: number }): string => `translate(${p.x}px, ${p.y}px)`
       const start = 600 / ROUND_MS
       const there = (600 + ms) / ROUND_MS
-      const o = { duration: ROUND_MS, iterations: Infinity }
+      const o = { duration: ROUND_MS, iterations: Infinity, delay: now === 'none' ? 0 : 320 }
       line.setAttribute('d', way.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(''))
       const press = there + 60 / ROUND_MS
       playing = [
-        pointer.animate([{ transform: at(from), opacity: 0 }, { transform: at(from), opacity: 1, offset: 0.08 }, ...way.map((p, i) => ({ transform: at(p), opacity: 1, offset: start + ((there - start) * i) / STEPS })), { transform: at(to), opacity: 1, offset: 0.9 }, { transform: at(to), opacity: 0 }], o),
+        ...(o.delay ? [pointer.animate([{ transform: now }, { transform: at(from) }], { duration: 320, easing: 'cubic-bezier(.4,0,.2,1)' })] : []),
+        pointer.animate([{ transform: at(from) }, ...way.map((p, i) => ({ transform: at(p), offset: start + ((there - start) * i) / STEPS })), { transform: at(to), offset: 0.66, easing: 'cubic-bezier(.4,0,.2,1)' }, { transform: at(from), offset: 0.9 }, { transform: at(from) }], { ...o, fill: 'both' }),
         line.animate([{ strokeDashoffset: 1, opacity: 0.9 }, { strokeDashoffset: 1, opacity: 0.9, offset: start }, { strokeDashoffset: 0, opacity: 0.9, offset: there }, { strokeDashoffset: 0, opacity: 0, offset: there + 0.09 }, { strokeDashoffset: 0, opacity: 0 }], o),
         button.animate([{ filter: 'none' }, { filter: 'none', offset: press }, { filter: 'brightness(1.5)', offset: press + 0.02 }, { filter: 'none', offset: press + 0.12 }, { filter: 'none' }], o),
         ring.animate([{ opacity: 0, transform: `${at(to)} scale(.3)` }, { opacity: 0, transform: `${at(to)} scale(.3)`, offset: press }, { opacity: 1, transform: `${at(to)} scale(.45)`, offset: press + 0.02 }, { opacity: 0, transform: `${at(to)} scale(1)`, offset: press + 0.13 }, { opacity: 0, transform: `${at(to)} scale(1)` }], o)

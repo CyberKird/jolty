@@ -40,22 +40,32 @@ html,body{margin:0;height:100%;overflow:hidden;background:transparent}
 const c=document.getElementById('c'),arrow=c.firstChild,w=document.getElementById('w'),NS='http://www.w3.org/2000/svg',OUT='cubic-bezier(.22,1,.36,1)';
 let calm=false;
 window.__look=(o)=>{const s=document.documentElement.style;s.setProperty('--a',o.accent);s.setProperty('--e',o.edge);s.setProperty('--r',Math.min(8,o.round)+'px');calm=o.calm};
-const clear=()=>{document.querySelectorAll('.p').forEach(e=>e.remove());c.getAnimations().forEach(a=>a.cancel());arrow.getAnimations().forEach(a=>a.cancel())};
+/* where the pointer is drawn at this moment, also in the middle of a move */
+const now=()=>{const m=new DOMMatrixReadOnly(getComputedStyle(c).transform);return[m.m41,m.m42]};
+let was;
 window.__off=()=>{c.style.opacity=0;w.getAnimations().forEach(a=>a.cancel());document.querySelectorAll('.p').forEach(e=>{e.animate([{opacity:1},{opacity:0}],{duration:160,fill:'forwards'}).onfinish=()=>e.remove()})};
-/* the window it works in now: shown once when it changes, then gone */
-window.__frame=(x,y,fw,fh)=>{Object.assign(w.style,{left:x+'px',top:y+'px',width:fw+'px',height:fh+'px'});w.getAnimations().forEach(a=>a.cancel());w.animate([{opacity:0,transform:calm?'none':'scale(1.012)'},{opacity:.9,transform:'none',offset:.16},{opacity:.9,offset:.55},{opacity:0,transform:'none'}],{duration:1100,easing:'ease-out'})};
+/* the window it works in now: the outline goes over from the window before, stays a moment and is gone */
+window.__frame=(x,y,fw,fh)=>{const to={left:x+'px',top:y+'px',width:fw+'px',height:fh+'px'},s=getComputedStyle(w),from=was?(w.getAnimations().length?{left:s.left,top:s.top,width:s.width,height:s.height,opacity:s.opacity}:{...was,opacity:0}):{...to,opacity:0};
+was=to;w.getAnimations().forEach(a=>a.cancel());Object.assign(w.style,to);
+w.animate(calm?[{opacity:.9},{opacity:.9,offset:.7},{opacity:0}]:[{...from,easing:OUT},{...to,opacity:.9,offset:.3},{...to,opacity:.9,offset:.62},{...to,opacity:0}],{duration:1250})};
 window.__play=(p)=>{
-clear();
+/* what the step before drew ends in its own time, only its frame makes room: steps that follow each other quickly flow into one another */
+document.querySelectorAll('.p .b').forEach(e=>e.animate([{opacity:getComputedStyle(e).opacity},{opacity:0}],{duration:160,fill:'forwards'}));
+const drawn=now(),seen=c.style.opacity==='1';
 const box=document.createElement('div');box.className='p';document.body.appendChild(box);
 const add=(cls,x,y)=>{const e=document.createElement('div');e.className=cls;e.style.left=x+'px';e.style.top=y+'px';box.appendChild(e);return e};
 const run=(e,frames,duration,delay)=>e.animate(frames,{duration,delay:Math.max(0,delay||0),easing:'ease-out'});
 const n=p.path.length,first=p.path[0],last=p.path[n-1];let svg;
 const line=(d,width,colour,cap)=>{if(!svg){svg=document.createElementNS(NS,'svg');box.appendChild(svg)}const e=document.createElementNS(NS,'path');e.setAttribute('d',d);e.setAttribute('fill','none');e.setAttribute('stroke',colour||'var(--a)');e.setAttribute('stroke-width',width);e.setAttribute('stroke-linecap',cap||'round');e.setAttribute('stroke-linejoin','round');svg.appendChild(e);return e};
 /* a level that jumps is drawn arriving a moment later: the press itself does not wait for it */
-const jump=n>1&&last[0]<40,trip=jump?110:n>1?last[0]:0;
+const jump=n>1&&last[0]<40,trip=jump?150:n>1?last[0]:0;
 const at=(q)=>'translate('+q[1]+'px,'+q[2]+'px)';
 if(n){c.style.transform=at(last);c.style.opacity=1;
-if(n>1&&!calm){const frames=jump?[first,last].map((q,i)=>({transform:at(q),offset:i,easing:'cubic-bezier(.3,0,.1,1)'})):p.path.map((q,i)=>({transform:at(q),offset:i===n-1?1:Math.min(1,Math.max(0,q[0]/trip))}));
+c.getAnimations().forEach(a=>{if(!a.transitionProperty)a.cancel()});
+if(n>1&&!calm){
+/* it goes on from where it is drawn, which may still be on the way to the last place, and joins the real way little by little */
+const ox=seen?drawn[0]-first[1]:0,oy=seen?drawn[1]-first[2]:0,off=(q,k)=>[0,q[1]+ox*(1-k),q[2]+oy*(1-k)];
+const frames=jump?[off(first,0),last].map((q,i)=>({transform:at(q),offset:i,easing:'cubic-bezier(.35,0,.15,1)'})):p.path.map((q,i)=>{const k=i===n-1?1:Math.min(1,Math.max(0,q[0]/trip));return{transform:at(off(q,k)),offset:k}});
 c.animate(frames,{duration:Math.max(1,trip)});
 /* the trail: a stroke of light that thins out behind the pointer */
 const far=Math.hypot(last[1]-first[1],last[2]-first[2]);

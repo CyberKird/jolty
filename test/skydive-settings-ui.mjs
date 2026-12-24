@@ -47,6 +47,7 @@ try {
 
   const card = win.locator('.card', { has: win.locator('b', { hasText: /^Computer$/ }) })
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.send('jolty:event', { type: 'openPage', page: 'settings' }))
+  await win.locator('[role=tab]').first().waitFor()
   await pause(800)
   for (const t of await win.locator('[role=tab]').all()) {
     await t.click()

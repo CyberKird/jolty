@@ -27,8 +27,9 @@ export const MARK_JS = String.raw`
 window.__mark=(o)=>{
 const NS='http://www.w3.org/2000/svg',W=innerWidth,H=innerHeight,placed=typeof o.x==='number',m=document.createElement('div');
 m.className='m';m.style.setProperty('--b',o.accent);m.style.setProperty('--i',o.ink);
-if(o.text)document.querySelectorAll('.n').forEach(n=>n.parentNode.remove());
-const all=document.querySelectorAll('.m');if(all.length>5)all[0].remove();
+const leave=(e)=>{e.classList.add('out');setTimeout(()=>e.remove(),o.calm?0:300)};
+if(o.text)document.querySelectorAll('.m:not(.out) .n').forEach(n=>leave(n.parentNode));
+const all=document.querySelectorAll('.m:not(.out)');if(all.length>5)leave(all[0]);
 document.body.appendChild(m);
 const draw=(tag,at,ms)=>{const e=document.createElementNS(NS,tag);for(const k in at)e.setAttribute(k,at[k]);svg.appendChild(e);if(ms&&!o.calm){const l=e.getTotalLength();e.animate([{strokeDasharray:l,strokeDashoffset:l},{strokeDasharray:l,strokeDashoffset:0}],{duration:ms,easing:'cubic-bezier(.22,1,.36,1)'})}return e};
 let svg,rx=16,ry=16;
@@ -43,5 +44,5 @@ if(placed){const right=o.kind==='arrow'?o.x>W*.6?-1:1:0;x=right?(right>0?o.x+rx+
 else{x=(W-b.width)/2;y=H*.78-b.height/2}
 n.style.left=clamp(x,W-b.width)+'px';n.style.top=clamp(y,H-b.height)+'px';
 if(!o.calm)n.animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:200,easing:'cubic-bezier(.22,1,.36,1)'})}
-setTimeout(()=>{m.classList.add('out');setTimeout(()=>m.remove(),o.calm?0:300)},o.ms)};
+setTimeout(()=>leave(m),o.ms)};
 `

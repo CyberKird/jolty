@@ -18,4 +18,8 @@ export interface SkydiveState {
   warn?: { seconds: number; until: number }
   confirm?: { kind: 'send' | 'delete'; seconds: number; until: number }
   calm: boolean
+  /** on its way out */
+  leaving?: boolean
+  /** it lies at the bottom of the screen, so it grows upwards */
+  low?: boolean
 }

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.44.0
+
+### Improvements
+
+- Computer control looks different: the coloured frame and tint over your screen are gone. You see Jolty's own pointer, with the bolt of its logo, the way it goes, the button or field it is about to use, and clicks, drags and scrolling at the moment they happen, in the colours of your theme.
+- One bar at every pace says what the model is doing and which step it is at. It has a Stop button, counts the seconds before Jolty takes the mouse, and lets you approve a program right there. It slides out of the way when the pointer needs its place.
+- Computer control is faster. Jolty reads the screen much more quickly and no longer waits for things that move by themselves, like a video or a spinner. On the Fast pace a series of five steps takes about half the time it did.
+- The model needs fewer calls: it can get the list of buttons together with the picture, start a program inside a series of steps, and no longer waits eight seconds when a link opens in a browser that is already running.
+- The box of the Skydive shortcut is clearer, and in Glass and Frost it no longer has a coloured rectangle behind it. Settings shows how the pointer moves at each pace.
+- Scrolling to the right in computer control goes to the right. It went to the left.
+
 ## 0.43.0
 
 ### New

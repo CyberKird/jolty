@@ -96,6 +96,19 @@ async function theme(t: 'volt' | 'glass' | 'frost'): Promise<void> {
   }
   await pause(1500)
   await both('5-work')
+  // two quick steps in a row: the second starts while the first is still drawn
+  o.active(D)
+  o.play([...movePlan(cursor, { x: FAR.x + 900, y: 300 }, 'skydive', rng), ...later(clickPlan('left', 1, 'skydive', rng), 1)], { x: FAR.x + 900, y: 300, w: 150, h: 34 })
+  await pause(60)
+  await hold(w, 90)
+  await js(w, 'document.getAnimations().forEach(a=>a.play())')
+  o.play([...movePlan({ x: FAR.x + 900, y: 300 }, SAVE, 'skydive', rng), ...later(clickPlan('left', 1, 'skydive', rng), 1)], SAVE)
+  await pause(40)
+  await hold(w, 60)
+  await pause(60)
+  await snap(w, `${t}-j-chain`)
+  await js(w, 'document.getAnimations().forEach(a=>a.play())')
+  await pause(1300)
   // the quickest level jumps
   o.active(D)
   o.play([...movePlan(cursor, CELL, 'skydive', rng), ...later(clickPlan('left', 1, 'skydive', rng), 1)], CELL)
@@ -152,6 +165,19 @@ async function theme(t: 'volt' | 'glass' | 'frost'): Promise<void> {
   o.show({ kind: 'circle', at: CELL, seconds: 12 })
   await pause(800)
   await both('c-marks')
+  // the bar on its way from one size to the next
+  const grow = async (name: string, change: () => void): Promise<void> => {
+    change()
+    await pause(45)
+    for (const ms of [20, 70, 130]) {
+      await hold(b, ms)
+      await snap(b, `${t}-${name}-${String(ms).padStart(3, '0')}+bar`)
+    }
+    await js(b, 'document.getAnimations().forEach(a=>a.play())')
+    await pause(500)
+  }
+  await grow('h-grow', () => bar.ask({ title: 'Click în EXCEL.EXE', detail: 'Vânzări 2026.xlsx la (640, 480)', app: 'Excel' }, () => undefined))
+  await grow('i-shrink', () => bar.asked())
   bar.ask({ title: 'Click în EXCEL.EXE', detail: 'Vânzări 2026.xlsx la (640, 480)', app: 'Excel' }, () => undefined)
   await pause(400)
   await snap(b, `${t}-d-ask+bar`)
