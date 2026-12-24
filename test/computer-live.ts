@@ -65,6 +65,8 @@ async function main(): Promise<void> {
   }
   try {
     await call('computer_screenshot')
+    // Windows may keep the program the person was in (Jolty, a video) in front of a new window: asked for like a model would
+    if (svc.session('live').seenFg !== Number(win.getNativeWindowHandle().readBigUInt64LE())) await call('computer_focus_window', { title: 'Jolty live test' })
     assert.equal(svc.session('live').seenFg, Number(win.getNativeWindowHandle().readBigUInt64LE()), 'the test window is in front')
     // the first move of a turn waits three seconds: done here, or the first series below would carry it
     await call('computer_mouse_move', { x: 60, y: 60, look: false })
