@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.44.1
+
+### Fixed
+
+- With the taskbar set to hide itself, moving the mouse to the bottom of the screen did not bring it up after computer control had been used, only Alt+Tab or the Windows key did. Windows took Jolty's see-through window for a full screen program. It now knows it is not one.
+- When the model went from one display to another, the window Jolty had on the first one stayed open. It closes now.
+
 ## 0.44.0
 
 ### New
