@@ -90,6 +90,8 @@ const app = await electron.launch({
 console.log('electron pid', app.process().pid, 'mock pid', mock.pid)
 try {
   const win = await app.firstWindow()
+  // the folder button is one click away in a new chat: never Windows' own dialog on the person's screen
+  await app.evaluate(({ dialog }, dir) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [dir] }) }, data)
   const errors = []
   win.on('pageerror', (e) => errors.push(String(e)))
   await win.addInitScript(FAST)
@@ -120,7 +122,7 @@ try {
       await win.waitForTimeout(250)
     }
     // 3. a menu is open
-    await win.locator('.composer .picker-btn').first().click()
+    await win.locator('.composer .picker-model .picker-btn').click()
     await win.waitForTimeout(4000)
     await win.keyboard.press('Escape')
     // 4. a conversation with messages, then his own gags
