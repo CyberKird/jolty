@@ -60,6 +60,8 @@ async function main(): Promise<void> {
     await pause(1500)
     win.focus()
     await call('computer_screenshot')
+    // Windows may keep the program the person was in in front of a new window: asked for like a model would
+    if (svc.session('live').seenFg !== Number(win.getNativeWindowHandle().readBigUInt64LE())) await call('computer_focus_window', { title: 'Jolty Skydive test' })
     // the first action of a turn on the other levels waits three seconds: done here, so the times below compare the work itself
     await call('computer_click', { name: 'Name' })
     // the bar slides out of the way of a click, and what is under it can be clicked from the first moment
