@@ -61,7 +61,7 @@ export async function confirmWipe(win: BrowserWindow | undefined, stopAll: () =>
   if (!win || win.isDestroyed()) return false
   const r = await dialog.showMessageBox(win, {
     type: 'warning',
-    buttons: [tr("Anulează"), tr("Șterge tot")],
+    buttons: [tr("Renunță"), tr("Șterge tot")],
     defaultId: 0,
     cancelId: 0,
     noLink: true,

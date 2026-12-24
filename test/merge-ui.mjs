@@ -103,11 +103,11 @@ try {
   await open('jolty/pricing')
   await win.getByRole('button', { name: 'Verifică și fă merge' }).click()
   await win.waitForSelector('.merge-box.warn')
-  await win.getByRole('button', { name: 'Anulează' }).click()
+  await win.getByRole('button', { name: 'Renunță' }).click()
   await win.getByRole('button', { name: 'Șterge worktree și branch' }).click()
   assert.match(await win.locator('.merge-box').innerText(), /Se pierd commiturile care nu sunt în main \(2\)/)
   await shot('3-remove-confirm')
-  await win.getByRole('button', { name: 'Anulează' }).click()
+  await win.getByRole('button', { name: 'Renunță' }).click()
   await win.locator('.merge-modal').getByRole('button', { name: 'Închide', exact: true }).click()
   await win.waitForSelector('.merge-modal', { state: 'detached' })
 

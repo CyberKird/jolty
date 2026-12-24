@@ -42,6 +42,11 @@
 ### Fixed
 
 - The newest Claude models show as soon as your account has them, now Opus 5.6 and Sonnet 5.6. Before, one failed read of the account's list brought back the older models for ten minutes, and a conversation with no model picked started on the older default.
+- The model button of a conversation with no model picked names the model it really runs on.
+- With many running sessions, the Live list scrolls and your account stays in sight at the bottom of the sidebar.
+- The search bar of a conversation fits on a phone and in a narrow window.
+- The question about the thinking level is no longer cut off in Glass and Frost.
+- Buttons that close a dialog say Cancel, not Undo, and "Subscription" on the Accounts page is translated in every language.
 - Codex: a stopped answer is told once, with the reason.
 - The Jolty mascot keeps off the buttons while a question waits, and stays under dialogs.
 - The question card fits the smallest phones.

@@ -237,7 +237,7 @@ function Sheet({ session, itemId }: { session: SessionMeta; itemId: string }) {
         </div>
         {error && <p className="council-error" role="alert">{error}</p>}
         <div className="council-foot">
-          <button type="button" className="btn ghost" onClick={close}>{tr("Anulează")}</button>
+          <button type="button" className="btn ghost" onClick={close}>{tr("Renunță")}</button>
           <button type="button" className="btn primary" disabled={!usable.length || !draft || busy} onClick={() => void send()}>
             {busy && <Spin size={13} />}
             {fresh.length ? tr("De acord, trimite la {company}", { company: fresh.join(', ') }) : tr("Întreabă")}

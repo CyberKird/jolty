@@ -112,6 +112,7 @@ try {
         return out.length
       })
       check(bad === 0, `${theme} ${w}: the question fits the box`)
+      check(await win.evaluate(() => { const b = document.querySelector('.ea-text b'); return b.scrollWidth <= b.clientWidth }), `${theme} ${w}: the question is not cut`)
       if (phone) check(await win.evaluate(() => [...document.querySelectorAll('.ea-chip')].every((e) => e.getBoundingClientRect().height >= 43)), `${theme} ${w}: finger-sized buttons`)
     }
   }

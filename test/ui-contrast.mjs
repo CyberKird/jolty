@@ -108,8 +108,14 @@ try {
       if (id === 'sidebar-hover') await win.locator('.session-item:not(.active)').first().hover()
       // a hover cross-fades the time and the row buttons: measured once it has settled
       await win.waitForTimeout(400)
+      // the question about the thinking level comes in once the model list is read: measured when it stands, not half faded in
+      if (id === 'sidebar-hover') await win.waitForSelector('.effort-ask', { timeout: 20000 })
+      await win.waitForFunction(() => !document.getAnimations().some((a) => a.playState === 'running' && a.effect?.target?.closest?.('.effort-ask')), undefined, { timeout: 5000 })
       // the menu alone there: its shadow falls on what is half under it, which nobody reads while it is open
       const bad = await realContrast(win, id === 'thinking' ? '.picker-pop' : 'body')
+      // English words where Romanian or the wrong meaning once stood
+      if (id === 'accounts' && /abonament/i.test(await win.locator('.page').innerText())) bad.push('accounts: "Abonament" is not translated')
+      if (id === 'council-choice' && !/^cancel$/i.test((await win.locator('.council-foot .ghost').innerText()).trim())) bad.push('council-choice: the button that closes the choice does not say Cancel')
       if (id === 'thinking') {
         const m = await win.evaluate(measurePhone)
         // the foot of the menu: no button over another, no word running out of its place

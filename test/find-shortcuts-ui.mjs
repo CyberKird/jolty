@@ -84,6 +84,35 @@ try {
   await pause(300)
   assert.equal(await win.locator('.find-count.none').count(), 1)
   assert.equal(await all(), 0)
+
+  // on a phone's width the whole bar stays on the screen and the field keeps room to type in, with and without a hit
+  const size = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getSize())
+  const resize = (w, h) =>
+    app.evaluate(({ BrowserWindow }, [w, h]) => {
+      const b = BrowserWindow.getAllWindows()[0]
+      b.setMinimumSize(320, 400)
+      b.setSize(w, h)
+    }, [w, h])
+  for (const w of [390, 320]) {
+    await resize(w, 760)
+    await pause(600)
+    for (const text of ['zzzz', 'needle']) {
+      await win.locator('.find-input').fill(text)
+      await pause(300)
+      const m = await win.evaluate(() => {
+        const box = (s) => document.querySelector(s).getBoundingClientRect()
+        const bar = box('.find-bar')
+        const field = box('.find-input')
+        return { left: bar.left, right: innerWidth - bar.right, from: field.left, field: field.width, wide: innerWidth }
+      })
+      assert.ok(m.left >= 0 && m.right >= 0 && m.from >= 0, `the find bar is on the screen at ${w}: ${JSON.stringify(m)}`)
+      assert.ok(m.field >= 50, `the field has room at ${w}: ${JSON.stringify(m)}`)
+      await win.screenshot({ path: path.join(shots, `find-${w}-${text}.png`) })
+    }
+  }
+  await resize(...size)
+  await pause(600)
+  await win.locator('.find-input').fill('zzzz')
   await win.keyboard.press('Escape')
   await win.waitForSelector('.find-bar', { state: 'detached' })
   assert.equal(await all(), 0, 'closing clears the highlights')

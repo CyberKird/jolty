@@ -14,7 +14,7 @@ import { useExitClose } from '../usePresence'
 import { useShallow } from 'zustand/shallow'
 
 const AUTH_LABEL: Record<AuthKind, string> = {
-  subscription: 'Abonament',
+  subscription: tr("Abonament"),
   apiKey: tr("Cheie API"),
   endpoint: tr("Endpoint compatibil"),
   existing: tr("Configurația existentă")

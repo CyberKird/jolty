@@ -144,7 +144,7 @@ function MergePanel({ id, onClose }: { id: string; onClose: () => void }) {
                   <button className="btn small primary" disabled={busy} onClick={() => void askModel(pending.kind as MergeAction, (pending as { check: MergeCheck }).check.conflicts)}>
                     {tr("Cere modelului să rezolve")}
                   </button>
-                  <button className="btn small ghost" onClick={() => setPending(undefined)}>{tr("Anulează")}</button>
+                  <button className="btn small ghost" onClick={() => setPending(undefined)}>{tr("Renunță")}</button>
                 </div>
               </div>
             )}
@@ -287,7 +287,7 @@ function Confirm({ text, yes, busy, danger, onYes, onNo }: { text: string; yes: 
           {yes}
         </button>
         <button className="btn small ghost" onClick={onNo}>
-          {tr("Anulează")}
+          {tr("Renunță")}
         </button>
       </div>
     </div>

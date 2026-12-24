@@ -20,7 +20,8 @@
   flex-direction: column;
   gap: 1px;
   min-width: 0;
-  flex: 1 1 190px;
+  /* its own width first: when the levels leave too little room they go on the next row, the question is not cut */
+  flex: 1 1 auto;
   font-size: 13px;
   color: var(--white);
 }

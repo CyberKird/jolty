@@ -9,6 +9,8 @@
   position: absolute;
   top: 10px;
   inset-inline-end: 28px;
+  /* a narrow chat (a phone, a small window): the field gives way, it never leaves the screen */
+  max-width: calc(100% - 40px);
   display: flex;
   align-items: center;
   gap: 4px;
@@ -34,7 +36,9 @@
   pointer-events: none;
 }
 .find-input {
+  flex: 0 1 220px;
   width: 220px;
+  min-width: 0;
   height: 26px;
   padding: 0;
   border: 0;
@@ -44,6 +48,8 @@
   outline: none;
 }
 .find-count {
+  flex: none;
+  white-space: nowrap;
   min-width: 52px;
   text-align: end;
   font-family: var(--label);
@@ -52,6 +58,12 @@
   letter-spacing: 0.04em;
   font-variant-numeric: tabular-nums;
   color: var(--grey-2);
+}
+@media (max-width: 480px) {
+  .find-bar {
+    inset-inline-end: 12px;
+    max-width: calc(100% - 24px);
+  }
 }
 .find-count.none {
   color: var(--serious);
