@@ -22,7 +22,7 @@
 .limit-strip.planned {
   border-color: var(--volt-line);
 }
-html:is([data-theme='glass'], [data-theme='frost']) .main:has(> .messages) > .composer-wrap .limit-strip {
+html:is([data-theme='glass'], [data-theme='frost']) .main > .messages ~ .composer-wrap .limit-strip {
   /* the dense fill twice, as on the task strip: the chat scrolls behind it */
   background: var(--glass-sheen), linear-gradient(var(--glass-bar-solid), var(--glass-bar-solid)), var(--glass-bar-solid);
 }
@@ -175,11 +175,12 @@ html:is([data-theme='glass'], [data-theme='frost']) .main:has(> .messages) > .co
   }
 }
 /* the header above and the message box below keep their place whole: the card gets the room between them, and only scrolls when even
-   that is too little */
-.main:has(> .composer-wrap > .limit-strip) {
+   that is too little. data-limit comes from LimitStrip.tsx: as `:has(> .limit-strip)` the browser styled the whole conversation again each
+   time a menu of the box opened. On .main it is written twice to weigh as much as before. */
+.main[data-limit][data-limit] {
   overflow: hidden;
 }
-.main > .composer-wrap:has(> .limit-strip) {
+.main > .composer-wrap[data-limit] {
   display: flex;
   flex-direction: column;
   flex: 0 1 auto;
@@ -187,7 +188,7 @@ html:is([data-theme='glass'], [data-theme='frost']) .main:has(> .messages) > .co
   max-height: calc(100% - var(--limit-top, 60px));
   box-sizing: border-box;
 }
-.main > .composer-wrap:has(> .limit-strip) > :not(.limit-strip) {
+.main > .composer-wrap[data-limit] > :not(.limit-strip) {
   flex: none;
   /* their side margins are auto: in a column that would shrink them to their content */
   width: 100%;
@@ -196,13 +197,13 @@ html:is([data-theme='glass'], [data-theme='frost']) .main:has(> .messages) > .co
   flex: 0 1 auto;
   align-content: start;
 }
-.main:has(> .composer-wrap > .limit-strip) > .messages {
+.main[data-limit][data-limit] > .messages {
   min-height: 0;
   flex-shrink: 1000;
 }
 @media (max-height: 780px) {
   /* no blank run-out under the last message: the card needs the room (in the glass themes that padding is the box's own height) */
-  html[data-theme='volt'] .main:has(> .composer-wrap > .limit-strip) > .messages {
+  html[data-theme='volt'] .main[data-limit][data-limit] > .messages {
     padding-block: 12px;
   }
 }

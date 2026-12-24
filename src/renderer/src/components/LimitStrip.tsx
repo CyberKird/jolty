@@ -1,7 +1,7 @@
 // A chat stopped by its account's usage limit: one click goes on now on the best free account or model, another plans it for the
 // reset. The rules and the order are in shared/limit-stop.ts, the work in main/limit-continue.ts.
 import { ArrowRight, CalendarClock, Check, ChevronDown, Hourglass, RotateCcw, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useShallow } from 'zustand/shallow'
 import { tr } from '@shared/i18n'
 import type { LimitStop, LimitTarget } from '@shared/limit-stop'
@@ -52,6 +52,15 @@ function Card({ session, stop, onHide }: { session: SessionMeta; stop: LimitStop
   const [open, setOpen] = useState(false)
   const [auto, setAuto] = useState<boolean>()
   const [now, setNow] = useState(Date.now)
+  const card = useRef<HTMLElement>(null)
+  // on the message box of a conversation (not in the inbox) the chat makes room for the card: limit-strip.css
+  useLayoutEffect(() => {
+    const box = card.current?.parentElement
+    if (!box?.matches('.main > .composer-wrap')) return
+    const marked = [box, box.parentElement!]
+    marked.forEach((el) => el.setAttribute('data-limit', ''))
+    return () => marked.forEach((el) => el.removeAttribute('data-limit'))
+  }, [])
   useEffect(() => {
     let alive = true
     api.sessions.limitTargets(id).then((t) => alive && setTargets(t), () => alive && setTargets([]))
@@ -84,7 +93,7 @@ function Card({ session, stop, onHide }: { session: SessionMeta; stop: LimitStop
   const extra = (best?.keeps === 'full' ? 1 : 0) + rest.length
   const here = tr("Același cont și model, de unde s-a oprit")
   return (
-    <section className={`limit-strip ${stop.resumeAt ? 'planned' : ''}`} role="status" aria-label={tr("Limita contului {name} e atinsă", { name })}>
+    <section ref={card} className={`limit-strip ${stop.resumeAt ? 'planned' : ''}`} role="status" aria-label={tr("Limita contului {name} e atinsă", { name })}>
       <span className="limit-mark" aria-hidden>
         {stop.resumeAt ? <CalendarClock size={16} /> : <Hourglass size={16} />}
       </span>
