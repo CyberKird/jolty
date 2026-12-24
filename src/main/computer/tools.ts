@@ -3,7 +3,7 @@
 import path from 'path'
 import { tr } from '@shared/i18n'
 import { displayAt, displayLine, displayOfRect, toPhysical, toPicture, type DisplayInfo, type View } from './geometry'
-import { answer, LOOK, OPENED, windowRegion } from './look'
+import { answer, controlLines, CONTROLS, controlsOf, LOOK, OPENED, windowRegion } from './look'
 import type { WinInfo } from './helper'
 import { appLabel, blockedReason } from './policy'
 import { ACT_TOOLS } from './tools-act'
@@ -51,7 +51,7 @@ export const TOOLS: ToolDef[] = [
     name: 'computer_screenshot',
     description:
       'Takes a screenshot of one display (default: the primary one) with the mouse pointer drawn in. All coordinates you use afterwards are pixels of this image, origin top-left, and they only reach that display: to work on another monitor, take a screenshot of it first. The answer lists the displays, the pointer position and the window in front.',
-    inputSchema: obj({ display: { type: 'number', description: 'Display index from computer_displays or the list in a previous answer (0 = primary). Default: primary.' }, area: { type: 'string', enum: ['display', 'window'], description: '"window": only the window in front, in more detail (sharper small text, exact clicks). Default: the whole display.' } }),
+    inputSchema: obj({ display: { type: 'number', description: 'Display index from computer_displays or the list in a previous answer (0 = primary). Default: primary.' }, area: { type: 'string', enum: ['display', 'window'], description: '"window": only the window in front, in more detail (sharper small text, exact clicks). Default: the whole display.' }, controls: CONTROLS }),
     annotations: READ,
     async run(svc, s, a) {
       const st = await svc.begin(s, 'read')
@@ -81,7 +81,8 @@ export const TOOLS: ToolDef[] = [
             st.foreground ? `Window in front: "${st.foreground.title}" (${st.foreground.exe}), ${where(svc, s, st.foreground, displays)}.` : 'No window is in front.',
             ...(displays.length > 1 ? [`${displays.length} displays (screenshot another with display=N; computer_windows says which display each window is on):`, ...displays.map((x) => `- ${displayLine(x, displays)}`)] : [])
           ].join('\n') },
-          image(shot.jpeg)
+          image(shot.jpeg),
+          ...(a.controls === true ? await controlsOf(svc, s) : [])
         ]
       }
     }
@@ -181,9 +182,19 @@ export const TOOLS: ToolDef[] = [
       const pid = await svc.input.launch(target)
       svc.acted(s)
       let opened: WinInfo | undefined
-      for (let i = 0; i < 84 && !opened; i++) {
-        await svc.sleep(100)
+      // a program that is open already often takes a link or file into the window it has: that window in front is the answer then
+      let taken: WinInfo | undefined
+      const end = Date.now() + 8400
+      const link = /^[a-z][a-z0-9+.-]+:/i.test(target) && !/^[a-z]:/i.test(target)
+      for (let i = 0; i < 168 && Date.now() < end && !opened; i++) {
+        await svc.sleep(50)
         opened = (await svc.input.windows()).find((w) => !before.has(w.hwnd))
+        if (opened || i < 12) continue
+        const fg = (await svc.input.state()).foreground
+        const came = fg && (fg.hwnd !== st.foreground?.hwnd || (link && fg.title !== st.foreground.title)) ? fg : undefined
+        // twice in a row, so a window that only flashed by does not count
+        if (came && taken?.hwnd === came.hwnd) break
+        taken = came
       }
       // a "open" step of Skydive's computer_do: the next steps are meant for the window it brings up
       for (let i = 0; s.batch && opened && i < 20; i++) {
@@ -197,7 +208,7 @@ export const TOOLS: ToolDef[] = [
       return answer(
         svc,
         s,
-        opened ? `Started ${path.basename(target)}${pid > 0 ? ` (process ${pid})` : ''}. A new window appeared: id ${opened.hwnd} "${opened.title}" (${opened.exe}).` : `Started ${target}${pid > 0 ? ` (process ${pid})` : ''}, but no new window showed up yet.`,
+        opened ? `Started ${path.basename(target)}${pid > 0 ? ` (process ${pid})` : ''}. A new window appeared: id ${opened.hwnd} "${opened.title}" (${opened.exe}).` : taken ? `Opened ${target}. No new window: "${taken.title}" (${taken.exe}) is in front now.` : `Started ${target}${pid > 0 ? ` (process ${pid})` : ''}, but no new window showed up yet.`,
         { look: a.look, times: OPENED, pauseMs: 200 }
       )
     }
@@ -222,15 +233,10 @@ export const TOOLS: ToolDef[] = [
       const v = svc.ensureView(s)
       s.seenFg = st.foreground?.hwnd ?? 0
       svc.looked(s)
-      const lines = r.nodes.map((n, i) => {
-        const c = toPicture(v, n.x + n.w / 2, n.y + n.h / 2)
-        const bits = [n.password ? 'PASSWORD FIELD' : '', n.enabled ? '' : 'disabled', n.focus ? 'focused' : ''].filter(Boolean)
-        return `${'  '.repeat(Math.min(n.d, 6))}[${i}] ${n.type}${n.name ? ` "${n.name.slice(0, 80)}"` : ''}${n.id ? ` id=${n.id}` : ''} @(${c.x}, ${c.y}) ${Math.round(n.w * v.scale)}x${Math.round(n.h * v.scale)}${bits.length ? ` [${bits.join(', ')}]` : ''}${n.value && !n.password ? ` value="${n.value.replace(/\s+/g, ' ')}"` : ''}`
-      })
       const wd = displayOfRect(svc.capturer.displays(), win)
       const elsewhere = wd && wd.id !== v.display.id ? `This window is on display ${wd.index}, not on the screenshot's display ${v.display.index}: the positions below fall outside your screenshot. Screenshot display ${wd.index} first.` : ''
       const note = [elsewhere, r.truncated ? `Cut after ${r.nodes.length} controls; ask for another window or raise max_nodes.` : '', r.error ? `(${r.error})` : '', win.focused ? '' : 'This window is not in front.'].filter(Boolean).join(' ')
-      return text(`Controls of "${win.title}" (${win.exe}); @(x, y) is the center in screenshot pixels${s.view ? '' : ' of the primary display (take a screenshot before clicking)'}:\n${lines.join('\n') || '(none exposed)'}`, note)
+      return text(`Controls of "${win.title}" (${win.exe}); @(x, y) is the center in screenshot pixels${s.view ? '' : ' of the primary display (take a screenshot before clicking)'}:\n${controlLines(v, r.nodes) || '(none exposed)'}`, note)
     }
   },
   {

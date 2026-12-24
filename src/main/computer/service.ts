@@ -8,11 +8,11 @@ import type { HelperState, InputBackend, PlayResult, Settled, SettleTimes, WinIn
 import { FINAL_SECONDS, type Final } from './final'
 import { makeRng, readingPauseMs, type Humanness, type Rng } from './human'
 import type { Capturer } from './capture'
-import type { Overlay } from './overlay'
+import type { Aim, Overlay } from './overlay'
 import { driftPlan, planEnd, type Ev } from './plan'
 import { appKey, appLabel, classify, type WinFacts } from './policy'
 import { fail, TakenOver, UserError, type ToolDef, type ToolResult } from './result'
-import { REUSE_MS, SKYDIVE_HINT } from './skydive'
+import { QUICK_HINT, REUSE_MS, SKYDIVE_HINT } from './skydive'
 import { SKY_TOOLS, TOOLS } from './tools'
 import { COMPUTER_ACT_TOOLS } from './names'
 import { DriveTurn, type Hold, type TurnTimes } from './turn'
@@ -82,8 +82,10 @@ export interface Session {
   tree?: boolean
   /** `drives` of the service when the model last saw the screen */
   lookedAt?: number
-  /** this turn's first answer carried the Skydive hint */
+  /** this turn's first answer carried the hint on how to need fewer calls */
   told?: boolean
+  /** the last step of a computer_do runs: the call itself waits for the screen and shows it */
+  last?: boolean
   /** what Jolty typed into a terminal since the last Enter there */
   typed?: { hwnd: number; text: string }
 }
@@ -108,6 +110,8 @@ export class ComputerService {
   /** set by the kill switch: every call fails until the chat turns the toggle on again */
   private killed = new Set<string>()
   private readonly turn: DriveTurn
+  /** what the screen says now */
+  private said: { label: string; win?: WinInfo | null } = { label: '' }
   /** counts the calls that drove the PC; `drove`: the last one, and the last one of a different chat before it */
   private drives = 0
   private drove: { sid: string; at: number }[] = []
@@ -329,6 +333,7 @@ export class ComputerService {
 
   /** Tells the user on screen what is happening now, and outlines the window it happens in. */
   announce(label: string, win?: WinInfo | null): void {
+    this.said = { label, win }
     this.overlay.say(label, win && !win.minimized ? { x: win.x, y: win.y, w: win.w, h: win.h } : undefined)
   }
 
@@ -366,7 +371,7 @@ export class ComputerService {
   }
 
   /** Plays events; turns the helper's stop reasons into messages the model can act on. */
-  async perform(s: Session, events: Ev[], opts: { guard?: number } = {}): Promise<PlayResult> {
+  async perform(s: Session, events: Ev[], opts: { guard?: number; aim?: Aim } = {}): Promise<PlayResult> {
     this.alive(s)
     const hold = this.turn.tryTake(s.sid)
     if (!hold) throw new UserError(TAKEN)
@@ -377,22 +382,27 @@ export class ComputerService {
     }
   }
 
-  private async play(s: Session, events: Ev[], opts: { guard?: number }): Promise<PlayResult> {
+  private async play(s: Session, events: Ev[], { aim, ...opts }: { guard?: number; aim?: Aim }): Promise<PlayResult> {
     await Promise.all([this.yieldToUser(s), this.mark(s)])
     // the real mouse and keyboard are about to move: say so on screen and give the user a moment to let go
     if (!s.warned) {
       s.warned = true
       this.overlay.active(this.displayOf(s))
-      if (!this.skydive(s)) this.announce(tr("Jolty preia mouse-ul și tastatura în 3 secunde"))
       // Skydive starts at once; the user's own mouse still stops it at any moment
       if (!this.skydive(s)) {
+        const next = this.said
+        this.announce(tr("Jolty preia mouse-ul și tastatura în 3 secunde"))
+        this.overlay.warn?.(3)
         await this.sleep(3000)
         await this.yieldToUser(s)
+        if (next.label) this.announce(next.label, next.win)
       }
     }
     // the kill key or Stop may have come during one of the waits above, when there was no plan to abort yet
     this.alive(s)
     this.overlay.active(this.displayOf(s))
+    this.overlay.play?.(events, aim)
+    this.said = { label: '' }
     const res = await this.input.play(events, opts)
     s.lastActEnd = Date.now()
     if (res.reason === 'user') {
@@ -416,7 +426,7 @@ export class ComputerService {
 
   /** Remembers the screen as it is, so settle() can tell whether something happened. */
   async mark(s: Session): Promise<void> {
-    if (s.view) await this.capturer.mark?.(s.sid, s.view.region, this.skydive(s) ? REUSE_MS : undefined).catch(() => undefined)
+    if (s.view) await this.capturer.mark?.(s.sid, s.view.region, REUSE_MS).catch(() => undefined)
   }
 
   /** Waits until the screen came to rest after an action; a plain pause where it cannot be watched. */
@@ -514,9 +524,10 @@ export class ComputerService {
           timer = setTimeout(() => reject(new UserError(`${name} took more than 110 seconds`)), 110000)
         })
       ])
-      if (!sky || s.told || r.isError) return r
+      // Manual mode approves call by call, so there is nothing to put together
+      if (s.told || r.isError || this.manual(s)) return r
       s.told = true
-      return { ...r, content: [...r.content, { type: 'text', text: SKYDIVE_HINT }] }
+      return { ...r, content: [...r.content, { type: 'text', text: sky ? SKYDIVE_HINT : QUICK_HINT }] }
     } catch (e) {
       if (e instanceof UserError) return fail(e.message)
       return fail(`${name} failed: ${e instanceof Error ? e.message : String(e)}`)
@@ -526,7 +537,7 @@ export class ComputerService {
         if (drives) this.drove = [{ sid: s.sid, at: ++this.drives }, ...this.drove.filter((d) => d.sid !== s.sid)].slice(0, 2)
         this.turn.leave(hold)
       }
-      if (sky) this.overlay.rested?.(s.sid)
+      this.overlay.rested?.(s.sid)
     }
   }
 

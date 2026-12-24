@@ -8,9 +8,13 @@ import { CONTROL, SIZE, target, XY } from './target'
 export const SKYDIVE_HINT =
   'Skydive mode (the user chose it): be quick. Send every step you can foresee in one computer_do; it can also start programs (do "open") and write on the user\'s screen (do "show"). Every answer already shows the fresh screen, so no extra screenshots or waits. Say what you are doing with a short "show" line in the user\'s language, not in the chat. On a step that sends a message or deletes for good set confirm: the user gets a few seconds to cancel; if they asked for that very message to be sent, that is enough and you need not ask in the chat.'
 
+/** The same for the other levels. */
+export const QUICK_HINT =
+  'Fewer calls are faster: send every step you can foresee in one computer_do (it can also start programs with do "open"), clicking controls by name or ref. Every answer already shows the screen as it is after the action, so no extra screenshots or waits.'
+
 /** A look this fresh is used again instead of taking another. */
 export const REUSE_MS = 80
-/** As patient as the other levels when nothing moves yet, quicker once something did. */
+/** For the two quick levels: as patient as the others when nothing moves yet, quicker once something did. */
 export const SKY: Record<'act' | 'step' | 'opened', SettleTimes> = {
   act: { minMs: 80, quietMs: 80, hopeMs: 700, maxMs: 1200, pollMs: 8 },
   step: { minMs: 40, quietMs: 40, hopeMs: 300, maxMs: 800, pollMs: 8 },

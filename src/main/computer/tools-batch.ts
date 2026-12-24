@@ -2,14 +2,14 @@
 // user's hands off, approval of the program, blocked windows, secret fields, kill key), and the call stops at the first
 // thing the model could not have foreseen: another window in front, a spot that no longer looks like its picture, the
 // user at the mouse, a refusal. Then it looks once, at the end.
-import { answer, OPENED } from './look'
+import { answer, CONTROLS, OPENED } from './look'
 import { fail, num, obj, TakenOver, UserError, type ToolDef, type ToolResult } from './result'
 import type { ComputerService, Session } from './service'
 import { CONFIRM, SKY } from './skydive'
 
-const DO: Record<string, string> = { click: 'computer_click', drag: 'computer_drag', scroll: 'computer_scroll', move: 'computer_mouse_move', type: 'computer_type', key: 'computer_key', focus: 'computer_focus_window', wait: 'computer_wait' }
-/** more kinds of step in Skydive */
-const SKY_DO: Record<string, string> = { ...DO, open: 'computer_open_app', show: 'computer_show' }
+const DO: Record<string, string> = { click: 'computer_click', drag: 'computer_drag', scroll: 'computer_scroll', move: 'computer_mouse_move', type: 'computer_type', key: 'computer_key', focus: 'computer_focus_window', open: 'computer_open_app', wait: 'computer_wait' }
+/** one more kind of step in Skydive */
+const SKY_DO: Record<string, string> = { ...DO, show: 'computer_show' }
 const MAX_STEPS = 20
 /** No step starts after this long: one call has to end inside the engines' tool timeout. */
 const BUDGET_MS = 40000
@@ -69,15 +69,15 @@ async function expectWindow(svc: ComputerService, s: Session, want: string): Pro
       return undefined
     }
     if (Date.now() >= end) return `no window with "${want}" in its title came to the front (now ${fg ? `"${fg.title}" (${fg.exe})` : 'none'})`
-    await svc.sleep(100)
+    await svc.sleep(40)
   }
 }
 
 export const batchTool = (tools: ToolDef[], sky = false, kinds = sky ? SKY_DO : DO): ToolDef => ({
   name: 'computer_do',
   description:
-    'Runs several actions in one go and then shows the screen: the quick way when you already know the next steps (fill a form, open a menu and pick an entry, save under a name). Each step is an ordinary action with the same arguments: click, drag, scroll, move, type, key, focus (a window), wait' +
-    (sky ? ', open (a program), show (a line or a mark on the user\'s screen)' : '') +
+    'Runs several actions in one go and then shows the screen: the quick way when you already know the next steps (start a program and type into it, fill a form, open a menu and pick an entry, save under a name). Each step is an ordinary action with the same arguments: click, drag, scroll, move, type, key, focus (a window), open (a program), wait' +
+    (sky ? ', show (a line or a mark on the user\'s screen)' : '') +
     '. It stops at the first surprise and says at which step: another window came to the front, a spot no longer looks like your last picture, the user took the mouse, something was refused. When a step should bring up a new window, say so with expect_window. Prefer name or ref over x and y for steps after the screen has changed. Not for steps that send, buy, delete, install or accept something: look first, and ask the user.',
   inputSchema: obj(
     {
@@ -108,13 +108,15 @@ export const batchTool = (tools: ToolDef[], sky = false, kinds = sky ? SKY_DO : 
             title: T('focus: part of the window title'),
             seconds: N('wait: 0.2 to 20'),
             until: { type: 'string', enum: ['still', 'change'], description: 'wait: go on as soon as that happens' },
-            ...(sky ? { target: T('open: program name, path or link'), mark: { type: 'string', enum: ['point', 'circle', 'arrow'], description: 'show: at x and y, ref or name' }, ...CONFIRM } : {}),
+            target: T('open: program name, path or link'),
+            ...(sky ? { mark: { type: 'string', enum: ['point', 'circle', 'arrow'], description: 'show: at x and y, ref or name' }, ...CONFIRM } : {}),
             expect_window: T('Part of the title (or program name) of the window this step brings to the front. The next step waits for it, up to 5 seconds, and runs only if it came.')
           },
           ['do']
         )
       },
-      look: { type: 'boolean', description: 'Default true: a picture of the screen at the end.' }
+      look: { type: 'boolean', description: 'Default true: a picture of the screen at the end.' },
+      controls: CONTROLS
     },
     ['steps']
   ),
@@ -138,6 +140,7 @@ export const batchTool = (tools: ToolDef[], sky = false, kinds = sky ? SKY_DO : 
     let stop: string | undefined
     let handsOff = false
     s.batch = true
+    let opens = false
     try {
       for (const [i, step] of steps.entries()) {
         const at = `Step ${i + 1} of ${steps.length} (${step.do})`
@@ -150,6 +153,10 @@ export const batchTool = (tools: ToolDef[], sky = false, kinds = sky ? SKY_DO : 
             }
             if (stop) break
           }
+          svc.overlay.steps?.(i + 1, steps.length)
+          s.last = i === steps.length - 1
+          // a window that comes up needs longer to settle than an answer to a click
+          opens = step.do === 'focus' || step.do === 'open' || typeof step.expect_window === 'string'
           const args = Object.fromEntries(Object.entries(step).filter(([k]) => k !== 'do' && k !== 'expect_window'))
           const r = await defs[i].run(svc, s, args)
           // real input during the action itself stopped it already; what comes after it is caught here
@@ -171,12 +178,13 @@ export const batchTool = (tools: ToolDef[], sky = false, kinds = sky ? SKY_DO : 
         }
       }
     } finally {
-      s.batch = false
+      s.batch = s.last = false
+      svc.overlay.steps?.()
     }
     const said = `${lines.join('\n')}${stop ? `${lines.length ? '\n' : ''}${stop}${lines.length < steps.length ? ' The steps after it were not run.' : ''}` : ''}`
     // the user has the mouse, or switched it off: nothing more happens on this PC, not even a look
     if (stop && (handsOff || svc.stopped(s))) return fail(said)
-    const r = await answer(svc, s, said, { look: a.look, times: OPENED })
+    const r = await answer(svc, s, said, { look: a.look, times: opens ? OPENED : undefined, controls: a.controls === true })
     return stop ? { ...r, isError: true } : r
   }
 })

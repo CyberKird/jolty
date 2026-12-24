@@ -1,4 +1,4 @@
-// The small bar Skydive shows while it works: what it is doing, Stop, the approval of a program and the countdown before something is
+// The small bar over the screen while a model works on the PC, at every pace: what it is doing, Stop, the seconds before it takes the mouse, the approval of a program and the countdown before something is
 // sent or deleted. It takes clicks but never the focus (the window the model works in stays in front), is left out of the model's
 // pictures, and moves to another edge when the pointer has to land under it. A model's click on it is refused like on any Jolty window.
 import { BrowserWindow, ipcMain, screen, type IpcMainInvokeEvent } from 'electron'
@@ -12,21 +12,27 @@ import type { AskInput } from './service'
 import { freeSpot, type Pt2 } from './skydive-place'
 
 const ACTS: SkydiveAct[] = ['stop', 'go', 'cancel', 'allow', 'allowSession', 'deny']
+/** How long the way to another edge takes, and leaving. A click never waits for it: meanwhile the bar lets every click through. */
+const SLIDE_MS = 260
+const LEAVE_MS = 200
+const ease = (t: number): number => (t < 0.5 ? 4 * t * t * t : 1 - (2 - 2 * t) ** 3 / 2)
 const clampSize = (v: unknown, lo: number, hi: number): number => Math.min(hi, Math.max(lo, Math.ceil(Number(v) || 0)))
 
 export class SkydiveBar {
   private win?: BrowserWindow
   private on = false
-  private state: SkydiveState = { phase: 'run', text: '', calm: false }
-  private size = { width: 320, height: 60 }
+  private state: SkydiveState = { phase: 'run', text: '', hint: '', calm: false }
+  private size = { width: 420, height: 68 }
   private spot = 0
   private display?: number
   private confirming?: { said?: boolean }
   private answer?: (d: PermissionDecision) => void
   private bound = false
+  private slide?: { timer: NodeJS.Timeout; to: Electron.Rectangle }
+  private leave?: NodeJS.Timeout
 
   // made while the app's modules load: nothing is read or opened before the first use
-  constructor(private readonly o: { stop(): void; calm(): boolean }) {}
+  constructor(private readonly o: { stop(): void; calm(): boolean; hint?(): string }) {}
 
   private bind(): void {
     if (this.bound) return
@@ -96,13 +102,45 @@ export class SkydiveBar {
     const w = this.win
     if (!w || w.isDestroyed()) return
     const r = freeSpot(this.area(), this.size, points, this.spot)
+    const moved = r.spot !== this.spot
     this.spot = r.spot
-    const now = w.getBounds()
-    if (now.x !== r.x || now.y !== r.y || now.width !== r.width || now.height !== r.height) w.setBounds({ x: r.x, y: r.y, width: r.width, height: r.height })
+    const low = r.spot === 1 || r.spot > 3
+    if (low !== Boolean(this.state.low)) this.push({ low })
+    const to = { x: r.x, y: r.y, width: r.width, height: r.height }
+    const same = (a: Electron.Rectangle): boolean => a.x === to.x && a.y === to.y && a.width === to.width && a.height === to.height
+    if (this.slide ? same(this.slide.to) : same(w.getBounds())) return
+    if ((moved || this.slide) && w.isVisible() && !this.o.calm()) this.glide(w, to)
+    else {
+      this.settle()
+      w.setBounds(to)
+    }
+  }
+
+  /** To another edge in one smooth move. From its first moment on clicks go through it, so what it lies over can be clicked at once. */
+  private glide(w: BrowserWindow, to: Electron.Rectangle): void {
+    this.settle(false)
+    w.setIgnoreMouseEvents(true)
+    const from = w.getBounds()
+    const t0 = Date.now()
+    const step = (): void => {
+      if (w.isDestroyed()) return this.settle(false)
+      const t = Math.min(1, (Date.now() - t0) / SLIDE_MS)
+      const k = ease(t)
+      w.setBounds({ x: Math.round(from.x + (to.x - from.x) * k), y: Math.round(from.y + (to.y - from.y) * k), width: to.width, height: to.height })
+      if (t === 1) this.settle()
+    }
+    this.slide = { timer: setInterval(step, 8), to }
+  }
+
+  /** The move is over; the bar takes clicks again. */
+  private settle(clicks = true): void {
+    if (this.slide) clearInterval(this.slide.timer)
+    this.slide = undefined
+    if (clicks && this.on && this.win && !this.win.isDestroyed()) this.win.setIgnoreMouseEvents(false)
   }
 
   private push(patch: Partial<SkydiveState>): void {
-    this.state = { ...this.state, ...patch, calm: this.o.calm() }
+    this.state = { ...this.state, ...patch, calm: this.o.calm(), hint: this.o.hint?.() ?? '' }
     if (this.win && !this.win.isDestroyed()) this.win.webContents.send('skydive:changed', this.state)
   }
 
@@ -110,13 +148,24 @@ export class SkydiveBar {
     this.on = on
     if (!on) {
       this.confirming = this.answer = undefined
-      this.state = { phase: 'run', text: '', calm: this.o.calm() }
-      this.win?.hide()
+      this.settle(false)
+      const over = (): void => {
+        this.state = { phase: 'run', text: '', hint: '', calm: this.o.calm() }
+        if (this.win && !this.win.isDestroyed()) this.win.hide()
+      }
+      if (!this.win || this.win.isDestroyed() || !this.win.isVisible() || this.o.calm()) return over()
+      // it fades out; from now on it is only a picture
+      this.win.setIgnoreMouseEvents(true)
+      this.push({ leaving: true })
+      clearTimeout(this.leave)
+      this.leave = setTimeout(over, LEAVE_MS)
       return
     }
+    clearTimeout(this.leave)
     const w = this.window()
-    this.spot = 0
-    this.push({ phase: 'run', text: this.state.text || tr("Pornește…") })
+    w.setIgnoreMouseEvents(false)
+    if (!w.isVisible()) this.spot = 0
+    this.push({ phase: 'run', text: this.state.text || tr("Pornește…"), leaving: false, detail: undefined, app: undefined, confirm: undefined, warn: undefined, steps: undefined })
     const up = (): void => {
       if (!this.on || w.isDestroyed()) return
       this.place()
@@ -135,12 +184,21 @@ export class SkydiveBar {
   }
 
   say(text: string): void {
-    if (this.on && text && !this.confirming && !this.answer) this.push({ phase: 'run', text })
+    if (this.on && text && !this.confirming && !this.answer) this.push({ phase: 'run', text, warn: undefined })
+  }
+
+  /** The seconds before the real mouse and keyboard move; what is said next ends it. */
+  warn(seconds: number): void {
+    if (this.on && !this.confirming && !this.answer) this.push({ phase: 'warn', warn: { seconds, until: Date.now() + seconds * 1000 } })
+  }
+
+  steps(at?: number, of?: number): void {
+    if (this.on) this.push({ steps: at && of && of > 1 ? { at, of } : undefined })
   }
 
   paused(on: boolean): void {
     if (!this.on || this.confirming || this.answer) return
-    this.push(on ? { phase: 'paused', text: tr("Ai preluat controlul. Jolty așteaptă.") } : { phase: 'run' })
+    this.push(on ? { phase: 'paused', text: tr("Ai preluat controlul. Jolty așteaptă.") } : { phase: 'run', warn: undefined })
   }
 
   /** Physical points where the pointer is about to act. */
@@ -180,6 +238,8 @@ export class SkydiveBar {
 
   destroy(): void {
     this.on = false
+    this.settle(false)
+    clearTimeout(this.leave)
     if (this.win && !this.win.isDestroyed()) this.win.destroy()
     if (!this.bound) return
     for (const c of ['skydive:state', 'skydive:size', 'skydive:act']) ipcMain.removeHandler(c)

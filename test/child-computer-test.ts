@@ -52,7 +52,7 @@ app.whenReady().then(async () => {
         forget: async () => undefined, abort: async () => void aborts++, play: async () => (plays++, { done: 1, total: 1, reason: 'ok' })
       } as never,
       capturer: { displays: () => [D], grab: async () => ({ jpeg: Buffer.from('x'), view: viewOf(D, D) }) } as never,
-      overlay: { active() {}, say() {}, pulse() {}, paused() {}, idle() {}, destroy() {} },
+      overlay: { active() {}, say() {}, paused() {}, idle() {}, destroy() {} },
       host: {
         settings: () => ({ human: 'fast', paste: false, trusted: [] }), trust() {},
         mode: (s) => pc.chats.mode(s), enabled: (s) => pc.chats.enabled(s), askEach: (s) => pc.chats.askEach(s),

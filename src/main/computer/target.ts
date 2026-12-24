@@ -74,7 +74,7 @@ async function byName(svc: ComputerService, s: Session, name: string): Promise<T
 
 export async function target(svc: ComputerService, s: Session, a: Record<string, unknown>): Promise<Target> {
   const t = await find(svc, s, a)
-  if (svc.skydive(s)) svc.overlay.avoid?.([t.at])
+  svc.overlay.avoid?.([t.at])
   return t
 }
 

@@ -1,5 +1,7 @@
 // The whole of computer use for real, on a small window of its own: THIS MOVES THE MOUSE AND TYPES for about half a minute.
 // Never part of npm test. Run it by hand, with your hands off the PC: npm run test:computer-live -- --yes
+// Expected since 0.44 on a PC that is not busy: the five steps of a computer_do about 1 to 2 s on fast, 0.6 to 1.5 s on skydive, 5 to 7 s
+// on max; a single click or key on fast 0.2 to 0.5 s. (0.43.0: fast 3 to 5 s, a click 0.9 to 1.3 s.)
 // It prints how long each call took and checks in the window's page what really arrived.
 import { app, BrowserWindow, screen } from 'electron'
 import assert from 'node:assert/strict'
@@ -30,7 +32,7 @@ async function main(): Promise<void> {
   const svc = new ComputerService({
     input,
     capturer: helperCapturer(input, electronCapturer),
-    overlay: { active() {}, say() {}, pulse() {}, paused() {}, idle() {}, destroy() {} },
+    overlay: { active() {}, say() {}, paused() {}, idle() {}, destroy() {} },
     host: {
       settings: () => ({ human, paste: false, trusted: [] }), trust() {}, mode: () => 'full', enabled: () => true, ask: async () => 'deny', notice() {},
       clipboard: { readText: async () => '', writeText: async () => {}, hasImage: async () => false },
@@ -46,7 +48,9 @@ async function main(): Promise<void> {
   try {
     await call('computer_screenshot')
     assert.equal(svc.session('live').seenFg, Number(win.getNativeWindowHandle().readBigUInt64LE()), 'the test window is in front')
-    for (human of ['fast', 'max'] as Humanness[]) {
+    // the first move of a turn waits three seconds: done here, or the first series below would carry it
+    await call('computer_mouse_move', { x: 60, y: 60, look: false })
+    for (human of ['fast', 'skydive', 'max'] as Humanness[]) {
       console.log(`--- ${human}`)
       await page("a.value=b.value='';document.getElementById('o').textContent=''")
       const r = await call('computer_do', { steps: [{ do: 'click', name: 'First name' }, { do: 'type', text: 'Ana Maria' }, { do: 'key', keys: 'tab' }, { do: 'type', text: 'Oradea' }, { do: 'click', name: 'Save' }] })

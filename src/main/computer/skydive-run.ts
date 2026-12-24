@@ -1,8 +1,11 @@
-// When Skydive is at work: from the first call (or from Enter in the start bar) until the turn ends or nothing touched the PC for
-// half a minute. Exactly that long the Stop button is on screen and Esc twice means stop. No Electron here.
+// When a model is at work on the PC: from the first call (or from Enter in Skydive's start bar) until the turn ends or nothing touched
+// the PC for half a minute. Exactly that long the Stop button is on screen; while one of the chats is on the Skydive level, Esc twice
+// means stop as well. No Electron here.
 export interface RunHost {
-  /** on: the Stop button shows and Esc twice counts */
+  /** on: the Stop button shows */
   active(on: boolean): void
+  /** Esc twice counts */
+  esc?(on: boolean): void
   stop(sid: string): void
 }
 
@@ -11,6 +14,7 @@ export const QUIET_MS = 30_000
 
 export class SkydiveRun {
   private chats = new Map<string, NodeJS.Timeout | undefined>()
+  private quick = new Set<string>()
 
   constructor(private readonly host: RunHost, private readonly quietMs = QUIET_MS) {}
 
@@ -18,12 +22,19 @@ export class SkydiveRun {
     return this.chats.size > 0
   }
 
+  private level(change: () => void): void {
+    const was = this.quick.size > 0
+    change()
+    if (was !== this.quick.size > 0) this.host.esc?.(!was)
+  }
+
   /** A tool call is running. */
-  working(sid: string): void {
+  working(sid: string, skydive = true): void {
     clearTimeout(this.chats.get(sid))
     const was = this.on
     this.chats.set(sid, undefined)
     if (!was) this.host.active(true)
+    this.level(() => (skydive ? this.quick.add(sid) : this.quick.delete(sid)))
   }
 
   /** The call is over, or the task was only just handed over: the model thinks. */
@@ -42,6 +53,7 @@ export class SkydiveRun {
     if (!this.chats.has(sid)) return
     clearTimeout(this.chats.get(sid))
     this.chats.delete(sid)
+    this.level(() => this.quick.delete(sid))
     if (!this.on) this.host.active(false)
   }
 
@@ -57,6 +69,7 @@ export class SkydiveRun {
     for (const t of this.chats.values()) clearTimeout(t)
     const was = this.on
     this.chats.clear()
+    this.level(() => this.quick.clear())
     if (was) this.host.active(false)
   }
 }

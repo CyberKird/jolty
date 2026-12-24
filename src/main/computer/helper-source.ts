@@ -3,9 +3,10 @@
 // Stopwatch, and two low level hooks tell real hardware input from injected input. C# 5 only: that is what csc has.
 // Keep this free of backticks and dollar-brace sequences, it lives in a template string.
 import { CAPTURE_SOURCE } from './helper-capture'
+import { SCREEN_SOURCE } from './helper-screen'
 import { UIA_SOURCE } from './helper-uia'
 
-export const HELPER_VERSION = 6
+export const HELPER_VERSION = 7
 
 export const HELPER_SOURCE = String.raw`
 using System;
@@ -111,8 +112,9 @@ class Helper
     static double Num(object o) { return o == null ? 0 : Convert.ToDouble(o); }
     static string Str(object o) { return o == null ? "" : o.ToString(); }
 
-    static void Main()
+    static void Main(string[] args)
     {
+        Dup.off = Array.IndexOf(args, "gdi") >= 0;
         try { Win.SetProcessDpiAwarenessContext(new IntPtr(-4)); } catch { }
         try { Win.timeBeginPeriod(1); } catch { }
         Stdout = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false));
@@ -146,7 +148,9 @@ class Helper
             if (cmd == "killkey") { killVk = (int)Num(req["vk"]); killMods = (int)Num(req["mods"]); Emit(D("id", req["id"], "ok", true)); continue; }
             if (cmd == "esc") { escArmed = Num(req["on"]) != 0; Emit(D("id", req["id"], "ok", true)); continue; }
             if (cmd == "quit") break;
-            if (cmd == "grab" || cmd == "mark" || cmd == "settle" || cmd == "spot" || cmd == "elementAt") looks.Add(req); else queue.Add(req);
+            // a program that takes long to say what is under a point must not hold up a picture
+            if (cmd == "elementAt") { var one = req; new Thread(delegate () { Handle(one); }) { IsBackground = true }.Start(); continue; }
+            if (cmd == "grab" || cmd == "mark" || cmd == "settle" || cmd == "spot" || (cmd == "warm" && req.ContainsKey("looks"))) looks.Add(req); else queue.Add(req);
         }
         Environment.Exit(0);
     }
@@ -229,7 +233,7 @@ class Helper
             object r;
             switch (cmd)
             {
-                case "hello": r = D("version", 6, "virtual", Virtual(), "pid", Process.GetCurrentProcess().Id); break;
+                case "hello": r = D("version", 7, "virtual", Virtual(), "pid", Process.GetCurrentProcess().Id); break;
                 case "state": r = State(); break;
                 case "windows": r = Windows(); break;
                 case "windowAt": r = WindowAt((int)Num(req["x"]), (int)Num(req["y"])); break;
@@ -245,6 +249,7 @@ class Helper
                 case "mark": r = Cap.Mark(req); break;
                 case "spot": r = Cap.Spot(req); break;
                 case "settle": { int seq = abortSeq; r = Cap.Settle(req, delegate () { return abortSeq != seq; }); break; }
+                case "warm": if (req.ContainsKey("looks")) Cap.Warm(); else Uia.Warm(); r = D(); break;
                 case "dryText": r = DryText(Str(req["text"])); break;
                 case "dryEsc": r = DryEsc(ToList(req["keys"])); break;
                 case "launch": r = Launch(Str(req["target"])); break;
@@ -645,4 +650,4 @@ class Helper
         return Fin(n, n, "ok", lateSum / Math.Max(1, n), lateMax, null);
     }
 }
-` + UIA_SOURCE + CAPTURE_SOURCE
+` + UIA_SOURCE + SCREEN_SOURCE + CAPTURE_SOURCE

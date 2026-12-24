@@ -1,8 +1,10 @@
 // What an action answers with: the screen as it is once it stopped moving, in the same call, so the model does not have
 // to come back for a screenshot. Manual mode keeps asking about every look, so there an action answers in words only.
 import { displayOfRect, toPicture, type DisplayInfo, type View } from './geometry'
-import type { HelperState, Rect, SettleTimes, WinInfo } from './helper'
+import type { HelperState, Rect, SettleTimes, UiNode, WinInfo } from './helper'
+import { blockedReason } from './policy'
 import { image, text, type ToolResult } from './result'
+import { brisk } from './human'
 import type { ComputerService, Session } from './service'
 import { REUSE_MS, SKY } from './skydive'
 
@@ -13,12 +15,16 @@ const STEP: SettleTimes = { minMs: 120, quietMs: 70, hopeMs: 300, maxMs: 1000 }
 /** A window that was opened or brought forward. */
 export const OPENED: SettleTimes = { minMs: 250, quietMs: 200, hopeMs: 900, maxMs: 3000 }
 
-/** Skydive's own times for the same three moments. */
-const times = (svc: ComputerService, s: Session, t: SettleTimes): SettleTimes => (!svc.skydive(s) ? t : t === STEP ? SKY.step : t === OPENED ? SKY.opened : SKY.act)
+/** The quick levels have their own times for the same three moments. */
+const times = (svc: ComputerService, s: Session, t: SettleTimes): SettleTimes => (!brisk(svc.human(s)) ? t : t === STEP ? SKY.step : t === OPENED ? SKY.opened : SKY.act)
 
 export const LOOK = { look: { type: 'boolean', description: 'Default true: the answer comes with a picture of the screen once it is still, so no computer_screenshot is needed. false: words only.' } }
 
+export const CONTROLS = { type: 'boolean', description: 'true: also list the controls of the window in front with their numbers, as computer_ui_tree does. Saves that call when you will click by ref or name next.' }
+
 export interface AnswerOptions {
+  /** the controls of the window in front come with the picture */
+  controls?: boolean
   /** the `look` argument of the call */
   look?: unknown
   times?: SettleTimes
@@ -55,7 +61,7 @@ export async function picture(svc: ComputerService, s: Session): Promise<ToolRes
   const st = await svc.input.state()
   const displays = svc.capturer.displays()
   const f = frame(s, was, st, displays)
-  const shot = await svc.capturer.grab(f.display, f.region, { x: st.x, y: st.y }, { key: s.sid, skipSame: true, ...(svc.skydive(s) ? { reuseMs: REUSE_MS } : {}) })
+  const shot = await svc.capturer.grab(f.display, f.region, { x: st.x, y: st.y }, { key: s.sid, skipSame: true, reuseMs: REUSE_MS })
   svc.alive(s)
   svc.looked(s)
   s.seenFg = st.foreground?.hwnd ?? 0
@@ -70,10 +76,30 @@ export async function picture(svc: ComputerService, s: Session): Promise<ToolRes
   return [{ type: 'text', text: note }, image(shot.jpeg)]
 }
 
+/** The controls of the window in front, for an answer that already shows it; nothing where the program does not say or must not be looked into. */
+export async function controlsOf(svc: ComputerService, s: Session, max = 150): Promise<ToolResult['content']> {
+  const st = await svc.input.state()
+  const fg = st.foreground
+  if (!fg || fg.hwnd !== s.seenFg || blockedReason({ exe: fg.exe, title: fg.title, cls: fg.cls }, st.secure)) return []
+  const r = await svc.input.uiTree(fg.hwnd, max, 14, s.sid).catch(() => undefined)
+  s.tree = true
+  return r?.nodes.length ? [{ type: 'text', text: `Controls of "${fg.title}"; @(x, y) is the center in the picture:\n${controlLines(svc.ensureView(s), r.nodes)}${r.truncated ? `\n(cut after ${r.nodes.length})` : ''}` }] : []
+}
+
+/** One line per control: number, type, name, id, middle and size in picture pixels, state. */
+export const controlLines = (v: View, nodes: UiNode[]): string =>
+  nodes
+    .map((n, i) => {
+      const c = toPicture(v, n.x + n.w / 2, n.y + n.h / 2)
+      const bits = [n.password ? 'PASSWORD FIELD' : '', n.enabled ? '' : 'disabled', n.focus ? 'focused' : ''].filter(Boolean)
+      return `${'  '.repeat(Math.min(n.d, 6))}[${i}] ${n.type}${n.name ? ` "${n.name.slice(0, 80)}"` : ''}${n.id ? ` id=${n.id}` : ''} @(${c.x}, ${c.y}) ${Math.round(n.w * v.scale)}x${Math.round(n.h * v.scale)}${bits.length ? ` [${bits.join(', ')}]` : ''}${n.value && !n.password ? ` value="${n.value.replace(/\s+/g, ' ')}"` : ''}`
+    })
+    .join('\n')
+
 /** The answer of an acting tool. Inside a computer_do call it is only words: the call looks once, at its end. */
 export async function answer(svc: ComputerService, s: Session, msg: string, o: AnswerOptions = {}): Promise<ToolResult> {
   if (s.batch) {
-    await svc.settle(s, times(svc, s, STEP), o.pauseMs)
+    if (!s.last) await svc.settle(s, times(svc, s, STEP), o.pauseMs)
     return text(msg)
   }
   const bare = o.plain === undefined ? undefined : text(`${msg}${o.plain}`)
@@ -84,5 +110,6 @@ export async function answer(svc: ComputerService, s: Session, msg: string, o: A
   const shown = await picture(svc, s).catch(() => undefined)
   svc.alive(s)
   if (!shown) return bare ?? text(msg, await svc.afterAction(s, 0))
-  return { content: [{ type: 'text', text: `${msg}\n\n${(shown[0] as { text: string }).text}` }, ...shown.slice(1)] }
+  const list = o.controls ? await controlsOf(svc, s) : []
+  return { content: [{ type: 'text', text: `${msg}\n\n${(shown[0] as { text: string }).text}` }, ...shown.slice(1), ...list] }
 }

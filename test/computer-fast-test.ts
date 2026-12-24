@@ -70,7 +70,7 @@ function rig(mode: PermissionMode = 'auto') {
       }
     } as never,
     capturer,
-    overlay: { active() {}, say() {}, pulse() {}, paused() {}, idle() {}, destroy() {} },
+    overlay: { active() {}, say() {}, paused() {}, idle() {}, destroy() {} },
     host: {
       settings: () => ({ human: 'fast', paste: false, trusted: [] }),
       trust() {},

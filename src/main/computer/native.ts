@@ -55,9 +55,13 @@ class NativeComputer {
   private input?: NativeInput
   private chats?: ComputerChats
   private killed: Array<() => void> = []
+  private esc = false
   private readonly run = new SkydiveRun({
     active: (on) => {
       this.bar.show(on)
+    },
+    esc: (on) => {
+      this.esc = on
       void this.input?.armEsc(on)
     },
     stop: (sid) => {
@@ -66,7 +70,7 @@ class NativeComputer {
       this.chats?.stop(sid)
     }
   })
-  private readonly bar = new SkydiveBar({ stop: () => this.stopSkydive(), calm: () => this.calm() })
+  private readonly bar = new SkydiveBar({ stop: () => this.stopSkydive(), calm: () => this.calm(), hint: () => (this.esc ? '' : tr("Jolty folosește PC-ul · {key} oprește", { key: KILL.label })) })
 
   private level(sid: string): Humanness {
     return this.chats?.skydive(sid) ? 'skydive' : computerPace(loadSettings())
@@ -76,7 +80,7 @@ class NativeComputer {
     return loadSettings().reduceMotion ?? systemPreferences.getAnimationSettings().prefersReducedMotion
   }
 
-  /** Skydive works right now: its shortcut stops it instead of opening the start bar. */
+  /** A model works on the PC right now: Skydive's shortcut stops it instead of opening the start bar. */
   get skydiveOn(): boolean {
     return this.run.on
   }
@@ -123,7 +127,7 @@ class NativeComputer {
     const svc = new ComputerService({
       input,
       capturer: helperCapturer(input, electronCapturer),
-      overlay: new ScreenOverlay(() => tr("Jolty folosește PC-ul · {key} oprește", { key: KILL.label }), {
+      overlay: new ScreenOverlay({
         bar: this.bar,
         run: this.run,
         look: () => ({ ...MARK_LOOKS[loadSettings().theme ?? 'volt'], calm: this.calm() })
@@ -140,7 +144,7 @@ class NativeComputer {
         mode: (sid) => chats().mode(sid),
         enabled: (sid) => chats().enabled(sid),
         askEach: (sid) => chats().askEach(sid),
-        ask: (sid, q) => (this.level(sid) === 'skydive' ? chats().ask(sid, q, (answer) => this.bar.ask(q, answer)).finally(() => this.bar.asked()) : chats().ask(sid, q)),
+        ask: (sid, q) => chats().ask(sid, q, (answer) => this.bar.ask(q, answer)).finally(() => this.bar.asked()),
         notice: (sid, text, level) => chats().notice(sid, text, level),
         clipboard: { readText: () => clipboard.readText(), writeText: (t) => clipboard.writeText(t), hasImage: () => clipboard.has('image/png') },
         self: { pid: process.pid, exe: process.execPath }
@@ -157,7 +161,7 @@ class NativeComputer {
     )
     input.onKill(stop)
     input.onStop(() => this.stopSkydive())
-    if (this.run.on) void input.armEsc(true)
+    if (this.esc) void input.armEsc(true)
     void input.setKillKey(KILL.vk, KILL.mods)
     if (app.isReady()) globalShortcut.register(KILL.accelerator, stop)
     return svc

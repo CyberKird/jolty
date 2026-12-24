@@ -80,6 +80,11 @@ export interface FocusedElement {
   cls: string
   pid: number
   password: boolean
+  /** where it is, in physical pixels, when the program says so */
+  x?: number
+  y?: number
+  w?: number
+  h?: number
 }
 
 /** What the helper is asked to look at: physical pixels of the desktop, remembered under the chat's `key`. */
@@ -184,6 +189,8 @@ export class NativeInput extends EventEmitter implements InputBackend {
   private killKey?: { vk: number; mods: number }
   private stopCb: Array<() => void> = []
   private esc = false
+  /** the helper once ended by itself: from then on it reads the screen the plain way (helper-screen.ts) */
+  private plain = false
   private readonly procs = new ProfileProcesses()
 
   constructor(private dir: () => string) {
@@ -219,7 +226,7 @@ export class NativeInput extends EventEmitter implements InputBackend {
   private async boot(): Promise<void> {
     if (process.platform !== 'win32') throw new Error('Computer control works on Windows only.')
     const exe = await compileHelper(this.dir())
-    const child = spawn(exe, [], { stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true })
+    const child = spawn(exe, this.plain ? ['gdi'] : [], { stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true })
     this.procs.track('computer', child)
     this.child = child
     child.stdout!.setEncoding('utf8')
@@ -229,6 +236,7 @@ export class NativeInput extends EventEmitter implements InputBackend {
       if (this.child !== child) return
       this.child = undefined
       this.starting = undefined
+      this.plain = true
       for (const [id, p] of this.pending) {
         clearTimeout(p.timer)
         p.reject(new Error('The computer helper stopped.'))
@@ -238,6 +246,9 @@ export class NativeInput extends EventEmitter implements InputBackend {
     await this.call('hello', {}, 8000)
     if (this.killKey) await this.call('killkey', this.killKey)
     if (this.esc) await this.call('esc', { on: 1 })
+    // the first picture and the first question about a control cost much more than the next ones: paid now, while the model still thinks
+    void this.call('warm').catch(() => undefined)
+    void this.call('warm', { looks: 1 }).catch(() => undefined)
   }
 
   private onData(chunk: string): void {

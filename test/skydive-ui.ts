@@ -65,7 +65,8 @@ async function bars(theme: string, l: 'ro' | 'de' | 'ar'): Promise<void> {
   await js(w, `localStorage.setItem('jolty:theme','${theme}')`)
   const tag = `${theme}-${l}`
   const look = async (name: string, pic = true): Promise<void> => {
-    await pause(250)
+    // the bar grows into its new size first
+    await pause(500)
     const bad = await spills(w, '.sky-bar')
     const b = w.getBounds()
     check(!bad.length && b.x >= FAR.x && b.x + b.width <= FAR.x + FAR.width, `${tag} ${name}: inside its window ${b.width}x${b.height} ${bad.join('; ')}`)
@@ -81,6 +82,13 @@ async function bars(theme: string, l: 'ro' | 'de' | 'ar'): Promise<void> {
   check(w.getBounds().width === home.width, `${tag}: one width while it works`)
   check(!w.isFocusable() && w.isAlwaysOnTop(), `${tag}: never takes the focus, stays on top`)
   bar.avoid([{ x: home.x + 40, y: home.y + 20 }])
+  if (l !== 'de') {
+    // not a jump: seen on its way, and over soon
+    const ys: number[] = []
+    for (let i = 0; i < 12; i++) ys.push(w.getBounds().y), await pause(16)
+    check(ys.some((y) => y > 40 && y < 880) && ys.every((y, i) => !i || y >= ys[i - 1]), `${tag}: it slides out of the way (${[...new Set(ys)].join(' ')})`)
+    await pause(320)
+  }
   check(w.getBounds().y > 900, `${tag}: out of the way of a click under it`)
   bar.paused(true)
   await look('paused')
@@ -109,13 +117,15 @@ async function bars(theme: string, l: 'ro' | 'de' | 'ar'): Promise<void> {
   bar.ask({ title: LONG, detail: LONG, app: 'notepad' }, () => undefined)
   await look('narrow')
   bar.show(false)
+  if (l !== 'de') check(w.isVisible(), `${tag}: it fades out`)
+  await pause(350)
   check(!w.isVisible(), `${tag}: gone when the work ends`)
   bar.destroy()
 }
 
 async function marks(theme: 'volt' | 'glass' | 'frost'): Promise<void> {
   const bar = new SkydiveBar({ stop() {}, calm: () => false })
-  const o = new ScreenOverlay(() => 'hint', { bar, run: new SkydiveRun({ active() {}, stop() {} }), look: () => ({ ...MARK_LOOKS[theme], calm: theme === 'frost' }) })
+  const o = new ScreenOverlay({ bar, run: new SkydiveRun({ active() {}, stop() {} }), look: () => ({ ...MARK_LOOKS[theme], calm: theme === 'frost' }) })
   o.level('a', true)
   bar.prepare()
   o.active(D)
@@ -130,7 +140,11 @@ async function marks(theme: 'volt' | 'glass' | 'frost'): Promise<void> {
     check(r.every((v) => v >= 15), `${theme} ${kinds[i % 3]} at ${x},${y}: the line stays on the screen (${r.map(Math.round)})`)
   }
   check((await js<number>(w, "document.querySelectorAll('.n b').length")) === 0, `${theme}: text is only ever text`)
-  check((await js<string>(w, "getComputedStyle(document.getElementById('s')).display")) === 'none', `${theme}: the bar speaks instead of the pill`)
+  // nothing lies on the user's screen but what is happening: no frame, no tint, no second line beside the bar
+  await js(w, "document.querySelectorAll('.m').forEach(m=>m.remove())")
+  await pause(1300)
+  check((await js<number>(w, "[...document.body.querySelectorAll('div')].filter(e=>getComputedStyle(e).opacity!=='0'&&e.getBoundingClientRect().width>0).length")) === 0, `${theme}: an empty overlay while the model thinks`)
+  check((await js<number>(w, 'document.getAnimations().length')) === 0, `${theme}: and nothing moves in it`)
   await js(w, "document.querySelectorAll('.m').forEach(m=>m.remove())")
   o.show({ text: LONG, seconds: 15 })
   o.show({ kind: 'circle', at: { x: FAR.x + 420, y: 330, w: 160, h: 44 }, seconds: 15 })
@@ -189,7 +203,7 @@ async function main(): Promise<void> {
       }
     })
   })
-  Object.assign(screen, { getAllDisplays: () => [fake], getDisplayNearestPoint: () => fake, getCursorScreenPoint: () => ({ x: FAR.x + 300, y: 300 }), screenToDipPoint: (p: unknown) => p })
+  Object.assign(screen, { getAllDisplays: () => [fake], getDisplayNearestPoint: () => fake, getCursorScreenPoint: () => ({ x: FAR.x + 300, y: 300 }), screenToDipPoint: (p: unknown) => p, dipToScreenPoint: (p: unknown) => p })
   addLocales({ de, ar, en })
   for (const [t, l] of [['volt', 'ro'], ['glass', 'de'], ['frost', 'ar'], ['frost', 'ro']] as const) await bars(t, l)
   for (const t of ['volt', 'glass', 'frost'] as const) await marks(t)
