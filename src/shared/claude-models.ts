@@ -76,6 +76,12 @@ export function mergeAccountModels(list: ModelOption[], account: AccountModel[],
   return out
 }
 
+/** The model a chat with nothing picked must run on: the default row when the account replaced it with a newer model of its line (Claude Code would start the older one). */
+export function newestDefaultId(models: ModelOption[]): string | undefined {
+  const def = models.find((m) => m.isDefault)
+  return def?.alias ? def.id : undefined
+}
+
 export function parseAccountModels(raw: unknown): AccountModel[] {
   const data = (raw as { data?: unknown })?.data
   return Array.isArray(data) ? (data as AccountModel[]).filter((m) => m && typeof m.id === 'string') : []

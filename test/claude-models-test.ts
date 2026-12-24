@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { modelScore } from '../src/shared/scores'
-import { mergeAccountModels, newestOpus, parseAccountModels } from '../src/shared/claude-models'
+import { mergeAccountModels, newestDefaultId, newestOpus, parseAccountModels } from '../src/shared/claude-models'
 
 const eff = { low: { supported: true }, medium: { supported: true }, high: { supported: true }, xhigh: { supported: true }, max: { supported: true } }
 const account = parseAccountModels({
@@ -99,4 +99,19 @@ test('hard jobs follow the newest Opus, the lead account first, with no version 
   assert.equal(newestOpus(list)?.label, 'Opus 12')
   assert.equal(newestOpus([m('a', 'opus', 'Opus'), m('a', 'claude-opus-5-6', 'claude-opus-5-6')], 'a')?.model, 'claude-opus-5-6')
   assert.equal(newestOpus([m('a', 'claude-sonnet-20', 'Sonnet 20')], 'a'), undefined)
+})
+
+test('a newer Opus on the account takes over the default row, so a chat with nothing picked runs on it', () => {
+  const withNew = parseAccountModels({
+    data: [...account, { id: 'claude-opus-5-6', display_name: 'Claude Opus 5.6', created_at: '2026-12-21T00:00:00Z', line: 'opus', capabilities: { effort: eff } }]
+  })
+  const out = mergeAccountModels(sdk(), withNew, Date.parse('2026-12-24T00:00:00Z'))
+  assert.equal(out[0].label, 'Opus 5.6')
+  assert.equal(out[0].id, 'claude-opus-5-6')
+  assert.equal(out[0].isDefault, true)
+  assert.equal(out[0].alias, 'opus')
+  assert.equal(newestDefaultId(out), 'claude-opus-5-6')
+  // Claude Code's own default is already the newest: nothing to override
+  assert.equal(newestDefaultId(mergeAccountModels(sdk(), account, NOW)), undefined)
+  assert.equal(newestDefaultId(sdk()), undefined)
 })

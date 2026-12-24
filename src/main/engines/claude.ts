@@ -57,7 +57,7 @@ import type { EngineDriver, EngineHost, EngineSession, OneShotOpts } from './typ
 import { tr } from '@shared/i18n'
 import { extraWindows, withIdleSession } from '@shared/limits'
 import type { LimitHint } from '@shared/limit-stop'
-import { mergeAccountModels, parseAccountModels, type AccountModel } from '@shared/claude-models'
+import { mergeAccountModels, newestDefaultId, parseAccountModels, type AccountModel } from '@shared/claude-models'
 import { SIDE_READ_ONLY } from '../side-chat'
 import { askRule, DISMISSED, NOBODY_WATCHING, parseQuestions } from '../ask-user'
 import { startsOwnTurn } from './auto-turn'
@@ -250,7 +250,7 @@ function oauthCreds(profile: Profile): { accessToken: string; subscriptionType?:
 }
 
 /** The models this account can use, as the account itself lists them; empty when it cannot be read. */
-async function accountModels(profile: Profile): Promise<AccountModel[]> {
+async function readAccountModels(profile: Profile): Promise<AccountModel[]> {
   const creds = oauthCreds(profile)
   if (!creds) return []
   try {
@@ -263,6 +263,34 @@ async function accountModels(profile: Profile): Promise<AccountModel[]> {
     return []
   }
 }
+
+/** last list each account gave, kept on disk: an expiring token, a 429 or a dropped connection must not bring back the older models Claude Code knows */
+const ACCOUNT_MODELS_FILE = 'account-models.json'
+function rememberedAccountModels(): Record<string, AccountModel[]> {
+  try {
+    const raw = JSON.parse(fs.readFileSync(path.join(dataDir(), ACCOUNT_MODELS_FILE), 'utf8')) as Record<string, unknown>
+    return Object.fromEntries(Object.entries(raw).map(([id, list]) => [id, parseAccountModels({ data: list })]))
+  } catch {
+    return {}
+  }
+}
+
+/** The account's list, or the last one it gave when it cannot be read now; `live` says which. */
+async function accountModels(profile: Profile): Promise<{ models: AccountModel[]; live: boolean }> {
+  const read = await readAccountModels(profile)
+  const all = rememberedAccountModels()
+  if (!read.length) return { models: all[profile.id] ?? [], live: false }
+  try {
+    all[profile.id] = read.map(({ id, display_name, created_at, line, capabilities }) => ({ id, display_name, created_at, line, capabilities }))
+    fs.writeFileSync(path.join(dataDir(), ACCOUNT_MODELS_FILE), JSON.stringify(all))
+  } catch {
+    // a read-only data folder only loses the fallback
+  }
+  return { models: read, live: true }
+}
+
+/** per profile: the model a chat with nothing picked runs on, when the account has a newer one of the default line than Claude Code's own default */
+const newestDefault = new Map<string, string>()
 
 /** Who the profile's login is: its account and organisation, as Claude Code's own profile call reports them. */
 export async function claudeAccount(profile: Profile): Promise<{ accountUuid?: string; email?: string; orgUuid?: string } | undefined> {
@@ -471,7 +499,8 @@ class ClaudeSession implements EngineSession {
     this.named = {}
     const options: Options = {
       ...baseOptions(this.profile, engineDir(this.meta), this.meta.model),
-      model: this.meta.model || undefined,
+      // nothing picked: the newest model of the default line, not the older one this Claude Code release defaults to
+      model: this.meta.model || (this.profile.auth === 'subscription' ? newestDefault.get(this.profile.id) : undefined) || undefined,
       // third-party endpoints only get what their provider documents (see thinking.ts)
       ...(this.profile.auth === 'endpoint' ? endpointThinking(this.meta.effort, this.profile) : this.meta.effort ? { effort: this.meta.effort as EffortLevel } : {}),
       // newer models omit thinking text by default; a summary lets the reasoning row open onto something
@@ -1179,7 +1208,7 @@ function openLoginWindow(profileId: string, exe: string, args: string[], env: Re
 }
 
 export class ClaudeDriver implements EngineDriver {
-  private modelCache = new Map<string, { at: number; models: ModelOption[] }>()
+  private modelCache = new Map<string, { at: number; models: ModelOption[]; keep: number }>()
 
   async connectors(profile: Profile, cwd: string): Promise<ConnectorInfo[]> {
     return claudeConnectors(profile, cwd)
@@ -1294,7 +1323,7 @@ export class ClaudeDriver implements EngineDriver {
       )
     }
     const cached = this.modelCache.get(profile.id)
-    if (cached && Date.now() - cached.at < 10 * 60 * 1000) return cached.models
+    if (cached && Date.now() - cached.at < cached.keep) return cached.models
     const list = await withProbe(profile, (q) => q.supportedModels())
     // aliases ("sonnet") come labelled "Sonnet"; the version the alias points to today is in the description
     const versioned = (m: (typeof list)[number]): string | undefined => /^([A-Z][a-z]+ \d+(?:\.\d+)?) ·/.exec(m.description || '')?.[1]
@@ -1312,8 +1341,13 @@ export class ClaudeDriver implements EngineDriver {
     if (twin) twin.isDefault = true
     // the account's own list knows models newer than this Claude Code (a failed read leaves the list as Claude Code gave it)
     const named = twin ? mapped.filter((m) => m !== alias) : mapped
-    const models = profile.auth === 'subscription' ? mergeAccountModels(named, await accountModels(profile)) : named
-    this.modelCache.set(profile.id, { at: Date.now(), models })
+    const account = profile.auth === 'subscription' ? await accountModels(profile) : { models: [], live: true }
+    const models: ModelOption[] = account.models.length ? mergeAccountModels(named, account.models) : named
+    const def = newestDefaultId(models)
+    if (def) newestDefault.set(profile.id, def)
+    else newestDefault.delete(profile.id)
+    // a list read live holds for 10 minutes; without it the account is asked again soon
+    this.modelCache.set(profile.id, { at: Date.now(), models, keep: account.live ? 10 * 60 * 1000 : 30 * 1000 })
     return models
   }
 
