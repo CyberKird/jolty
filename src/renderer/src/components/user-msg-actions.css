@@ -172,7 +172,7 @@ html.remote .umsg-acts .cp {
 @media (max-width: 310px) {
   html.remote .umsg-acts .cp {
     min-width: 0;
-    width: 38px;
+    width: 36px;
   }
 }
 html.remote .msg-user.umsg-edit {

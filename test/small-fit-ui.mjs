@@ -147,6 +147,13 @@ try {
     await pause(400)
   }
 
+  // a tap on the conversation already open brings it back from behind the drawer
+  if (await phone.evaluate(() => document.querySelector('.app').classList.contains('no-sidebar'))) await phone.locator('.titlebar-btn').first().click()
+  await pause(500)
+  await phone.locator('.session-item.active').first().click({ position: { x: 14, y: 12 } })
+  await pause(500)
+  check(await phone.evaluate(() => document.querySelector('.app').classList.contains('no-sidebar')), 'phone: a tap on the conversation already open closes the drawer')
+
   // a backup that has run once, in a folder of this test
   const store = path.join(data, 'storage')
   fs.mkdirSync(store)
@@ -196,6 +203,22 @@ try {
     }
     await send({ type: 'permissionResolved', sessionId: 's1', requestId: 'r1' })
     await send({ type: 'status', sessionId: 's1', status: 'idle' })
+
+    // the strips and cards on the box lie over the chat in Glass and Frost: each has a fill that hides the lines under it
+    if (t !== 'volt') {
+      const thin = await win.evaluate(() => {
+        const wrap = document.querySelector('.composer-wrap')
+        return ['tasks', 'compact-strip', 'costly', 'composer-notice', 'verification-strip', 'council-strip'].filter((c) => {
+          const el = wrap.insertBefore(document.createElement('div'), wrap.firstChild)
+          el.className = c
+          const m = /rgba?\(([^)]+)\)/.exec(getComputedStyle(el).backgroundColor)
+          el.remove()
+          const p = m[1].split(',')
+          return p.length > 3 && Number(p[3]) < 0.85
+        })
+      })
+      check(thin.length === 0, `${t}: nothing on the message box lets the chat show through its words ${thin.join(', ')}`)
+    }
 
     // ---- 3. the backup card
     await win.evaluate(() => localStorage.setItem('jolty.settingsTab', 'account'))

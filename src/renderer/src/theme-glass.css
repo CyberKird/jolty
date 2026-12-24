@@ -349,9 +349,9 @@ html:is([data-theme='glass'], [data-theme='frost']) .main:has(> .messages) > .co
   background: var(--glass-sheen), var(--glass-bar-fill);
   backdrop-filter: var(--glass-lens-bar);
 }
-/* the task strip floats over the chat too: a dense pane (no second blur to redraw while text streams under it), so the lines
+/* the strips and cards on the message box float over the chat too: a dense pane (no second blur to redraw while text streams under it), so the lines
    scrolling behind it do not show through its text */
-html:is([data-theme='glass'], [data-theme='frost']) .main:has(> .messages) > .composer-wrap :is(.tasks, .compact-strip) {
+html:is([data-theme='glass'], [data-theme='frost']) .main:has(> .messages) > .composer-wrap :is(.tasks, .compact-strip, .costly, .composer-notice, .verification-strip) {
   /* the dense fill twice: one layer still let the text behind ghost through the open list */
   background: var(--glass-sheen), linear-gradient(var(--glass-bar-solid), var(--glass-bar-solid)), var(--glass-bar-solid);
 }
