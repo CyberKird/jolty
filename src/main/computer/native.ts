@@ -1,6 +1,6 @@
 // Computer use as the app runs it: the helper process, the screen overlay and the service are built on first use,
 // the kill key is registered, and the chat side (permission asks, notices, mode of a chat) comes in through bind().
-import { clipboard, globalShortcut, app } from 'electron'
+import { clipboard, globalShortcut, app, systemPreferences } from 'electron'
 import path from 'path'
 import type { PermissionDecision, PermissionMode } from '@shared/types'
 import { tr } from '@shared/i18n'
@@ -8,8 +8,12 @@ import { dataDir, loadSettings, saveSettings } from '../store'
 import { electronCapturer } from './capture'
 import { helperCapturer } from './capture-helper'
 import { NativeInput, type InputBackend } from './helper'
+import type { Humanness } from './human'
 import { ScreenOverlay } from './overlay'
+import { MARK_LOOKS } from './overlay-marks'
 import { ComputerService, type AskInput } from './service'
+import { SkydiveBar } from './skydive-bar'
+import { SkydiveRun } from './skydive-run'
 
 /** Ctrl+Alt+Esc: caught by the helper's keyboard hook (works while another program has focus) and, as a second way, by Electron. */
 const KILL = { vk: 0x1b, mods: 3, accelerator: 'Control+Alt+Escape', label: 'Ctrl+Alt+Esc' }
@@ -18,7 +22,12 @@ export interface ComputerChats {
   mode(sid: string): PermissionMode | undefined
   enabled(sid: string): boolean
   askEach(sid: string): boolean
-  ask(sid: string, q: AskInput): Promise<PermissionDecision>
+  /** `also` gets a way to answer the card from elsewhere (the Skydive bar) */
+  ask(sid: string, q: AskInput, also?: (answer: (d: PermissionDecision) => void) => void): Promise<PermissionDecision>
+  /** the chat was started from the Skydive bar: it works on that level whatever Settings says */
+  skydive(sid: string): boolean
+  /** ends the turn, as Stop in the chat does */
+  stop(sid: string): void
   notice(sid: string, text: string, level: 'info' | 'warn' | 'error'): void
   /** the kill key was pressed: the toggle goes off in every chat that had it on; `using`: the chats that were at the PC */
   killed(using: string[]): void
@@ -46,6 +55,46 @@ class NativeComputer {
   private input?: NativeInput
   private chats?: ComputerChats
   private killed: Array<() => void> = []
+  private readonly run = new SkydiveRun({
+    active: (on) => {
+      this.bar.show(on)
+      void this.input?.armEsc(on)
+    },
+    stop: (sid) => {
+      // the hands stop now, the rest of the turn right after
+      this.interrupt(sid)
+      this.chats?.stop(sid)
+    }
+  })
+  private readonly bar = new SkydiveBar({ stop: () => this.stopSkydive(), calm: () => this.calm() })
+
+  private level(sid: string): Humanness {
+    return this.chats?.skydive(sid) ? 'skydive' : (loadSettings().computerHuman ?? 'max')
+  }
+
+  private calm(): boolean {
+    return loadSettings().reduceMotion ?? systemPreferences.getAnimationSettings().prefersReducedMotion
+  }
+
+  /** Skydive works right now: its shortcut stops it instead of opening the start bar. */
+  get skydiveOn(): boolean {
+    return this.run.on
+  }
+
+  stopSkydive(): void {
+    this.run.stopAll()
+  }
+
+  /** The start bar opens: what the work will need is made ready while the user types. */
+  prepareSkydive(): void {
+    this.bar.prepare()
+    void this.service().input.start().catch(() => undefined)
+  }
+
+  /** A task was handed over from the start bar: Stop is there before the first action. */
+  skydiveStarted(sid: string): void {
+    this.run.started(sid)
+  }
 
   /** Something else that drives the PC (the phone's screen) stops with the kill key too. */
   onKill(cb: () => void): void {
@@ -74,11 +123,15 @@ class NativeComputer {
     const svc = new ComputerService({
       input,
       capturer: helperCapturer(input, electronCapturer),
-      overlay: new ScreenOverlay(() => tr("Jolty folosește PC-ul · {key} oprește", { key: KILL.label })),
+      overlay: new ScreenOverlay(() => tr("Jolty folosește PC-ul · {key} oprește", { key: KILL.label }), {
+        bar: this.bar,
+        run: this.run,
+        look: () => ({ ...MARK_LOOKS[loadSettings().theme ?? 'volt'], calm: this.calm() })
+      }),
       host: {
-        settings: () => {
+        settings: (sid) => {
           const s = loadSettings()
-          return { human: s.computerHuman ?? 'max', paste: s.computerPaste === true, trusted: s.computerTrusted ?? [] }
+          return { human: this.level(sid), paste: s.computerPaste === true, trusted: s.computerTrusted ?? [] }
         },
         trust: (key) => {
           const have = loadSettings().computerTrusted ?? []
@@ -87,7 +140,7 @@ class NativeComputer {
         mode: (sid) => chats().mode(sid),
         enabled: (sid) => chats().enabled(sid),
         askEach: (sid) => chats().askEach(sid),
-        ask: (sid, q) => chats().ask(sid, q),
+        ask: (sid, q) => (this.level(sid) === 'skydive' ? chats().ask(sid, q, (answer) => this.bar.ask(q, answer)).finally(() => this.bar.asked()) : chats().ask(sid, q)),
         notice: (sid, text, level) => chats().notice(sid, text, level),
         clipboard: { readText: () => clipboard.readText(), writeText: (t) => clipboard.writeText(t), hasImage: () => clipboard.has('image/png') },
         self: { pid: process.pid, exe: process.execPath }
@@ -95,11 +148,16 @@ class NativeComputer {
     })
     this.svc = svc
     const stop = killSwitch(
-      () => this.killed.forEach((cb) => cb()),
+      () => {
+        this.run.clear()
+        this.killed.forEach((cb) => cb())
+      },
       svc,
       (using) => this.chats?.killed(using)
     )
     input.onKill(stop)
+    input.onStop(() => this.stopSkydive())
+    if (this.run.on) void input.armEsc(true)
     void input.setKillKey(KILL.vk, KILL.mods)
     if (app.isReady()) globalShortcut.register(KILL.accelerator, stop)
     return svc
@@ -121,13 +179,15 @@ class NativeComputer {
     this.svc?.newTurn(sid)
   }
 
-  /** The turn of the chat ended: the mouse and keyboard are free for another chat. */
+  /** The turn of the chat ended: the Skydive bar is done with it, and the mouse and keyboard are free for another chat. */
   turnEnded(sid: string): void {
+    this.run.ended(sid)
     this.svc?.turnEnded(sid)
   }
 
   /** The chat is gone or the toggle is off: forget what it saw. */
   release(sid: string): void {
+    this.run.ended(sid)
     this.svc?.release(sid)
   }
 
@@ -141,6 +201,8 @@ class NativeComputer {
   }
 
   async stop(): Promise<void> {
+    this.run.clear()
+    this.bar.destroy()
     if (!this.svc) return
     globalShortcut.unregister(KILL.accelerator)
     this.svc.overlay.destroy()

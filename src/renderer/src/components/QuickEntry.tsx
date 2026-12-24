@@ -1,14 +1,19 @@
 import { ArrowUp } from 'lucide-react'
 import { Spin } from './Spin'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { opensAuto, type Profile } from '@shared/types'
+import { hasJoltyComputer, opensAuto, type Profile } from '@shared/types'
 import { tr } from '@shared/i18n'
 import { api, basename, errMsg, useStore } from '../store'
 import { LiveWords, useLiveText } from '../live-text'
+import { usePttSetting } from '../dictation'
 import { VoiceButton } from './VoiceButton'
 import './quick.css'
+import './skydive.css'
 
-/** The quick entry box (main/quick.ts): type or dictate, Enter starts a new chat, Esc puts it away. */
+/**
+ * The quick entry box (main/quick.ts): type or dictate, Enter starts a new chat, Esc puts it away. Opened by the Skydive shortcut, the
+ * chat it starts works on the PC at once, in the background.
+ */
 export function QuickEntry() {
   const [text, setText] = useState('')
   const [profiles, setProfiles] = useState<Profile[]>([])
@@ -19,6 +24,8 @@ export function QuickEntry() {
   const [auto, setAuto] = useState(false)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
+  const [sky, setSky] = useState(false)
+  const ptt = usePttSetting()
   const toast = useStore((s) => s.toasts.at(-1))
   const ta = useRef<HTMLTextAreaElement>(null)
 
@@ -38,8 +45,9 @@ export function QuickEntry() {
   useEffect(() => {
     document.documentElement.classList.add('quick')
     void load()
-    const off = api.background.onQuickShown(() => {
+    const off = api.background.onQuickShown((mode) => {
       setError('')
+      setSky(mode === 'skydive')
       void load()
       requestAnimationFrame(() => ta.current?.focus())
     })
@@ -47,15 +55,20 @@ export function QuickEntry() {
     return off
   }, [load])
 
+  // an engine without computer control is not offered for Skydive; the choice for ordinary chats stays as it was
+  const able = sky ? profiles.filter((p) => hasJoltyComputer(p.engine)) : profiles
+  const account = able.some((p) => p.id === profileId) ? profileId : (able[0]?.id ?? '')
+
   const submit = async (): Promise<void> => {
     // Enter while dictating ends it and sends once the final words are in
     if (sending || live.hold() || !text.trim()) return
+    if (sky && !account) return setError(tr("Niciunul dintre conturile tale nu poate controla PC-ul. Adaugă unul Claude Code sau Codex."))
     if (!profileId) return setError(tr("Adaugă întâi un cont în Jolty."))
     if (!cwd && !auto) return setError(tr("Deschide Jolty și alege întâi folderul proiectului."))
     setSending(true)
     setError('')
     try {
-      await api.background.quickSubmit({ text, profileId, cwd })
+      await api.background.quickSubmit({ text, profileId: sky ? account : profileId, cwd, skydive: sky })
       setText('')
       // the folder was for this chat; the next opening picks again
       setCwd('')
@@ -70,7 +83,7 @@ export function QuickEntry() {
 
   return (
     <div
-      className="quick-box"
+      className={`quick-box${sky ? ' skydive' : ''}`}
       onKeyDown={(e) => {
         // Esc while dictating only drops the recording (VoiceButton)
         if (e.key === 'Escape' && !document.querySelector('.voice.rec')) void api.background.quickClose()
@@ -80,22 +93,23 @@ export function QuickEntry() {
         <svg className="bolt" width={5} height={16} viewBox="0 0 205 740" aria-hidden>
           <polygon points="52,0 170,0 118,300 205,284 56,740 84,408 0,426" />
         </svg>
-        <select className="quick-pick" value={profileId} onChange={(e) => setProfileId(e.target.value)} aria-label={tr("Profil")}>
-          {profiles.map((p) => (
+        {sky && <span className="quick-tag">Skydive</span>}
+        <select className="quick-pick" value={account} onChange={(e) => setProfileId(e.target.value)} aria-label={tr("Profil")}>
+          {able.map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}
             </option>
           ))}
         </select>
-        <select className="quick-pick" value={cwd} onChange={(e) => setCwd(e.target.value)} aria-label={tr("Proiect")} title={cwd || (auto ? tr("Modelul alege sau creează proiectul în folderul Jolty") : tr("Proiect"))}>
+        {!sky && <select className="quick-pick" value={cwd} onChange={(e) => setCwd(e.target.value)} aria-label={tr("Proiect")} title={cwd || (auto ? tr("Modelul alege sau creează proiectul în folderul Jolty") : tr("Proiect"))}>
           {auto && <option value="">{tr("Proiect automat")}</option>}
           {projects.map((d) => (
             <option key={d} value={d}>
               {basename(d)}
             </option>
           ))}
-        </select>
-        <span className="quick-keys">{tr("Enter trimite · Esc închide")}</span>
+        </select>}
+        <span className="quick-keys">{sky ? tr("Enter pornește · Esc închide") : tr("Enter trimite · Esc închide")}</span>
       </div>
       <div className="live-field">
         <textarea
@@ -103,7 +117,7 @@ export function QuickEntry() {
           value={text}
           className={live.view ? 'dictating' : undefined}
           rows={2}
-          placeholder={tr("Ce construim azi?")}
+          placeholder={sky ? tr("Ce să fac pe PC-ul tău?") : tr("Ce construim azi?")}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -115,11 +129,11 @@ export function QuickEntry() {
         {live.view && <LiveWords text={text} view={live.view} field={ta} />}
       </div>
       <div className="quick-bar">
-        <VoiceButton target={live.target} />
+        <VoiceButton target={live.target} field={ta} ptt={sky && ptt} />
         <span className={`quick-note ${error || toast?.error ? 'error' : ''}`} role="status">
           {error || toast?.text}
         </span>
-        <button className="btn primary send-btn" onClick={() => void submit()} disabled={!text.trim() || sending} title={tr("Conversație nouă (Enter)")} aria-label={tr("Conversație nouă")}>
+        <button className="btn primary send-btn" onClick={() => void submit()} disabled={!text.trim() || sending} title={sky ? tr("Pornește Skydive (Enter)") : tr("Conversație nouă (Enter)")} aria-label={sky ? tr("Pornește Skydive (Enter)") : tr("Conversație nouă")}>
           {sending ? <Spin size={15} /> : <ArrowUp size={17} />}
         </button>
       </div>

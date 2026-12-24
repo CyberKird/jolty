@@ -51,6 +51,10 @@ try {
   if (location.hash === '#quick') {
     const { QuickEntry } = await import('./components/QuickEntry')
     createRoot(document.getElementById('root')!, opts).render(<QuickEntry />)
+  } else if (location.hash === '#skydive') {
+    // the bar over the screen while Skydive works (main/computer/skydive-bar.ts)
+    const { SkydiveBar } = await import('./components/SkydiveBar')
+    createRoot(document.getElementById('root')!, opts).render(<SkydiveBar />)
   } else {
     const { App } = await import('./App')
     createRoot(document.getElementById('root')!, opts).render(<App />)

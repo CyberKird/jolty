@@ -51,7 +51,7 @@ const BOOT_SHELL =
 /** the dictionary chunks of the interface languages (named like "de-AbCd1234.js"): a phone keeps only its own */
 const LOCALE_CHUNK = /^(ar|de|en|es|fr|hi|id|it|ja|ko|pt-BR)-[\w-]{8}\.js$/
 /** what a phone never runs: the 3D character, its physics, the desktop's quick entry box, and the old font format */
-const NOT_ON_PHONE = /^(Rig3D|ragdoll|Mascot|QuickEntry)-|\.woff$/
+const NOT_ON_PHONE = /^(Rig3D|ragdoll|Mascot|QuickEntry|SkydiveBar)-|\.woff$/
 /** the modules a phone always runs, as the build's manifest names them */
 const PHONE_ROOTS = ['src/App.tsx', 'src/remote/boot.ts', 'src/remote/phone.ts', 'src/remote/link.ts', 'src/remote/keystore.ts']
 

@@ -8,6 +8,7 @@ import type { WinInfo } from './helper'
 import { appLabel, blockedReason } from './policy'
 import { ACT_TOOLS } from './tools-act'
 import { batchTool } from './tools-batch'
+import { CONFIRM, SHOW_TOOL } from './skydive'
 import { image, num, obj, str, text, UserError, type ToolDef } from './result'
 import type { ComputerService, Session } from './service'
 
@@ -184,6 +185,15 @@ export const TOOLS: ToolDef[] = [
         await svc.sleep(100)
         opened = (await svc.input.windows()).find((w) => !before.has(w.hwnd))
       }
+      // a "open" step of Skydive's computer_do: the next steps are meant for the window it brings up
+      for (let i = 0; s.batch && opened && i < 20; i++) {
+        svc.alive(s)
+        if ((await svc.input.state()).foreground?.hwnd === opened.hwnd) {
+          s.seenFg = opened.hwnd
+          break
+        }
+        await svc.sleep(100)
+      }
       return answer(
         svc,
         s,
@@ -265,4 +275,13 @@ export const TOOLS: ToolDef[] = [
   ...ACT_TOOLS
 ]
 TOOLS.push(batchTool(TOOLS))
+
+/** The same tools with what only Skydive has: the drawing one, `confirm` on what can send or delete, two more kinds of step. */
+const withConfirm = (t: ToolDef): ToolDef => {
+  if (!['computer_click', 'computer_key', 'computer_type'].includes(t.name)) return t
+  const schema = t.inputSchema as { properties: Record<string, unknown> }
+  return { ...t, inputSchema: { ...schema, properties: { ...schema.properties, ...CONFIRM } } }
+}
+const quick = [...TOOLS.filter((t) => t.name !== 'computer_do').map(withConfirm), SHOW_TOOL]
+export const SKY_TOOLS: ToolDef[] = [...quick, batchTool(quick, true)]
 

@@ -1,0 +1,181 @@
+/* The Skydive bar: a transparent window over the desktop, exactly as big as the bar in it (SkydiveBar.tsx). It lies on any
+   program, so it is solid in every theme. */
+html.skydive,
+html.skydive body,
+html.skydive[data-theme] body {
+  background: transparent;
+}
+html.skydive[data-theme] body::before,
+html.skydive[data-theme] body::after {
+  display: none;
+}
+.sky-bar {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: max-content;
+  padding: 7px 7px 7px 14px;
+  border: 1px solid var(--volt-line);
+  background: rgba(6, 7, 9, 0.97);
+  color: var(--white);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+  user-select: none;
+}
+html[dir='rtl'] .sky-bar {
+  padding: 7px 14px 7px 7px;
+}
+html[data-theme='glass'] .sky-bar {
+  border-radius: 16px;
+  background: rgba(22, 20, 40, 0.97);
+}
+html[data-theme='frost'] .sky-bar {
+  border-radius: 16px;
+  background: rgba(244, 246, 252, 0.98);
+  box-shadow: 0 3px 10px rgba(30, 36, 70, 0.3);
+}
+.sky-bar.paused,
+.sky-bar.ask {
+  border-color: var(--warning);
+}
+.sky-bar.danger {
+  border-color: var(--critical);
+}
+.sky-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.sky-bolt {
+  flex: none;
+  fill: var(--volt);
+  animation: sky-pulse 1.4s ease-in-out infinite;
+}
+.sky-bar.paused .sky-bolt,
+.sky-bar.ask .sky-bolt {
+  fill: var(--warning);
+  animation: none;
+}
+@keyframes sky-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+/* one width while it works, so the bar does not jump with every step */
+.sky-text {
+  flex: 1 1 280px;
+  width: 280px;
+  min-width: 0;
+  overflow: hidden;
+  font: 600 14px/1.35 var(--label);
+}
+.sky-text > span {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  animation: sky-in 0.18s var(--ease);
+}
+.sky-bar:is(.ask, .confirm) .sky-text {
+  flex-basis: 360px;
+  width: 360px;
+}
+.sky-bar:is(.ask, .confirm) .sky-text > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@keyframes sky-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+.sky-stop {
+  flex: none;
+}
+.sky-stop:hover {
+  border-color: var(--critical);
+  background: var(--critical);
+  color: #fff;
+}
+.sky-detail {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  width: 0;
+  min-width: calc(100% - 7px);
+  margin: 0;
+  overflow: hidden;
+  color: var(--grey);
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.sky-acts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.sky-acts .btn {
+  max-width: 100%;
+}
+.sky-app > span {
+  overflow: hidden;
+  max-width: 220px;
+  text-overflow: ellipsis;
+}
+.sky-count {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+}
+.sky-count svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+.sky-count circle {
+  fill: none;
+  stroke: var(--line-2);
+  stroke-width: 2.5;
+}
+.sky-count .left {
+  stroke: var(--volt);
+}
+.sky-count .left.run {
+  transition: stroke-dashoffset 0.2s linear;
+}
+.sky-bar.danger .sky-count .left {
+  stroke: var(--critical);
+}
+.sky-count b {
+  font: 700 13px var(--code);
+}
+html.skydive.reduce-motion :is(.sky-bolt, .sky-text > span) {
+  animation: none;
+}
+
+/* the start box (quick entry) opened for Skydive */
+.quick-box.skydive {
+  border-color: var(--volt-line);
+}
+.quick-tag {
+  color: var(--volt);
+  font: 700 12px var(--label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+html[data-theme='frost'] .quick-tag {
+  color: var(--white);
+}

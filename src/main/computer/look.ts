@@ -4,6 +4,7 @@ import { displayOfRect, toPicture, type DisplayInfo, type View } from './geometr
 import type { HelperState, Rect, SettleTimes, WinInfo } from './helper'
 import { image, text, type ToolResult } from './result'
 import type { ComputerService, Session } from './service'
+import { REUSE_MS, SKY } from './skydive'
 
 /** After one action: a program gets 0.2 s at least, 0.7 s to show any reaction, 1.5 s to come to rest. */
 const ACT: SettleTimes = { minMs: 200, quietMs: 100, hopeMs: 700, maxMs: 1500 }
@@ -11,6 +12,9 @@ const ACT: SettleTimes = { minMs: 200, quietMs: 100, hopeMs: 700, maxMs: 1500 }
 const STEP: SettleTimes = { minMs: 120, quietMs: 70, hopeMs: 300, maxMs: 1000 }
 /** A window that was opened or brought forward. */
 export const OPENED: SettleTimes = { minMs: 250, quietMs: 200, hopeMs: 900, maxMs: 3000 }
+
+/** Skydive's own times for the same three moments. */
+const times = (svc: ComputerService, s: Session, t: SettleTimes): SettleTimes => (!svc.skydive(s) ? t : t === STEP ? SKY.step : t === OPENED ? SKY.opened : SKY.act)
 
 export const LOOK = { look: { type: 'boolean', description: 'Default true: the answer comes with a picture of the screen once it is still, so no computer_screenshot is needed. false: words only.' } }
 
@@ -51,7 +55,7 @@ export async function picture(svc: ComputerService, s: Session): Promise<ToolRes
   const st = await svc.input.state()
   const displays = svc.capturer.displays()
   const f = frame(s, was, st, displays)
-  const shot = await svc.capturer.grab(f.display, f.region, { x: st.x, y: st.y }, { key: s.sid, skipSame: true })
+  const shot = await svc.capturer.grab(f.display, f.region, { x: st.x, y: st.y }, { key: s.sid, skipSame: true, ...(svc.skydive(s) ? { reuseMs: REUSE_MS } : {}) })
   svc.alive(s)
   svc.looked(s)
   s.seenFg = st.foreground?.hwnd ?? 0
@@ -69,12 +73,12 @@ export async function picture(svc: ComputerService, s: Session): Promise<ToolRes
 /** The answer of an acting tool. Inside a computer_do call it is only words: the call looks once, at its end. */
 export async function answer(svc: ComputerService, s: Session, msg: string, o: AnswerOptions = {}): Promise<ToolResult> {
   if (s.batch) {
-    await svc.settle(s, STEP, o.pauseMs)
+    await svc.settle(s, times(svc, s, STEP), o.pauseMs)
     return text(msg)
   }
   const bare = o.plain === undefined ? undefined : text(`${msg}${o.plain}`)
   if (o.look === false || !svc.sees(s)) return bare ?? text(msg, await svc.afterAction(s, o.pauseMs))
-  await svc.settle(s, o.times ?? ACT, o.pauseMs)
+  await svc.settle(s, times(svc, s, o.times ?? ACT), o.pauseMs)
   svc.alive(s)
   // the action is done: a picture that fails must not make it look undone
   const shown = await picture(svc, s).catch(() => undefined)

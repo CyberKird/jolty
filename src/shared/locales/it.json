@@ -2451,5 +2451,22 @@
  "Folderul copiilor seifului Obsidian": "Cartella delle copie del vault di Obsidian",
  "Da": "Sì",
  "Nu": "No",
- "niciunul": "nessuno"
+ "niciunul": "nessuno",
+ "Pornește…": "Avvio…",
+ "Trimit mesajul din {app}": "Invio del messaggio da {app}",
+ "Trimit mesajul": "Invio del messaggio",
+ "Șterg definitiv în {app}": "Eliminazione definitiva in {app}",
+ "Șterg definitiv": "Eliminazione definitiva",
+ "{key} e deja cealaltă scurtătură Jolty. Alege altă combinație.": "{key} è già l'altra scorciatoia di Jolty. Scegli un'altra combinazione.",
+ "Niciunul dintre conturile tale nu poate controla PC-ul. Adaugă unul Claude Code sau Codex.": "Nessuno dei tuoi account può controllare il PC. Aggiungine uno Claude Code o Codex.",
+ "Enter pornește · Esc închide": "Invio avvia · Esc chiude",
+ "Ce să fac pe PC-ul tău?": "Cosa faccio sul tuo PC?",
+ "Pornește Skydive (Enter)": "Avvia Skydive (Invio)",
+ "Oprește Skydive (Esc de două ori, sau scurtătura cu care l-ai pornit)": "Ferma Skydive (Esc due volte, o la scorciatoia con cui l'hai avviato)",
+ "Fără să mai aștepți numărătoarea": "Senza aspettare il conto alla rovescia",
+ "Șterge acum": "Elimina ora",
+ "Lucrează cât de repede se poate: cursorul sare direct la țintă, textul intră dintr-odată, mai mulți pași merg într-o singură cerere. Îți scrie și îți arată pe ecran ce face. Îl oprești cu Stop de pe ecran, cu Esc de două ori sau cu scurtătura lui. Când recunoaște că un pas trimite un mesaj sau șterge definitiv, vezi întâi o numărătoare de câteva secunde și poți renunța.": "Lavora il più velocemente possibile: il cursore salta dritto al bersaglio, il testo entra tutto insieme, più passaggi vanno in una sola richiesta. Scrive e indica sullo schermo cosa sta facendo. Lo fermi con Stop sullo schermo, con Esc due volte o con la sua scorciatoia. Quando riconosce che un passaggio invia un messaggio o elimina definitivamente, vedi prima un conto alla rovescia di pochi secondi e puoi annullare.",
+ "Scurtătura Skydive": "Scorciatoia Skydive",
+ "Oriunde ai fi: spui sau scrii ce vrei, Enter pornește lucrul pe PC. Apăsată din nou cât lucrează, îl oprește.": "Ovunque tu sia: di' o scrivi cosa vuoi, Invio avvia il lavoro sul PC. Premuta di nuovo mentre lavora, lo ferma.",
+ "Oprește Skydive cât lucrează": "Ferma Skydive mentre lavora"
 }

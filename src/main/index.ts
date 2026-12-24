@@ -147,6 +147,7 @@ function send(e: ChatEvent): void {
   // what support needs from a failed turn: that it failed and why, never what was said
   if (e.type === 'status' && e.status === 'error') diag.log('engine', e.error || 'turn failed')
   background.track(e)
+  if (e.type === 'status' && e.status !== 'running') nativeComputer.turnEnded(e.sessionId)
   remote.broadcast('jolty:event', e)
   if (!win || win.isDestroyed()) return
   win.webContents.send('jolty:event', e)
@@ -315,6 +316,7 @@ async function applySettings(patch: unknown): Promise<AppSettings> {
   if (patch && typeof patch === 'object' && ('keepInBackground' in patch || 'startWithWindows' in patch)) background.apply(patch as never)
   if (patch && typeof patch === 'object' && ('theme' in patch || 'glassClear' in patch)) void applyWindowGlass()
   if (patch && typeof patch === 'object' && 'uiScale' in patch) applyZoom()
+  if (patch && typeof patch === 'object' && 'computerHuman' in patch) quick.refreshSkydiveKey()
   send({ type: 'settingsChanged' })
   return saved
 }
@@ -328,6 +330,15 @@ function bindModelAccess(): void {
         // registered with Windows first: a combination another program holds is refused and the old one stays
         if (patch.quickKey === undefined) quick.setKey(DEFAULT_QUICK_KEY)
         else quick.setKey(patch.quickKey)
+        send({ type: 'settingsChanged' })
+        return store.loadSettings()
+      }
+      if ('skydiveKey' in patch) {
+        // undefined goes back to "with the level": saved first, then registered like any change of the level
+        if (patch.skydiveKey === undefined) {
+          store.saveSettings({ skydiveKey: undefined })
+          quick.refreshSkydiveKey()
+        } else quick.setKey(patch.skydiveKey, 'skydive')
         send({ type: 'settingsChanged' })
         return store.loadSettings()
       }
@@ -878,16 +889,22 @@ if (!app.requestSingleInstanceLock()) {
       store.loadSettings().autoUpdate !== false
     )
     care.start(__JOLTY_VERSION__, () => ['downloading', 'ready'].includes(updater.current().state), app.isPackaged && !process.env.JOLTY_TEST)
-    background.init({ window: () => win, focus: (sessionId) => send({ type: 'focus', open: sessionId }), quickEntry: quick.open, quickKeyBusy: quick.keyBusy }, icon)
+    background.init({ window: () => win, focus: (sessionId) => send({ type: 'focus', open: sessionId }), quickEntry: () => quick.open(), quickKeyBusy: quick.keyBusy, skydiveKeyBusy: quick.skydiveKeyBusy }, icon)
     quick.init({
-      start: async ({ profileId, cwd, text }) => {
+      skydive: {
+        prepare: () => nativeComputer.prepareSkydive(),
+        on: () => nativeComputer.skydiveOn,
+        stop: () => nativeComputer.stopSkydive(),
+        started: (id) => nativeComputer.skydiveStarted(id)
+      },
+      start: async ({ profileId, cwd, text, skydive }) => {
         const st = store.loadSettings()
         const last = st.lastModels?.[profileId]
         const engine = store.loadProfiles().find((p) => p.id === profileId)?.engine
         // nobody is asked here: the level chosen for this model, else the last one used
         const effort = (engine && last?.model ? st.modelEfforts?.[effortKey(engine, last.model)] : undefined) ?? last?.effort
         // the new chat's defaults (renderer ModelPicker DEFAULT_MODE), on the model this profile used last
-        const meta = await jolty.startSession({ profileId, cwd, autoProject: !cwd, model: last?.model, effort: effort || undefined, permissionMode: 'autoEdit' })
+        const meta = await jolty.startSession({ profileId, cwd, autoProject: !cwd, model: last?.model, effort: effort || undefined, permissionMode: 'autoEdit', skydive })
         // no folder chosen for this one chat does not forget the last one chosen, unless new chats open on that
         store.saveSettings({ lastProfileId: profileId, ...(cwd || !opensAuto(st) ? { lastCwd: cwd } : {}) })
         send({ type: 'meta', sessionId: meta.id, meta })

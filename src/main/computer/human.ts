@@ -1,6 +1,6 @@
 // How a person moves a mouse and types, as pure functions: every one takes an RNG, so a seeded run is
 // reproducible in tests. Nothing here touches the machine; plan.ts turns these into timed input events.
-export type Humanness = 'max' | 'normal' | 'fast'
+export type Humanness = 'max' | 'normal' | 'fast' | 'skydive'
 export type Rng = () => number
 
 /** A small seedable generator (mulberry32). */
@@ -36,11 +36,15 @@ export interface PathPoint extends Pt {
   t: number
 }
 
+/** The levels with no human extras: Fast is a quick smooth move, Skydive has no move at all, the pointer is simply there. */
+export const brisk = (mode: Humanness): boolean => mode === 'fast' || mode === 'skydive'
+
 /** Pace of everything: Max looks like a person, Fast is a quick smooth move with no extras. */
-const PACE: Record<Humanness, number> = { max: 1, normal: 0.6, fast: 0.2 }
+const PACE: Record<Humanness, number> = { max: 1, normal: 0.6, fast: 0.2, skydive: 0 }
 
 /** Fitts's law: time to hit a target of `width` px at `distance` px. */
 export function fittsMs(distance: number, width: number, mode: Humanness, r: Rng): number {
+  if (mode === 'skydive') return 1
   const w = Math.max(width, 4)
   const base = 100 + 120 * Math.log2(distance / w + 1)
   const t = base * PACE[mode] * Math.exp(0.1 * gauss(r))
@@ -129,6 +133,7 @@ export function mousePath(from: Pt, to: Pt, o: PathOptions): PathPoint[] {
   const b = { x: Math.round(to.x), y: Math.round(to.y) }
   const d = Math.hypot(b.x - a.x, b.y - a.y)
   if (d < 1) return [{ ...a, t: 0 }]
+  if (o.mode === 'skydive') return [{ ...a, t: 0 }, { ...b, t: 1 }]
   const r = o.rng
   const total = fittsMs(d, o.width ?? 24, o.mode, r)
   let pts: PathPoint[]
@@ -167,7 +172,7 @@ export function mousePath(from: Pt, to: Pt, o: PathOptions): PathPoint[] {
  * Without a size the spread is about a pixel; with one it grows with the target but stays well inside it.
  */
 export function clickOffset(r: Rng, mode: Humanness, w?: number, h?: number): Pt {
-  if (mode === 'fast') return { x: 0, y: 0 }
+  if (brisk(mode)) return { x: 0, y: 0 }
   const size = w && h ? Math.min(w, h) : 0
   const sigma = size ? clamp(size / 10, 0.6, 4) : 1
   const lim = size ? Math.max(0.5, size * 0.3) : 2
@@ -176,13 +181,15 @@ export function clickOffset(r: Rng, mode: Humanness, w?: number, h?: number): Pt
 
 /** The pause of someone looking at a screen before they act. */
 export function readingPauseMs(mode: Humanness, r: Rng): number {
-  if (mode === 'fast') return 0
+  if (brisk(mode)) return 0
   return clamp(lognormal(r, mode === 'max' ? 520 : 200, 0.4), 80, 1400)
 }
 
 /** Timings of one click: dwell before it, how long the button stays down, and the gap between clicks of a double click. */
 export function clickTimes(mode: Humanness, r: Rng): { dwell: number; hold: number; gap: number } {
   if (mode === 'fast') return { dwell: 10, hold: 30, gap: 60 }
+  // the button stays down for longer than one frame at 60 Hz: a program that looks once per frame still sees it
+  if (mode === 'skydive') return { dwell: 6, hold: 20, gap: 45 }
   const k = mode === 'max' ? 1 : 0.6
   return { dwell: between(r, 40, 160) * k, hold: between(r, 50, 110) * k, gap: between(r, 80, 140) * k }
 }
@@ -226,12 +233,12 @@ export function typeSteps(text: string, o: TypeOptions): TypeStep[] {
   const r = o.rng
   const chars = [...text.replace(/\r\n?/g, '\n')]
   const median = o.mode === 'max' ? 105 : o.mode === 'normal' ? 55 : 6
-  const sigma = o.mode === 'fast' ? 0.2 : 0.35
+  const sigma = brisk(o.mode) ? 0.2 : 0.35
   const out: TypeStep[] = []
   let burst = 0
   const delayFor = (prev: string | undefined, ch: string): number => {
     let d = lognormal(r, median, sigma)
-    if (o.mode === 'fast') return d
+    if (brisk(o.mode)) return d
     if (prev && NEXT.has((prev + ch).toLowerCase())) d *= 0.7
     if (prev === ch) d *= 0.85
     if (ch !== ch.toLowerCase()) d += between(r, 15, 40)
@@ -247,14 +254,14 @@ export function typeSteps(text: string, o: TypeOptions): TypeStep[] {
   const gap = (prev: string | undefined, before: string | undefined, ch: string): number => {
     // the pause belongs to the boundary: after a comma, a full stop or a line break
     let d = delayFor(prev, ch)
-    if (o.mode === 'fast') return d
+    if (brisk(o.mode)) return d
     const k = o.mode === 'max' ? 1 : 0.5
     if (prev === ',' || prev === ';' || prev === ':') d += between(r, 70, 240) * k
     if (prev === ' ' && before && /[.!?]/.test(before)) d += between(r, 220, 650) * k
     if (prev === '\n') d += between(r, 150, 480) * k
     return d
   }
-  const hold = (): number => (o.mode === 'fast' ? 5 : clamp(lognormal(r, o.mode === 'max' ? 70 : 50, 0.3), 30, 140))
+  const hold = (): number => (brisk(o.mode) ? 5 : clamp(lognormal(r, o.mode === 'max' ? 70 : 50, 0.3), 30, 140))
   for (let i = 0; i < chars.length; i++) {
     const ch = chars[i]
     const prev = chars[i - 1]
@@ -279,6 +286,7 @@ export function typeSteps(text: string, o: TypeOptions): TypeStep[] {
 /** Notches for a scroll of `n` wheel clicks: quick at first, then slowing a little, like a flick of the finger. */
 export function scrollGaps(n: number, mode: Humanness, r: Rng): number[] {
   const gaps: number[] = []
+  if (mode === 'skydive') return Array.from({ length: n }, (_, i) => (i ? 3 : 0))
   const base = mode === 'fast' ? 8 : mode === 'normal' ? 22 : 34
   for (let i = 0; i < n; i++) {
     const slow = mode === 'fast' ? 1 : 1 + (n > 1 ? (i / (n - 1)) * 2.2 : 0)

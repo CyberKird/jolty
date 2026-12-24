@@ -1,4 +1,5 @@
 // Types shared by the main process, the preload bridge and the renderer.
+import type { SkydiveAct, SkydiveState } from './skydive'
 import type { CompactEvent } from './compaction'
 import type { TurnOutcome } from './inbox'
 import type { LimitStop, LimitTarget } from './limit-stop'
@@ -205,6 +206,8 @@ export interface SessionMeta {
   computerFromLead?: boolean
   /** the user switched the Computer button of this started session off: its lead cannot give it back */
   computerRefused?: boolean
+  /** started from the Skydive bar: its computer use works on that level whatever Settings says */
+  skydive?: boolean
   /** the lead session that started this one with start_session */
   parentId?: string
   /** a git worktree of the project made for this session: `root` is the repository, `base` the commit it was cut from */
@@ -622,8 +625,8 @@ export interface AppSettings {
   browserMode?: BrowserMode
   /** page actions of a model in the browser: ask every time, once per site (default), or never */
   siteTrust?: SiteTrust
-  /** how human the mouse and keyboard of computer use look: max (default), normal or fast */
-  computerHuman?: 'max' | 'normal' | 'fast'
+  /** how human the mouse and keyboard of computer use look: max (default), normal, fast, or skydive (no human pace at all, with its own bar and marks on screen) */
+  computerHuman?: 'max' | 'normal' | 'fast' | 'skydive'
   /** long text may go in through the clipboard instead of being typed key by key; off unless true */
   computerPaste?: boolean
   /** programs the user allowed for good (exe names, lower case) */
@@ -650,6 +653,8 @@ export interface AppSettings {
   startWithWindows?: boolean
   /** global shortcut of the quick entry window (Electron accelerator); '' turns it off, unset is Ctrl+Alt+Space */
   quickKey?: string
+  /** global shortcut that starts and stops Skydive; '' turns it off, unset is Ctrl+Alt+Shift+Space while the level is Skydive and off otherwise */
+  skydiveKey?: string
   /** what Enter in the quick entry does: open the new chat in the main window (default) or start it in the background with a notification */
   quickOpens?: 'window' | 'background'
 }
@@ -719,6 +724,8 @@ export interface StartSessionInput {
   browser?: boolean
   /** computer use from the first message (see SessionMeta.computer) */
   computer?: boolean
+  /** see SessionMeta.skydive; switches the computer on for this chat only, new chats do not take it over */
+  skydive?: boolean
   temporary?: boolean
   /** see SessionMeta.sideOf */
   sideOf?: string
@@ -1145,10 +1152,17 @@ export interface JoltyApi {
     /** saves and registers a new quick entry shortcut ('' turns it off); rejects with the reason when it cannot be used */
     setQuickKey(key: string): Promise<BackgroundState>
     /** the quick entry window only: starts a new chat with this text */
-    quickSubmit(input: { text: string; profileId: string; cwd: string }): Promise<void>
+    quickSubmit(input: { text: string; profileId: string; cwd: string; skydive?: boolean }): Promise<void>
     quickClose(): Promise<void>
     /** the quick entry window was shown again: clear and focus the box */
-    onQuickShown(cb: () => void): () => void
+    onQuickShown(cb: (mode: 'chat' | 'skydive') => void): () => void
+    /** like setQuickKey, for the shortcut that starts and stops Skydive */
+    setSkydiveKey(key: string): Promise<BackgroundState>
+    /** the Skydive bar's own window only */
+    skydiveState(): Promise<SkydiveState | undefined>
+    skydiveAct(act: SkydiveAct): Promise<void>
+    skydiveSize(width: number, height: number): Promise<void>
+    onSkydive(cb: (s: SkydiveState) => void): () => void
   }
   /** pictures, files and links of every conversation, for the Library page */
   /** what takes space and the cleanup of what has no reason to stay (main/housekeeping.ts); at the PC only */
@@ -1211,5 +1225,7 @@ export interface BackgroundState {
   quickKey: string
   /** the shortcut could not be registered (another program has it) */
   quickKeyBusy: boolean
+  skydiveKey: string
+  skydiveKeyBusy: boolean
   quickOpens: 'window' | 'background'
 }

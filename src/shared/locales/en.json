@@ -2452,5 +2452,22 @@
  "Folderul copiilor seifului Obsidian": "Folder for the Obsidian vault copies",
  "Da": "Yes",
  "Nu": "No",
- "niciunul": "none"
+ "niciunul": "none",
+ "Pornește…": "Starting…",
+ "Trimit mesajul din {app}": "Sending the message from {app}",
+ "Trimit mesajul": "Sending the message",
+ "Șterg definitiv în {app}": "Deleting for good in {app}",
+ "Șterg definitiv": "Deleting for good",
+ "{key} e deja cealaltă scurtătură Jolty. Alege altă combinație.": "{key} is already Jolty's other shortcut. Choose another combination.",
+ "Niciunul dintre conturile tale nu poate controla PC-ul. Adaugă unul Claude Code sau Codex.": "None of your accounts can control the PC. Add a Claude Code or Codex one.",
+ "Enter pornește · Esc închide": "Enter starts · Esc closes",
+ "Ce să fac pe PC-ul tău?": "What should I do on your PC?",
+ "Pornește Skydive (Enter)": "Start Skydive (Enter)",
+ "Oprește Skydive (Esc de două ori, sau scurtătura cu care l-ai pornit)": "Stop Skydive (Esc twice, or the shortcut you started it with)",
+ "Fără să mai aștepți numărătoarea": "Without waiting for the countdown",
+ "Șterge acum": "Delete now",
+ "Lucrează cât de repede se poate: cursorul sare direct la țintă, textul intră dintr-odată, mai mulți pași merg într-o singură cerere. Îți scrie și îți arată pe ecran ce face. Îl oprești cu Stop de pe ecran, cu Esc de două ori sau cu scurtătura lui. Când recunoaște că un pas trimite un mesaj sau șterge definitiv, vezi întâi o numărătoare de câteva secunde și poți renunța.": "Works as fast as it can: the cursor jumps straight to the target, text goes in all at once, and several steps go in one request. It writes and points on the screen to show what it is doing. Stop it with Stop on the screen, with Esc twice or with its shortcut. When it recognizes that a step sends a message or deletes for good, you first see a countdown of a few seconds and can cancel.",
+ "Scurtătura Skydive": "Skydive shortcut",
+ "Oriunde ai fi: spui sau scrii ce vrei, Enter pornește lucrul pe PC. Apăsată din nou cât lucrează, îl oprește.": "Wherever you are: say or type what you want, Enter starts the work on the PC. Pressed again while it works, it stops it.",
+ "Oprește Skydive cât lucrează": "Stop Skydive while it works"
 }

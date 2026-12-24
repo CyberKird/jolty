@@ -10,7 +10,9 @@ export const COMPUTER_READ_TOOLS = [
   'computer_ui_tree',
   'computer_wait',
   'computer_mouse_move',
-  'computer_scroll'
+  'computer_scroll',
+  // Skydive only: draws for the user, touches nothing
+  'computer_show'
 ]
 
 /** Acting on the PC: free per application after the first yes (the server asks), and one by one for what reaches past an application. */

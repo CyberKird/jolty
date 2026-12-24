@@ -23,7 +23,7 @@ export function helperCapturer(input: Pick<NativeInput, 'grab' | 'mark' | 'settl
       const view = viewOf(display, reg, grabScale(reg, region !== undefined && !o.key))
       const shown = cursor && contains(reg, cursor) ? { x: (cursor.x - reg.x) * view.scale, y: (cursor.y - reg.y) * view.scale, size: arrowSize(view.scale) } : undefined
       const g = await input
-        .grab({ x: reg.x, y: reg.y, w: reg.w, h: reg.h, key: o.key ?? '' }, { ow: Math.max(1, view.width), oh: Math.max(1, view.height), quality: QUALITY, skipSame: o.skipSame, maxBlackPct: BLACK_PCT, cursor: shown })
+        .grab({ x: reg.x, y: reg.y, w: reg.w, h: reg.h, key: o.key ?? '' }, { ow: Math.max(1, view.width), oh: Math.max(1, view.height), quality: QUALITY, skipSame: o.skipSame, reuseMs: o.reuseMs, maxBlackPct: BLACK_PCT, cursor: shown })
         .catch(() => undefined)
       const c = g?.changed
       const changed = c && c.w !== undefined ? { x: c.x as number, y: c.y as number, w: c.w, h: c.h as number } : undefined
@@ -31,7 +31,7 @@ export function helperCapturer(input: Pick<NativeInput, 'grab' | 'mark' | 'settl
       if (!g?.jpeg) return fallback.grab(display, region, cursor, o)
       return { jpeg: Buffer.from(g.jpeg, 'base64'), view, changed }
     },
-    mark: (key, r) => input.mark({ x: r.x, y: r.y, w: r.w, h: r.h, key }),
+    mark: (key, r, reuseMs) => input.mark({ x: r.x, y: r.y, w: r.w, h: r.h, key }, reuseMs),
     settle: (key, r, t) => input.settle({ x: r.x, y: r.y, w: r.w, h: r.h, key }, t),
     spot: (key, r) => input.spot({ x: r.x, y: r.y, w: r.w, h: r.h, key })
   }

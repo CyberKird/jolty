@@ -1,3 +1,4 @@
+import type { SkydiveState } from './skydive'
 import type { ChatEvent, JoltyApi } from './types'
 
 /** Sends a call to the main process (Electron IPC in the app, a WebSocket in the phone page) and returns what it answers. */
@@ -242,7 +243,12 @@ export function createApi(call: Call, listen: Listen, filePath: (file: File) => 
       setQuickKey: (key) => call('background:setQuickKey', key),
       quickSubmit: (input) => call('quick:submit', input),
       quickClose: () => call('quick:close'),
-      onQuickShown: (cb) => listen('quick:shown', () => cb())
+      onQuickShown: (cb) => listen('quick:shown', (mode) => cb(mode === 'skydive' ? 'skydive' : 'chat')),
+      setSkydiveKey: (key) => call('background:setSkydiveKey', key),
+      skydiveState: () => call('skydive:state'),
+      skydiveAct: (act) => call('skydive:act', act),
+      skydiveSize: (w, h) => call('skydive:size', w, h),
+      onSkydive: (cb) => listen('skydive:changed', (s) => cb(s as SkydiveState))
     },
     disk: {
       report: () => call('disk:report'),

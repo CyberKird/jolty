@@ -110,6 +110,8 @@ export interface SettleTimes {
   /** how long to hope for a first change */
   hopeMs: number
   maxMs: number
+  /** the rest between two looks; 35 when left out */
+  pollMs?: number
 }
 
 /** What the service needs from the machine. The real one is NativeInput; tests bring a fake. */
@@ -136,6 +138,9 @@ export interface InputBackend {
   setKillKey(vk: number, mods: number): Promise<void>
   /** the kill chord was pressed on the keyboard */
   onKill(cb: () => void): void
+  /** while on, Esc pressed twice on the keyboard ends the plan being played and calls onStop; the program in front gets those Escs as always */
+  armEsc?(on: boolean): Promise<void>
+  onStop?(cb: () => void): void
 }
 
 export const csc = (): string => path.join(process.env.WINDIR || 'C:\\Windows', 'Microsoft.NET', 'Framework64', 'v4.0.30319', 'csc.exe')
@@ -177,6 +182,8 @@ export class NativeInput extends EventEmitter implements InputBackend {
   private buf = ''
   private killCb: Array<() => void> = []
   private killKey?: { vk: number; mods: number }
+  private stopCb: Array<() => void> = []
+  private esc = false
   private readonly procs = new ProfileProcesses()
 
   constructor(private dir: () => string) {
@@ -189,6 +196,16 @@ export class NativeInput extends EventEmitter implements InputBackend {
 
   onKill(cb: () => void): void {
     this.killCb.push(cb)
+  }
+
+  onStop(cb: () => void): void {
+    this.stopCb.push(cb)
+  }
+
+  async armEsc(on: boolean): Promise<void> {
+    if (this.esc === on) return
+    this.esc = on
+    if (this.child) await this.call('esc', { on: on ? 1 : 0 }, 3000).catch(() => undefined)
   }
 
   start(): Promise<void> {
@@ -220,6 +237,7 @@ export class NativeInput extends EventEmitter implements InputBackend {
     })
     await this.call('hello', {}, 8000)
     if (this.killKey) await this.call('killkey', this.killKey)
+    if (this.esc) await this.call('esc', { on: 1 })
   }
 
   private onData(chunk: string): void {
@@ -237,6 +255,10 @@ export class NativeInput extends EventEmitter implements InputBackend {
       }
       if (msg.event === 'kill') {
         for (const cb of this.killCb) cb()
+        continue
+      }
+      if (msg.event === 'stop') {
+        for (const cb of this.stopCb) cb()
         continue
       }
       const p = this.pending.get(msg.id as number)
@@ -342,15 +364,15 @@ export class NativeInput extends EventEmitter implements InputBackend {
   }
 
   // ------------------------------------------------------------------ looking (its own thread in the helper)
-  async grab(at: LookAt, o: { ow: number; oh: number; quality: number; skipSame?: boolean; maxBlackPct?: number; cursor?: { x: number; y: number; size: number } }): Promise<Grabbed> {
+  async grab(at: LookAt, o: { ow: number; oh: number; quality: number; skipSame?: boolean; reuseMs?: number; maxBlackPct?: number; cursor?: { x: number; y: number; size: number } }): Promise<Grabbed> {
     await this.ready()
     const { cursor, ...rest } = o
     return (await this.call('grab', { ...at, ...rest, skipSame: o.skipSame ? 1 : 0, ...(cursor ? { cursorX: cursor.x, cursorY: cursor.y, cursorSize: cursor.size } : {}) }, 8000)) as never
   }
 
-  async mark(at: LookAt): Promise<void> {
+  async mark(at: LookAt, reuseMs = 0): Promise<void> {
     await this.ready()
-    await this.call('mark', { ...at }, 4000)
+    await this.call('mark', { ...at, reuseMs }, 4000)
   }
 
   async settle(at: LookAt, t: SettleTimes): Promise<Settled> {

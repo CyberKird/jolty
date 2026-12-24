@@ -1,17 +1,21 @@
 // Quick entry, like Claude Desktop's: a global shortcut opens a small box over whatever the user is doing,
 // Enter starts a new chat (in the main window, or in the background with a notification), Esc closes it.
+// The Skydive shortcut opens the same box for a task on the PC: Enter starts a chat with computer control on, in the background, and
+// the same shortcut stops it while it works.
 // Works while the main window is hidden in the tray. The PC-control kill key (computer/native.ts) is left alone.
 import { BrowserWindow, globalShortcut, ipcMain, Notification, screen, type IpcMainInvokeEvent } from 'electron'
 import fs from 'fs'
 import path from 'path'
 import type { BackgroundState, SessionMeta } from '@shared/types'
-import { parseHotkey, quickKeyOf } from '@shared/background'
+import { parseHotkey, quickKeyOf, skydiveKeyOf } from '@shared/background'
 import { tr } from '@shared/i18n'
 import { autoProjectOn } from './projects'
 import * as store from './store'
 
 export interface QuickHost {
-  start(input: { profileId: string; cwd: string; text: string }): Promise<SessionMeta>
+  start(input: { profileId: string; cwd: string; text: string; skydive: boolean }): Promise<SessionMeta>
+  /** computer control at the quickest level: ready it, whether it works right now, stop it, a task was handed over */
+  skydive: { prepare(): void; on(): boolean; stop(): void; started(sessionId: string): void }
   reveal(): void
   focus(sessionId?: string): void
   isMain(e: IpcMainInvokeEvent): boolean
@@ -22,8 +26,11 @@ const WIDTH = 640
 const HEIGHT = 200
 let host: QuickHost
 let win: BrowserWindow | undefined
-let registered = ''
-let busy = false
+type Mode = 'chat' | 'skydive'
+/** the accelerators that work now ('' for none), and whether another program holds the saved one */
+const keys: Record<Mode, string> = { chat: '', skydive: '' }
+const taken: Record<Mode, boolean> = { chat: false, skydive: false }
+let mode: Mode = 'chat'
 
 const HOTKEY_ERRORS: Record<string, () => string> = {
   'two-keys': () => tr("Scurtătura are o singură tastă pe lângă Ctrl, Alt, Shift sau Win."),
@@ -65,7 +72,9 @@ function create(): BrowserWindow {
 }
 
 /** Shows the box on the display the mouse is on, a third of the way down, and focuses it. */
-export function open(): void {
+export function open(as: Mode = 'chat'): void {
+  mode = as
+  if (as === 'skydive') host.skydive.prepare()
   win ??= create()
   const area = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea
   win.setBounds({ x: Math.round(area.x + (area.width - WIDTH) / 2), y: Math.round(area.y + area.height * 0.28), width: WIDTH, height: HEIGHT })
@@ -73,51 +82,66 @@ export function open(): void {
   const show = (): void => {
     w.show()
     w.focus()
-    w.webContents.send('quick:shown')
+    w.webContents.send('quick:shown', mode)
   }
   if (w.webContents.isLoading()) w.webContents.once('did-finish-load', show)
   else show()
 }
 
-const toggle = (): void => (win?.isVisible() ? win.hide() : open())
+function toggle(as: Mode): void {
+  if (as === 'skydive' && host.skydive.on()) return host.skydive.stop()
+  // the other shortcut turns an open box into its own kind
+  if (win?.isVisible() && mode === as) win.hide()
+  else open(as)
+}
 
 /** Registers the saved shortcut; false when another program already holds it. */
-function register(key: string): boolean {
-  if (registered) globalShortcut.unregister(registered)
-  registered = ''
+function register(as: Mode, key: string): boolean {
+  if (keys[as]) globalShortcut.unregister(keys[as])
+  keys[as] = ''
   if (!key) return true
+  if (key === keys[as === 'chat' ? 'skydive' : 'chat']) return false
   try {
-    if (!globalShortcut.register(key, toggle)) return false
+    if (!globalShortcut.register(key, () => toggle(as))) return false
   } catch {
     return false
   }
-  registered = key
+  keys[as] = key
   return true
 }
 
-export const keyBusy = (): boolean => busy
+export const keyBusy = (): boolean => taken.chat
+export const skydiveKeyBusy = (): boolean => taken.skydive
 
-/** Checks, registers and saves the shortcut ('' or nothing turns it off); throws the reason when it cannot be used. */
-export function setKey(input: unknown): void {
+/** The level changed in Settings: Skydive's own shortcut comes and goes with it, unless one was chosen. */
+export function refreshSkydiveKey(): void {
+  const want = skydiveKeyOf(store.loadSettings())
+  if (want !== keys.skydive || taken.skydive) taken.skydive = !register('skydive', want)
+}
+
+/** Checks, registers and saves a shortcut ('' or nothing turns it off); throws the reason when it cannot be used. */
+export function setKey(input: unknown, as: Mode = 'chat'): void {
   let key = ''
   if (typeof input === 'string' && input.trim()) {
     const parsed = parseHotkey(input)
     if ('error' in parsed) throw new Error(HOTKEY_ERRORS[parsed.error]())
     key = parsed.key
   }
-  const previous = registered
-  if (!register(key)) {
+  if (key && key === keys[as === 'chat' ? 'skydive' : 'chat']) throw new Error(tr("{key} e deja cealaltă scurtătură Jolty. Alege altă combinație.", { key }))
+  const previous = keys[as]
+  if (!register(as, key)) {
     // the old one keeps working: a taken combination never leaves the user without a shortcut
-    register(previous)
+    register(as, previous)
     throw new Error(tr("{key} e folosită deja de alt program. Alege altă combinație.", { key }))
   }
-  busy = false
-  store.saveSettings({ quickKey: key })
+  taken[as] = false
+  store.saveSettings(as === 'chat' ? { quickKey: key } : { skydiveKey: key })
 }
 
 export function init(h: QuickHost): void {
   host = h
-  busy = !register(quickKeyOf(store.loadSettings()))
+  taken.chat = !register('chat', quickKeyOf(store.loadSettings()))
+  taken.skydive = !register('skydive', skydiveKeyOf(store.loadSettings()))
   const fromQuick = (e: IpcMainInvokeEvent): boolean => Boolean(win && !win.isDestroyed() && e.sender === win.webContents)
 
   ipcMain.handle('background:state', (e) => {
@@ -129,18 +153,30 @@ export function init(h: QuickHost): void {
     setKey(input)
     return host.state()
   })
+  ipcMain.handle('background:setSkydiveKey', (e, input: unknown) => {
+    if (!host.isMain(e)) throw new Error('not allowed')
+    setKey(input, 'skydive')
+    return host.state()
+  })
   ipcMain.handle('quick:close', (e) => {
     if (fromQuick(e)) win?.hide()
   })
   ipcMain.handle('quick:submit', async (e, input: unknown) => {
     if (!fromQuick(e)) throw new Error('not allowed')
-    const { text, profileId, cwd } = (input || {}) as Record<string, unknown>
+    const { text, profileId, cwd, skydive } = (input || {}) as Record<string, unknown>
     if (typeof text !== 'string' || !text.trim() || text.length > 100_000) throw new Error(tr("Scrie ce vrei să facă."))
     if (typeof profileId !== 'string' || !store.loadProfiles().some((p) => p.id === profileId)) throw new Error(tr("Profilul nu mai există."))
     // an empty folder is the "automatic project" choice
     const auto = cwd === '' && autoProjectOn()
     if (typeof cwd !== 'string' || (!auto && (!fs.existsSync(cwd) || !fs.statSync(cwd).isDirectory()))) throw new Error(tr("Folderul proiectului nu există: {cwd}", { cwd: String(cwd) }))
-    const meta = await host.start({ profileId, cwd, text })
+    // away first: the model must find the window the user was in, not this box
+    if (skydive === true) win?.hide()
+    const meta = await host.start({ profileId, cwd, text, skydive: skydive === true }).catch((err) => {
+      if (skydive === true) win?.show()
+      throw err
+    })
+    // it works on the screen the user looks at: Jolty's own window stays out of the way, the Skydive bar shows what happens
+    if (skydive === true) return host.skydive.started(meta.id)
     win?.hide()
     if ((store.loadSettings().quickOpens ?? 'window') === 'window') {
       host.reveal()
@@ -157,7 +193,6 @@ export function init(h: QuickHost): void {
 }
 
 export function stop(): void {
-  if (registered) globalShortcut.unregister(registered)
-  registered = ''
+  for (const as of ['chat', 'skydive'] as const) register(as, '')
   win?.destroy()
 }

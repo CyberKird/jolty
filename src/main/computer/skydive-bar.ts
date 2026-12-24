@@ -1,0 +1,188 @@
+// The small bar Skydive shows while it works: what it is doing, Stop, the approval of a program and the countdown before something is
+// sent or deleted. It takes clicks but never the focus (the window the model works in stays in front), is left out of the model's
+// pictures, and moves to another edge when the pointer has to land under it. A model's click on it is refused like on any Jolty window.
+import { BrowserWindow, ipcMain, screen, type IpcMainInvokeEvent } from 'electron'
+import path from 'path'
+import type { PermissionDecision } from '@shared/types'
+import type { SkydiveAct, SkydiveState } from '@shared/skydive'
+import { tr } from '@shared/i18n'
+import type { DisplayInfo } from './geometry'
+import type { LastCall } from './overlay'
+import type { AskInput } from './service'
+import { freeSpot, type Pt2 } from './skydive-place'
+
+const ACTS: SkydiveAct[] = ['stop', 'go', 'cancel', 'allow', 'allowSession', 'deny']
+const clampSize = (v: unknown, lo: number, hi: number): number => Math.min(hi, Math.max(lo, Math.ceil(Number(v) || 0)))
+
+export class SkydiveBar {
+  private win?: BrowserWindow
+  private on = false
+  private state: SkydiveState = { phase: 'run', text: '', calm: false }
+  private size = { width: 320, height: 60 }
+  private spot = 0
+  private display?: number
+  private confirming?: { said?: boolean }
+  private answer?: (d: PermissionDecision) => void
+  private bound = false
+
+  // made while the app's modules load: nothing is read or opened before the first use
+  constructor(private readonly o: { stop(): void; calm(): boolean }) {}
+
+  private bind(): void {
+    if (this.bound) return
+    this.bound = true
+    const mine = (e: IpcMainInvokeEvent): boolean => Boolean(this.win && !this.win.isDestroyed() && e.sender === this.win.webContents)
+    ipcMain.handle('skydive:state', (e) => (mine(e) ? this.state : undefined))
+    ipcMain.handle('skydive:size', (e, w: unknown, h: unknown) => {
+      if (!mine(e)) return
+      this.size = { width: clampSize(w, 120, 720), height: clampSize(h, 36, 260) }
+      this.place()
+    })
+    ipcMain.handle('skydive:act', (e, act: unknown) => {
+      if (mine(e) && ACTS.includes(act as SkydiveAct)) this.act(act as SkydiveAct)
+    })
+  }
+
+  private act(a: SkydiveAct): void {
+    if (a === 'stop') this.o.stop()
+    else if (a === 'go' || a === 'cancel') {
+      if (this.confirming) this.confirming.said = a === 'go'
+    } else this.answer?.(a)
+  }
+
+  private window(): BrowserWindow {
+    if (this.win && !this.win.isDestroyed()) return this.win
+    this.bind()
+    const w = new BrowserWindow({
+      ...this.size,
+      show: false,
+      frame: false,
+      transparent: true,
+      focusable: false,
+      skipTaskbar: true,
+      hasShadow: false,
+      resizable: false,
+      movable: false,
+      alwaysOnTop: true,
+      type: 'toolbar',
+      title: 'Skydive',
+      backgroundColor: '#00000000',
+      webPreferences: { preload: path.join(__dirname, '../preload/index.js'), contextIsolation: true, nodeIntegration: false, sandbox: true }
+    })
+    w.setAlwaysOnTop(true, 'screen-saver')
+    w.setContentProtection(true)
+    w.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+    w.webContents.on('will-navigate', (e) => e.preventDefault())
+    w.on('page-title-updated', (e) => e.preventDefault())
+    w.on('closed', () => (this.win = undefined))
+    if (process.env.ELECTRON_RENDERER_URL) void w.loadURL(`${process.env.ELECTRON_RENDERER_URL}#skydive`)
+    else void w.loadFile(path.join(__dirname, '../renderer/index.html'), { hash: 'skydive' })
+    this.win = w
+    return w
+  }
+
+  /** Loaded ahead of the first action, so it is there when the work starts. */
+  prepare(): void {
+    this.window()
+  }
+
+  private area(): Electron.Rectangle {
+    const all = screen.getAllDisplays()
+    // the display the model works on; before its first look, the one the user is on
+    return (all.find((d) => d.id === this.display) ?? screen.getDisplayNearestPoint(screen.getCursorScreenPoint())).workArea
+  }
+
+  private place(points: Pt2[] = []): void {
+    const w = this.win
+    if (!w || w.isDestroyed()) return
+    const r = freeSpot(this.area(), this.size, points, this.spot)
+    this.spot = r.spot
+    const now = w.getBounds()
+    if (now.x !== r.x || now.y !== r.y || now.width !== r.width || now.height !== r.height) w.setBounds({ x: r.x, y: r.y, width: r.width, height: r.height })
+  }
+
+  private push(patch: Partial<SkydiveState>): void {
+    this.state = { ...this.state, ...patch, calm: this.o.calm() }
+    if (this.win && !this.win.isDestroyed()) this.win.webContents.send('skydive:changed', this.state)
+  }
+
+  show(on: boolean): void {
+    this.on = on
+    if (!on) {
+      this.confirming = this.answer = undefined
+      this.state = { phase: 'run', text: '', calm: this.o.calm() }
+      this.win?.hide()
+      return
+    }
+    const w = this.window()
+    this.spot = 0
+    this.push({ phase: 'run', text: this.state.text || tr("Pornește…") })
+    const up = (): void => {
+      if (!this.on || w.isDestroyed()) return
+      this.place()
+      w.showInactive()
+      w.setAlwaysOnTop(true, 'screen-saver')
+      w.moveTop()
+    }
+    if (w.webContents.isLoading()) w.webContents.once('did-finish-load', up)
+    else up()
+  }
+
+  work(d: DisplayInfo): void {
+    if (this.display === d.id) return
+    this.display = d.id
+    this.place()
+  }
+
+  say(text: string): void {
+    if (this.on && text && !this.confirming && !this.answer) this.push({ phase: 'run', text })
+  }
+
+  paused(on: boolean): void {
+    if (!this.on || this.confirming || this.answer) return
+    this.push(on ? { phase: 'paused', text: tr("Ai preluat controlul. Jolty așteaptă.") } : { phase: 'run' })
+  }
+
+  /** Physical points where the pointer is about to act. */
+  avoid(points: Pt2[]): void {
+    if (this.on) this.place(points.map((p) => screen.screenToDipPoint(p)))
+  }
+
+  /** The approval of a program, answered here so Jolty's own window does not have to come to the front; the card in the chat is the same question. */
+  ask(q: AskInput, answer: (d: PermissionDecision) => void): void {
+    if (!this.on) return
+    this.answer = answer
+    this.push({ phase: 'ask', text: q.title, detail: q.detail, app: q.app })
+  }
+
+  asked(): void {
+    if (!this.answer) return
+    this.answer = undefined
+    this.push({ phase: 'run', detail: undefined, app: undefined })
+  }
+
+  confirm(q: LastCall): { answer(): boolean | undefined; close(): void } | undefined {
+    if (!this.on || !this.win || this.win.isDestroyed() || this.win.webContents.isLoading()) return undefined
+    const c: { said?: boolean } = {}
+    this.confirming = c
+    const { kind, app, seconds } = q
+    const text = kind === 'send' ? (app ? tr("Trimit mesajul din {app}", { app }) : tr("Trimit mesajul")) : app ? tr("Șterg definitiv în {app}", { app }) : tr("Șterg definitiv")
+    this.push({ phase: 'confirm', text, detail: q.detail, confirm: { kind, seconds, until: Date.now() + seconds * 1000 } })
+    return {
+      answer: () => c.said,
+      close: () => {
+        if (this.confirming !== c) return
+        this.confirming = undefined
+        if (this.on) this.push({ phase: 'run', detail: undefined, confirm: undefined })
+      }
+    }
+  }
+
+  destroy(): void {
+    this.on = false
+    if (this.win && !this.win.isDestroyed()) this.win.destroy()
+    if (!this.bound) return
+    for (const c of ['skydive:state', 'skydive:size', 'skydive:act']) ipcMain.removeHandler(c)
+    this.bound = false
+  }
+}

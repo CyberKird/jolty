@@ -27,6 +27,7 @@ export const SHORTCUTS: Shortcut[] = [
   { group: 'general', keys: ['Mod', '/'], label: () => tr("Această listă de scurtături") },
   { group: 'general', keys: ['Alt', '↑ ↓'], label: () => tr("Mută o secțiune sau un cont în listă (cu elementul în focus)") },
   { group: 'general', keys: ['Ctrl', 'Alt', 'Esc'], label: () => tr("Oprește imediat controlul calculatorului") },
+  { group: 'general', keys: ['Esc Esc'], label: () => tr("Oprește Skydive cât lucrează") },
   { group: 'general', keys: ['Esc'], label: () => tr("Închide fereastra, previzualizarea sau meniul deschis") },
   { group: 'chat', keys: ['Mod', 'F'], label: () => tr("Caută în conversația deschisă") },
   { group: 'chat', keys: ['Enter'], label: () => tr("La căutare: următoarea potrivire") },

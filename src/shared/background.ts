@@ -13,6 +13,14 @@ export function quickKeyOf(s: Pick<AppSettings, 'quickKey'>): string {
 
 export const DEFAULT_QUICK_KEY = 'Ctrl+Alt+Space'
 
+/** Quick entry's keys and Shift. Not a letter: Ctrl+Alt is AltGr, which types ș, ț, ă or @ on many keyboards. */
+export const DEFAULT_SKYDIVE_KEY = 'Ctrl+Alt+Shift+Space'
+
+/** The shortcut that starts and stops Skydive: until one is chosen it exists only for who picked that level. */
+export function skydiveKeyOf(s: Pick<AppSettings, 'skydiveKey' | 'computerHuman'>): string {
+  return s.skydiveKey ?? (s.computerHuman === 'skydive' ? DEFAULT_SKYDIVE_KEY : '')
+}
+
 const MODS = ['Ctrl', 'Alt', 'Shift', 'Super'] as const
 const MOD_ALIASES: Record<string, (typeof MODS)[number]> = {
   ctrl: 'Ctrl', control: 'Ctrl', cmdorctrl: 'Ctrl', commandorcontrol: 'Ctrl',

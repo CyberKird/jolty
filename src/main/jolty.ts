@@ -357,7 +357,9 @@ export class Jolty {
       mode: (sid) => this.computerCap(sid)?.mode ?? (this.live.get(sid)?.meta ?? this.findMeta(sid))?.permissionMode,
       enabled: (sid) => Boolean((this.live.get(sid)?.meta ?? this.findMeta(sid))?.computer),
       askEach: (sid) => this.computerCap(sid)?.askEach === true,
-      ask: (sid, q) => this.askComputer(sid, q),
+      skydive: (sid) => (this.live.get(sid)?.meta ?? this.findMeta(sid))?.skydive === true,
+      stop: (sid) => void this.interrupt(sid).catch(() => undefined),
+      ask: (sid, q, also) => this.askComputer(sid, q, also),
       notice: (sid, text, level) => this.onEngineEvent({ type: 'item', sessionId: sid, item: { kind: 'notice', id: randomUUID(), text, level } }),
       killed: (using) => this.computerKilled(using)
     })
@@ -891,7 +893,7 @@ export class Jolty {
     if (isAcp(p.engine)) {
       if (p.engine !== 'gemini') AGENTS[p.engine as 'hermes' | 'opencode'].modeId(input.permissionMode)
       if (input.browser && !hasJoltyBrowser(p.engine)) throw new Error(tr("Conectarea la browserul Jolty nu este disponibilă pentru {agent}.", { agent: ENGINE_NAMES[p.engine] }))
-      if (input.computer && !hasJoltyComputer(p.engine)) throw new Error(tr("Controlul PC-ului nu este disponibil pentru {agent}.", { agent: ENGINE_NAMES[p.engine] }))
+      if ((input.computer || input.skydive) && !hasJoltyComputer(p.engine)) throw new Error(tr("Controlul PC-ului nu este disponibil pentru {agent}.", { agent: ENGINE_NAMES[p.engine] }))
     }
     if (input.temporary) {
       if (isAcp(p.engine)) throw new Error(tr("Conversația temporară nu este disponibilă pentru {agent}.", { agent: ENGINE_NAMES[p.engine] }))
@@ -911,6 +913,7 @@ export class Jolty {
       effort: hasEffort(p.engine) ? input.effort : undefined,
       permissionMode: input.permissionMode,
       browser: input.browser || undefined,
+      skydive: input.skydive || undefined,
       mcpOff: parent?.mcpOff && [...parent.mcpOff],
       mcpAlways: parent?.mcpAlways && [...parent.mcpAlways],
       temporary: input.temporary || undefined,
@@ -931,8 +934,8 @@ export class Jolty {
     if (meta.temporary) this.temps.set(meta.id, meta)
     this.saveMeta(meta)
     if (!input.resumeEngineSessionId && input.model && !meta.temporary && !from.unwatched) this.remember(p.id, { model: input.model, effort: input.effort || '' })
-    if (input.computer) {
-      await this.setComputer(meta.id, true).catch((err) => this.onEngineEvent({ type: 'item', sessionId: meta.id, item: { kind: 'notice', id: randomUUID(), level: 'error', text: err instanceof Error ? err.message : String(err) } }))
+    if (input.computer || input.skydive) {
+      await this.setComputer(meta.id, true, false, !input.skydive).catch((err) => this.onEngineEvent({ type: 'item', sessionId: meta.id, item: { kind: 'notice', id: randomUUID(), level: 'error', text: err instanceof Error ? err.message : String(err) } }))
       meta.computer = this.findMeta(meta.id)?.computer
     }
     return meta
@@ -2108,7 +2111,7 @@ export class Jolty {
   }
 
   /** `fromLead`: a started session takes over its lead's switch; that says nothing about what the user wants in new chats */
-  async setComputer(sessionId: string, on: boolean, fromLead = false): Promise<void> {
+  async setComputer(sessionId: string, on: boolean, fromLead = false, remember = !fromLead): Promise<void> {
     const engine = this.meta(sessionId).engine
     if (on && !hasJoltyComputer(engine)) throw new Error(tr("Controlul PC-ului nu este disponibil pentru {agent}.", { agent: ENGINE_NAMES[engine] }))
     if (on && process.platform !== 'win32') throw new Error(tr("Controlul PC-ului funcționează doar pe Windows."))
@@ -2124,7 +2127,7 @@ export class Jolty {
     meta.computerFromLead = (on && fromLead) || undefined
     if (!fromLead) meta.computerRefused = (!on && Boolean(meta.parentId)) || undefined
     this.saveMeta(meta)
-    if (!fromLead) this.rememberComposer({ computer: on })
+    if (remember) this.rememberComposer({ computer: on })
     if (!on) {
       this.denyComputerAsks(sessionId)
       nativeComputer.release(sessionId)
@@ -2163,7 +2166,7 @@ export class Jolty {
   }
 
   /** A question of the computer server to the user, shown like any permission request of the chat. */
-  private askComputer(sessionId: string, q: { title: string; detail?: string; app?: string }): Promise<PermissionDecision> {
+  private askComputer(sessionId: string, q: { title: string; detail?: string; app?: string }, also?: (answer: (d: PermissionDecision) => void) => void): Promise<PermissionDecision> {
     const id = randomUUID()
     this.send({
       type: 'permission',
@@ -2177,6 +2180,7 @@ export class Jolty {
         sessionLabel: q.app ? tr("Mereu în {app}", { app: q.app }) : undefined
       }
     })
+    also?.((d) => this.respond(sessionId, id, d))
     return new Promise((resolve) => this.computerAsks.set(id, { sessionId, resolve }))
   }
 

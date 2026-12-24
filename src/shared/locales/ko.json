@@ -2434,5 +2434,22 @@
  "Folderul copiilor seifului Obsidian": "Obsidian 보관소 사본 폴더",
  "Da": "예",
  "Nu": "아니요",
- "niciunul": "없음"
+ "niciunul": "없음",
+ "Pornește…": "시작하는 중…",
+ "Trimit mesajul din {app}": "{app}에서 메시지를 보냅니다",
+ "Trimit mesajul": "메시지를 보냅니다",
+ "Șterg definitiv în {app}": "{app}에서 영구 삭제합니다",
+ "Șterg definitiv": "영구 삭제합니다",
+ "{key} e deja cealaltă scurtătură Jolty. Alege altă combinație.": "{key}은(는) 이미 Jolty의 다른 단축키입니다. 다른 조합을 선택하세요.",
+ "Niciunul dintre conturile tale nu poate controla PC-ul. Adaugă unul Claude Code sau Codex.": "PC를 제어할 수 있는 계정이 없습니다. Claude Code 또는 Codex 계정을 추가하세요.",
+ "Enter pornește · Esc închide": "Enter로 시작 · Esc로 닫기",
+ "Ce să fac pe PC-ul tău?": "PC에서 무엇을 할까요?",
+ "Pornește Skydive (Enter)": "Skydive 시작 (Enter)",
+ "Oprește Skydive (Esc de două ori, sau scurtătura cu care l-ai pornit)": "Skydive 중지 (Esc 두 번 또는 시작할 때 쓴 단축키)",
+ "Fără să mai aștepți numărătoarea": "카운트다운을 기다리지 않고 실행",
+ "Șterge acum": "지금 삭제",
+ "Lucrează cât de repede se poate: cursorul sare direct la țintă, textul intră dintr-odată, mai mulți pași merg într-o singură cerere. Îți scrie și îți arată pe ecran ce face. Îl oprești cu Stop de pe ecran, cu Esc de două ori sau cu scurtătura lui. Când recunoaște că un pas trimite un mesaj sau șterge definitiv, vezi întâi o numărătoare de câteva secunde și poți renunța.": "최대한 빠르게 작업합니다. 커서가 목표로 바로 이동하고, 텍스트가 한 번에 입력되며, 여러 단계를 한 번의 요청으로 보냅니다. 무엇을 하는지 화면에 쓰고 가리켜 보여 줍니다. 화면의 Stop, Esc 두 번 또는 전용 단축키로 중지할 수 있습니다. 메시지를 보내거나 영구 삭제하는 단계로 인식하면 먼저 몇 초간 카운트다운이 표시되고 취소할 수 있습니다.",
+ "Scurtătura Skydive": "Skydive 단축키",
+ "Oriunde ai fi: spui sau scrii ce vrei, Enter pornește lucrul pe PC. Apăsată din nou cât lucrează, îl oprește.": "어디에 있든 원하는 것을 말하거나 입력하고 Enter를 누르면 PC 작업이 시작됩니다. 작업 중에 다시 누르면 중지됩니다.",
+ "Oprește Skydive cât lucrează": "작업 중인 Skydive 중지"
 }

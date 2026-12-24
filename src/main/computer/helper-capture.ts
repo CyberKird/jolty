@@ -37,6 +37,10 @@ static unsafe class Cap
     class Buf { public IntPtr dc = IntPtr.Zero, dib = IntPtr.Zero, bits = IntPtr.Zero; public int w, h; }
     static readonly Buf[] bufs = { new Buf(), new Buf() };
     static long usedAt;
+    // the last look at a whole region, while its pixels are still in the buffer: a caller that says so may use it again instead of looking twice
+    static Sig recent;
+    static byte* recentPx;
+    static long recentAt;
     static Timer sweep;
     // what each chat's model saw last, and the screen just before its latest action
     static readonly Dictionary<string, Sig> kept = new Dictionary<string, Sig>();
@@ -54,6 +58,7 @@ static unsafe class Cap
     {
         if (w < 1 || h < 1 || w > 16384 || h > 16384) throw new Exception("bad capture size");
         Buf buf = bufs[(long)w * h < 262144 ? 1 : 0];
+        if (recent != null && (byte*)buf.bits == recentPx) recent = null;
         IntPtr screen = Gdi.GetDC(IntPtr.Zero);
         try
         {
@@ -75,7 +80,7 @@ static unsafe class Cap
         // the buffer of a 4K screen is 33 MB: give it back when nobody has looked for a while
         if (sweep == null) sweep = new Timer(delegate (object o)
         {
-            lock (Lock) { if ((Stopwatch.GetTimestamp() - usedAt) / (double)Stopwatch.Frequency > 30) foreach (var b in bufs) Free(b); }
+            lock (Lock) { if ((Stopwatch.GetTimestamp() - usedAt) / (double)Stopwatch.Frequency > 30) { recent = null; foreach (var b in bufs) Free(b); } }
         }, null, 15000, 15000);
         return (byte*)buf.bits;
     }
@@ -111,6 +116,18 @@ static unsafe class Cap
             }
         });
         return s;
+    }
+
+    /// The pixels of a region and their signature; a look no older than reuseMs at the very same region counts.
+    static byte* Look(int x, int y, int w, int h, double reuseMs, out Sig s)
+    {
+        if (recent != null && reuseMs > 0 && recent.x == x && recent.y == y && recent.w == w && recent.h == h
+            && (Stopwatch.GetTimestamp() - recentAt) * 1000.0 / Stopwatch.Frequency <= reuseMs) { s = recent; return recentPx; }
+        byte* px = Pixels(x, y, w, h);
+        long at = usedAt;
+        s = Sign(px, x, y, w, h);
+        recent = s; recentPx = px; recentAt = at;
+        return px;
     }
 
     static bool Far(Sig a, int i, Sig b, int j, int tol)
@@ -292,9 +309,10 @@ static unsafe class Cap
         lock (Lock)
         {
             int x = I(r, "x"), y = I(r, "y"), w = I(r, "w"), h = I(r, "h"), ow = I(r, "ow"), oh = I(r, "oh");
-            byte* px = Pixels(x, y, w, h);
-            var res = new Dictionary<string, object>();
             string key = Key(r);
+            Sig now = null;
+            byte* px = key.Length > 0 ? Look(x, y, w, h, F(r, "reuseMs"), out now) : Pixels(x, y, w, h);
+            var res = new Dictionary<string, object>();
             // a screen this GDI path cannot see (some full screen games) comes out black: say so, the caller has another way
             int black = 0, seen = 0;
             for (int yy = h / 72; yy < h; yy += Math.Max(1, h / 36))
@@ -303,7 +321,7 @@ static unsafe class Cap
             if (I(r, "maxBlackPct") > 0 && black * 100 > seen * I(r, "maxBlackPct")) { kept.Remove(key); return res; }
             if (key.Length > 0)
             {
-                Sig now = Sign(px, x, y, w, h), old;
+                Sig old;
                 if (kept.TryGetValue(key, out old) && old.SameRegion(now))
                 {
                     var diff = Changed(old, now);
@@ -325,7 +343,9 @@ static unsafe class Cap
         lock (Lock)
         {
             int x = I(r, "x"), y = I(r, "y"), w = I(r, "w"), h = I(r, "h");
-            Remember(marks, Key(r), Sign(Pixels(x, y, w, h), x, y, w, h));
+            Sig s;
+            Look(x, y, w, h, F(r, "reuseMs"), out s);
+            Remember(marks, Key(r), s);
             return new Dictionary<string, object>();
         }
     }
@@ -341,7 +361,7 @@ static unsafe class Cap
     public static Dictionary<string, object> Settle(Dictionary<string, object> r, Func<bool> stop)
     {
         int x = I(r, "x"), y = I(r, "y"), w = I(r, "w"), h = I(r, "h");
-        double min = F(r, "minMs"), quiet = F(r, "quietMs"), hope = F(r, "hopeMs"), max = F(r, "maxMs");
+        double min = F(r, "minMs"), quiet = F(r, "quietMs"), hope = F(r, "hopeMs"), max = F(r, "maxMs"), poll = r.ContainsKey("pollMs") ? F(r, "pollMs") : 35;
         Sig mark, last = null;
         lock (Lock) marks.TryGetValue(Key(r), out mark);
         var sw = Stopwatch.StartNew();
@@ -352,7 +372,7 @@ static unsafe class Cap
         {
             Sig now;
             double t = sw.Elapsed.TotalMilliseconds;
-            lock (Lock) now = Sign(Pixels(x, y, w, h), x, y, w, h);
+            lock (Lock) Look(x, y, w, h, 0, out now);
             looks++;
             if (last != null && Moved(last, now)) { lastMove = t; changed = true; moves++; }
             if (!changed && mark != null && Moved(mark, now)) changed = true;
@@ -362,7 +382,7 @@ static unsafe class Cap
             if (still && t >= min && (changed || t >= hope)) break;
             // a video, a game: it moved at every single look, waiting for it to rest is no use
             if (t >= max || (looks > 4 && t >= 600 && moves >= looks - 1)) break;
-            Thread.Sleep((int)Math.Max(1, Math.Min(35, max - t)));
+            Thread.Sleep((int)Math.Max(1, Math.Min(poll, max - t)));
         }
         var d = new Dictionary<string, object>();
         d["changed"] = changed; d["still"] = still; d["ms"] = Math.Round(sw.Elapsed.TotalMilliseconds);

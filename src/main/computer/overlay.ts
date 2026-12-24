@@ -3,7 +3,19 @@
 // never take focus and are excluded from screen capture, so the model's screenshots do not show them.
 import { BrowserWindow, screen } from 'electron'
 import { tr } from '@shared/i18n'
+import type { Final } from './final'
+import type { ScreenMark } from './skydive'
+import { MARK_CSS, MARK_JS, type MarkLook } from './overlay-marks'
+import type { SkydiveBar } from './skydive-bar'
+import type { SkydiveRun } from './skydive-run'
 import { overlayBounds, sameRect, type DisplayInfo } from './geometry'
+
+export interface LastCall {
+  kind: Final
+  app: string
+  detail?: string
+  seconds: number
+}
 
 export interface Overlay {
   /** the model is acting on this display: glow and pointer on */
@@ -14,6 +26,16 @@ export interface Overlay {
   pulse(x: number, y: number): void
   /** the user took control (or the agent waits for them) */
   paused(on: boolean): void
+  /** a tool call of this chat begins, on this level: Skydive has its own line and Stop button (skydive-bar.ts) in place of the pill */
+  level?(sid: string, skydive: boolean): void
+  /** that call is over */
+  rested?(sid: string): void
+  /** Skydive: a line and a mark for the user, gone by themselves */
+  show?(m: ScreenMark): void
+  /** Skydive: the pointer is about to act here (physical pixels), the bar moves out of the way */
+  avoid?(points: { x: number; y: number }[]): void
+  /** Skydive: the countdown before a step that sends or deletes; `answer` is undefined until the user clicks */
+  confirm?(q: LastCall): { answer(): boolean | undefined; close(): void } | undefined
   /** the model stopped: fade out */
   idle(): void
   destroy(): void
@@ -38,7 +60,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:transparent;font:600 1
 #s[data-act="1"] #a{display:inline}
 #s[data-act="1"] #k{padding-left:8px;border-left:1px solid rgba(212,255,0,.3)}
 .r{position:fixed;width:30px;height:30px;box-sizing:border-box;border:2px solid #d4ff00;border-radius:50%;pointer-events:none;box-shadow:0 0 12px rgba(212,255,0,.55)}
-</style><div id="g"></div><div id="w"></div><div id="c"><div id="cs"><svg width="20" height="24" viewBox="0 0 13 20" style="display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))"><path d="M1 1v15l4-3.6 2.8 6.3 2.4-1.1L7.4 11.4H13z" fill="#d4ff00" stroke="#0b0b0b" stroke-width="1.2" stroke-linejoin="round"/></svg></div><b>Jolty</b></div><div id="s"><svg width="12" height="14" viewBox="0 0 32 32"><path d="M18 2 6 18h8l-2 12 14-18h-8z" fill="#d4ff00"/></svg><span id="a"></span><span id="k"></span></div>
+` + MARK_CSS + String.raw`</style><div id="g"></div><div id="w"></div><div id="c"><div id="cs"><svg width="20" height="24" viewBox="0 0 13 20" style="display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))"><path d="M1 1v15l4-3.6 2.8 6.3 2.4-1.1L7.4 11.4H13z" fill="#d4ff00" stroke="#0b0b0b" stroke-width="1.2" stroke-linejoin="round"/></svg></div><b>Jolty</b></div><div id="s"><svg width="12" height="14" viewBox="0 0 32 32"><path d="M18 2 6 18h8l-2 12 14-18h-8z" fill="#d4ff00"/></svg><span id="a"></span><span id="k"></span></div>
 <script>
 const g=document.getElementById('g'),c=document.getElementById('c'),cs=document.getElementById('cs'),s=document.getElementById('s'),a=document.getElementById('a'),k=document.getElementById('k'),w=document.getElementById('w');
 window.__say=(t)=>{if(a.textContent===t)return;a.textContent=t;s.dataset.act=t?'1':'';if(t)s.animate([{transform:'translateX(-50%) scale(.92)',opacity:.35},{transform:'translateX(-50%) scale(1)',opacity:1}],{duration:200,easing:'cubic-bezier(.22,1,.36,1)'})};
@@ -48,6 +70,7 @@ window.__pause=(t)=>{g.className='off';s.className='off';a.textContent='';s.data
 window.__at=(x,y)=>{c.style.transform='translate('+x+'px,'+y+'px)'};
 window.__frame=(x,y,fw,fh)=>{w.style.left=x+'px';w.style.top=y+'px';w.style.width=fw+'px';w.style.height=fh+'px';w.style.opacity=1};
 window.__unframe=()=>{w.style.opacity=0};
+` + MARK_JS + String.raw`
 window.__ping=(x,y)=>{cs.animate([{transform:'scale(1)'},{transform:'scale(.72)',offset:.3},{transform:'scale(1)'}],{duration:260,easing:'ease-out'});[0,110].forEach((d,i)=>{const r=document.createElement('div');r.className='r';r.style.left=(x-15)+'px';r.style.top=(y-15)+'px';r.style.opacity=0;document.body.appendChild(r);r.animate([{transform:'scale(.3)',opacity:i?.6:1},{transform:'scale('+(i?2.3:1.7)+')',opacity:0}],{duration:560,delay:d,easing:'ease-out'}).onfinish=()=>r.remove()})};
 </script>`
 
@@ -68,9 +91,11 @@ export class ScreenOverlay implements Overlay {
   private hint: () => string
   private act = ''
   private win?: { x: number; y: number; w: number; h: number }
+  /** the call under way is Skydive's: its bar speaks instead of the pill */
+  private sky = false
 
-  /** `hint` is the text of the pill, with the kill key in it */
-  constructor(hint: () => string) {
+  /** `hint` is the text of the pill, with the kill key in it; `skydive` the bar and the run of that level */
+  constructor(hint: () => string, private readonly skydive?: { bar: SkydiveBar; run: SkydiveRun; look(): MarkLook }) {
     this.hint = hint
     // a bar that registers or resizes later (Seelen UI, a moved taskbar) changes the work area, and Chromium then squeezes
     // every plain window into it; also follows resolution and scaling changes
@@ -146,6 +171,7 @@ export class ScreenOverlay implements Overlay {
     clearTimeout(this.fade)
     if (this.current && this.current.id !== d.id) this.run(this.current, '__off()')
     this.current = d
+    if (this.sky) this.skydive?.bar.work(d)
     const s = this.slot(d)
     s.display = d
     if (!s.win.isVisible()) {
@@ -164,7 +190,7 @@ export class ScreenOverlay implements Overlay {
 
   private onJs(): string {
     const d = this.current
-    return `__on(${JSON.stringify(this.hint())},${JSON.stringify(this.act)});${d ? this.frameJs(d) : ''}`
+    return `__sky(${this.sky});__on(${JSON.stringify(this.hint())},${JSON.stringify(this.act)});${d ? this.frameJs(d) : ''}`
   }
 
   /** The outline of the window being worked in; none for a maximized one, the glow already says it. */
@@ -183,6 +209,7 @@ export class ScreenOverlay implements Overlay {
   say(text: string, win?: { x: number; y: number; w: number; h: number }): void {
     this.act = text
     this.win = win
+    if (this.sky) this.skydive?.bar.say(text)
     const d = this.current
     if (d) this.run(d, `__say(${JSON.stringify(text)});${this.frameJs(d)}`)
   }
@@ -206,7 +233,37 @@ export class ScreenOverlay implements Overlay {
     if (b) this.run(d, `__ping(${dip.x - b.x},${dip.y - b.y})`)
   }
 
+  level(sid: string, skydive: boolean): void {
+    this.sky = skydive
+    if (skydive) this.skydive?.run.working(sid)
+  }
+
+  rested(sid: string): void {
+    this.skydive?.run.rested(sid)
+  }
+
+  avoid(points: { x: number; y: number }[]): void {
+    this.skydive?.bar.avoid(points)
+  }
+
+  confirm(q: LastCall): { answer(): boolean | undefined; close(): void } | undefined {
+    return this.skydive?.bar.confirm(q)
+  }
+
+  show(m: ScreenMark): void {
+    const d = this.current
+    const b = d && screen.getAllDisplays().find((x) => x.id === d.id)?.bounds
+    if (!d || !b || !this.skydive) return
+    const p = m.at && screen.screenToDipPoint({ x: m.at.x, y: m.at.y })
+    const k = d.scaleFactor || 1
+    this.run(d, `__mark(${JSON.stringify({ ...this.skydive.look(), text: m.text, kind: m.kind, ms: m.seconds * 1000, ...(p ? { x: p.x - b.x, y: p.y - b.y, w: (m.at?.w ?? 0) / k, h: (m.at?.h ?? 0) / k } : {}) })})`)
+    // it stays up for as long as the mark does
+    clearTimeout(this.fade)
+    this.fade = setTimeout(() => this.idle(), Math.max(6000, m.seconds * 1000 + 400))
+  }
+
   paused(on: boolean): void {
+    if (this.sky) this.skydive?.bar.paused(on)
     const d = this.current
     if (!d) return
     clearTimeout(this.fade)

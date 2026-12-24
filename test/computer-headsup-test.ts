@@ -12,7 +12,7 @@ function rig() {
     input: { idleMs: async () => 99999, play: async () => (played.push(Date.now()), { reason: 'done', done: 1, total: 1 }) } as never,
     capturer: { displays: () => [display] } as never,
     overlay: { active() {}, say: (t: string) => said.push(t), pulse() {}, paused() {}, idle() {}, destroy() {} },
-    host: {} as never,
+    host: { settings: () => ({ human: 'max', paste: false, trusted: [] }) } as never,
     sleep: async (ms: number) => void slept.push(ms)
   })
   return { svc, said, slept, played, s: svc.session('a') }

@@ -5,13 +5,15 @@ import { noQuestions, type PermissionDecision, type PermissionMode } from '@shar
 import { tr } from '@shared/i18n'
 import { stillThere, toPhysical, viewOf, type DisplayInfo, type View } from './geometry'
 import type { HelperState, InputBackend, PlayResult, Settled, SettleTimes, WinInfo } from './helper'
+import { FINAL_SECONDS, type Final } from './final'
 import { makeRng, readingPauseMs, type Humanness, type Rng } from './human'
 import type { Capturer } from './capture'
 import type { Overlay } from './overlay'
 import { driftPlan, planEnd, type Ev } from './plan'
 import { appKey, appLabel, classify, type WinFacts } from './policy'
-import { fail, TakenOver, UserError, type ToolResult } from './result'
-import { TOOLS } from './tools'
+import { fail, TakenOver, UserError, type ToolDef, type ToolResult } from './result'
+import { REUSE_MS, SKYDIVE_HINT } from './skydive'
+import { SKY_TOOLS, TOOLS } from './tools'
 import { COMPUTER_ACT_TOOLS } from './names'
 import { DriveTurn, type Hold, type TurnTimes } from './turn'
 
@@ -33,7 +35,8 @@ export interface AskInput {
 }
 
 export interface ComputerHost {
-  settings(): ComputerSettings
+  /** as they are for this chat: one started from the Skydive bar works that way whatever the level in Settings is */
+  settings(sid: string): ComputerSettings
   trust(key: string): void
   mode(sid: string): PermissionMode | undefined
   enabled(sid: string): boolean
@@ -79,6 +82,10 @@ export interface Session {
   tree?: boolean
   /** `drives` of the service when the model last saw the screen */
   lookedAt?: number
+  /** this turn's first answer carried the Skydive hint */
+  told?: boolean
+  /** what Jolty typed into a terminal since the last Enter there */
+  typed?: { hwnd: number; text: string }
 }
 
 /** What moves the pointer, types, or changes what is in front or on the clipboard: one chat at a time. */
@@ -129,6 +136,7 @@ export class ComputerService {
       s.acts = 0
       s.capNoticed = false
       s.warned = false
+      s.told = false
     }
   }
 
@@ -150,6 +158,14 @@ export class ComputerService {
   /** Another chat drove the PC after this one last looked: its picture and the window it had in front are history. */
   private outdated(s: Session): boolean {
     return (this.drove.find((d) => d.sid !== s.sid)?.at ?? 0) > (s.lookedAt ?? 0)
+  }
+
+  human(s: Session): Humanness {
+    return this.host.settings(s.sid).human
+  }
+
+  skydive(s: Session): boolean {
+    return this.human(s) === 'skydive'
   }
 
   /** The chat turned the toggle on or off. */
@@ -249,7 +265,7 @@ export class ComputerService {
     const mode = this.host.mode(s.sid)
     // Manual mode: the engine already asked for this very call
     if (mode === 'ask') return
-    const settings = this.host.settings()
+    const settings = this.host.settings(s.sid)
     const key = appKey(facts)
     const always = what.always || v.kind === 'always'
     // "No questions": nothing is asked; what stays off limits is refused by classify() above, not asked about
@@ -282,6 +298,35 @@ export class ComputerService {
     if (this.turn.other(s.sid)) throw new UserError(TAKEN)
   }
 
+  /**
+   * Skydive, before a step that sends or deletes for good: a countdown on screen, in every permission mode. Cancel, Stop and the kill
+   * key end it; left alone, the step goes on. Where it cannot be shown the user is asked with a card instead.
+   */
+  async lastCall(s: Session, kind: Final | undefined, win: WinInfo | null, detail?: string): Promise<void> {
+    if (!kind || !this.skydive(s)) return
+    const app = win ? appLabel(win) : ''
+    const card = this.overlay.confirm?.({ kind, app, detail: detail?.slice(0, 200), seconds: FINAL_SECONDS[kind] })
+    const no = 'The user cancelled this step. Do not retry it; ask what they want instead.'
+    if (!card) {
+      if ((await this.host.ask(s.sid, { title: `${kind === 'send' ? 'Send' : 'Delete for good'} in ${app || 'a window'}`, detail })) === 'deny') throw new UserError(no)
+      return this.alive(s)
+    }
+    try {
+      for (let left = FINAL_SECONDS[kind] * 1000; left > 0; left -= 100) {
+        this.alive(s)
+        const said = card.answer()
+        if (said === false) throw new UserError(no)
+        if (said) return
+        await this.sleep(100)
+      }
+      // a click in the very last moment still counts
+      if (card.answer() === false) throw new UserError(no)
+      this.alive(s)
+    } finally {
+      card.close()
+    }
+  }
+
   /** Tells the user on screen what is happening now, and outlines the window it happens in. */
   announce(label: string, win?: WinInfo | null): void {
     this.overlay.say(label, win && !win.minimized ? { x: win.x, y: win.y, w: win.w, h: win.h } : undefined)
@@ -305,7 +350,7 @@ export class ComputerService {
   async readingPause(s: Session, at: { x: number; y: number }): Promise<void> {
     if (!s.lookedSinceAct) return
     s.lookedSinceAct = false
-    const mode = this.host.settings().human
+    const mode = this.human(s)
     const ms = readingPauseMs(mode, this.rng)
     if (ms < 120) return
     if (mode === 'max' && ms >= 350) {
@@ -338,9 +383,12 @@ export class ComputerService {
     if (!s.warned) {
       s.warned = true
       this.overlay.active(this.displayOf(s))
-      this.announce(tr("Jolty preia mouse-ul și tastatura în 3 secunde"))
-      await this.sleep(3000)
-      await this.yieldToUser(s)
+      if (!this.skydive(s)) this.announce(tr("Jolty preia mouse-ul și tastatura în 3 secunde"))
+      // Skydive starts at once; the user's own mouse still stops it at any moment
+      if (!this.skydive(s)) {
+        await this.sleep(3000)
+        await this.yieldToUser(s)
+      }
     }
     // the kill key or Stop may have come during one of the waits above, when there was no plan to abort yet
     this.alive(s)
@@ -368,7 +416,7 @@ export class ComputerService {
 
   /** Remembers the screen as it is, so settle() can tell whether something happened. */
   async mark(s: Session): Promise<void> {
-    if (s.view) await this.capturer.mark?.(s.sid, s.view.region).catch(() => undefined)
+    if (s.view) await this.capturer.mark?.(s.sid, s.view.region, this.skydive(s) ? REUSE_MS : undefined).catch(() => undefined)
   }
 
   /** Waits until the screen came to rest after an action; a plain pause where it cannot be watched. */
@@ -407,6 +455,10 @@ export class ComputerService {
     return viewOf(d)
   }
 
+  private tools(sid: string): ToolDef[] {
+    return this.host.settings(sid).human === 'skydive' ? SKY_TOOLS : TOOLS
+  }
+
   // ------------------------------------------------------------------ MCP
   async handle(sid: string, msg: Record<string, unknown>): Promise<Record<string, unknown> | undefined> {
     const id = msg.id
@@ -419,7 +471,7 @@ export class ComputerService {
     }
     if (method === 'ping') return reply({})
     if (method === 'tools/list') {
-      return reply({ tools: TOOLS.map((t) => ({ name: t.name, description: t.description, inputSchema: t.inputSchema, ...(t.annotations ? { annotations: t.annotations } : {}) })) })
+      return reply({ tools: this.tools(sid).map((t) => ({ name: t.name, description: t.description, inputSchema: t.inputSchema, ...(t.annotations ? { annotations: t.annotations } : {}) })) })
     }
     if (method === 'tools/call') {
       const params = (msg.params || {}) as { name?: string; arguments?: Record<string, unknown> }
@@ -437,13 +489,16 @@ export class ComputerService {
   }
 
   private async run(s: Session, name: string, args: Record<string, unknown>): Promise<ToolResult> {
-    const def = TOOLS.find((t) => t.name === name)
+    // a chat that got its tools while Skydive was on may still ask for the drawing one
+    const def = this.tools(s.sid).find((t) => t.name === name) ?? SKY_TOOLS.find((t) => t.name === name)
     if (!def) return fail(`Unknown tool ${name}`)
     if (!this.host.enabled(s.sid) || this.stopped(s)) return fail('Computer control is off for this chat. Do not try again; tell the user.')
     let timer: NodeJS.Timeout | undefined
     let hold: Hold | undefined
     // Plan mode refuses the acting ones anyway
     const drives = DRIVING.has(name) && !(this.host.mode(s.sid) === 'plan' && COMPUTER_ACT_TOOLS.includes(name))
+    const sky = this.skydive(s)
+    this.overlay.level?.(s.sid, sky)
     try {
       if (this.host.askEach?.(s.sid)) {
         // no question about something that cannot be done now
@@ -453,12 +508,15 @@ export class ComputerService {
       }
       hold = drives ? await this.drive(s) : this.turn.join(s.sid)
       if (AIMED.has(name) && drives && this.outdated(s)) throw new UserError('Another session used the PC since you last looked, so nothing was done. Take a new screenshot (or call computer_ui_tree), then act on what it shows.')
-      return await Promise.race([
+      const r = await Promise.race([
         def.run(this, s, args),
         new Promise<never>((_, reject) => {
           timer = setTimeout(() => reject(new UserError(`${name} took more than 110 seconds`)), 110000)
         })
       ])
+      if (!sky || s.told || r.isError) return r
+      s.told = true
+      return { ...r, content: [...r.content, { type: 'text', text: SKYDIVE_HINT }] }
     } catch (e) {
       if (e instanceof UserError) return fail(e.message)
       return fail(`${name} failed: ${e instanceof Error ? e.message : String(e)}`)
@@ -468,6 +526,7 @@ export class ComputerService {
         if (drives) this.drove = [{ sid: s.sid, at: ++this.drives }, ...this.drove.filter((d) => d.sid !== s.sid)].slice(0, 2)
         this.turn.leave(hold)
       }
+      if (sky) this.overlay.rested?.(s.sid)
     }
   }
 

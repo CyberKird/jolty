@@ -1,16 +1,16 @@
 import { Zap } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { BackgroundState } from '@shared/types'
-import { DEFAULT_QUICK_KEY, hotkeyFromEvent } from '@shared/background'
+import { DEFAULT_QUICK_KEY } from '@shared/background'
 import { tr } from '@shared/i18n'
 import { api, errMsg } from '../store'
+import { HotkeyField } from '../components/HotkeyField'
 import { Select } from '../components/Select'
 
 /** Tray and background mode, start with Windows, and the quick entry shortcut (main/background.ts, main/quick.ts). */
 export function BackgroundSettings() {
   const [st, setSt] = useState<BackgroundState>()
   const [error, setError] = useState('')
-  const [recording, setRecording] = useState(false)
   useEffect(() => void api.background.state().then(setSt, () => undefined), [])
   if (!st) return null
 
@@ -56,40 +56,7 @@ export function BackgroundSettings() {
         <p className="muted small" style={{ marginTop: 0 }}>
           {tr("Deschide oriunde ai fi o casetă mică: scrii sau dictezi, Enter pornește o conversație nouă, Esc o închide.")}
         </p>
-        <div className="row" style={{ gap: 8 }}>
-          <input
-            className="input mono"
-            readOnly
-            style={{ flex: 1 }}
-            value={recording ? tr("Apasă combinația…") : st.quickKey || tr("Oprită")}
-            onFocus={() => setRecording(true)}
-            onBlur={() => setRecording(false)}
-            onKeyDown={(e) => {
-              if (e.key === 'Tab') return
-              e.preventDefault()
-              if (e.key === 'Escape' && !e.ctrlKey && !e.altKey) return e.currentTarget.blur()
-              const key = hotkeyFromEvent(e)
-              if (!key) return
-              e.currentTarget.blur()
-              void setKey(key)
-            }}
-          />
-          {st.quickKey !== DEFAULT_QUICK_KEY && (
-            <button className="btn small" onClick={() => void setKey(DEFAULT_QUICK_KEY)}>
-              {tr("Implicit")}
-            </button>
-          )}
-          {st.quickKey && (
-            <button className="btn ghost small" onClick={() => void setKey('')}>
-              {tr("Oprește")}
-            </button>
-          )}
-        </div>
-        {(error || st.quickKeyBusy) && (
-          <p className="small" role="alert" style={{ color: 'var(--critical)', margin: '6px 0 0' }}>
-            {error || tr("{key} e folosită deja de alt program. Alege altă combinație.", { key: st.quickKey })}
-          </p>
-        )}
+        <HotkeyField value={st.quickKey} def={DEFAULT_QUICK_KEY} busy={st.quickKeyBusy} error={error} onChange={(key) => void setKey(key)} label={tr("Scurtătura intrării rapide")} />
       </div>
       <div className="field" style={{ marginBottom: 0 }}>
         <label>{tr("Enter în intrarea rapidă")}</label>
