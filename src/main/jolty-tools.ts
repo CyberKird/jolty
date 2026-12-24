@@ -396,7 +396,7 @@ async function run(h: ToolHost, sid: string, name: string, a: Record<string, unk
     }
     let started: Awaited<ReturnType<ToolHost['startChild']>>
     try {
-      started = await h.startChild(sid, { title, brief, isolate: a.isolate !== false, complexity: String(a.complexity || ''), pick, computer })
+      started = await h.startChild(sid, { title, brief, isolate: a.isolate !== false, complexity: String(a.complexity || ''), pick, ...(computer === undefined ? {} : { computer }) })
     } catch (err) {
       return fail(err instanceof Error ? err.message : String(err))
     }

@@ -121,6 +121,9 @@ app.whenReady().then(async () => {
     await jolty.setComputer(c.id, false)
     check(/user switched the Computer button/.test((await tool(on, 'send_to_session', { id: c.id, message: 'go', computer: true })).text) && !meta(c.id).computer, 'what the user switched off in a session, its lead cannot switch on')
 
+    // 8 sessions work at once at most
+    for (const k of jolty.sessions()) if (k.parentId) status(k.id, 'idle')
+
     // ---- never freer than the lead
     const under = async (mode: PermissionMode): Promise<string> => (await start(await lead(mode))).kid!.id
     check(pc.chats.mode(a.id) === 'full' && !pc.chats.askEach(a.id), 'lead without questions: none')
