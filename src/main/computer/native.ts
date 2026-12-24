@@ -121,6 +121,11 @@ class NativeComputer {
     this.svc?.newTurn(sid)
   }
 
+  /** The turn of the chat ended: the mouse and keyboard are free for another chat. */
+  turnEnded(sid: string): void {
+    this.svc?.turnEnded(sid)
+  }
+
   /** The chat is gone or the toggle is off: forget what it saw. */
   release(sid: string): void {
     this.svc?.release(sid)
@@ -129,8 +134,10 @@ class NativeComputer {
   /** The user pressed Stop in this chat: its tools refuse from now on and the typing or mouse path under way ends at once. */
   interrupt(sid: string): void {
     if (!this.svc) return
+    // what moves now may be the work of another chat
+    const other = this.svc.otherDrives(sid)
     this.svc.release(sid)
-    void this.svc.input.abort().catch(() => undefined)
+    if (!other) void this.svc.input.abort().catch(() => undefined)
   }
 
   async stop(): Promise<void> {

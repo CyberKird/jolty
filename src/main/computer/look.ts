@@ -53,6 +53,7 @@ export async function picture(svc: ComputerService, s: Session): Promise<ToolRes
   const f = frame(s, was, st, displays)
   const shot = await svc.capturer.grab(f.display, f.region, { x: st.x, y: st.y }, { key: s.sid, skipSame: true })
   svc.alive(s)
+  svc.looked(s)
   s.seenFg = st.foreground?.hwnd ?? 0
   const front = st.foreground ? `Window in front: "${st.foreground.title}" (${st.foreground.exe}).` : 'No window is in front.'
   if (shot.same) return [{ type: 'text', text: `${front} Nothing on the screen changed: the latest picture still shows it as it is.` }]

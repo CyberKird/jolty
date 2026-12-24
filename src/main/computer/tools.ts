@@ -63,8 +63,11 @@ export const TOOLS: ToolDef[] = [
       const shot = await svc.capturer.grab(d, close?.region, { x: st.x, y: st.y }, { key: s.sid })
       const seen: View = close ? { ...shot.view, window: st.foreground?.hwnd } : shot.view
       svc.setView(s, seen)
-      svc.overlay.active(d)
-      svc.announce(tr("Se uită la ecran"))
+      // the glow and the words on screen belong to the chat that drives
+      if (!svc.otherDrives(s.sid)) {
+        svc.overlay.active(d)
+        svc.announce(tr("Se uită la ecran"))
+      }
       s.seenFg = st.foreground?.hwnd ?? 0
       const v = shot.view
       const cur = toPicture(v, st.x, st.y)
@@ -208,6 +211,7 @@ export const TOOLS: ToolDef[] = [
       if (r.error && !r.nodes.length) throw new UserError(`The window did not give its controls: ${r.error}`)
       const v = svc.ensureView(s)
       s.seenFg = st.foreground?.hwnd ?? 0
+      svc.looked(s)
       const lines = r.nodes.map((n, i) => {
         const c = toPicture(v, n.x + n.w / 2, n.y + n.h / 2)
         const bits = [n.password ? 'PASSWORD FIELD' : '', n.enabled ? '' : 'disabled', n.focus ? 'focused' : ''].filter(Boolean)

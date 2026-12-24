@@ -72,7 +72,7 @@ export interface ToolHost {
   history(sessionId: string): Promise<ChatItem[]>
   scheduler: Scheduler
   /** a new session for one job of a lead session */
-  startChild(leadId: string, input: { title: string; brief: string; isolate: boolean; complexity?: string; pick?: ChildPickInput }): Promise<{ meta: SessionMeta; note: string }>
+  startChild(leadId: string, input: { title: string; brief: string; isolate: boolean; complexity?: string; pick?: ChildPickInput; computer?: boolean }): Promise<{ meta: SessionMeta; note: string }>
   children(leadId: string): SessionMeta[]
   busy(sessionId: string): boolean
   /** the end of the last answer of a session */
@@ -83,7 +83,8 @@ export interface ToolHost {
   waitIdle(ids: string[], ms: number, lead?: string): Promise<void>
   /** the lead has read these sessions: the ones idle need no wake-up message */
   seen?(lead: string, ids: string[]): void
-  sendTo(leadId: string, id: string, text: string): Promise<void>
+  /** `computer` gives or takes computer control; the answer says what became of it */
+  sendTo(leadId: string, id: string, text: string, computer?: boolean): Promise<string | void>
   /** every profile that can answer a question right now (signed in, not at its limit), with its models */
   askable(): Promise<AskProfile[]>
   /** one question to one model of one profile: no tools, one answer */
@@ -171,7 +172,7 @@ const TOOLS = [
   {
     name: 'start_session',
     description:
-      'Starts a new session for one job and returns at once; the session works on its own, with the same account, model and effort as this chat unless you name another profile, model or effort (any usable one from list_models), with the permission mode chosen in the Jolty settings (no permissions unless the user changed it), the Jolty browser, and the computer tools when this chat has them. In a git repository it gets its own worktree and branch cut from the last commit (your uncommitted changes and untracked files such as node_modules are not in it), so sessions never write the same files; it commits its work on that branch. The session does not see this conversation: the brief must hold everything it needs (goal, the files and decisions that matter, what done looks like). Up to 8 sessions work at once. Then use wait_for_sessions, and merge the branches yourself.',
+      'Starts a new session for one job and returns at once; the session works on its own, with the same account, model and effort as this chat unless you name another profile, model or effort (any usable one from list_models), with the permission mode chosen in the Jolty settings (no permissions unless the user changed it), the Jolty browser, and the computer tools when this chat has them or the settings give them to started sessions. In a git repository it gets its own worktree and branch cut from the last commit (your uncommitted changes and untracked files such as node_modules are not in it), so sessions never write the same files; it commits its work on that branch. The session does not see this conversation: the brief must hold everything it needs (goal, the files and decisions that matter, what done looks like). Up to 8 sessions work at once. Then use wait_for_sessions, and merge the branches yourself.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -181,7 +182,8 @@ const TOOLS = [
         isolate: { type: 'boolean', description: "false: work in this chat's folder instead of a worktree (default true when the folder is a git repository)" },
         profile: { type: 'string', description: 'optional: the profile (id or name from list_models) this session runs on. Any profile that list_models shows can run a session: Claude Code, Codex, OpenCode, Gemini, a local model. Leave out to use the profile of this chat' },
         model: { type: 'string', description: 'optional: a model id from list_models. With a profile it must belong to it; without one it is looked for on the profile of this chat first, then on the other profiles (name the profile when two have it). Your choice beats the models set in the settings for simple and hard jobs. Choose another model only when the user asked for it or when the job clearly fits it (needs vision, a large context, a cheaper model for a mechanical job); never give judgment work (review, security, debugging, design) to a weaker model than this chat. Leave out to use the model of this chat' },
-        effort: { type: 'string', description: 'optional: the effort level of the model (low, medium, high, xhigh, max, as the model accepts). Leave out for the default of the model' }
+        effort: { type: 'string', description: 'optional: the effort level of the model (low, medium, high, xhigh, max, as the model accepts). Leave out for the default of the model' },
+        computer: { type: 'boolean', description: 'optional: computer control (the mouse, keyboard and screen of this PC). true: the job needs it, refused when neither this chat nor the settings allow it. false: without it. Leave out for the usual. One session drives at a time, the others wait their turn' }
       },
       required: ['title', 'brief']
     }
@@ -202,7 +204,7 @@ const TOOLS = [
   {
     name: 'send_to_session',
     description: 'Sends a follow-up message to a session you started (a correction, the next step). A session that is still working takes it in at its next step.',
-    inputSchema: { type: 'object', properties: { id: { type: 'string' }, message: { type: 'string' } }, required: ['id', 'message'] }
+    inputSchema: { type: 'object', properties: { id: { type: 'string' }, message: { type: 'string' }, computer: { type: 'boolean', description: 'optional: true gives it computer control, under the same rules as in start_session; false takes back what you gave' } }, required: ['id', 'message'] }
   },
   {
     name: 'ledger_read',
@@ -300,6 +302,12 @@ export function taskMode(mode: PermissionMode): PermissionMode {
   return mode === 'auto' ? 'auto' : 'autoEdit'
 }
 
+/** An optional yes or no; a word in its place is refused, not guessed. */
+function flag(v: unknown, name: string): boolean | undefined {
+  if (v === undefined || v === null || typeof v === 'boolean') return v ?? undefined
+  throw new Error(`${name} must be true or false`)
+}
+
 async function run(h: ToolHost, sid: string, name: string, a: Record<string, unknown>): Promise<ToolResult> {
   if (toolOff(name)) return fail('The user switched this off in Settings, Model access. Go on without it.')
   if (SELF_TOOLS.includes(name)) return ok(await runModelTool(sid, name, a))
@@ -379,14 +387,16 @@ async function run(h: ToolHost, sid: string, name: string, a: Record<string, unk
     const brief = String(a.brief || '').trim()
     if (!title || !brief) return fail('title and brief are both needed')
     let pick: ChildPickInput
+    let computer: boolean | undefined
     try {
       pick = parseChildPick(a)
+      computer = flag(a.computer, 'computer')
     } catch (err) {
       return fail(err instanceof Error ? err.message : String(err))
     }
     let started: Awaited<ReturnType<ToolHost['startChild']>>
     try {
-      started = await h.startChild(sid, { title, brief, isolate: a.isolate !== false, complexity: String(a.complexity || ''), pick })
+      started = await h.startChild(sid, { title, brief, isolate: a.isolate !== false, complexity: String(a.complexity || ''), pick, ...(computer === undefined ? {} : { computer }) })
     } catch (err) {
       return fail(err instanceof Error ? err.message : String(err))
     }
@@ -412,8 +422,8 @@ async function run(h: ToolHost, sid: string, name: string, a: Record<string, unk
     )
   }
   if (name === 'send_to_session') {
-    await h.sendTo(sid, String(a.id || ''), String(a.message || ''))
-    return ok('Sent.')
+    const note = await h.sendTo(sid, String(a.id || ''), String(a.message || ''), flag(a.computer, 'computer'))
+    return ok(note ? `Sent. ${note}` : 'Sent.')
   }
   if (name === 'ledger_read') {
     const meta = h.meta(sid)
