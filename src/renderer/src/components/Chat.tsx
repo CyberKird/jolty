@@ -1207,7 +1207,9 @@ export function NewChat() {
     const m = used || g.models.find((x) => x.isDefault)
     if (!m) return
     if (used) setModel(m.id)
-    setEffort((chosenEffort(choices.modelEfforts, g.profile.engine, m) ?? (used && last?.effort && m.efforts?.includes(last.effort) ? last.effort : undefined)) || undefined)
+    // a profile never used before opens on the middle level, unless the model names its own default (more effort mostly spends the limit faster)
+    const fresh = !last && !m.defaultEffort && m.efforts?.includes('medium') ? 'medium' : undefined
+    setEffort((chosenEffort(choices.modelEfforts, g.profile.engine, m) ?? (used && last?.effort && m.efforts?.includes(last.effort) ? last.effort : fresh)) || undefined)
   }, [groups, profileId, lastModels, settingsRead, choices])
 
   // a new chat opens on the mode, Browser and Computer the user left last, as far as this profile's engine has them

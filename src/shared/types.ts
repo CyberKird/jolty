@@ -520,7 +520,7 @@ export interface AppSettings {
   machineLabel?: string
   /** profile that describes images for models that cannot see them */
   visionProfileId?: string
-  /** permission mode of sessions a chat starts with start_session; "full" (no permissions) unless set */
+  /** permission mode of sessions a chat starts with start_session; "full" (no permissions) while unset, a new install starts on "auto" (main/first-run.ts) */
   childMode?: PermissionMode
   /** a paired phone may see this PC's screen and drive its mouse and keyboard; off unless true, set at the PC only */
   remoteScreen?: boolean
