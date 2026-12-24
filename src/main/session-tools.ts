@@ -157,7 +157,9 @@ export function askSummary(r: PermissionRequest): string {
     return clip(`an answer: "${q.question}"${more}, choices: ${q.options.map((o) => o.label).join(' / ')}`)
   }
   if (r.plan !== undefined) return clip(`approval of its plan: ${r.plan.split('\n').find((l) => l.trim()) ?? r.title}`)
-  return clip(`approval of ${r.toolName === 'mcp__jolty-computer' ? 'computer control' : r.toolName}: ${r.title}${r.detail ? `: ${r.detail.trim().split('\n')[0]}` : ''}`)
+  // the raw input of a tool says nothing in its first line
+  const detail = r.detail?.trim().split('\n')[0] ?? ''
+  return clip(`approval of ${r.toolName === 'mcp__jolty-computer' ? 'computer control' : r.toolName}: ${r.title}${detail && !/^[[{]/.test(detail) ? `: ${detail}` : ''}`)
 }
 
 /**

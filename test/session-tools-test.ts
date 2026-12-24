@@ -78,6 +78,8 @@ test('a request in one line, whatever kind it is', () => {
   assert.match(askSummary(ask('1', { toolName: 'AskUserQuestion', questions: [{ question: 'Which\ncolor?', options: [{ label: 'Red' }, { label: 'Blue' }] }, { question: 'Size?', options: [] }] })), /^an answer: "Which color\?" \(and 1 more\), choices: Red \/ Blue$/)
   assert.equal(askSummary(ask('1', { plan: '\n# Rewrite the parser\nmore' })), 'approval of its plan: # Rewrite the parser')
   assert.match(askSummary(ask('1', { toolName: 'mcp__jolty-computer', title: 'Use Paint' })), /^approval of computer control: Use Paint$/)
+  assert.equal(askSummary(ask('1', { detail: 'npm ci\nmore' })), 'approval of Bash: Run a command: npm ci')
+  assert.equal(askSummary(ask('1', { detail: '{\n "a": 1' })), 'approval of Bash: Run a command')
   assert.ok(askSummary(ask('1', { detail: 'x'.repeat(900) })).length <= 220)
 })
 

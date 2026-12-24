@@ -90,7 +90,9 @@ app.whenReady().then(async () => {
         await until(() => idle(lead, from), `${name} ${tool}`)
         await pause(200)
         const done = jolty.history(lead).filter((i) => i.kind === 'tool' && !had.has(i.id) && `${i.name} ${i.title}`.includes(tool))
-        return done.map((i) => (i.kind === 'tool' ? String(i.output ?? '') : '')).join('\n')
+        const out = done.map((i) => (i.kind === 'tool' ? String(i.output ?? '') : '')).join('\n')
+        // Codex shows the answer as the list of parts it got
+        return out.trimStart().startsWith('[\n') ? (JSON.parse(out) as { text?: string }[]).map((x) => x.text ?? '').join('\n') : out
       }
       // the brief goes to a Claude session whatever the lead is: its mock can be told to write a file, which has to be approved
       let said = await call('start_session', { title: 'Asks', brief: 'Write it. RUN_WRITE WRITE_NAME=kid.txt WRITE_LINES=2', profile: claude.id })
