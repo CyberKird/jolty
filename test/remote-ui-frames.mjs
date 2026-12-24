@@ -11,7 +11,8 @@ const out = path.resolve(process.env.SHOTS || 'shots-remote')
 fs.mkdirSync(out, { recursive: true })
 const label = process.env.LABEL || 'run'
 const THEMES = (process.env.THEMES || 'volt,glass,frost').split(',')
-const p = await openPhone({ port: 47826, prefix: 'jolty-remote-frames-' })
+// a port outside 47820-47829: every running Jolty takes the first free one there for its browser hub
+const p = await openPhone({ port: 47873, prefix: 'jolty-remote-frames-' })
 const results = []
 try {
   await p.cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.CPU || 4) })

@@ -12,7 +12,7 @@ import { WebSocket } from 'ws'
 const shots = path.resolve(process.env.SHOTS || 'shots-remote')
 fs.mkdirSync(shots, { recursive: true })
 const data = fs.mkdtempSync(path.join(os.tmpdir(), 'jolty-screen-ui-'))
-const PORT = Number(process.env.SCREEN_UI_PORT || 47824)
+const PORT = Number(process.env.SCREEN_UI_PORT || 47875) // not 47820-47829: every running Jolty takes the first free one there for its browser hub
 fs.writeFileSync(path.join(data, 'profiles.json'), JSON.stringify([{ id: 'p1', name: 'Tools', engine: 'claude', auth: 'subscription', color: '#d97757' }]))
 fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: 'en' }))
 fs.writeFileSync(path.join(data, 'remote.json'), JSON.stringify({ enabled: true, port: PORT, devices: [] }))

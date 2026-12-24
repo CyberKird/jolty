@@ -105,6 +105,73 @@ html.remote .ea-chip {
 html.remote .ea-text {
   flex-basis: 100%;
 }
+/* little height (the keyboard is up, a small phone, a phone on its side): the levels stay on one row that scrolls sideways, so the bar
+   with Send is not pushed off the screen. iOS keeps the page's height under its keyboard, so .kb and the media query are both needed. */
+html.remote.kb .effort-ask {
+  gap: 0;
+  padding-block: 6px 2px;
+}
+html.remote.kb .effort-ask:not(.held) .ea-hint {
+  display: none;
+}
+html.remote.kb .ea-chips {
+  flex: 1 1 100%;
+  flex-wrap: nowrap;
+  min-width: 0;
+  padding-block: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+html.remote.kb .ea-chip {
+  flex: none;
+}
+@media (max-height: 600px) {
+  html.remote .effort-ask {
+    gap: 0;
+    padding-block: 6px 2px;
+  }
+  html.remote .effort-ask:not(.held) .ea-hint {
+    display: none;
+  }
+  html.remote .ea-chips {
+    flex: 1 1 100%;
+    flex-wrap: nowrap;
+    min-width: 0;
+    padding-block: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  html.remote .ea-chip {
+    flex: none;
+  }
+}
+/* on its side a phone has the width: the question and the levels share the row */
+@media (min-width: 600px) {
+  html.remote.kb .effort-ask {
+    flex-wrap: nowrap;
+    gap: 14px;
+    padding-block: 2px;
+  }
+  html.remote.kb .ea-text {
+    flex: 0 1 auto;
+  }
+  html.remote.kb .ea-chips {
+    flex: 1 1 0;
+  }
+}
+@media (min-width: 600px) and (max-height: 600px) {
+  html.remote .effort-ask {
+    flex-wrap: nowrap;
+    gap: 14px;
+    padding-block: 2px;
+  }
+  html.remote .ea-text {
+    flex: 0 1 auto;
+  }
+  html.remote .ea-chips {
+    flex: 1 1 0;
+  }
+}
 @keyframes ea-in {
   from {
     opacity: 0;

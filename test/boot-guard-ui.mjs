@@ -8,7 +8,7 @@ import path from 'node:path'
 import { _electron as electron } from 'playwright-core'
 
 const data = fs.mkdtempSync(path.join(os.tmpdir(), 'jolty-boot-guard-'))
-const PORT = Number(process.env.BOOT_GUARD_PORT) || 47827
+const PORT = Number(process.env.BOOT_GUARD_PORT) || 47874 // not 47820-47829: every running Jolty takes the first free one there for its browser hub
 fs.writeFileSync(path.join(data, 'profiles.json'), JSON.stringify([{ id: 'p1', name: 'Tools', engine: 'claude', auth: 'subscription', color: '#d97757' }]))
 fs.writeFileSync(path.join(data, 'sessions.json'), '[]')
 fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: 'en', newChatFolder: 'last', lastCwd: data }))

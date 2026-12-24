@@ -46,7 +46,8 @@ try {
   console.log('ok library: 20 pictures, newest first, drawn')
 
   await win.evaluate(() => localStorage.setItem('jolty.settingsTab', 'about'))
-  await go('settings')
+  // the Settings button: the 'settings' event is the phone's notice, it opens General at the phone card
+  await win.locator('.nav-item').last().click()
   const card = win.locator('.care')
   await card.locator('.care-row').first().waitFor()
   const rows = await card.locator('.care-row').allInnerTexts()

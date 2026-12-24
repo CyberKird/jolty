@@ -33,7 +33,7 @@ const init = () => {
   Object.defineProperty(screen, 'height', { get: () => 844 })
 }
 
-const p = await openPhone({ port: 47841, prefix: 'jolty-remote-images-', transcript, files: { 'icon.png': path.resolve('browser-extension/icon-128.png') }, init, size: [390, 844] })
+const p = await openPhone({ port: 47841, prefix: 'jolty-remote-images-', transcript, files: { 'icon.png': path.resolve('browser-extension/icon-128.png') }, init, size: [390, 844], settings: { askEffort: false } }) // the question about thinking comes with the model list and would move the chat under a tap
 const { phone, cdp } = p
 phone.on('pageerror', (e) => check(false, `page error: ${e}`))
 const failures = []

@@ -573,6 +573,10 @@ html.remote .link-pill i {
   html.remote.kb .install-hint {
     display: none;
   }
+  /* Volt's message box stands under the conversation, not over it: the empty room around the messages gives way before Send does */
+  html.remote.kb[data-theme='volt'] .main > .messages {
+    padding-block: 10px 8px;
+  }
   /* and little is left above it (a small phone, or one on its side): the bars at the top make room, so the whole message box stays in
      view, its send button too. They are back when the keyboard goes. */
   html.remote.kb-short .titlebar {
@@ -589,6 +593,21 @@ html.remote .link-pill i {
     padding-top: 10px;
     -webkit-mask-image: none;
     mask-image: none;
+  }
+  html.remote.kb-short[data-theme='volt'] .main > .messages {
+    padding-block: 4px 0;
+  }
+
+  /* a folded phone's cover screen has no room for the six buttons under an answer: the row scrolls sideways, the last one is not cut off */
+  @media (max-width: 340px) {
+    html.remote .msg-assistant .msgbar {
+      max-width: 100%;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    html.remote .msgbar .cp {
+      flex: none;
+    }
   }
 
   /* the finger has the drawer: it follows it one to one, with no easing of its own */

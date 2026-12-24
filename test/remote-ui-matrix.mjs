@@ -21,9 +21,13 @@ const SIZES = (process.env.SIZES || '280x653,320x568,360x800,390x844,412x915,430
 const INSETS = (w, h) => (process.env.INSETS === '0' ? null : Math.min(w, h) >= 700 ? { top: 24, bottom: 20 } : w > h ? { left: 47, right: 47, bottom: 21 } : w >= 390 ? { top: 47, bottom: 34 } : { top: 24, bottom: 24 })
 const ONLY = process.env.SCREENS ? process.env.SCREENS.split(',') : null
 
-const p = await openPhone({ port: 47825, prefix: 'jolty-remote-matrix-', lang: process.env.LANG_UI || 'en' })
+// a port outside 47820-47829: every running Jolty takes the first free one there for its browser hub
+const p = await openPhone({ port: 47876, prefix: 'jolty-remote-matrix-', lang: process.env.LANG_UI || 'en' })
 // MOTION=reduced or off runs the matrix with the phone's own Animations setting
 if (process.env.MOTION) await p.phone.evaluate((m) => window.dispatchEvent(new StorageEvent('storage', { key: 'jolty-motion', newValue: (localStorage.setItem('jolty-motion', m), m) })), process.env.MOTION)
+// the question about thinking comes with the model list, a little later: the chat is measured with it, not by luck
+await p.openChat()
+if (!(await p.phone.waitForSelector('.effort-ask', { timeout: 60000 }).catch(() => null))) console.log('the thinking question did not come (no model list): the chat is measured without it')
 const report = []
 try {
   for (const t of THEMES) {
@@ -63,6 +67,8 @@ try {
           window.__sample = false
           return [...new Set(window.__wide)].slice(0, 6)
         })
+        // typing on a phone: the whole message box, with Send, stays above the keyboard
+        if (id === 'keyboard') m.under = await p.phone.evaluate(() => ['.composer textarea', '.composer .send-btn'].map((q) => [q, [...document.querySelectorAll(q)].at(-1)?.getBoundingClientRect()]).filter(([, r]) => !r?.height || r.top < 0 || r.bottom > innerHeight + 1).map(([q, r]) => `${q} ${Math.round(r?.top)}-${Math.round(r?.bottom)} of ${innerHeight}`))
         const bad = Object.entries(m).filter(([, v]) => v.length)
         await p.phone.screenshot({ path: path.join(shots, `${tag}.png`) })
         if (bad.length) report.push({ tag, ...Object.fromEntries(bad) })
