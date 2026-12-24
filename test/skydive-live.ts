@@ -89,8 +89,8 @@ async function main(): Promise<void> {
     console.log('\nNOW: press Esc twice, quickly (20 s)\n')
     // said on the screen too (the person may not see this console), and written down: what the window got and what the hook saw
     await page(`window.escs=[];addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.repeat)escs.push(Math.round(e.timeStamp))});
-      const n=document.createElement('div');n.textContent='APASĂ Esc DE DOUĂ ORI, REPEDE';
-      n.style.cssText='position:fixed;inset:0;display:grid;place-items:center;background:#111;color:#e8ff00;font:700 34px system-ui;text-align:center';document.body.append(n)`)
+      const ask=document.createElement('div');ask.textContent='APASĂ Esc DE DOUĂ ORI, REPEDE';
+      ask.style.cssText='position:fixed;inset:0;display:grid;place-items:center;background:#111;color:#e8ff00;font:700 34px system-ui;text-align:center';document.body.append(ask)`)
     let seen = 1e9
     for (let i = 0; i < 150 && !stopped; i++) {
       run.working('live')
