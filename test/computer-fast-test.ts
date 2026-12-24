@@ -225,6 +225,21 @@ test('by name: the button wins over the text inside it, and a blocked window giv
   assert.equal(played.length, 1)
 })
 
+test('by name: a program that lists its controls only once it is asked is asked again, a missing name still says so', async () => {
+  const { pc, call, played, slept } = rig()
+  await call('computer_windows')
+  let asked = 0
+  Object.defineProperty(pc, 'found', { get: () => (asked++ ? [node('Button', 'Save')] : []), configurable: true })
+  assert.equal((await call('computer_click', { name: 'Save' })).isError, undefined)
+  assert.equal(asked, 2)
+  assert.ok(slept.includes(150))
+  assert.equal(played.length, 1)
+  Object.defineProperty(pc, 'found', { get: () => (asked++, []), configurable: true })
+  asked = 0
+  assert.match(say(await call('computer_click', { name: 'Save' })), /No visible control named "Save"/)
+  assert.equal(asked, 3)
+})
+
 const FORM = [{ do: 'click', x: 100, y: 100 }, { do: 'type', text: 'Ana' }, { do: 'key', keys: 'tab' }, { do: 'type', text: 'Pop' }]
 
 test('computer_do runs the steps in one call, looks once, and counts every action', async () => {
