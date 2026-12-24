@@ -1,5 +1,5 @@
-/* The Skydive bar: a transparent window over the desktop, exactly as big as the bar in it (SkydiveBar.tsx). It lies on any
-   program, so it is solid in every theme. */
+/* The bar over the screen while a model works on the PC: a transparent window over the desktop, exactly as big as the bar in it
+   (SkydiveBar.tsx). It lies on any program, so it is solid in every theme and has no line around it. */
 html.skydive,
 html.skydive body,
 html.skydive[data-theme] body {
@@ -10,67 +10,82 @@ html.skydive[data-theme] body::after {
   display: none;
 }
 .sky-bar {
+  --mark: 32px;
+  --ink-on: #0b0c0e;
+  --round: 0;
   position: absolute;
-  top: 10px;
-  left: 10px;
+  top: 12px;
+  left: 12px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
   width: max-content;
-  padding: 7px 7px 7px 14px;
-  border: 1px solid var(--volt-line);
-  background: rgba(6, 7, 9, 0.97);
+  padding: 6px;
+  border-radius: calc(var(--round) + 6px);
+  background: #0c0d10;
   color: var(--white);
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.09), 0 4px 11px rgba(0, 0, 0, 0.42);
   user-select: none;
 }
-html[dir='rtl'] .sky-bar {
-  padding: 7px 14px 7px 7px;
-}
 html[data-theme='glass'] .sky-bar {
-  border-radius: 16px;
-  background: rgba(22, 20, 40, 0.97);
+  --ink-on: #16132a;
+  --round: 16px;
+  background: #1c1932;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 0 0 1px rgba(196, 181, 255, 0.24), 0 4px 11px rgba(0, 0, 0, 0.42);
 }
 html[data-theme='frost'] .sky-bar {
-  border-radius: 16px;
-  background: rgba(244, 246, 252, 0.98);
-  box-shadow: 0 3px 10px rgba(30, 36, 70, 0.3);
+  --ink-on: #fff;
+  --round: 16px;
+  background: #f6f7fc;
+  box-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgba(30, 36, 70, 0.1), 0 4px 11px rgba(30, 36, 70, 0.28);
 }
-.sky-bar.paused,
-.sky-bar.ask {
-  border-color: var(--warning);
-}
-.sky-bar.danger {
-  border-color: var(--critical);
+html[data-theme='volt'] .sky-bar,
+html:not([data-theme]) .sky-bar {
+  border-radius: 0;
 }
 .sky-row {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 11px;
   min-width: 0;
 }
-.sky-bolt {
+/* the sign that Jolty has the mouse: the bolt of the logo, on the colour the pointer has */
+.sky-mark {
   flex: none;
-  fill: var(--volt);
-  animation: sky-pulse 1.4s ease-in-out infinite;
+  display: grid;
+  place-items: center;
+  width: var(--mark);
+  height: var(--mark);
+  border-radius: var(--round);
+  background: var(--volt);
 }
-.sky-bar.paused .sky-bolt,
-.sky-bar.ask .sky-bolt {
-  fill: var(--warning);
+.sky-mark svg {
+  fill: var(--ink-on);
+  animation: sky-pulse 1.6s steps(12) infinite;
+}
+.sky-bar:is(.paused, .ask) .sky-mark {
+  background: #fab219;
+}
+.sky-bar:is(.paused, .ask) .sky-mark svg {
+  fill: #1a1204;
   animation: none;
 }
 @keyframes sky-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
   50% {
-    opacity: 0.45;
+    opacity: 0.5;
   }
 }
 /* one width while it works, so the bar does not jump with every step */
 .sky-text {
-  flex: 1 1 280px;
-  width: 280px;
+  flex: 1 1 270px;
+  width: 270px;
   min-width: 0;
   overflow: hidden;
-  font: 600 14px/1.35 var(--label);
+  font: 600 15px/1.3 var(--label);
 }
 .sky-text > span {
   display: block;
@@ -79,11 +94,20 @@ html[data-theme='frost'] .sky-bar {
   text-overflow: ellipsis;
   animation: sky-in 0.18s var(--ease);
 }
-.sky-bar:is(.ask, .confirm) .sky-text {
-  flex-basis: 360px;
-  width: 360px;
+.sky-text > small {
+  display: block;
+  margin-top: 1px;
+  overflow: hidden;
+  color: var(--grey);
+  font: 500 12.5px/1.3 var(--label);
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
-.sky-bar:is(.ask, .confirm) .sky-text > span {
+.sky-bar:is(.warn, .ask, .confirm) .sky-text {
+  flex-basis: 340px;
+  width: 340px;
+}
+.sky-bar:is(.warn, .ask, .confirm) .sky-text > span {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -96,21 +120,45 @@ html[data-theme='frost'] .sky-bar {
     transform: translateY(4px);
   }
 }
+.sky-steps {
+  flex: none;
+  color: var(--grey);
+  font: 500 13px var(--label);
+  font-variant-numeric: tabular-nums;
+}
 .sky-stop {
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: var(--mark);
+  padding: 0 13px;
+  border: 0;
+  border-radius: var(--round);
+  background: var(--white);
+  color: #0c0d10;
+  font: 600 14px var(--label);
+  cursor: pointer;
 }
-.sky-stop:hover {
-  border-color: var(--critical);
+html[data-theme='frost'] .sky-stop {
+  color: #fff;
+}
+.sky-stop:hover,
+html[data-theme='frost'] .sky-stop:hover {
   background: var(--critical);
   color: #fff;
+}
+.sky-stop:focus-visible {
+  outline: 2px solid var(--volt);
+  outline-offset: 2px;
 }
 .sky-detail {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
   width: 0;
-  min-width: calc(100% - 7px);
-  margin: 0;
+  min-width: calc(100% - 49px);
+  margin: 0 6px 0 43px;
   overflow: hidden;
   color: var(--grey);
   font-size: 13px;
@@ -123,9 +171,37 @@ html[data-theme='frost'] .sky-bar {
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 6px;
+  padding: 2px 0 0;
 }
 .sky-acts .btn {
   max-width: 100%;
+  height: var(--mark);
+  padding: 0 14px;
+  font: 600 14px var(--label);
+  letter-spacing: 0;
+  text-transform: none;
+}
+html .sky-acts .btn.primary {
+  border: 0;
+  background: var(--volt);
+  color: var(--ink-on);
+  box-shadow: none;
+}
+/* the coral itself is too light under white words */
+html[data-theme='frost'] .sky-acts .btn.primary {
+  background: #c63f2d;
+}
+.sky-acts .btn.primary:hover {
+  filter: brightness(1.08);
+}
+html .sky-acts .btn:not(.primary) {
+  border-color: transparent;
+  background: rgba(128, 132, 150, 0.2);
+  color: var(--white);
+  box-shadow: none;
+}
+.sky-acts .btn:not(.primary):hover {
+  background: rgba(128, 132, 150, 0.34);
 }
 .sky-app > span {
   overflow: hidden;
@@ -148,7 +224,7 @@ html[data-theme='frost'] .sky-bar {
 .sky-count circle {
   fill: none;
   stroke: var(--line-2);
-  stroke-width: 2.5;
+  stroke-width: 3;
 }
 .sky-count .left {
   stroke: var(--volt);
@@ -162,20 +238,90 @@ html[data-theme='frost'] .sky-bar {
 .sky-count b {
   font: 700 13px var(--code);
 }
-html.skydive.reduce-motion :is(.sky-bolt, .sky-text > span) {
+html.skydive.reduce-motion :is(.sky-mark svg, .sky-text > span) {
   animation: none;
 }
 
 /* the start box (quick entry) opened for Skydive */
-.quick-box.skydive {
-  border-color: var(--volt-line);
-}
 .quick-tag {
-  color: var(--volt);
-  font: 700 12px var(--label);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-html[data-theme='frost'] .quick-tag {
+  margin-inline-end: 2px;
   color: var(--white);
+  font: 600 14px var(--label);
+}
+
+/* how the pointer moves at each pace, in Settings (PaceDemo.tsx) */
+.pace-demo {
+  position: relative;
+  height: 84px;
+  margin-top: 8px;
+  overflow: hidden;
+  border-radius: min(var(--radius, 0px), 14px);
+  background: var(--s1);
+  direction: ltr;
+}
+html[data-theme='frost'] .pace-demo {
+  background: rgba(30, 36, 70, 0.06);
+}
+.pace-field,
+.pace-button {
+  position: absolute;
+  height: 26px;
+  border-radius: min(var(--radius, 0px), 8px);
+}
+.pace-field {
+  left: 8%;
+  bottom: 14px;
+  width: 24%;
+  background: var(--line-2);
+}
+.pace-button {
+  right: 9%;
+  top: 14px;
+  width: 88px;
+  background: var(--line-3);
+}
+.pace-way {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.pace-line {
+  fill: none;
+  stroke: var(--volt);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 1;
+}
+.pace-ring {
+  position: absolute;
+  top: -18px;
+  left: -18px;
+  width: 36px;
+  height: 36px;
+  border: 2.5px solid var(--volt);
+  border-radius: 50%;
+  opacity: 0;
+}
+.pace-pointer {
+  position: absolute;
+  top: -1.6px;
+  left: -2.4px;
+  width: 22px;
+  height: 35px;
+  overflow: visible;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.4));
+}
+.pace-pointer path {
+  fill: var(--volt);
+  stroke: var(--s1);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+/* at rest (reduced motion): the pointer on the button */
+html.reduce-motion .pace-pointer {
+  top: 24px;
+  right: calc(9% + 24px);
+  left: auto;
 }

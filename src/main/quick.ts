@@ -23,7 +23,7 @@ export interface QuickHost {
 }
 
 const WIDTH = 640
-const HEIGHT = 200
+const HEIGHT = 176
 let host: QuickHost
 let win: BrowserWindow | undefined
 type Mode = 'chat' | 'skydive'

@@ -87,10 +87,10 @@ export function driftPlan(at: Pt, ms: number, rng: Rng): Ev[] {
   return out
 }
 
-/** Wheel notches (positive = down / right) with the gaps of a flick. */
+/** Wheel notches (positive = down / right) with the gaps of a flick. Windows counts away from the user, and to the right, as positive. */
 export function scrollPlan(notches: number, horizontal: boolean, mode: Humanness, rng: Rng): Ev[] {
   const n = Math.abs(Math.round(notches))
-  const sign = notches < 0 ? 1 : -1
+  const sign = notches < 0 === horizontal ? -1 : 1
   let t = 0
   return scrollGaps(n, mode, rng).map((g) => {
     t += g

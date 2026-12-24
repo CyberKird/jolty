@@ -42,6 +42,14 @@ static unsafe class Cap
     static byte* recentPx;
     static long recentAt;
     static Timer sweep;
+    // the picture of the monitor "recent" was made from: while no newer one came, nothing on it changed
+    static Dup.Screen recentOf;
+    static long recentN;
+    // what moved by itself while nobody acted (a spinner, a video, a blinking caret), per chat: waiting for that to rest is no use
+    static readonly Dictionary<string, bool[]> restless = new Dictionary<string, bool[]>();
+    static readonly HashSet<string> looked = new HashSet<string>();
+    // chats whose screen was moving nearly everywhere before the action: a game, a video that fills it
+    static readonly HashSet<string> alive = new HashSet<string>();
     // what each chat's model saw last, and the screen just before its latest action
     static readonly Dictionary<string, Sig> kept = new Dictionary<string, Sig>();
     static readonly Dictionary<string, Sig> marks = new Dictionary<string, Sig>();
@@ -57,6 +65,13 @@ static unsafe class Cap
     static byte* Pixels(int x, int y, int w, int h)
     {
         if (w < 1 || h < 1 || w > 16384 || h > 16384) throw new Exception("bad capture size");
+        Dup.Screen f = Dup.Frame(x, y, w, h);
+        usedAt = Stopwatch.GetTimestamp();
+        Sweep();
+        // "recent" may point into the picture of a monitor: over when a newer one was written there, or the monitor was let go
+        if (recentOf != null && (recentOf.px == null || recentN != recentOf.n)) { recent = null; recentOf = null; }
+        // the whole monitor: its picture as it lies there
+        if (f != null && w == f.w && h == f.h) return f.px;
         Buf buf = bufs[(long)w * h < 262144 ? 1 : 0];
         if (recent != null && (byte*)buf.bits == recentPx) recent = null;
         IntPtr screen = Gdi.GetDC(IntPtr.Zero);
@@ -73,16 +88,20 @@ static unsafe class Cap
                 Gdi.SelectObject(buf.dc, buf.dib);
                 buf.w = w; buf.h = h;
             }
-            if (!Gdi.BitBlt(buf.dc, 0, 0, w, h, screen, x, y, 0x00CC0020)) throw new Exception("the screen could not be read");
+            if (f != null) for (int yy = 0; yy < h; yy++) Dup.Row((byte*)buf.bits + (long)yy * w * 4, f, x, y + yy, w);
+            else if (!Gdi.BitBlt(buf.dc, 0, 0, w, h, screen, x, y, 0x00CC0020)) throw new Exception("the screen could not be read");
         }
         finally { Gdi.ReleaseDC(IntPtr.Zero, screen); }
-        usedAt = Stopwatch.GetTimestamp();
+        return (byte*)buf.bits;
+    }
+
+    static void Sweep()
+    {
         // the buffer of a 4K screen is 33 MB: give it back when nobody has looked for a while
         if (sweep == null) sweep = new Timer(delegate (object o)
         {
-            lock (Lock) { if ((Stopwatch.GetTimestamp() - usedAt) / (double)Stopwatch.Frequency > 30) { recent = null; foreach (var b in bufs) Free(b); } }
-        }, null, 15000, 15000);
-        return (byte*)buf.bits;
+            lock (Lock) { if ((Stopwatch.GetTimestamp() - usedAt) / (double)Stopwatch.Frequency > 12) { recent = null; recentOf = null; Dup.CloseAll(); foreach (var b in bufs) Free(b); } }
+        }, null, 6000, 6000);
     }
 
     static Sig Sign(byte* px, int x, int y, int w, int h)
@@ -123,10 +142,20 @@ static unsafe class Cap
     {
         if (recent != null && reuseMs > 0 && recent.x == x && recent.y == y && recent.w == w && recent.h == h
             && (Stopwatch.GetTimestamp() - recentAt) * 1000.0 / Stopwatch.Frequency <= reuseMs) { s = recent; return recentPx; }
+        // no newer picture of this monitor came since: the same look, however old it is
+        Dup.Screen f = Dup.Frame(x, y, w, h);
+        if (f != null && recent != null && recentOf == f && recentN == f.n && recent.x == x && recent.y == y && recent.w == w && recent.h == h)
+        {
+            recentAt = usedAt = Stopwatch.GetTimestamp();
+            s = recent;
+            return recentPx;
+        }
         byte* px = Pixels(x, y, w, h);
         long at = usedAt;
         s = Sign(px, x, y, w, h);
         recent = s; recentPx = px; recentAt = at;
+        // Pixels may have found a newer one still, so what is known is the monitor as it is now
+        recentOf = f; recentN = f == null ? 0 : f.n;
         return px;
     }
 
@@ -137,11 +166,36 @@ static unsafe class Cap
     }
 
     /// Whether two looks at one region differ to the eye (a shimmer of a few levels does not count).
-    static bool Moved(Sig a, Sig b)
+    static bool Moved(Sig a, Sig b, bool[] skip)
     {
         if (!a.SameRegion(b)) return true;
-        for (int i = 0; i < a.hash.Length; i++) if (a.hash[i] != b.hash[i] && Far(a, i, b, i, 2)) return true;
+        for (int i = 0; i < a.hash.Length; i++) if (a.hash[i] != b.hash[i] && (skip == null || !skip[Tile(a, i)]) && Far(a, i, b, i, 2)) return true;
         return false;
+    }
+
+    /// Movement is remembered in tiles of 8 x 8 blocks (64 pixels), with the tiles around them.
+    const int T = 8;
+    static int Tile(Sig s, int i) { return i / s.bw / T * ((s.bw + T - 1) / T) + i % s.bw / T; }
+
+    /// Where the screen changed between two looks with no action in between. Null when that is much of it ("most"): then it was not a detail that moves.
+    static bool[] Restless(Sig a, Sig b, out bool most)
+    {
+        most = false;
+        if (!a.SameRegion(b)) return null;
+        int tw = (a.bw + T - 1) / T, th = (a.bh + T - 1) / T, n = 0;
+        var hit = new bool[tw * th];
+        for (int i = 0; i < a.hash.Length; i++) if (a.hash[i] != b.hash[i]) hit[Tile(a, i)] = true;
+        var wide = new bool[hit.Length];
+        for (int y = 0; y < th; y++)
+            for (int x = 0; x < tw; x++)
+            {
+                if (!hit[y * tw + x]) continue;
+                for (int yy = Math.Max(0, y - 1); yy <= Math.Min(th - 1, y + 1); yy++)
+                    for (int xx = Math.Max(0, x - 1); xx <= Math.Min(tw - 1, x + 1); xx++) wide[yy * tw + xx] = true;
+            }
+        foreach (bool v in wide) if (v) n++;
+        most = n * 5 > wide.Length * 2;
+        return n == 0 || most ? null : wide;
     }
 
     static Dictionary<string, object> Changed(Sig old, Sig now)
@@ -329,6 +383,7 @@ static unsafe class Cap
                     if (I(r, "skipSame") != 0 && !diff.ContainsKey("w")) { res["same"] = true; return res; }
                 }
                 Remember(kept, key, now);
+                looked.Add(key);
             }
             byte[] img = Resize(px, w, h, ow, oh);
             if (F(r, "cursorSize") > 0) Pointer(img, ow, oh, F(r, "cursorX"), F(r, "cursorY"), F(r, "cursorSize"));
@@ -345,7 +400,18 @@ static unsafe class Cap
             int x = I(r, "x"), y = I(r, "y"), w = I(r, "w"), h = I(r, "h");
             Sig s;
             Look(x, y, w, h, F(r, "reuseMs"), out s);
-            Remember(marks, Key(r), s);
+            string key = Key(r);
+            Remember(marks, key, s);
+            // the first action after a picture: what changed since then did so by itself. Later ones of the same call know nothing new
+            Sig was;
+            if (looked.Remove(key))
+            {
+                bool most = false;
+                bool[] own = kept.TryGetValue(key, out was) ? Restless(was, s, out most) : null;
+                restless.Remove(key); alive.Remove(key);
+                if (own != null) restless[key] = own;
+                if (most) alive.Add(key);
+            }
             return new Dictionary<string, object>();
         }
     }
@@ -363,7 +429,10 @@ static unsafe class Cap
         int x = I(r, "x"), y = I(r, "y"), w = I(r, "w"), h = I(r, "h");
         double min = F(r, "minMs"), quiet = F(r, "quietMs"), hope = F(r, "hopeMs"), max = F(r, "maxMs"), poll = r.ContainsKey("pollMs") ? F(r, "pollMs") : 35;
         Sig mark, last = null;
-        lock (Lock) marks.TryGetValue(Key(r), out mark);
+        bool[] own;
+        double videoMs = 600;
+        lock (Lock) { marks.TryGetValue(Key(r), out mark); restless.TryGetValue(Key(r), out own); if (alive.Contains(Key(r))) videoMs = 250; }
+        if (own != null && (mark == null || mark.x != x || mark.y != y || mark.w != w || mark.h != h)) own = null;
         var sw = Stopwatch.StartNew();
         double lastMove = 0;
         int looks = 0, moves = 0;
@@ -374,14 +443,14 @@ static unsafe class Cap
             double t = sw.Elapsed.TotalMilliseconds;
             lock (Lock) Look(x, y, w, h, 0, out now);
             looks++;
-            if (last != null && Moved(last, now)) { lastMove = t; changed = true; moves++; }
-            if (!changed && mark != null && Moved(mark, now)) changed = true;
+            if (last != null && Moved(last, now, own)) { lastMove = t; changed = true; moves++; }
+            if (!changed && mark != null && Moved(mark, now, own)) changed = true;
             last = now;
             t = sw.Elapsed.TotalMilliseconds;
             still = t - lastMove >= quiet && !Busy();
             if (still && t >= min && (changed || t >= hope)) break;
             // a video, a game: it moved at every single look, waiting for it to rest is no use
-            if (t >= max || (looks > 4 && t >= 600 && moves >= looks - 1)) break;
+            if (t >= max || (looks > 4 && t >= videoMs && moves >= looks - 1)) break;
             Thread.Sleep((int)Math.Max(1, Math.Min(poll, max - t)));
         }
         var d = new Dictionary<string, object>();
@@ -410,6 +479,20 @@ static unsafe class Cap
         return d;
     }
 
-    public static void Forget(string key) { lock (Lock) { kept.Remove(key); marks.Remove(key); } }
+    /// Everything a first picture needs, made ready on a small corner of the screen that is not kept.
+    public static void Warm()
+    {
+        lock (Lock)
+        {
+            byte* px = Pixels(0, 0, 640, 480);
+            Sig a = Sign(px, 0, 0, 640, 480), b = Sign(px, 0, 0, 640, 480);
+            Moved(a, b, null); Changed(a, b); bool most; Restless(a, b, out most);
+            byte[] img = Resize(px, 640, 480, 320, 240);
+            Pointer(img, 320, 240, 10, 10, 19);
+            Convert.ToBase64String(Jpeg(img, 320, 240, 82));
+        }
+    }
+
+    public static void Forget(string key) { lock (Lock) { kept.Remove(key); marks.Remove(key); restless.Remove(key); looked.Remove(key); alive.Remove(key); } }
 }
 `

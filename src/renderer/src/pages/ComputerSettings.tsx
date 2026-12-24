@@ -3,6 +3,7 @@ import { Monitor, X } from 'lucide-react'
 import { computerPace, type AppSettings, type BackgroundState } from '@shared/types'
 import { DEFAULT_SKYDIVE_KEY } from '@shared/background'
 import { api, errMsg } from '../store'
+import { PaceDemo } from '../components/PaceDemo'
 import { HotkeyField } from '../components/HotkeyField'
 import { tr } from '@shared/i18n'
 import { Select } from '../components/Select'
@@ -49,6 +50,7 @@ export function ComputerSettings({ s, setS }: { s: AppSettings; setS: (v: AppSet
             </option>
           ))}
         </Select>
+        <PaceDemo pace={human} />
         {human === 'skydive' && (
           <p className="muted small" style={{ margin: '6px 0 0' }}>
             {tr("Lucrează cât de repede se poate: cursorul sare direct la țintă, textul intră dintr-odată, mai mulți pași merg într-o singură cerere. Îți scrie și îți arată pe ecran ce face. Îl oprești cu Stop de pe ecran, cu Esc de două ori sau cu scurtătura lui. Când recunoaște că un pas trimite un mesaj sau șterge definitiv, vezi întâi o numărătoare de câteva secunde și poți renunța.")}

@@ -75,7 +75,7 @@ function rig(mode: PermissionMode = 'full', human: Humanness = 'skydive') {
     } as never,
     capturer,
     overlay: {
-      active() {}, say() {}, pulse() {}, paused() {}, idle() {}, destroy() {},
+      active() {}, say() {}, paused() {}, idle() {}, destroy() {},
       level: (sid, on) => void seen.push(`${sid}:${on}`),
       rested: (sid) => void seen.push(`${sid}:rest`),
       show: (m) => void marks.push(m),
@@ -141,14 +141,14 @@ test('the level is told to the model once per message, and only on this level', 
   for (const h of ['max', 'normal', 'fast'] as Humanness[]) assert.doesNotMatch(say(await rig('full', h).call('computer_screenshot')), /Skydive/)
 })
 
-test('the other levels keep their tools; Skydive adds the drawing one, two kinds of step and confirm', async () => {
+test('the other levels keep their tools; Skydive adds the drawing one, its kind of step and confirm', async () => {
   const list = async (h: Humanness): Promise<{ name: string; inputSchema: { properties: Record<string, never> } }[]> => ((await rig('full', h).svc.handle('a', { id: 1, method: 'tools/list' })) as never as { result: { tools: never[] } }).result.tools
   const [fast, sky] = [await list('fast'), await list('skydive')]
   assert.deepEqual(await list('max'), fast)
   assert.doesNotMatch(JSON.stringify(fast), /computer_show|"confirm"|"show"/)
   assert.deepEqual(sky.map((t) => t.name).filter((n) => !fast.some((t) => t.name === n)), ['computer_show'])
   for (const n of ['computer_click', 'computer_key', 'computer_type']) assert.ok(sky.find((t) => t.name === n)!.inputSchema.properties.confirm)
-  assert.match(JSON.stringify(sky.find((t) => t.name === 'computer_do')), /"open","show"/)
+  assert.match(JSON.stringify(sky.find((t) => t.name === 'computer_do')), /"open","wait","show"/)
 })
 
 test('one call opens a program, says so on screen and types in it', async () => {
@@ -353,7 +353,7 @@ test('every call says which level it runs on, and when it is over', async () => 
   await call('computer_screenshot')
   pc.human = 'fast'
   await call('computer_screenshot')
-  assert.deepEqual(seen, ['a:true', 'a:rest', 'a:false'])
+  assert.deepEqual(seen, ['a:true', 'a:rest', 'a:false', 'a:rest'])
 })
 
 test('the shortcut exists only for who chose the level or a key, and collides with nothing of Jolty', () => {

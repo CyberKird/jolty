@@ -41,7 +41,7 @@ function rig(turn: Partial<TurnTimes> = {}, modes: Record<string, PermissionMode
       }
     } as never,
     capturer: { displays: () => [D], grab: async (d: DisplayInfo) => ({ jpeg: Buffer.from('x'), view: viewOf(d, d) }), settle: async () => ({ changed: true, still: true, ms: 1 }) } as never,
-    overlay: { active: () => void pc.glow++, say() {}, pulse() {}, paused() {}, idle() {}, destroy() {} },
+    overlay: { active: () => void pc.glow++, say() {}, paused() {}, idle() {}, destroy() {} },
     host: {
       settings: () => ({ human: 'fast', paste: false, trusted: [] }),
       trust() {},

@@ -115,7 +115,7 @@ async function bars(theme: string, l: 'ro' | 'de' | 'ar'): Promise<void> {
 
 async function marks(theme: 'volt' | 'glass' | 'frost'): Promise<void> {
   const bar = new SkydiveBar({ stop() {}, calm: () => false })
-  const o = new ScreenOverlay(() => 'hint', { bar, run: new SkydiveRun({ active() {}, stop() {} }), look: () => ({ ...MARK_LOOKS[theme], calm: theme === 'frost' }) })
+  const o = new ScreenOverlay({ bar, run: new SkydiveRun({ active() {}, stop() {} }), look: () => ({ ...MARK_LOOKS[theme], calm: theme === 'frost' }) })
   o.level('a', true)
   bar.prepare()
   o.active(D)
@@ -130,7 +130,11 @@ async function marks(theme: 'volt' | 'glass' | 'frost'): Promise<void> {
     check(r.every((v) => v >= 15), `${theme} ${kinds[i % 3]} at ${x},${y}: the line stays on the screen (${r.map(Math.round)})`)
   }
   check((await js<number>(w, "document.querySelectorAll('.n b').length")) === 0, `${theme}: text is only ever text`)
-  check((await js<string>(w, "getComputedStyle(document.getElementById('s')).display")) === 'none', `${theme}: the bar speaks instead of the pill`)
+  // nothing lies on the user's screen but what is happening: no frame, no tint, no second line beside the bar
+  await js(w, "document.querySelectorAll('.m').forEach(m=>m.remove())")
+  await pause(1300)
+  check((await js<number>(w, "[...document.body.querySelectorAll('div')].filter(e=>getComputedStyle(e).opacity!=='0'&&e.getBoundingClientRect().width>0).length")) === 0, `${theme}: an empty overlay while the model thinks`)
+  check((await js<number>(w, 'document.getAnimations().length')) === 0, `${theme}: and nothing moves in it`)
   await js(w, "document.querySelectorAll('.m').forEach(m=>m.remove())")
   o.show({ text: LONG, seconds: 15 })
   o.show({ kind: 'circle', at: { x: FAR.x + 420, y: 330, w: 160, h: 44 }, seconds: 15 })
@@ -189,7 +193,7 @@ async function main(): Promise<void> {
       }
     })
   })
-  Object.assign(screen, { getAllDisplays: () => [fake], getDisplayNearestPoint: () => fake, getCursorScreenPoint: () => ({ x: FAR.x + 300, y: 300 }), screenToDipPoint: (p: unknown) => p })
+  Object.assign(screen, { getAllDisplays: () => [fake], getDisplayNearestPoint: () => fake, getCursorScreenPoint: () => ({ x: FAR.x + 300, y: 300 }), screenToDipPoint: (p: unknown) => p, dipToScreenPoint: (p: unknown) => p })
   addLocales({ de, ar, en })
   for (const [t, l] of [['volt', 'ro'], ['glass', 'de'], ['frost', 'ar'], ['frost', 'ro']] as const) await bars(t, l)
   for (const t of ['volt', 'glass', 'frost'] as const) await marks(t)

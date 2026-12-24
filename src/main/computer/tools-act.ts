@@ -7,9 +7,10 @@ import { brisk } from './human'
 import { appLabel, isTerminal, reachesPastApp, secretField } from './policy'
 import { answer, LOOK } from './look'
 import { num, obj, str, UserError, type ToolDef } from './result'
-import { checkCovered, CONTROL, SIZE, target, XY } from './target'
+import { checkCovered, CONTROL, SIZE, target, XY, type Target } from './target'
 import type { ComputerService, Session } from './service'
-import type { HelperState, WinInfo } from './helper'
+import type { FocusedElement, HelperState, WinInfo } from './helper'
+import type { Aim } from './overlay'
 import type { View } from './geometry'
 
 const BUTTONS = ['left', 'right', 'middle']
@@ -43,6 +44,12 @@ async function nameUnder(svc: ComputerService, x: number, y: number): Promise<st
   clearTimeout(timer)
   return el?.name
 }
+
+/** What the overlay marks while the pointer goes there: the control, when its size is known. */
+const aimOf = (t: Target): Aim | undefined => (t.w && t.h ? { x: t.at.x, y: t.at.y, w: t.w, h: t.h } : undefined)
+/** The field that is typed into. One as large as a document says nothing. */
+const fieldOf = (f: FocusedElement | null): Aim | undefined =>
+  f?.x !== undefined && f.y !== undefined && f.w && f.h && f.h <= 400 ? { x: f.x + f.w / 2, y: f.y + f.h / 2, w: f.w, h: f.h } : undefined
 
 /** Which display a coordinate refers to, for the approval text; empty on a single monitor. */
 const onDisplay = (svc: ComputerService, v: View): string => (svc.capturer.displays().length > 1 ? ` on display ${v.display.index}` : '')
@@ -106,8 +113,7 @@ export const ACT_TOOLS: ToolDef[] = [
         ...click,
         ...[...mods].reverse().map((m, i): Ev => ['k', last + 25 + i * 14, m, 0, 0])
       ]
-      await svc.perform(s, events)
-      svc.overlay.pulse(land.x, land.y)
+      await svc.perform(s, events, { aim: aimOf(aim) })
       svc.acted(s)
       const on = await hit
       return answer(svc, s, `${count > 1 ? `${count} clicks` : 'Clicked'} (${btn}) at ${label}${on?.type ? `, on ${on.type}${on.name ? ` "${on.name.slice(0, 80)}"` : ''}` : ''}.`, { look: a.look })
@@ -125,7 +131,7 @@ export const ACT_TOOLS: ToolDef[] = [
       const btn = button(a.button)
       svc.checkFront(s, st)
       const mode = svc.human(s)
-      if (mode === 'skydive') svc.overlay.avoid?.([from, to])
+      svc.overlay.avoid?.([from, to])
       const start = clickPoint(from, mode, svc.rng)
       const end = clickPoint(to, mode, svc.rng)
       const w1 = await svc.input.windowAt(start.x, start.y)
@@ -139,7 +145,6 @@ export const ACT_TOOLS: ToolDef[] = [
       const arrive = planEnd(approach)
       const events: Ev[] = [...approach, ...later(dragPlan(start, end, btn, mode, svc.rng), arrive + (brisk(mode) ? 10 : between(svc, 40, 140)))]
       await svc.perform(s, events)
-      svc.overlay.pulse(end.x, end.y)
       svc.acted(s)
       return answer(svc, s, `Dragged from (${a.x}, ${a.y}) to (${a.to_x}, ${a.to_y}).`, { look: a.look })
     }
@@ -163,7 +168,7 @@ export const ACT_TOOLS: ToolDef[] = [
         await svc.readingPause(s, st)
         moves.push(...movePlan(st, pos, mode, svc.rng))
         lead = planEnd(moves) + (brisk(mode) ? 10 : 70)
-      }
+      } else svc.overlay.avoid?.([pos])
       svc.announce(tr("Derulează"))
       const signed = dir === 'down' || dir === 'right' ? amount : -amount
       await svc.perform(s, [...moves, ...later(scrollPlan(signed, dir === 'left' || dir === 'right', mode, svc.rng), lead)])
@@ -192,7 +197,8 @@ export const ACT_TOOLS: ToolDef[] = [
       const line = terminal && s.typed?.hwnd === fg.hwnd ? s.typed.text : ''
       if (settings.human === 'skydive') await svc.lastCall(s, finalText(body, fg, (await svc.input.focused())?.name, line) ?? marked(a.confirm), fg, body)
       const now = await fresh(svc, s)
-      if (secretField(await svc.input.focused())) throw new UserError('The field that has the focus holds a password or another secret. Jolty never types there; ask the user to type it.')
+      const field = await svc.input.focused()
+      if (secretField(field)) throw new UserError('The field that has the focus holds a password or another secret. Jolty never types there; ask the user to type it.')
       if (terminal) s.typed = { hwnd: fg.hwnd, text: (line + body).split(/[\r\n]/).at(-1) ?? '' }
       const snippet = body.replace(/\s+/g, ' ').trim()
       svc.announce(`${tr("Scrie în {app}", { app: appLabel(fg) })}${snippet ? `: „${snippet.length > 28 ? `${snippet.slice(0, 28)}…` : snippet}”` : ''}`, fg)
@@ -230,7 +236,7 @@ export const ACT_TOOLS: ToolDef[] = [
         chars = chars.slice(0, at)
         events = typePlan(chars, settings.human, svc.rng, typos, speed)
       }
-      await svc.perform(s, events, { guard: front })
+      await svc.perform(s, events, { guard: front, aim: fieldOf(field) })
       svc.acted(s)
       // the steps after it (Enter, Save) are meant for the whole text
       if (rest && s.batch) throw new UserError(`only the first ${chars.length} of ${body.length} characters were typed (one call has a time limit). Type the rest first, starting at: ${JSON.stringify(rest.slice(0, 40))}.`)

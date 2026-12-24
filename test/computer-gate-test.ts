@@ -13,7 +13,7 @@ function rig(mode: PermissionMode) {
   const svc = new ComputerService({
     input: {} as never,
     capturer: {} as never,
-    overlay: { active() {}, say() {}, pulse() {}, paused() {}, idle() {}, destroy() {} },
+    overlay: { active() {}, say() {}, paused() {}, idle() {}, destroy() {} },
     host: {
       settings: () => ({ human: 'fast', paste: false, trusted: [] }),
       trust() {},

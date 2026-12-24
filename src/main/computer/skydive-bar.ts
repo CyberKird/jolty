@@ -1,4 +1,4 @@
-// The small bar Skydive shows while it works: what it is doing, Stop, the approval of a program and the countdown before something is
+// The small bar over the screen while a model works on the PC, at every pace: what it is doing, Stop, the seconds before it takes the mouse, the approval of a program and the countdown before something is
 // sent or deleted. It takes clicks but never the focus (the window the model works in stays in front), is left out of the model's
 // pictures, and moves to another edge when the pointer has to land under it. A model's click on it is refused like on any Jolty window.
 import { BrowserWindow, ipcMain, screen, type IpcMainInvokeEvent } from 'electron'
@@ -17,8 +17,8 @@ const clampSize = (v: unknown, lo: number, hi: number): number => Math.min(hi, M
 export class SkydiveBar {
   private win?: BrowserWindow
   private on = false
-  private state: SkydiveState = { phase: 'run', text: '', calm: false }
-  private size = { width: 320, height: 60 }
+  private state: SkydiveState = { phase: 'run', text: '', hint: '', calm: false }
+  private size = { width: 420, height: 68 }
   private spot = 0
   private display?: number
   private confirming?: { said?: boolean }
@@ -26,7 +26,7 @@ export class SkydiveBar {
   private bound = false
 
   // made while the app's modules load: nothing is read or opened before the first use
-  constructor(private readonly o: { stop(): void; calm(): boolean }) {}
+  constructor(private readonly o: { stop(): void; calm(): boolean; hint?(): string }) {}
 
   private bind(): void {
     if (this.bound) return
@@ -102,7 +102,7 @@ export class SkydiveBar {
   }
 
   private push(patch: Partial<SkydiveState>): void {
-    this.state = { ...this.state, ...patch, calm: this.o.calm() }
+    this.state = { ...this.state, ...patch, calm: this.o.calm(), hint: this.o.hint?.() ?? '' }
     if (this.win && !this.win.isDestroyed()) this.win.webContents.send('skydive:changed', this.state)
   }
 
@@ -110,7 +110,7 @@ export class SkydiveBar {
     this.on = on
     if (!on) {
       this.confirming = this.answer = undefined
-      this.state = { phase: 'run', text: '', calm: this.o.calm() }
+      this.state = { phase: 'run', text: '', hint: '', calm: this.o.calm() }
       this.win?.hide()
       return
     }
@@ -135,12 +135,21 @@ export class SkydiveBar {
   }
 
   say(text: string): void {
-    if (this.on && text && !this.confirming && !this.answer) this.push({ phase: 'run', text })
+    if (this.on && text && !this.confirming && !this.answer) this.push({ phase: 'run', text, warn: undefined })
+  }
+
+  /** The seconds before the real mouse and keyboard move; what is said next ends it. */
+  warn(seconds: number): void {
+    if (this.on && !this.confirming && !this.answer) this.push({ phase: 'warn', warn: { seconds, until: Date.now() + seconds * 1000 } })
+  }
+
+  steps(at?: number, of?: number): void {
+    if (this.on) this.push({ steps: at && of && of > 1 ? { at, of } : undefined })
   }
 
   paused(on: boolean): void {
     if (!this.on || this.confirming || this.answer) return
-    this.push(on ? { phase: 'paused', text: tr("Ai preluat controlul. Jolty așteaptă.") } : { phase: 'run' })
+    this.push(on ? { phase: 'paused', text: tr("Ai preluat controlul. Jolty așteaptă.") } : { phase: 'run', warn: undefined })
   }
 
   /** Physical points where the pointer is about to act. */

@@ -30,7 +30,7 @@ async function main(): Promise<void> {
   const svc = new ComputerService({
     input,
     capturer: helperCapturer(input, electronCapturer),
-    overlay: { active() {}, say() {}, pulse() {}, paused() {}, idle() {}, destroy() {} },
+    overlay: { active() {}, say() {}, paused() {}, idle() {}, destroy() {} },
     host: {
       settings: () => ({ human, paste: false, trusted: [] }), trust() {}, mode: () => 'full', enabled: () => true, ask: async () => 'deny', notice() {},
       clipboard: { readText: async () => '', writeText: async () => {}, hasImage: async () => false },

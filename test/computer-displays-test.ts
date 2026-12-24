@@ -80,7 +80,7 @@ function rig(displays: DisplayInfo[], wins: WinInfo[] = []) {
       displays: () => displays,
       grab: async (disp: DisplayInfo) => (shots.push(disp.index), { jpeg: Buffer.from('x'), view: viewOf(disp) })
     },
-    overlay: { active() {}, say() {}, pulse() {}, paused() {}, idle() {}, destroy() {} },
+    overlay: { active() {}, say() {}, paused() {}, idle() {}, destroy() {} },
     host: { enabled: () => true, mode: () => 'auto', settings: () => ({ human: 'fast', paste: false, trusted: [] }) } as never
   })
   return { svc, shots, displays }

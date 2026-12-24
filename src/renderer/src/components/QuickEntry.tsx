@@ -89,10 +89,31 @@ export function QuickEntry() {
         if (e.key === 'Escape' && !document.querySelector('.voice.rec')) void api.background.quickClose()
       }}
     >
-      <div className="quick-head">
-        <svg className="bolt" width={5} height={16} viewBox="0 0 205 740" aria-hidden>
-          <polygon points="52,0 170,0 118,300 205,284 56,740 84,408 0,426" />
-        </svg>
+      <div className="quick-top">
+        <span className="quick-mark" aria-hidden>
+          <svg width={7} height={24} viewBox="0 0 205 740">
+            <polygon points="52,0 170,0 118,300 205,284 56,740 84,408 0,426" />
+          </svg>
+        </span>
+        <div className="live-field">
+          <textarea
+            ref={ta}
+            value={text}
+            className={live.view ? 'dictating' : undefined}
+            rows={2}
+            placeholder={sky ? tr("Ce să fac pe PC-ul tău?") : tr("Ce construim azi?")}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault()
+                void submit()
+              }
+            }}
+          />
+          {live.view && <LiveWords text={text} view={live.view} field={ta} />}
+        </div>
+      </div>
+      <div className="quick-bar">
         {sky && <span className="quick-tag">Skydive</span>}
         <select className="quick-pick" value={account} onChange={(e) => setProfileId(e.target.value)} aria-label={tr("Profil")}>
           {able.map((p) => (
@@ -109,30 +130,11 @@ export function QuickEntry() {
             </option>
           ))}
         </select>}
-        <span className="quick-keys">{sky ? tr("Enter pornește · Esc închide") : tr("Enter trimite · Esc închide")}</span>
-      </div>
-      <div className="live-field">
-        <textarea
-          ref={ta}
-          value={text}
-          className={live.view ? 'dictating' : undefined}
-          rows={2}
-          placeholder={sky ? tr("Ce să fac pe PC-ul tău?") : tr("Ce construim azi?")}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-              e.preventDefault()
-              void submit()
-            }
-          }}
-        />
-        {live.view && <LiveWords text={text} view={live.view} field={ta} />}
-      </div>
-      <div className="quick-bar">
         <VoiceButton target={live.target} field={ta} ptt={sky && ptt} />
-        <span className={`quick-note ${error || toast?.error ? 'error' : ''}`} role="status">
+        <span className={`quick-note ${error || toast?.error ? 'error' : ''}`} role="status" title={error || toast?.text}>
           {error || toast?.text}
         </span>
+        <span className="quick-keys">{sky ? tr("Enter pornește · Esc închide") : tr("Enter trimite · Esc închide")}</span>
         <button className="btn primary send-btn" onClick={() => void submit()} disabled={!text.trim() || sending} title={sky ? tr("Pornește Skydive (Enter)") : tr("Conversație nouă (Enter)")} aria-label={sky ? tr("Pornește Skydive (Enter)") : tr("Conversație nouă")}>
           {sending ? <Spin size={15} /> : <ArrowUp size={17} />}
         </button>

@@ -54,6 +54,12 @@ static class Uia
         return t.Join(ms);
     }
 
+    /// Loads what the first question about a control needs, from the desktop itself: no program is asked anything.
+    public static void Warm()
+    {
+        Limited(3000, delegate () { try { using (Props(TreeScope.Element).Activate()) Node(AutomationElement.RootElement, 0); } catch { } });
+    }
+
     public static object FocusedElement()
     {
         object result = null;
@@ -65,6 +71,8 @@ static class Uia
                 if (e == null) return;
                 var c = e.Current;
                 var d = Helper.D("type", c.ControlType.ProgrammaticName.Replace("ControlType.", ""), "name", c.Name, "id", c.AutomationId, "cls", c.ClassName, "pid", c.ProcessId, "password", c.IsPassword);
+                var box = c.BoundingRectangle;
+                if (!box.IsEmpty && !double.IsInfinity(box.Width)) { d["x"] = (int)box.X; d["y"] = (int)box.Y; d["w"] = (int)box.Width; d["h"] = (int)box.Height; }
                 result = d;
             }
             catch { }
