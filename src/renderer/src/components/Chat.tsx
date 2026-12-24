@@ -683,7 +683,7 @@ function Composer(p: ComposerProps) {
 // Header pieces
 // ---------------------------------------------------------------------------
 /** the header is narrower than this: its two buttons with words show their icon only, and the title keeps the room */
-const HEADER_TIGHT = 600
+const HEADER_TIGHT = 620
 
 /** Marks an element `data-tight` while it is narrower than `below` px (the column's width depends on both side panels, not on the window's). */
 function useTight(below: number): RefObject<HTMLDivElement | null> {

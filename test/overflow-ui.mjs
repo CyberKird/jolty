@@ -156,7 +156,7 @@ try {
     await win.waitForFunction((t) => document.documentElement.dataset.theme === t, t)
   }
   const open = async (n) => {
-    await win.locator('.session-item').nth(n).click({ position: { x: 14, y: 12 } })
+    await win.locator('.session-item').nth(n).click()
     await win.waitForSelector('.chat-title')
     const id = n ? 's2' : 's1'
     await tell({ type: 'context', sessionId: id, used: 20000, window: 200000 })

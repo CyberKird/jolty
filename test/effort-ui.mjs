@@ -46,11 +46,13 @@ const waitSaved = async (want) => {
 }
 
 try {
+  // asked for first: once the window is there its event does not come again
+  const win = await app.firstWindow()
   await app.evaluate(({ ipcMain }, models) => {
     ipcMain.removeHandler('profiles:models')
     ipcMain.handle('profiles:models', () => models)
   }, MODELS)
-  const win = await app.firstWindow()
+  await win.reload()
   win.setDefaultTimeout(20000)
   await (await win.context().newCDPSession(win)).send('Emulation.setFocusEmulationEnabled', { enabled: true })
   const cdp = await win.context().newCDPSession(win)

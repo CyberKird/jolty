@@ -32,6 +32,8 @@ try {
   const win = await app.firstWindow()
   win.setDefaultTimeout(30000)
   await win.waitForSelector('.brand-name', { timeout: 60000 })
+  // the build stamp of a run from source is not in the app people have
+  await win.addStyleTag({ content: '.dev-build { display: none !important }' })
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(1440, 900))
   await win.waitForTimeout(500)
   const settle = () =>
