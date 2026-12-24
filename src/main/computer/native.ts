@@ -130,7 +130,8 @@ class NativeComputer {
       overlay: new ScreenOverlay({
         bar: this.bar,
         run: this.run,
-        look: () => ({ ...MARK_LOOKS[loadSettings().theme ?? 'volt'], calm: this.calm() })
+        look: () => ({ ...MARK_LOOKS[loadSettings().theme ?? 'volt'], calm: this.calm() }),
+        notFullscreen: (hwnd) => input.notFullscreen(hwnd)
       }),
       host: {
         settings: (sid) => {

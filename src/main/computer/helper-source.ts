@@ -49,6 +49,7 @@ static class Win
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetWindowText(IntPtr h, StringBuilder sb, int max);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetClassName(IntPtr h, StringBuilder sb, int max);
     [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern bool SetProp(IntPtr h, string name, IntPtr data);
     [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
     [DllImport("user32.dll")] public static extern bool BringWindowToTop(IntPtr h);
@@ -255,6 +256,7 @@ class Helper
                 case "launch": r = Launch(Str(req["target"])); break;
                 case "cursor": { Win.POINT p; Win.GetCursorPos(out p); r = D("x", p.x, "y", p.y); break; }
                 case "setcursor": { Win.SetCursorPos((int)Num(req["x"]), (int)Num(req["y"])); r = D("ok", true); break; }
+                case "notfullscreen": r = D("ok", Win.SetProp(new IntPtr((long)Num(req["hwnd"])), "NonRudeHWND", new IntPtr(1))); break;
                 default: throw new Exception("unknown command " + cmd);
             }
             var d = r as Dictionary<string, object>;

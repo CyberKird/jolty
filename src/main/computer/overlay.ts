@@ -58,6 +58,8 @@ export interface Overlay {
 interface Slot {
   win: BrowserWindow
   ready: Promise<void>
+  /** the shell was told this window is not a full screen app; it has to know before the first show */
+  marked: Promise<void>
   display: DisplayInfo
   refit?: NodeJS.Timeout
   /** refits since the last show, so a bar that keeps pushing the window cannot start a loop */
@@ -75,7 +77,7 @@ export class ScreenOverlay implements Overlay {
   private left?: { x: number; y: number }
   private busy = 0
 
-  constructor(private readonly o: { bar: SkydiveBar; run: SkydiveRun; look(): MarkLook }) {
+  constructor(private readonly o: { bar: SkydiveBar; run: SkydiveRun; look(): MarkLook; notFullscreen?(hwnd: number): Promise<void> }) {
     // a bar that registers or resizes later (Seelen UI, a moved taskbar) changes the work area, and Chromium then squeezes
     // every plain window into it; also follows resolution and scaling changes
     screen.on('display-metrics-changed', this.onDisplays)
@@ -136,7 +138,9 @@ export class ScreenOverlay implements Overlay {
     win.setContentProtection(true)
     const ready = new Promise<void>((resolve) => win.webContents.once('did-finish-load', () => resolve()))
     void win.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(PAGE))
-    s = { win, ready, display: d, tries: 0 }
+    // a handle fits in 32 bits; a failed mark costs the taskbar, not the overlay
+    const marked = Promise.resolve(this.o.notFullscreen?.(win.getNativeWindowHandle().readUInt32LE(0))).catch(() => undefined)
+    s = { win, ready, marked, display: d, tries: 0 }
     this.slots.set(d.id, s)
     return s
   }
@@ -148,19 +152,22 @@ export class ScreenOverlay implements Overlay {
 
   active(d: DisplayInfo): void {
     clearTimeout(this.fade)
-    if (this.current && this.current.id !== d.id) this.run(this.current, '__off()')
+    if (this.current && this.current.id !== d.id) this.leave(this.current)
     this.current = d
     this.o.bar.work(d)
     const s = this.slot(d)
     s.display = d
-    if (!s.win.isVisible()) {
-      s.win.showInactive()
-      s.tries = 0
-      // above bars that are topmost too (Seelen UI, the taskbar): the last window raised in the topmost band wins
-      s.win.setAlwaysOnTop(true, 'screen-saver')
-      s.win.moveTop()
-    }
-    this.fit(s)
+    void s.marked.then(() => {
+      if (this.current?.id !== d.id || s.win.isDestroyed()) return
+      if (!s.win.isVisible()) {
+        s.win.showInactive()
+        s.tries = 0
+        // above bars that are topmost too (Seelen UI, the taskbar): the last window raised in the topmost band wins
+        s.win.setAlwaysOnTop(true, 'screen-saver')
+        s.win.moveTop()
+      }
+      this.fit(s)
+    })
     this.run(d, `__look(${JSON.stringify(this.o.look())})`)
     this.track()
     // quiet again a few seconds after the last action
@@ -278,11 +285,15 @@ export class ScreenOverlay implements Overlay {
     this.current = undefined
     this.framed = ''
     this.left = undefined
-    if (!d) return
+    if (d) this.leave(d)
+  }
+
+  /** Fades the overlay of a display out and hides its window, unless the work came back to it meanwhile. */
+  private leave(d: DisplayInfo): void {
     this.run(d, '__off()')
     const s = this.slots.get(d.id)
     setTimeout(() => {
-      if (!this.current && s && !s.win.isDestroyed()) s.win.hide()
+      if (this.current?.id !== d.id && s && !s.win.isDestroyed()) s.win.hide()
     }, 900)
   }
 

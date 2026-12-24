@@ -397,6 +397,15 @@ export class NativeInput extends EventEmitter implements InputBackend {
     return ((await this.call('spot', { ...at }, 4000)) as unknown as { differs: number }).differs
   }
 
+  /**
+   * Marks a window of ours that covers a whole display as not being a full screen app. Unmarked, Windows takes the auto-hidden
+   * taskbar out of the topmost band while it shows, and the mouse at the screen edge no longer brings it up.
+   */
+  async notFullscreen(hwnd: number): Promise<void> {
+    await this.ready()
+    await this.call('notfullscreen', { hwnd })
+  }
+
   async launch(target: string): Promise<number> {
     await this.ready()
     return ((await this.call('launch', { target })) as unknown as { pid: number }).pid
