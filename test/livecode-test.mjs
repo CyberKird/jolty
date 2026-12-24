@@ -44,11 +44,26 @@ try {
     await win.waitForTimeout(400)
   }
   const long = await win.evaluate(() => window.__long)
+  // the lines already there stay the same elements while the file grows, and none is missing or doubled
+  const kept = await win.evaluate(async () => {
+    const lines = () => [...document.querySelectorAll('.code-live pre code > span:last-child > span')]
+    const was = lines()
+    const mark = was[was.length - 20]
+    const said = mark.textContent
+    await new Promise((r) => setTimeout(r, 200))
+    const now = lines()
+    const cards = now.map((l) => Number(/Card (\d+)/.exec(l.textContent)?.[1])).filter(Boolean)
+    return { grew: now.at(-1).textContent !== was.at(-1).textContent, same: now.includes(mark) && mark.textContent === said, cards: cards.length, inOrder: cards.every((n, i) => !i || n === cards[i - 1] + 1) }
+  })
   console.log(`clicks ${clicks.join(' ')} ms; long tasks ${long.join(' ') || 'none'}; live code shows ${shown} lines`)
   assert.ok(Math.max(...clicks) < 1000, 'a click took over a second while the file streamed')
   assert.ok(Math.max(0, ...long) < 200, 'the page blocked for over 200 ms while the file streamed')
   assert.ok(shown > 100 && shown < 400, `live code showed ${shown} lines: it should show the tail of the file while it is written`)
+  assert.ok(kept.grew && kept.same, `a line was written again while the file grew: ${JSON.stringify(kept)}`)
+  assert.ok(kept.cards > 100 && kept.inOrder, `the lines shown are not one after the other: ${JSON.stringify(kept)}`)
   await win.waitForSelector('.permission', { timeout: 60000 })
+  // written: all of it is there
+  await win.waitForFunction(() => document.querySelector('.code-live pre')?.textContent.split('\n').length > 4000, null, { timeout: 10000 })
   console.log('ok')
 } finally {
   await app.close()

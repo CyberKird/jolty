@@ -70,3 +70,18 @@ test('in the real stylesheets few lists stay at the end of a selector', () => {
   assert.ok(files.length > 5)
   assert.ok(left.length <= 3, `${left.length} lists the browser tries on every element:\n${left.join('\n')}`)
 })
+
+test('no :has() ends in a general selector: the browser would style everything inside again at every change there', () => {
+  const root = 'src/renderer/src'
+  const bad: string[] = []
+  for (const f of readdirSync(root, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.css') && !f.includes('vendor')))
+    postcss.parse(readFileSync(join(root, f), 'utf8')).walkRules((r) => {
+      for (const s of splitList(r.selector).flatMap(openIs)) {
+        // what is in brackets does not count: `.a:has(> .b) > :not(.c)` ends in `:not()`
+        const bare = s.replace(/\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)/g, '()')
+        const last = bare.split(/[\s>+~]+/).at(-1)!
+        if (/:has\(\).*[\s>+~]/.test(bare) && !/^[a-z]|[.#][\w-]/i.test(last)) bad.push(`${f}: ${s}`)
+      }
+    })
+  assert.deepEqual(bad, [])
+})

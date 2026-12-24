@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.44.0
+
+### Improvements
+
+- Clicks answer at once while the model writes a large file with Live code open. Only the lines that change are drawn again, not all of them 16 times a second.
+- Smoother on the phone and on slow PCs: opening Settings, a conversation or the model menu makes the page work out far fewer styles.
+
 ## 0.43.0
 
 ### New
