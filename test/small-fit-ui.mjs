@@ -85,6 +85,17 @@ const dates = () => [...document.querySelectorAll('.umsg-time')].flatMap((t) => 
   for (const n of next) if (n.left < row.left - 0.5 || n.right > row.right + 0.5) bad.push('a button leaves the row')
   return bad
 })
+/** what a card on a page does not hold (and an icon in a button squeezed to a speck): it passes the card's edge and no scroller of its own keeps it */
+const outOfCard = () => [...document.querySelectorAll('.page .card')].flatMap((card) => {
+  const c = card.getBoundingClientRect()
+  return [...card.querySelectorAll('*')].flatMap((e) => {
+    const r = e.getBoundingClientRect()
+    if (e.matches('button svg[width]') && r.width > 0 && r.width < Number(e.getAttribute('width')) - 2) return [`the icon of "${e.closest('button').textContent.trim() || e.getAttribute('class')}" is squeezed to ${Math.round(r.width)} px`]
+    if (r.width < 2 || r.height < 2 || (r.right <= c.right + 0.5 && r.left >= c.left - 0.5)) return []
+    for (let p = e.parentElement; p && p !== card; p = p.parentElement) if (getComputedStyle(p).overflowX !== 'visible') return []
+    return [`${e.tagName.toLowerCase()}.${e.getAttribute('class') || ''} "${(e.textContent || '').trim().slice(0, 24)}" by ${Math.round(Math.max(r.right - c.right, c.left - r.left))} px`]
+  })
+}).slice(0, 4)
 
 try {
   const win = await app.firstWindow()
@@ -260,6 +271,57 @@ try {
       check(bad.length === 0, `${t} phone ${w}: the dates are whole ${bad.join('; ')}`)
       await shot(phone, `4-date-${w}-${t}`)
     }
+
+    // ---- 5. every card of Settings on a phone holds what is in it (the install steps of the browser card ran out of it)
+    const drawer = async () => {
+      if (await phone.evaluate(() => document.querySelector('.app').classList.contains('no-sidebar'))) await phone.locator('.titlebar-btn').first().click()
+      await pause(400)
+    }
+    await drawer()
+    await phone.locator('.nav-item:has(.lucide-settings), .nav-item:has(.lucide-cog)').first().click()
+    await phone.locator('.page-tab').first().waitFor()
+    const tabs = await phone.locator('.page-tab').count()
+    for (let i = 0; i < tabs; i++) {
+      await phone.locator('.page-tab').nth(i).click()
+      await pause(900)
+      for (const w of [320, 390, 430]) {
+        await phoneSize(w, 844)
+        const out = await phone.evaluate(outOfCard)
+        check(out.length === 0, `${t} phone ${w}, settings tab ${i + 1}: nothing runs out of its card ${out.join('; ')}`)
+        const guide = phone.locator('.guide-steps')
+        if (await guide.count()) {
+          await guide.first().evaluate((e) => e.scrollIntoView({ block: 'center' }))
+          await shot(phone, `5-browser-card-${w}-${t}`)
+        }
+      }
+    }
+    // the same card in the window, as narrow as a phone too (without the phone's own rules for code)
+    await win.evaluate(() => localStorage.setItem('jolty.settingsTab', 'browser'))
+    await win.locator('.nav-item:has(.lucide-settings), .nav-item:has(.lucide-cog)').first().click()
+    await win.locator('.page-tab:has(.lucide-globe)').click()
+    await win.waitForSelector('.guide-steps code')
+    for (const w of [390, 700, 960]) {
+      await size(w, 860)
+      await pause(400)
+      const bad = await win.evaluate(() => {
+        const list = document.querySelector('.guide-steps')
+        list.scrollIntoView({ block: 'center' })
+        const c = list.getBoundingClientRect()
+        const past = [...list.querySelectorAll('*')].filter((e) => e.getBoundingClientRect().right > c.right + 0.5).map((e) => `${e.tagName.toLowerCase()} by ${Math.round(e.getBoundingClientRect().right - c.right)} px`)
+        const icon = list.querySelector('code + button svg').getBoundingClientRect().width
+        const card = list.closest('.card').getBoundingClientRect()
+        if (c.right > card.right) past.push(`the list leaves the card by ${Math.round(c.right - card.right)} px`)
+        return icon < 12 ? [...past, `the copy mark is squeezed to ${Math.round(icon)} px`] : past
+      })
+      check(bad.length === 0, `${t} window ${w}: the install steps stay in the browser card ${bad.join('; ')}`)
+      await shot(win, `5-browser-card-window-${w}-${t}`)
+    }
+    await size(1200, 860)
+    await win.locator('.session-item').first().click()
+    await win.waitForSelector('.messages')
+    await drawer()
+    await phone.locator('.session-item').first().click({ position: { x: 14, y: 12 } })
+    await phone.waitForSelector('.umsg-time')
   }
 } catch (e) {
   console.error(e)

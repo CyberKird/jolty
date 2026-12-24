@@ -8,6 +8,7 @@
 - Glass and Frost: the working line above the message box stands on its own small pane, so an approval's buttons or the text that scrolls behind it no longer run through its words. A click beside it reaches the conversation.
 - Glass and Frost: the cards above the message box (a costly message, a note about your message, the check of the files, an update) no longer let the conversation show through their text.
 - Settings, backup: the last update stands apart from the button under it, and everything in that card is evenly spaced again.
+- Settings, Jolty in the browser: the install steps stay inside their card in a narrow window, however long the folder's path is, and the copy icon beside it is no longer squeezed.
 - Phone: the date under your own message is always whole. When there is no room beside the buttons it takes a line of its own, and on small phones the buttons fit too.
 - The mascot moves away when a menu opens under him, for example the list of models in a small window.
 - Phone: the menus above the message box (models, permissions, tools) stay whole on the screen. The first rows of the model list could run off the top.
