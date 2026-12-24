@@ -65,7 +65,8 @@ async function bars(theme: string, l: 'ro' | 'de' | 'ar'): Promise<void> {
   await js(w, `localStorage.setItem('jolty:theme','${theme}')`)
   const tag = `${theme}-${l}`
   const look = async (name: string, pic = true): Promise<void> => {
-    await pause(250)
+    // the bar grows into its new size first
+    await pause(500)
     const bad = await spills(w, '.sky-bar')
     const b = w.getBounds()
     check(!bad.length && b.x >= FAR.x && b.x + b.width <= FAR.x + FAR.width, `${tag} ${name}: inside its window ${b.width}x${b.height} ${bad.join('; ')}`)
