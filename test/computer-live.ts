@@ -29,6 +29,22 @@ async function main(): Promise<void> {
   const page = <T>(js: string): Promise<T> => win.webContents.executeJavaScript(js)
   const input = new NativeInput(() => path.join(os.tmpdir(), 'jolty-computer-live'))
   let human: Humanness = 'fast'
+  // where the time of a call goes: every ask of the helper, counted
+  const spent = new Map<string, [number, number]>()
+  for (const name of ['play', 'state', 'idleMs', 'find', 'element', 'elementAt', 'focused', 'windowAt', 'windows', 'uiTree', 'grab', 'mark', 'settle', 'spot'] as const) {
+    const real = (input[name] as (...a: unknown[]) => Promise<unknown>).bind(input)
+    Object.assign(input, {
+      [name]: async (...a: unknown[]) => {
+        const t = Date.now()
+        try {
+          return await real(...a)
+        } finally {
+          const [n, ms] = spent.get(name) ?? [0, 0]
+          spent.set(name, [n + 1, ms + Date.now() - t])
+        }
+      }
+    })
+  }
   const svc = new ComputerService({
     input,
     capturer: helperCapturer(input, electronCapturer),
@@ -41,8 +57,10 @@ async function main(): Promise<void> {
   })
   const call = async (name: string, args: Record<string, unknown> = {}): Promise<ToolResult> => {
     const t = Date.now()
+    spent.clear()
     const r = await svc.call('live', name, args)
     console.log(`${String(Date.now() - t).padStart(6)} ms  ${name}  ${words(r).replace(/\s+/g, ' ').slice(0, 220)}`)
+    if (name === 'computer_do') console.log(`         of which ${[...spent].map(([k, [n, ms]]) => `${k} ${ms} ms/${n}`).join(', ')}`)
     return r
   }
   try {
@@ -50,7 +68,7 @@ async function main(): Promise<void> {
     assert.equal(svc.session('live').seenFg, Number(win.getNativeWindowHandle().readBigUInt64LE()), 'the test window is in front')
     // the first move of a turn waits three seconds: done here, or the first series below would carry it
     await call('computer_mouse_move', { x: 60, y: 60, look: false })
-    for (human of ['fast', 'skydive', 'max'] as Humanness[]) {
+    for (human of ['fast', 'skydive', 'max', 'fast'] as Humanness[]) {
       console.log(`--- ${human}`)
       await page("a.value=b.value='';document.getElementById('o').textContent=''")
       const r = await call('computer_do', { steps: [{ do: 'click', name: 'First name' }, { do: 'type', text: 'Ana Maria' }, { do: 'key', keys: 'tab' }, { do: 'type', text: 'Oradea' }, { do: 'click', name: 'Save' }] })
