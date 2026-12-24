@@ -60,6 +60,12 @@ export class LeadWake {
     if (!set.size) this.unseen.delete(lead)
   }
 
+  /** the ones among `ids` that ended a turn the lead has not read yet */
+  unread(lead: string, ids: string[], busy: (id: string) => boolean): string[] {
+    const set = this.unseen.get(lead)
+    return set ? ids.filter((id) => set.has(id) && !busy(id)) : []
+  }
+
   ready(lead: string, busy: (id: string) => boolean): boolean {
     return !busy(lead) && !this.paused.has(lead) && Boolean(this.unseen.get(lead)?.size)
   }

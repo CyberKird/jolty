@@ -3,7 +3,7 @@ import { tr } from './i18n'
 import type { AppSettings } from './types'
 
 /** Each group is on unless the user switched it off (settings.modelAccess). */
-export const ACCESS_GROUPS = ['settings', 'engines', 'engineWrite', 'app', 'recall', 'schedule', 'sessions', 'ledger', 'models', 'skills'] as const
+export const ACCESS_GROUPS = ['settings', 'engines', 'engineWrite', 'app', 'recall', 'schedule', 'sessions', 'ledger', 'models', 'skills', 'pc'] as const
 export type AccessGroup = (typeof ACCESS_GROUPS)[number]
 export type ModelAccess = Partial<Record<AccessGroup, boolean>>
 
@@ -17,7 +17,8 @@ export const ACCESS_LABEL: Record<AccessGroup, () => string> = {
   sessions: () => tr("Sesiuni paralele"),
   ledger: () => tr("Registrul comun al proiectului"),
   models: () => tr("Întreabă alte modele"),
-  skills: () => tr("Caută skilluri")
+  skills: () => tr("Caută skilluri"),
+  pc: () => tr("Starea PC-ului")
 }
 
 const TOOL_GROUP: Record<string, AccessGroup> = {
@@ -34,11 +35,13 @@ const TOOL_GROUP: Record<string, AccessGroup> = {
   list_sessions: 'sessions',
   wait_for_sessions: 'sessions',
   send_to_session: 'sessions',
+  close_session: 'sessions',
   ledger_read: 'ledger',
   ledger_write: 'ledger',
   list_models: 'models',
   ask_model: 'models',
-  find_skills: 'skills'
+  find_skills: 'skills',
+  pc_status: 'pc'
 }
 
 /** The group of a tool of the jolty server; undefined for the ones that are always there (ask_user, project_folder). */

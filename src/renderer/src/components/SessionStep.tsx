@@ -12,6 +12,7 @@ type Tool = Extract<ChatItem, { kind: 'tool' }>
 const VERB: Record<SessionTool, string> = {
   start_session: tr("Pornește sesiunea"),
   send_to_session: tr("Mesaj către"),
+  close_session: tr("Încheie sesiunea"),
   wait_for_sessions: tr("Așteaptă"),
   read_conversation: tr("Citește conversația")
 }

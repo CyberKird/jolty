@@ -194,7 +194,7 @@ let counts = new Map<string, number>()
 function runningChildren(sessions: ReturnType<typeof useStore.getState>['sessions'], status: ReturnType<typeof useStore.getState>['status']): Map<string, number> {
   if (countsFor && countsFor.sessions === sessions && countsFor.status === status) return counts
   const next = new Map<string, number>()
-  for (const x of sessions) if (x.parentId && status[x.id] === 'running') next.set(x.parentId, (next.get(x.parentId) ?? 0) + 1)
+  for (const x of sessions) if (x.parentId && !x.leadClosed && status[x.id] === 'running') next.set(x.parentId, (next.get(x.parentId) ?? 0) + 1)
   countsFor = { sessions, status }
   counts = next
   return next

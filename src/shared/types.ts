@@ -213,6 +213,8 @@ export interface SessionMeta {
   skydive?: boolean
   /** the lead session that started this one with start_session */
   parentId?: string
+  /** its lead put it away (close_session): out of the lead's lists and wake-ups, everything else as it was */
+  leadClosed?: boolean
   /** a git worktree of the project made for this session: `root` is the repository, `base` the commit it was cut from */
   worktree?: { path: string; branch: string; base: string; root: string }
   /** pinned: listed in a section at the top of the sidebar */
