@@ -17,7 +17,7 @@ const clampSize = (v: unknown, lo: number, hi: number): number => Math.min(hi, M
 export class SkydiveBar {
   private win?: BrowserWindow
   private on = false
-  private state: SkydiveState
+  private state: SkydiveState = { phase: 'run', text: '', calm: false }
   private size = { width: 320, height: 60 }
   private spot = 0
   private display?: number
@@ -25,9 +25,8 @@ export class SkydiveBar {
   private answer?: (d: PermissionDecision) => void
   private bound = false
 
-  constructor(private readonly o: { stop(): void; calm(): boolean }) {
-    this.state = { phase: 'run', text: '', calm: o.calm() }
-  }
+  // made while the app's modules load: nothing is read or opened before the first use
+  constructor(private readonly o: { stop(): void; calm(): boolean }) {}
 
   private bind(): void {
     if (this.bound) return
