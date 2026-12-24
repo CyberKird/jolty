@@ -1,0 +1,162 @@
+// What a lead does with the sessions it started, in the real main process with engines that only take messages: waiting for the first
+// one, a session that waits for the user, closing one, a folder of its own. Real engines: lead-tools-engines-test.ts.
+// Run with: npm run test:lead-tools
+import { app } from 'electron'
+import { execFileSync } from 'child_process'
+import { randomUUID } from 'crypto'
+import fs from 'fs'
+import os from 'os'
+import path from 'path'
+import type { ChatEvent, SessionMeta } from '../src/shared/types'
+
+process.env.JOLTY_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'jolty-leadtools-'))
+process.env.JOLTY_TEST = '1'
+process.env.CLAUDE_CONFIG_DIR = path.join(process.env.JOLTY_DATA_DIR, 'claude')
+process.env.JOLTY_CLAUDE_JSON = path.join(process.env.JOLTY_DATA_DIR, 'no-connectors.json')
+fs.writeFileSync(process.env.JOLTY_CLAUDE_JSON, '{}')
+
+let failures = 0
+const check = (ok: boolean, what: string): void => {
+  fs.writeSync(1, `${ok ? 'PASS' : 'FAIL'}  ${what}\n`)
+  if (!ok) failures++
+}
+const pause = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
+
+app.whenReady().then(async () => {
+  try {
+    const store = await import('../src/main/store')
+    const { Jolty } = await import('../src/main/jolty')
+    const { handleJoltyTools } = await import('../src/main/jolty-tools')
+    const folder = (name: string): string => fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), `jolty-leadtools-${name}-`)))
+    const [project, other] = [folder('proj'), folder('other')]
+    const git = (...a: string[]): string => execFileSync('git', ['-C', other, '-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { encoding: 'utf8' }).trim()
+    git('init', '-q')
+    fs.writeFileSync(path.join(other, 'README.md'), 'other\n')
+    git('add', '.')
+    git('commit', '-q', '-m', 'first')
+    store.saveProfiles([{ id: 'claude-test', name: 'Test', engine: 'claude', auth: 'existing', color: '#888888' }])
+    const jolty = new Jolty(() => undefined)
+
+    const closed: string[] = []
+    const prompts = new Map<string, string[]>()
+    const core = jolty as unknown as { onEngineEvent(e: ChatEvent): void; liveSession(id: string): unknown; live: Map<string, unknown> }
+    const status = (id: string, s: 'running' | 'idle'): void => core.onEngineEvent({ type: 'status', sessionId: id, status: s })
+    core.liveSession = (id) => {
+      const had = core.live.get(id)
+      if (had) return had
+      const s = {
+        meta: meta(id),
+        send: async (p: string) => {
+          prompts.set(id, [...(prompts.get(id) ?? []), p])
+          s.meta.engineSessionId ??= `engine-${id}`
+          status(id, 'running')
+        },
+        interrupt: async () => undefined,
+        close: async () => void closed.push(id)
+      }
+      core.live.set(id, s)
+      return s
+    }
+    const meta = (id: string): SessionMeta => jolty.sessions().find((s) => s.id === id)!
+    const end = (id: string, text: string): void => {
+      core.onEngineEvent({ type: 'item', sessionId: id, item: { kind: 'assistant', id: randomUUID(), text } })
+      status(id, 'idle')
+    }
+    const asks = (id: string, requestId: string): void => core.onEngineEvent({ type: 'permission', sessionId: id, request: { id: requestId, toolName: 'Bash', title: 'npm install', canAllowForSession: false } })
+    const lead = (await jolty.startSession({ profileId: 'claude-test', cwd: project, permissionMode: 'full', title: 'Lead' })).id
+    // the lead is in its turn all along: no wake-ups in this test but the ones asked for
+    status(lead, 'running')
+    const tool = async (name: string, args: object = {}): Promise<{ text: string; error: boolean }> => {
+      const r = (await handleJoltyTools(lead, { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } })) as { result: { content: { text: string }[]; isError?: boolean } }
+      return { text: r.result.content[0].text, error: r.result.isError === true }
+    }
+    const start = async (title: string, more: object = {}): Promise<{ text: string; error: boolean; id: string }> => {
+      const r = await tool('start_session', { title, brief: 'do it', isolate: false, ...more })
+      return { ...r, id: /\(id: ([0-9a-f-]+)\)/.exec(r.text)?.[1] ?? '' }
+    }
+    /** a wait that is still open after a moment, and what it says once `then` happened */
+    const waiting = async (args: object, then: () => void): Promise<string | undefined> => {
+      let said: string | undefined
+      const p = tool('wait_for_sessions', args).then((r) => (said = r.text))
+      await pause(150)
+      if (said !== undefined) return undefined
+      then()
+      await Promise.race([p, pause(2000)])
+      return said
+    }
+
+    // ---- wait: all, the first one, one nobody read yet
+    const [a, b, c] = [(await start('Alpha')).id, (await start('Beta')).id, (await start('Gamma')).id]
+    let t = await waiting({ any: true }, () => end(b, `${'b'.repeat(500)} beta is done`))
+    check(Boolean(t && t.startsWith('- Beta') && /RUNNING/.test(t)), `any: returns when the first one ends, that one first (${t?.slice(0, 60)})`)
+    check(Boolean(t && t.includes('b'.repeat(500))), 'and its report is longer than 300 characters: it was not read yet')
+    check(!(await tool('list_sessions', { ids: [b] })).text.includes('b'.repeat(400)), 'read once, it is short')
+    end(a, 'alpha is done')
+    const at = Date.now()
+    t = (await tool('wait_for_sessions', { any: true })).text
+    check(Date.now() - at < 500 && t.startsWith('- Alpha'), 'any: one that ended before the call returns at once')
+    t = await waiting({ any: true }, () => end(c, 'gamma is done'))
+    check(Boolean(t?.startsWith('- Gamma')), 'any: the ones already read do not end the next wait')
+
+    // ---- one that waits for the user
+    for (const id of [a, b]) await tool('send_to_session', { id, message: 'more' })
+    t = await waiting({}, () => asks(a, 'q1'))
+    check(Boolean(t && /Alpha[^\n]*WAITING FOR THE USER[^\n]*\n {2}asks the user for approval of Bash: npm install/.test(t)), 'a question to the user ends the wait and is told')
+    check(/Alpha/.test((await tool('list_sessions', { state: 'waiting' })).text) && !/Beta/.test((await tool('list_sessions', { state: 'waiting' })).text), 'the filter finds it')
+    t = await waiting({}, () => end(b, 'beta again'))
+    check(Boolean(t && /Beta/.test(t)), 'the others are still waited for; with only waiting ones left there is nothing to wait for')
+    core.onEngineEvent({ type: 'permissionResolved', sessionId: a, requestId: 'q1' })
+    check(/Alpha[^\n]*RUNNING/.test((await tool('list_sessions')).text), 'answered: it runs again')
+
+    // ---- close
+    const no = await tool('close_session', { id: a })
+    check(no.error && /still working/.test(no.text) && !meta(a).leadClosed, 'a working session is not closed without stop')
+    asks(a, 'q2')
+    check(/waits for the user, for approval of Bash/.test((await tool('close_session', { id: a })).text), 'nor one that waits for the user')
+    const before = jolty.history(b).length
+    check(/^Closed "Beta"/.test((await tool('close_session', { id: b })).text) && closed.join() === b && !core.live.has(b), 'a finished one is closed and its engine let go')
+    check(meta(b).leadClosed === true && jolty.history(b).length === before, 'its conversation is still there')
+    check(/closed already/.test((await tool('close_session', { id: b })).text), 'closing twice says so')
+    t = (await tool('list_sessions')).text
+    check(!t.includes(b) && /1 closed not shown/.test(t), 'it is out of the list')
+    check((await tool('list_sessions', { state: 'closed' })).text.includes(b), 'and in the list of the closed ones')
+    check(/^Stopped and closed "Alpha"/.test((await tool('close_session', { id: a, stop: true })).text) && !/RUNNING|WAITING/.test((await tool('list_sessions', { state: 'closed' })).text), 'with stop, a working one is stopped first')
+    check((await tool('close_session', { id: lead })).error && (await tool('close_session', { id: 'nope' })).error, 'only sessions this chat started')
+
+    // the user goes on in a closed one: no business of the lead
+    await jolty.sendMessage(b, 'one more thing')
+    status(lead, 'idle')
+    end(b, 'done for the user')
+    await pause(3600)
+    check((prompts.get(lead) ?? []).length === 0, 'a closed session does not wake the lead')
+    await tool('send_to_session', { id: b, message: 'back to work' })
+    check(!meta(b).leadClosed && /Beta[^\n]*RUNNING/.test((await tool('list_sessions')).text), 'send_to_session opens it again')
+    asks(b, 'q3')
+    await tool('send_to_session', { id: c, message: 'more' })
+    end(c, 'gamma again')
+    await pause(3600)
+    check(/Still running: 1 \(Beta: WAITING FOR THE USER, for approval of Bash: npm install\)/.test(prompts.get(lead)?.[0] ?? ''), 'a wake-up says which of the others waits for the user')
+    status(lead, 'running')
+
+    // ---- a folder of its own
+    const count = jolty.sessions().length
+    for (const [cwd, why] of [[path.join(other, 'nope'), /does not exist/], [path.join(other, 'README.md'), /is a file/], [os.homedir(), /not a project folder/], [store.dataDir(), /not a project folder/], ['relative', /absolute/]] as const) {
+      const r = await start('Bad', { cwd })
+      check(r.error && why.test(r.text), `refused: ${path.basename(cwd) || cwd}`)
+    }
+    check(jolty.sessions().length === count, 'and none of them left a session behind')
+    const own = await start('Elsewhere', { cwd: other, isolate: true })
+    const w = meta(own.id).worktree
+    check(Boolean(w && path.relative(w.root, other) === '' && git('branch', '--list', w.branch).includes(w.branch)), 'its worktree is cut from the repository of that folder')
+    const plain = await start('In place', { cwd: other })
+    check(meta(plain.id).cwd === other && /works in the folder .* itself/.test(plain.text), 'isolate false: in that folder itself')
+    check(/You work in the folder/.test(prompts.get(plain.id)?.[0] ?? '') && !/lead's folder/.test(prompts.get(plain.id)?.[0] ?? ''), 'and the session is told so')
+    end(own.id, 'done')
+    check(/worktree .* and its branch .* are kept/.test((await tool('close_session', { id: own.id })).text) && fs.existsSync(w!.path) && git('branch', '--list', w!.branch) !== '', 'closed: worktree and branch stay')
+  } catch (err) {
+    fs.writeSync(1, `${err instanceof Error ? err.stack : String(err)}\n`)
+    failures++
+  }
+  fs.writeSync(1, failures ? `${failures} FAILED\n` : 'ALL PASSED\n')
+  app.exit(failures ? 1 : 0)
+})

@@ -15,12 +15,14 @@ import { formatFinds, hubSearch, localMatches, type HubSkill } from './skill-fin
 import { list as listSkills } from './skills'
 import { loadSettings } from './store'
 import { MODEL_TOOLS, modelToolsPrompt, runModelTool, SELF_TOOLS } from './model-tools'
+import { formatSessions, parseListArgs, SESSION_TOOLS, type ListOptions } from './session-tools'
+import { PC_STATUS_TOOL } from './pc-status'
 import { ASK_USER_SCHEMA, ASK_USER_TOOL, formatAnswers, NOBODY_WATCHING, parseQuestions } from './ask-user'
 
 export const JOLTY_SERVER = 'jolty'
 
 /** Tools that only read, or only touch Jolty's own notes and folder (project_folder makes one empty folder there): they run without asking, except in Manual mode. */
-export const JOLTY_READ_TOOLS = ['search_conversations', 'read_conversation', 'list_scheduled_tasks', 'list_sessions', 'wait_for_sessions', 'ledger_read', 'ledger_write', 'list_models', 'find_skills', 'project_folder', 'show_phone_link']
+export const JOLTY_READ_TOOLS = ['search_conversations', 'read_conversation', 'list_scheduled_tasks', 'list_sessions', 'wait_for_sessions', 'ledger_read', 'ledger_write', 'list_models', 'find_skills', 'project_folder', 'show_phone_link', 'pc_status']
 
 /** Tools no engine asks about, in any mode: they are the question (ask_user) or put their own card in the chat (model-changes.ts). */
 export const JOLTY_SELF_TOOLS = [ASK_USER_TOOL, ...SELF_TOOLS]
@@ -36,10 +38,11 @@ const PROMPT: [AccessGroup | undefined, string][] = [
   [undefined, 'Jolty tools (MCP server "jolty"):'],
   ['recall', 'search_conversations and read_conversation find and read the user\'s earlier conversations in Jolty on this PC; use them on your own, without asking, when the user refers to earlier work, a past decision or "what we talked about", or continues a project and you lack its context: search before asking the user to repeat it, and not on every message.'],
   ['schedule', 'schedule_task runs a prompt later or on a repeat, each run in a new conversation, while Jolty is open; list_scheduled_tasks and cancel_scheduled_task manage them. Schedule only when the user asks for it.'],
-  ['sessions', 'Several jobs at once: start_session gives each job its own session (own git worktree and branch when the project is a repository) with a short brief that stands on its own; wait_for_sessions returns when they end, list_sessions shows their state and last answer, send_to_session talks to one. You stay in charge while they run: work on your own part meanwhile; when only waiting is left, tell the user in a line what runs and end your turn (do not loop on wait_for_sessions or sleep to wait: each return costs a model call). Jolty wakes you with the result each time one of them ends, and the chat shows that you are waiting. Then check it, merge their branches and tell the user what came in.'],
+  ['sessions', 'Several jobs at once: start_session gives each job its own session (own git worktree and branch when the project is a repository) with a short brief that stands on its own; wait_for_sessions returns when they end (any: true: when the first one ends), list_sessions shows their state and the end of their last answer, send_to_session talks to one, close_session puts away one whose result you have taken in. A session WAITING FOR THE USER stands still until the user answers in it: tell them what it asks. You stay in charge while they run: work on your own part meanwhile; when only waiting is left, tell the user in a line what runs and end your turn (do not loop on wait_for_sessions or sleep to wait: each return costs a model call). Jolty wakes you with the result each time one of them ends, and the chat shows that you are waiting. Then check it, merge their branches and tell the user what came in.'],
   ['ledger', 'ledger_read and ledger_write keep one shared notes file for the project: read it first when you start, and write decisions, state and open work there instead of re-exploring the codebase.'],
   ['models', 'list_models shows the other profiles and models you can ask or start sessions on, with their intelligence and speed (start_session takes a profile, model and effort from it); ask_model sends one question (and files) to the profile and model you or the user chose and returns its answer, with no tools: use it for a second opinion or when the user names a model, and never pick a model for them.'],
   ['sessions', 'Start sessions only when the user asked for parallel work or the task clearly splits into independent jobs.'],
+  ['pc', 'pc_status shows how loaded this PC is (memory, CPU, disks, GPU, programs): look before heavy builds, renders or several sessions at once.'],
   ['app', 'When the user wants to open Jolty on their phone (the link, the QR code), call show_phone_link: it shows a card, and the code stays out of this conversation.']
 ]
 
@@ -72,15 +75,25 @@ export interface ToolHost {
   history(sessionId: string): Promise<ChatItem[]>
   scheduler: Scheduler
   /** a new session for one job of a lead session */
-  startChild(leadId: string, input: { title: string; brief: string; isolate: boolean; complexity?: string; pick?: ChildPickInput; computer?: boolean }): Promise<{ meta: SessionMeta; note: string }>
+  startChild(leadId: string, input: { title: string; brief: string; isolate: boolean; complexity?: string; pick?: ChildPickInput; computer?: boolean; cwd?: string }): Promise<{ meta: SessionMeta; note: string }>
   children(leadId: string): SessionMeta[]
   busy(sessionId: string): boolean
-  /** the end of the last answer of a session */
-  lastAnswer(sessionId: string): string
+  /** the end of the last answer of a session, at most `max` characters */
+  lastAnswer(sessionId: string, max?: number): string
   /** the warning or error a session ended on (a model that ran out of context, a stop, a failure), empty when it ended normally */
   problem(sessionId: string): string
-  /** resolves when none of `ids` has a turn under way, after `ms`, or when the user writes to `lead` */
-  waitIdle(ids: string[], ms: number, lead?: string): Promise<void>
+  /** what a session waits on the user for, in one line; undefined when for nothing */
+  waiting?(sessionId: string): string | undefined
+  /** when a session last did anything in this run of Jolty */
+  lastActivity?(sessionId: string): number | undefined
+  /** resolves when none of `ids` has a turn under way (`any`: when one ends), when one starts waiting for the user, after `ms`, or when the user writes to `lead` */
+  waitIdle(ids: string[], ms: number, lead?: string, any?: boolean): Promise<void>
+  /** the ones among `ids` that ended a turn the lead has not read yet */
+  unread?(lead: string, ids: string[]): string[]
+  /** puts a session of this lead away (stopped first only when `stop`); deletes nothing. The answer says what was done */
+  closeChild(leadId: string, id: string, stop: boolean): Promise<string>
+  /** how loaded the PC is, for pc_status */
+  pcStatus(leadId: string): Promise<string>
   /** the lead has read these sessions: the ones idle need no wake-up message */
   seen?(lead: string, ids: string[]): void
   /** `computer` gives or takes computer control; the answer says what became of it */
@@ -179,7 +192,8 @@ const TOOLS = [
         title: { type: 'string', description: 'short name shown to the user in the sidebar' },
         brief: { type: 'string', description: 'the full, self-contained instructions for the job' },
         complexity: { type: 'string', enum: ['simple', 'normal', 'hard'], description: 'how demanding the job is: simple (mechanical, clear steps, small files: renames, tests after an existing pattern, translations, running commands) or hard (needs the strongest model); the user may have set a different model for each in the settings. Simple may go to a small fast model with a short context, so never use it for judgment work: security audits, code review, debugging, design or reading a large codebase are normal or hard. Default normal: the model of this chat' },
-        isolate: { type: 'boolean', description: "false: work in this chat's folder instead of a worktree (default true when the folder is a git repository)" },
+        isolate: { type: 'boolean', description: "false: work in the folder itself instead of a worktree (default true when the folder is a git repository)" },
+        cwd: { type: 'string', description: "optional: absolute path of an existing project folder for the session, when the job is in another project (default: this chat's folder). It works with that folder's own instructions, connectors and ledger, and its worktree is cut from that repository" },
         profile: { type: 'string', description: 'optional: the profile (id or name from list_models) this session runs on. Any profile that list_models shows can run a session: Claude Code, Codex, OpenCode, Gemini, a local model. Leave out to use the profile of this chat' },
         model: { type: 'string', description: 'optional: a model id from list_models. With a profile it must belong to it; without one it is looked for on the profile of this chat first, then on the other profiles (name the profile when two have it). Your choice beats the models set in the settings for simple and hard jobs. Choose another model only when the user asked for it or when the job clearly fits it (needs vision, a large context, a cheaper model for a mechanical job); never give judgment work (review, security, debugging, design) to a weaker model than this chat. Leave out to use the model of this chat' },
         effort: { type: 'string', description: 'optional: the effort level of the model (low, medium, high, xhigh, max, as the model accepts). Leave out for the default of the model' },
@@ -188,19 +202,7 @@ const TOOLS = [
       required: ['title', 'brief']
     }
   },
-  {
-    name: 'list_sessions',
-    description: 'Lists the sessions you started: id, title, running or idle, branch, and the end of the last answer.',
-    inputSchema: { type: 'object', properties: {} },
-    annotations: { readOnlyHint: true }
-  },
-  {
-    name: 'wait_for_sessions',
-    description:
-      'Waits until the sessions you started have ended their turn (all of them, or the ids given), for at most 100 seconds per call (it returns sooner when the user writes to this chat), then lists them like list_sessions. Use it when the next step needs their result soon; for a long wait end your turn instead: Jolty wakes this chat when one of them ends, which costs nothing meanwhile.',
-    inputSchema: { type: 'object', properties: { ids: { type: 'array', items: { type: 'string' }, description: 'session ids, all of yours when left out' } } },
-    annotations: { readOnlyHint: true }
-  },
+  ...SESSION_TOOLS,
   {
     name: 'send_to_session',
     description: 'Sends a follow-up message to a session you started (a correction, the next step). A session that is still working takes it in at its next step.',
@@ -255,6 +257,7 @@ const TOOLS = [
     },
     annotations: { readOnlyHint: true }
   },
+  PC_STATUS_TOOL,
   {
     name: PROJECT_TOOL,
     description:
@@ -306,6 +309,13 @@ export function taskMode(mode: PermissionMode): PermissionMode {
 function flag(v: unknown, name: string): boolean | undefined {
   if (v === undefined || v === null || typeof v === 'boolean') return v ?? undefined
   throw new Error(`${name} must be true or false`)
+}
+
+/** The folder named for a session; whether it can be used is checked where the session starts. */
+function folderArg(v: unknown): string | undefined {
+  if (v === undefined || v === null || v === '') return undefined
+  if (typeof v !== 'string') throw new Error('cwd must be a text: the absolute path of a folder')
+  return v
 }
 
 async function run(h: ToolHost, sid: string, name: string, a: Record<string, unknown>): Promise<ToolResult> {
@@ -388,15 +398,17 @@ async function run(h: ToolHost, sid: string, name: string, a: Record<string, unk
     if (!title || !brief) return fail('title and brief are both needed')
     let pick: ChildPickInput
     let computer: boolean | undefined
+    let cwd: string | undefined
     try {
       pick = parseChildPick(a)
       computer = flag(a.computer, 'computer')
+      cwd = folderArg(a.cwd)
     } catch (err) {
       return fail(err instanceof Error ? err.message : String(err))
     }
     let started: Awaited<ReturnType<ToolHost['startChild']>>
     try {
-      started = await h.startChild(sid, { title, brief, isolate: a.isolate !== false, complexity: String(a.complexity || ''), pick, ...(computer === undefined ? {} : { computer }) })
+      started = await h.startChild(sid, { title, brief, isolate: a.isolate !== false, complexity: String(a.complexity || ''), pick, ...(computer === undefined ? {} : { computer }), ...(cwd ? { cwd } : {}) })
     } catch (err) {
       return fail(err instanceof Error ? err.message : String(err))
     }
@@ -404,23 +416,21 @@ async function run(h: ToolHost, sid: string, name: string, a: Record<string, unk
     return ok(`Started "${meta.title}" (id: ${meta.id}). ${note} It is working now. Jolty wakes you when it ends a turn; wait_for_sessions waits for it inside this turn.`)
   }
   if (name === 'list_sessions' || name === 'wait_for_sessions') {
-    let kids = h.children(sid)
+    const waits = name === 'wait_for_sessions'
+    const opts: ListOptions = waits ? { state: 'all', full: false } : parseListArgs(a)
+    const any = waits && flag(a.any, 'any') === true
     const ids = Array.isArray(a.ids) ? a.ids.map(String) : []
-    if (ids.length) kids = kids.filter((k) => ids.includes(k.id))
-    if (!kids.length) return ok('You have not started any session.')
-    if (name === 'wait_for_sessions') await h.waitIdle(kids.map((k) => k.id), 100000, sid)
-    h.seen?.(sid, kids.map((k) => k.id))
-    return ok(
-      kids
-        .map((k) => {
-          const problem = h.busy(k.id) ? '' : h.problem(k.id)
-          // a session that failed looks idle with no answer: say why, and that a bigger model is the way out
-          const note = problem.startsWith('Stopped at the usage limit') ? `\n  NOT FINISHED: ${problem}` : problem ? `\n  ENDED WITH A PROBLEM: ${problem}\n  If the model could not carry this job, start it again with complexity normal (the model of this chat).` : ''
-          return `- ${k.title} (id: ${k.id}) ${h.busy(k.id) ? 'RUNNING' : 'idle'}${k.worktree ? `, branch ${k.worktree.branch}, folder ${k.worktree.path}` : ''}\n  last answer: ${h.lastAnswer(k.id) || '(none yet)'}${note}`
-        })
-        .join('\n')
-    )
+    const mine = (): SessionMeta[] => h.children(sid).filter((k) => !ids.length || ids.includes(k.id))
+    if (!mine().length) return ok(`You have not started any session${ids.length ? ' with these ids' : ''}.`)
+    if (waits) await h.waitIdle(mine().filter((k) => !k.leadClosed).map((k) => k.id), 100000, sid, any)
+    const kids = mine()
+    const text = formatSessions(h, kids, opts, h.unread?.(sid, kids.map((k) => k.id)))
+    // only what this list showed counts as read: a filter or a limit must not swallow a result
+    h.seen?.(sid, kids.map((k) => k.id).filter((id) => text.includes(`(id: ${id})`)))
+    return ok(text)
   }
+  if (name === 'close_session') return ok(await h.closeChild(sid, String(a.id || ''), flag(a.stop, 'stop') === true))
+  if (name === 'pc_status') return ok(await h.pcStatus(sid))
   if (name === 'send_to_session') {
     const note = await h.sendTo(sid, String(a.id || ''), String(a.message || ''), flag(a.computer, 'computer'))
     return ok(note ? `Sent. ${note}` : 'Sent.')
@@ -504,7 +514,7 @@ export async function handleJoltyTools(sid: string, msg: Record<string, unknown>
     const child = Boolean(host?.meta(sid)?.parentId)
     // Claude Code asks with its own AskUserQuestion; nobody answers a scheduled run or a job of a lead
     const noAsk = unattended(sid) || host?.meta(sid)?.engine === 'claude'
-    const tools = TOOLS.filter((t) => !toolOff(t.name) && !(child && (t.name === 'start_session' || t.name === 'send_to_session')) && !(noAsk && t.name === ASK_USER_TOOL) && !(t.name === PHONE_TOOL && unattended(sid)) && !(t.name === PROJECT_TOOL && !(host?.meta(sid)?.engineCwd && host.meta(sid)?.engine !== 'gemini')))
+    const tools = TOOLS.filter((t) => !toolOff(t.name) && !(child && ['start_session', 'send_to_session', 'close_session'].includes(t.name)) && !(noAsk && t.name === ASK_USER_TOOL) && !(t.name === PHONE_TOOL && unattended(sid)) && !(t.name === PROJECT_TOOL && !(host?.meta(sid)?.engineCwd && host.meta(sid)?.engine !== 'gemini')))
     return reply({ tools })
   }
   if (method === 'tools/call') {

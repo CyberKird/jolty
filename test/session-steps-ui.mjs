@@ -34,7 +34,9 @@ for (const theme of ['volt', 'glass', 'frost']) {
     tool('t4', 'send_to_session', { id: A, message: 'One more thing: keep the old URLs.' }, 'Sent.'),
     { kind: 'assistant', id: 'a2', text: 'Sent.' },
     tool('t5', 'send_to_session', { id: gone, message: 'Are you there?' }, 'Sent.'),
-    { kind: 'assistant', id: 'a3', text: 'Done.' }
+    { kind: 'assistant', id: 'a3', text: 'Done.' },
+    tool('t6', 'close_session', { id: B }, 'Closed "Write the docs".'),
+    { kind: 'assistant', id: 'a4', text: 'Put away.' }
   ])
   const env = { ...process.env, JOLTY_TEST: '1', JOLTY_DATA_DIR: data }
   delete env.ELECTRON_RUN_AS_NODE
@@ -53,6 +55,8 @@ for (const theme of ['volt', 'glass', 'frost']) {
     const one = await cards.nth(1).locator('.steps-count').innerText()
     check(/^Message to Fix the login page · One more thing/.test(one), `${theme}: a single step says to whom and what (${one})`)
     check(/a deleted conversation · Are you there/.test(await cards.nth(2).locator('.steps-count').innerText()), `${theme}: a chat that is gone is said so, not shown as an id`)
+    const put = await cards.nth(3).locator('.steps-count').innerText()
+    check(/^Close session Write the docs/.test(put), `${theme}: closing one says which (${put})`)
     await shot('sessions-folded')
     await cards.nth(0).locator('.steps-head').click()
     await cards.nth(1).locator('.steps-head').click()

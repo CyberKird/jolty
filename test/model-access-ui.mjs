@@ -182,7 +182,7 @@ try {
   await win.waitForSelector('.acc-groups')
   await win.waitForSelector('.chg-row')
   check(true, 'the model opens the page on its tab')
-  check((await win.locator('.acc-group').count()) === 10 && (await win.locator('.acc-group:not([title])').count()) === 0, 'a switch with a hint for each group')
+  check((await win.locator('.acc-group').count()) === 11 && (await win.locator('.acc-group:not([title])').count()) === 0, 'a switch with a hint for each group')
   await everywhere('page', '.card:has(.acc-groups)')
   await everywhere('history', '.card:has(.chg-list)')
   await win.emulateMedia({ reducedMotion: 'reduce' })

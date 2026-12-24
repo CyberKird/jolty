@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.44.0
+
+### New
+
+- A conversation that leads others keeps a better eye on them. Its list of sessions is short, says which one waits for your approval or your answer and what it asks, and can show only those.
+- A lead can take in results as they come, instead of waiting for all its sessions, and put away the ones it is done with. Their engine stops using memory. Nothing is deleted: the conversation, the worktree and the branch stay.
+- Started sessions can work in another project folder. The folder has to exist, and a whole drive, your user folder and Jolty's own data are refused.
+- The model can check how loaded the PC is before heavy work: memory, processor, disks, graphics card and the programs that use the most. It only reads, and it has its own switch in Settings, Model access.
+
 ## 0.43.0
 
 ### New

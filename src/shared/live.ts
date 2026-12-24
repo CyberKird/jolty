@@ -14,7 +14,7 @@ export interface LiveRow {
 export const LEAD_NAME = 'Lead agent'
 
 interface LiveInput {
-  sessions: Pick<SessionMeta, 'id' | 'parentId' | 'createdAt'>[]
+  sessions: Pick<SessionMeta, 'id' | 'parentId' | 'leadClosed' | 'createdAt'>[]
   status: Record<string, 'idle' | 'running' | 'error'>
   permissions: Record<string, PermissionRequest[]>
   /** finished and not looked at yet: only the ids count */
@@ -30,7 +30,7 @@ export function liveRows<S extends LiveInput['sessions'][number]>(s: Omit<LiveIn
   const rank = { waiting: 0, leading: 1, running: 2, done: 3 }
   type Row = { session: S; state: LiveState; depth: number; lead: boolean }
   const rows: Row[] = []
-  const leads = new Set(s.sessions.filter((k) => k.parentId && s.status[k.id] === 'running').map((k) => k.parentId))
+  const leads = new Set(s.sessions.filter((k) => k.parentId && !k.leadClosed && s.status[k.id] === 'running').map((k) => k.parentId))
   for (const session of s.sessions) {
     const state: LiveState | undefined = s.permissions[session.id]?.length
       ? 'waiting'

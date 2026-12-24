@@ -17,7 +17,8 @@ const HINTS: Record<AccessGroup, () => string> = {
   sessions: () => tr("Pornește alte sesiuni pentru părți dintr-o sarcină și vorbește cu ele."),
   ledger: () => tr("Note comune pentru toate sesiunile care lucrează la același proiect."),
   models: () => tr("Trimite o întrebare unui alt cont sau model de-al tău."),
-  skills: () => tr("Caută un skill potrivit pe PC și în skills.sh. Nu instalează nimic fără tine.")
+  skills: () => tr("Caută un skill potrivit pe PC și în skills.sh. Nu instalează nimic fără tine."),
+  pc: () => tr("Vede cât de încărcat e PC-ul: memoria, procesorul, discurile, placa video și numele programelor care consumă cel mai mult.")
 }
 const FEW = 12
 

@@ -1,7 +1,7 @@
 // What a call of Jolty's session tools was about, for a person: which conversations, and what was said to them.
 import type { ChatItem } from './types'
 
-export type SessionTool = 'start_session' | 'send_to_session' | 'wait_for_sessions' | 'read_conversation'
+export type SessionTool = 'start_session' | 'send_to_session' | 'close_session' | 'wait_for_sessions' | 'read_conversation'
 
 export interface SessionStep {
   tool: SessionTool
@@ -14,7 +14,7 @@ export interface SessionStep {
 }
 
 // each engine writes the name its own way: mcp__jolty__x (Claude, Gemini), jolty/x (Codex), jolty_x in the title (OpenCode, Hermes)
-const NAME = /(?:^|[^a-z])jolty(?:__|_|\s*\/\s*)(start_session|send_to_session|wait_for_sessions|read_conversation)$/i
+const NAME = /(?:^|[^a-z])jolty(?:__|_|\s*\/\s*)(start_session|send_to_session|close_session|wait_for_sessions|read_conversation)$/i
 const STARTED = /\(id: ([0-9a-f-]{8,})\)/i
 
 const text = (v: unknown): string => (typeof v === 'string' ? v.trim() : '')

@@ -72,6 +72,8 @@ import { removeProfileFiles } from './profile-files'
 import { turnFooterIndex } from '@shared/work-status'
 import { LeadWake, wakeDisplay, wakePrompt, type KidReport, type TurnEnd } from '@shared/lead-wake'
 import { bindJoltyTools, toolOff } from './jolty-tools'
+import { checkCwd, NEWS_ANSWER, PendingAsks, tail } from './session-tools'
+import { pcStatus } from './pc-status'
 import type { ChangeAsk } from '@shared/model-access'
 import { isSettingKey, SETTINGS } from '@shared/settings-registry'
 import { cleanNames, guessSource, mergeConnectors, type ChatConnectors, type ConnectorInfo } from '@shared/connectors'
@@ -314,7 +316,18 @@ export class Jolty {
   /** whether Jolty can be opened from a phone now (main/index.ts gives it) */
   phone: () => Promise<{ enabled: boolean; url?: string }> = async () => ({ enabled: false })
 
-  constructor(private send: (e: ChatEvent) => void) {
+  /** what each conversation waits on the user for, and when it last did something */
+  private asks = new PendingAsks()
+  /** leads in wait_for_sessions: told of every turn that ends and every question to the user */
+  private childWaiters = new Set<(e: ChatEvent) => void>()
+  private send: (e: ChatEvent) => void
+
+  constructor(send: (e: ChatEvent) => void) {
+    this.send = (e) => {
+      this.asks.track(e)
+      if (this.childWaiters.size && (e.type === 'permission' || (e.type === 'status' && e.status !== 'running'))) for (const w of [...this.childWaiters]) w(e)
+      send(e)
+    }
     this.codex.onLimits = (s) => this.recordLimits(s)
     this.claudeWeb.start()
     this.transcripts.start()
@@ -326,10 +339,19 @@ export class Jolty {
       scheduler: this.scheduler,
       startChild: (lead, input) => this.startChild(lead, input),
       children: (lead) => store.loadSessions().filter((s) => s.parentId === lead),
-      busy: (id) => this.busy.has(id),
-      lastAnswer: (id) => this.lastAnswer(id),
+      busy: (id) => this.working(id),
+      waiting: (id) => this.asks.of(id),
+      lastActivity: (id) => this.asks.lastActivity(id),
+      lastAnswer: (id, max) => this.lastAnswer(id, max),
       problem: (id) => this.lastProblem(id),
-      waitIdle: (ids, ms, lead) => this.waitIdle(ids, ms, lead),
+      waitIdle: (ids, ms, lead, any) => this.waitIdle(ids, ms, lead, any),
+      unread: (lead, ids) => this.leadWake.unread(lead, ids, (id) => this.working(id)),
+      closeChild: (lead, id, stop) => this.closeChild(lead, id, stop),
+      pcStatus: async (sid) => {
+        const text = await pcStatus()
+        const yours = [...this.busy].filter((id) => this.findMeta(id)?.parentId === sid).length
+        return `${text}\nJolty conversations working: ${this.busy.size}${yours ? ` (${yours} started by you)` : ''}`
+      },
       seen: (lead, ids) => this.readByLead(lead, ids),
       sendTo: (lead, id, text, computer) => this.sendToChild(lead, id, text, computer),
       askable: () => this.askable(),
@@ -1517,22 +1539,30 @@ export class Jolty {
   /** a lead waiting on its sessions (wait_for_sessions) gives up the wait when the user writes to it, so the message is read now, not after up to 100 s */
   private steerWaiters = new Map<string, Set<() => void>>()
 
-  /** Resolves when none of the conversations has a turn under way, after `ms`, or when the user writes to `lead`. */
-  private waitIdle(ids: string[], ms: number, lead?: string): Promise<void> {
+  /**
+   * Resolves when none of the conversations has a turn under way (`any`: when the first one ends, at once when one ended and `lead`
+   * has not read it), when one of them starts waiting for the user or all that still work do, after `ms`, or when the user writes to `lead`.
+   */
+  private waitIdle(ids: string[], ms: number, lead?: string, any = false): Promise<void> {
     return new Promise((resolve) => {
-      const check = (): void => {
-        if (!ids.some((id) => this.busy.has(id))) finish()
-      }
+      const working = (): string[] => ids.filter((id) => this.working(id))
+      const first = working().length
       const timer = setTimeout(() => finish(), ms)
       const finish = (): void => {
         clearTimeout(timer)
-        this.idleWaiters.delete(check)
+        this.childWaiters.delete(check)
         if (lead) this.steerWaiters.get(lead)?.delete(finish)
         resolve()
       }
-      this.idleWaiters.add(check)
+      const check = (e?: ChatEvent): void => {
+        const now = working()
+        const asked = e?.type === 'permission' && ids.includes(e.sessionId)
+        if (asked || now.every((id) => this.asks.has(id)) || (any && now.length < first)) finish()
+      }
+      this.childWaiters.add(check)
       if (lead) this.steerWaiters.set(lead, (this.steerWaiters.get(lead) ?? new Set()).add(finish))
-      check()
+      if (any && lead && this.leadWake.unread(lead, ids, (id) => this.working(id)).length) finish()
+      else check()
     })
   }
 
@@ -1543,7 +1573,9 @@ export class Jolty {
    */
   private onTurnEnd(id: string): void {
     this.settleProject(id)
-    const lead = this.leadWake.turnEnded(id, this.findMeta(id)?.parentId, (x) => this.working(x))
+    const meta = this.findMeta(id)
+    // one its lead put away reports to nobody
+    const lead = this.leadWake.turnEnded(id, meta?.leadClosed ? undefined : meta?.parentId, (x) => this.working(x))
     if (lead) this.wakeLater(lead, 3000)
   }
 
@@ -1597,7 +1629,7 @@ export class Jolty {
       done.push({ id: k.id, title: k.title, branch: k.worktree?.branch, folder: k.worktree?.path, answer: this.lastAnswer(k.id), problem: this.lastProblem(k.id) || undefined, again: news === 'more' })
     }
     if (!done.length) return
-    const running = kids.filter((k) => busy(k.id)).map((k) => k.title)
+    const running = kids.filter((k) => busy(k.id) && !k.leadClosed).map((k) => (this.asks.has(k.id) ? `${k.title}: WAITING FOR THE USER, for ${this.asks.of(k.id)}` : k.title))
     try {
       await this.sendMessage(lead, wakePrompt(done, running), [], wakeDisplay(done.map((k) => k.title), running.length), false, true)
     } catch (err) {
@@ -1606,10 +1638,9 @@ export class Jolty {
   }
 
   /** The end of what a conversation last said, for a lead that follows the sessions it started. */
-  private lastAnswer(sessionId: string): string {
+  private lastAnswer(sessionId: string, max = NEWS_ANSWER): string {
     const last = [...this.transcript(sessionId)].reverse().find((i) => i.kind === 'assistant' && i.text.trim())
-    const text = last && last.kind === 'assistant' ? last.text.trim() : ''
-    return text.length > 1200 ? `…${text.slice(-1200)}` : text
+    return last && last.kind === 'assistant' ? tail(last.text, max) : ''
   }
 
   /** A session whose last item is a warning or an error did not finish its job (Claude Code stops one that keeps refilling its context). */
@@ -1632,26 +1663,29 @@ export class Jolty {
    * a worktree and a branch, so the sessions never write the same files. Same account, model and effort as the
    * lead; nobody approves its steps one by one, so it starts in the mode from Settings (new installs: Auto; unset: no permissions), with the browser.
    */
-  private async startChild(leadId: string, input: { title: string; brief: string; isolate: boolean; complexity?: string; pick?: ChildPickInput; computer?: boolean }): Promise<{ meta: SessionMeta; note: string }> {
+  private async startChild(leadId: string, input: { title: string; brief: string; isolate: boolean; complexity?: string; pick?: ChildPickInput; computer?: boolean; cwd?: string }): Promise<{ meta: SessionMeta; note: string }> {
     const lead = this.meta(leadId)
     if (lead.parentId) throw new Error('A session started by another session cannot start sessions of its own.')
     if (lead.temporary) throw new Error('A temporary chat leaves nothing behind, so it cannot start sessions.')
-    const mine = store.loadSessions().filter((s) => s.parentId === leadId)
-    if (mine.length >= MAX_CHILDREN) throw new Error(`This chat already started ${MAX_CHILDREN} sessions: finish with those, or ask the user to start a new chat.`)
+    const mine = store.loadSessions().filter((s) => s.parentId === leadId && !s.leadClosed)
+    if (mine.length >= MAX_CHILDREN) throw new Error(`This chat already has ${MAX_CHILDREN} open sessions: put the finished ones away with close_session first.`)
     const running = [...this.busy].filter((id) => this.findMeta(id)?.parentId).length
     if (running >= MAX_RUNNING_CHILDREN) throw new Error(`${running} started sessions are working already (the limit is ${MAX_RUNNING_CHILDREN}): use wait_for_sessions, then start the next one.`)
     if (input.computer) this.needsPcToGive(leadId, 'No session was started.')
     // a model the lead named: checked first, so a wrong name leaves no worktree behind
     const named = input.pick && wantsOwnModel(input.pick) ? resolveChildPick(await this.askProfiles(), input.pick, { profileId: lead.profileId, model: lead.model, effort: lead.effort, engine: lead.engine }) : undefined
-    let cwd = lead.cwd
+    const folder = input.cwd === undefined ? lead.cwd : await checkCwd(input.cwd, { home: os.homedir(), data: store.dataDir() })
+    const apart = path.relative(folder, lead.cwd) !== ''
+    const shared = apart ? `works in the folder ${folder} itself` : 'works in the same folder as you, so do not give it files you are editing yourself'
+    let cwd = folder
     let tree: Awaited<ReturnType<typeof addWorktree>>
-    let note = 'It works in the same folder as you, so do not give it files you are editing yourself.'
+    let note = `It ${shared}.`
     if (input.isolate) {
-      tree = await addWorktree(lead.cwd, randomUUID().slice(0, 8), input.title)
+      tree = await addWorktree(folder, randomUUID().slice(0, 8), input.title)
       if (tree) {
         cwd = tree.cwd
         note = `Its own worktree: branch ${tree.info.branch}, folder ${tree.info.path}, cut from commit ${tree.info.base.slice(0, 8)}. Merge the branch when it is done.`
-      } else note = 'The folder is not a git repository with a commit, so it works in the same folder as you: do not give it files you are editing yourself.'
+      } else note = `The folder is not a git repository with a commit, so it ${shared}.`
     }
     const st = store.loadSettings()
     // a model chosen in Settings for simple or hard jobs; anything else keeps the model of the lead
@@ -1698,7 +1732,7 @@ export class Jolty {
     // for the model only: the chat shows the brief as written
     const where = tree
       ? `You work in your own git worktree (${tree.info.path}) on branch ${tree.info.branch}, cut from commit ${tree.info.base.slice(0, 8)}. The lead's uncommitted changes and untracked files (node_modules, .env) are not in it: install or copy what you need. Commit your work on this branch when it is done; do not merge it, the lead does.`
-      : `You work in the lead's folder (${cwd}), at the same time as the lead and maybe other sessions: touch only the files your job needs.`
+      : `You work in ${apart ? 'the folder' : "the lead's folder"} (${cwd}), at the same time as ${apart ? 'maybe' : 'the lead and maybe'} other sessions: touch only the files your job needs.`
     const head = `[Session started by Jolty for the lead session "${lead.title}". You have one job, below. ${where} The project ledger (ledger_read, ledger_write) holds what every session learned: read it before you explore, and write there what a later session would need. End with a short summary for the lead: what you did, what is left, anything surprising.]`
     await this.sendMessage(meta.id, `${head}\n\n${input.brief}`, [], input.brief)
     return { meta, note }
@@ -1869,8 +1903,39 @@ export class Jolty {
     if (!kid || kid.parentId !== leadId) throw new Error(`No session of yours with id ${id}.`)
     if (!text.trim()) throw new Error('message is empty')
     const note = computer === undefined ? '' : await this.givePc(leadId, id, computer)
+    if (kid.leadClosed) this.putAway(id, false)
     await this.sendMessage(id, text.trim())
     return note
+  }
+
+  private putAway(id: string, closed: boolean): void {
+    const meta = this.live.get(id)?.meta ?? this.meta(id)
+    meta.leadClosed = closed || undefined
+    this.saveMeta(meta)
+    this.send({ type: 'meta', sessionId: id, meta: { ...meta } })
+  }
+
+  /** The lead is done with a session it started. Its engine is let go (the next message starts it again); its chat, worktree and branch stay. */
+  private async closeChild(leadId: string, id: string, stop: boolean): Promise<string> {
+    const kid = store.loadSessions().find((s) => s.id === id)
+    if (!kid || kid.parentId !== leadId) throw new Error(`No session of yours with id ${id}.`)
+    if (kid.leadClosed) return `"${kid.title}" is closed already.`
+    const open = this.asks.has(id) ? `waits for the user, for ${this.asks.of(id)}` : this.working(id) ? 'is still working' : this.limits.goesOn(id) ? 'stopped at a usage limit and goes on by itself when it resets' : ''
+    if (open && !stop) throw new Error(`"${kid.title}" ${open}, so it was not closed. Wait for it, or call close_session with stop: true to stop it now.`)
+    // before it is stopped: the end of that turn is no news for the lead
+    this.putAway(id, true)
+    if (open) {
+      if (kid.limit?.resumeAt) this.limits.resumeAtReset(id, false)
+      await this.interrupt(id)
+    }
+    this.leadWake.forget(id)
+    const s = this.live.get(id)
+    // without a conversation on the engine's side there is nothing it could be picked up from; and the user may have written to it just now
+    if (s?.meta.engineSessionId && !this.working(id)) {
+      this.live.delete(id)
+      await s.close().catch(() => undefined)
+    }
+    return `${open ? 'Stopped and closed' : 'Closed'} "${kid.title}". Its conversation${kid.worktree ? `, its worktree ${kid.worktree.path} and its branch ${kid.worktree.branch} are` : ' is'} kept.`
   }
 
   /** The lead gives computer control to a session it started, or takes back what it gave. */
@@ -2808,6 +2873,7 @@ export class Jolty {
   async removeSession(sessionId: string): Promise<void> {
     this.council.drop(sessionId)
     this.leadWake.forget(sessionId)
+    this.asks.forget(sessionId)
     this.scheduler.dropResume(sessionId)
     clearTimeout(this.wakeTimers.get(sessionId))
     this.wakeTimers.delete(sessionId)

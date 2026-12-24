@@ -153,6 +153,7 @@ test('session tools say which conversation and what was sent, whatever the engin
   assert.deepEqual(call('mcp__jolty__start_session', { title: 'Docs', brief: 'Write them' }, { output: `Started "Docs" (id: ${id}). Its own worktree.` }), { tool: 'start_session', ids: [id], title: 'Docs', prompt: 'Write them' })
   assert.deepEqual(call('mcp__jolty__start_session', { title: 'Docs', brief: 'Write them' }), { tool: 'start_session', ids: [], title: 'Docs', prompt: 'Write them' })
   assert.deepEqual(call('mcp__jolty__wait_for_sessions', {}), { tool: 'wait_for_sessions', ids: [] })
+  assert.deepEqual(call('jolty/close_session', { id }), { tool: 'close_session', ids: [id], prompt: undefined })
   assert.equal(call('mcp__jolty__ledger_read', {}), undefined)
   assert.equal(call('mcp__other__send_to_session', { id }), undefined)
   assert.equal(call('Bash', { command: 'jolty send_to_session' }), undefined)
