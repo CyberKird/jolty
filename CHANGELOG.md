@@ -12,6 +12,7 @@
 - Models save files from the browser without the Save dialog. They download a file with your browser's logins, or write what a page holds straight to a file. They write only to the project folder, Jolty's temporary folder and the folders you add in Settings, never replace a file, and do not save programs or scripts unless you allow it at the PC.
 ### Fixed
 
+- Safety of the new features: "Allow" on the screen bar ignores a click made in the half second the question comes up, sessions cannot be started in settings or start-up folders, files that build tools run by themselves are not saved, a download cannot be redirected to this PC or its network, and OpenCode asks before saving a file from a page.
 - Phone, PC screen: sliding two fingers sideways now scrolls the right way. It went the opposite way.
 - A folded card of steps no longer shows a green check when a step in it failed. It shows a red mark and says how many failed.
 - Glass and Frost: the working line above the message box stands on its own small pane, so an approval's buttons or the text that scrolls behind it no longer run through its words. A click beside it reaches the conversation.

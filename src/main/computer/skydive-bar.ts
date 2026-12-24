@@ -15,6 +15,8 @@ const ACTS: SkydiveAct[] = ['stop', 'go', 'cancel', 'allow', 'allowSession', 'de
 /** How long the way to another edge takes, and leaving. A click never waits for it: meanwhile the bar lets every click through. */
 const SLIDE_MS = 260
 const LEAVE_MS = 200
+/** A question that comes up under the pointer, or takes another one's place there, is not answered by a click that was meant for what was there before. */
+const READ_MS = 500
 const ease = (t: number): number => (t < 0.5 ? 4 * t * t * t : 1 - (2 - 2 * t) ** 3 / 2)
 const clampSize = (v: unknown, lo: number, hi: number): number => Math.min(hi, Math.max(lo, Math.ceil(Number(v) || 0)))
 
@@ -27,6 +29,9 @@ export class SkydiveBar {
   private display?: number
   private confirming?: { said?: boolean }
   private answer?: (d: PermissionDecision) => void
+  private askedAt = 0
+  /** where the pointer acts (or acted last): the bar stays off it also when it grows meanwhile */
+  private points: Pt2[] = []
   private bound = false
   private slide?: { timer: NodeJS.Timeout; to: Electron.Rectangle }
   private leave?: NodeJS.Timeout
@@ -53,7 +58,7 @@ export class SkydiveBar {
     if (a === 'stop') this.o.stop()
     else if (a === 'go' || a === 'cancel') {
       if (this.confirming) this.confirming.said = a === 'go'
-    } else this.answer?.(a)
+    } else if (a === 'deny' || Date.now() - this.askedAt >= READ_MS) this.answer?.(a)
   }
 
   private window(): BrowserWindow {
@@ -98,10 +103,10 @@ export class SkydiveBar {
     return (all.find((d) => d.id === this.display) ?? screen.getDisplayNearestPoint(screen.getCursorScreenPoint())).workArea
   }
 
-  private place(points: Pt2[] = []): void {
+  private place(): void {
     const w = this.win
     if (!w || w.isDestroyed()) return
-    const r = freeSpot(this.area(), this.size, points, this.spot)
+    const r = freeSpot(this.area(), this.size, this.points, this.spot)
     const moved = r.spot !== this.spot
     this.spot = r.spot
     const low = r.spot === 1 || r.spot > 3
@@ -148,6 +153,7 @@ export class SkydiveBar {
     this.on = on
     if (!on) {
       this.confirming = this.answer = undefined
+      this.points = []
       this.settle(false)
       const over = (): void => {
         this.state = { phase: 'run', text: '', hint: '', calm: this.o.calm() }
@@ -203,13 +209,16 @@ export class SkydiveBar {
 
   /** Physical points where the pointer is about to act. */
   avoid(points: Pt2[]): void {
-    if (this.on) this.place(points.map((p) => screen.screenToDipPoint(p)))
+    if (!this.on) return
+    this.points = points.map((p) => screen.screenToDipPoint(p))
+    this.place()
   }
 
   /** The approval of a program, answered here so Jolty's own window does not have to come to the front; the card in the chat is the same question. */
   ask(q: AskInput, answer: (d: PermissionDecision) => void): void {
     if (!this.on) return
     this.answer = answer
+    this.askedAt = Date.now()
     this.push({ phase: 'ask', text: q.title, detail: q.detail, app: q.app })
   }
 

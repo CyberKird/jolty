@@ -94,6 +94,10 @@ async function bars(theme: string, l: 'ro' | 'de' | 'ar'): Promise<void> {
   await look('paused')
   bar.paused(false)
   bar.ask({ title: 'Click in WINWORD.EXE', detail: `${LONG} - Word at (640, 480) on display 1`, app: 'ApplicationFrameHost with a long name' }, (d) => void acts.push(d))
+  await pause(120)
+  await click('.sky-acts .primary')
+  await pause(60)
+  check(!acts.length, `${tag}: a click in the moment the question comes up is no yes (${acts})`)
   await look('ask')
   await click('.sky-acts .primary')
   bar.asked()
@@ -112,6 +116,16 @@ async function bars(theme: string, l: 'ro' | 'de' | 'ar'): Promise<void> {
   await click('.sky-stop')
   await pause(80)
   check(acts.join() === (['allow', 'stop'] as SkydiveAct[]).join(), `${tag}: allow and Stop reach Jolty (${acts})`)
+  // a question makes the bar taller while the pointer is on its way to a place just beside it: it gives way instead of lying over it
+  const low = w.getBounds()
+  const beside = { x: low.x + low.width / 2, y: low.y > 500 ? low.y - 30 : low.y + low.height + 30 }
+  bar.avoid([beside])
+  bar.ask({ title: 'Click', detail: `${LONG} ${LONG}`, app: 'notepad' }, () => undefined)
+  await pause(900)
+  const grown = w.getBounds()
+  check(!(beside.x >= grown.x && beside.x < grown.x + grown.width && beside.y >= grown.y && beside.y < grown.y + grown.height), `${tag}: not over the place the pointer goes to when it grows (${JSON.stringify(grown)}, ${JSON.stringify(beside)})`)
+  bar.asked()
+  await pause(500)
   // a narrow screen
   await js(w, "Object.defineProperty(window.screen,'availWidth',{value:340})")
   bar.ask({ title: LONG, detail: LONG, app: 'notepad' }, () => undefined)

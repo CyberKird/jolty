@@ -203,6 +203,18 @@ export class PendingAsks {
   }
 }
 
+/** Windows runs what lies here when the user signs in, or when a PowerShell opens. */
+const RUNS_BY_ITSELF = /[\\/](start menu[\\/]programs|documents[\\/](windows)?powershell)([\\/]|$)/i
+
+/** In a folder that starts with a dot (.git, .claude, .vscode, .ssh): hooks, settings and keys programs read by themselves. A repository further down in one is a project. */
+function inSettings(dir: string): boolean {
+  for (let d = dir; path.dirname(d) !== d; d = path.dirname(d)) {
+    if (fs.existsSync(path.join(d, '.git'))) return false
+    if (path.basename(d).startsWith('.')) return true
+  }
+  return false
+}
+
 /**
  * The folder a lead names for a new session, resolved. A started session may work without asking anybody, in this folder and all
  * under it, so a whole drive, the user's home or Jolty's own data is too much (the worktrees and projects Jolty keeps there are fine).
@@ -228,6 +240,8 @@ export async function checkCwd(value: unknown, own: { home: string; data: string
   const kept = ['worktrees', 'projects'].map((d) => path.join(data, d)).some((d) => holds(d, real) && !holds(real, d))
   if (real === path.parse(real).root || holds(real, home) || holds(real, data) || (holds(data, real) && !kept))
     throw no(`${full} is not a project folder (a whole drive, the user's home folder and Jolty's own data are refused): name the folder of the project.`)
+  if (!kept && (inSettings(real) || RUNS_BY_ITSELF.test(real) || holds(path.resolve(process.env.SystemRoot || 'C:\\Windows'), real)))
+    throw no(`${full} holds settings, or things that run by themselves (hooks, keys, start-up programs): name the folder of the project itself.`)
   // git names a repository by its real path; a mapped network drive keeps its letter
   return /^\\\\/.test(real) ? full : real
 }

@@ -1,5 +1,7 @@
 // browser_download and browser_save: a file, or what a page holds, straight to the disk. A normal download opens the browser's Save
 // dialog, which a model can neither see nor answer. The file goes through save-guard.ts, which decides where it may land.
+import dns from 'node:dns'
+import net from 'node:net'
 import { MAX_DOWNLOAD, MAX_PAGE_DATA, SafeFile, type SaveRules } from './save-guard'
 import type { BrowserService } from './service'
 import type { Tab } from './tab'
@@ -30,6 +32,18 @@ interface Cookie {
 }
 
 const loopback = (h: string): boolean => /^(localhost|127(\.\d+){3}|\[::1\])$/i.test(h)
+const HERE = new net.BlockList()
+for (const [ip, bits] of [['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16], ['172.16.0.0', 12], ['192.168.0.0', 16]] as const) HERE.addSubnet(ip, bits, 'ipv4')
+for (const [ip, bits] of [['::', 127], ['fc00::', 7], ['fe80::', 10]] as const) HERE.addSubnet(ip, bits, 'ipv6')
+
+/** This PC or a machine of the user's own network (a router, a NAS, a program that listens here), by the address or by what its name stands for. */
+export async function onOwnNetwork(hostname: string, lookup: (h: string) => Promise<{ address: string; family: number }[]> = (h) => dns.promises.lookup(h, { all: true })): Promise<boolean> {
+  const host = hostname.replace(/^\[|\]$/g, '').replace(/\.$/, '')
+  if (/(^|\.)localhost$/i.test(host)) return true
+  const ips = net.isIP(host) ? [{ address: host, family: net.isIP(host) }] : await lookup(host).catch(() => [])
+  return ips.some((i) => HERE.check(i.address, i.family === 6 ? 'ipv6' : 'ipv4'))
+}
+
 /** One host is the other or a part of it: the same site, as far as that can be told without the list of public suffixes. */
 const related = (a: string, b: string): boolean => a === b || a.endsWith('.' + b) || b.endsWith('.' + a)
 
@@ -86,6 +100,8 @@ async function open(tab: Tab | undefined, first: URL, agent: string, signal: Abo
     await res.body?.cancel().catch(() => undefined)
     const next = address(to, url)
     if (url.protocol === 'https:' && next.protocol === 'http:' && !loopback(next.hostname)) throw new Error('The server sends the download on to an address without encryption: refused.')
+    // the user agreed to an address out there: it must not fetch something from inside and give it its own harmless name
+    if ((await onOwnNetwork(next.hostname)) && !(await onOwnNetwork(url.hostname))) throw new Error(`The server sends the download on to ${next.host}, on this PC or its own network: refused. Nothing was saved.`)
     url = next
   }
   throw new Error('Too many redirects.')

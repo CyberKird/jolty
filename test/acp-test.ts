@@ -3,7 +3,7 @@ import path from 'node:path'
 import { test } from 'node:test'
 import { AcpDriver } from '../src/main/engines/acp'
 import { HERMES, OPENCODE, type AcpAgent } from '../src/main/engines/acp-agent'
-import { joltyRules, opencodeMajor, opencodePermissions } from '../src/main/engines/opencode-runtime'
+import { browserRules, joltyRules, opencodeMajor, opencodePermissions } from '../src/main/engines/opencode-runtime'
 import { editsOwnFile, isSecretPath, ownFileRules, touchesSecretFile } from '../src/main/engines/secret-files'
 import { JsonRpcProcess, type RpcRequest } from '../src/main/engines/jsonrpc'
 import type { EngineHost, EngineSession } from '../src/main/engines/types'
@@ -290,6 +290,11 @@ test('OpenCode: only free models listed, modes and approvals map to its config',
   assert.equal(joltyRules('ask')['jolty_*'], 'ask')
   assert.equal(joltyRules('ask').jolty_search_conversations, 'allow')
   assert.equal(joltyRules('full')['jolty_*'], 'allow')
+  // a file from a web page: asked in every mode but "No questions", as on the other engines
+  for (const t of ['browser_download', 'browser_save']) {
+    assert.deepEqual((['ask', 'plan', 'autoEdit', 'full'] as const).map((m) => browserRules(m)[`jolty-browser_${t}`]), ['ask', 'ask', 'ask', 'allow'], t)
+  }
+  assert.equal(browserRules('autoEdit')['jolty-browser_*'], 'allow')
 })
 
 test('secret files are recognised by path, the way the Claude rules list them', () => {

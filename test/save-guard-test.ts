@@ -11,7 +11,7 @@ const at = (...p: string[]): string => path.join(base, ...p)
 process.env.JOLTY_DATA_DIR = at('data')
 import { SafeFile, saveTarget, type SaveRules } from '../src/main/jbrowser/save-guard'
 import { BROWSER_ACT_TOOLS, BROWSER_READ_TOOLS, BROWSER_SAVE_TOOLS } from '../src/main/browser'
-import { SAVE_TOOLS } from '../src/main/jbrowser/tools-save'
+import { onOwnNetwork, SAVE_TOOLS } from '../src/main/jbrowser/tools-save'
 import { downloadsDir, saveRules } from '../src/main/save-places'
 
 const WIN = process.platform === 'win32'
@@ -77,12 +77,12 @@ test('Windows: servers, devices, streams, drive tricks, names Windows changes', 
 })
 
 test('programs and scripts: refused by any spelling, allowed only by the switch', async () => {
-  const names = ['a.exe', 'A.EXE', 'invoice.pdf.exe', 'a.bat', 'a.cmd', 'a.ps1', 'a.js', 'a.mjs', 'a.vbs', 'a.lnk', 'a.url', 'a.msi', 'a.scr', 'a.hta', 'a.reg', 'a.jar', 'a.py', 'a.sh', 'a.iso', 'a.xlsm', 'a.docm', 'a.settingcontent-ms', 'a.appinstaller', 'a.dll', 'Makefile', 'package.json', 'a.vsix', 'a.desktop']
+  const names = ['a.exe', 'A.EXE', 'invoice.pdf.exe', 'a.bat', 'a.cmd', 'a.ps1', 'a.js', 'a.mjs', 'a.vbs', 'a.lnk', 'a.url', 'a.msi', 'a.scr', 'a.hta', 'a.reg', 'a.jar', 'a.py', 'a.sh', 'a.iso', 'a.xlsm', 'a.docm', 'a.settingcontent-ms', 'a.appinstaller', 'a.dll', 'Makefile', 'package.json', 'a.vsix', 'a.desktop', 'build.gradle.kts', 'Directory.Build.props', 'a.targets', 'a.csproj', 'binding.gyp', 'build.rs', 'sub/compose.override.yaml', 'docker-compose.override.yml']
   for (const n of names) {
     await refused(n, /program or a script/)
     assert.equal(await saveTarget(n, rules({ executables: true })), at('project', n))
   }
-  for (const n of ['a.pdf', 'a.zip', 'a.csv', 'a.html', 'a.svg', 'a.json', 'a.xlsx', 'a.png', 'a.mp4', 'exe', 'a.exe.txt', 'noext']) await saveTarget(n, rules())
+  for (const n of ['a.pdf', 'a.zip', 'a.csv', 'a.html', 'a.svg', 'a.json', 'a.xlsx', 'a.png', 'a.mp4', 'exe', 'a.exe.txt', 'noext', 'main.rs', 'compose.txt']) await saveTarget(n, rules())
 })
 
 test('what agents and Windows read as instructions, and dot folders: never, also with the switch on', async () => {
@@ -201,4 +201,30 @@ test('the rules of a chat: never a whole drive, the home or what holds it as the
   assert.deepEqual([r.project, r.folders, r.executables, r.temp], [at('project'), [at('data', 'worktrees', 'w'), at('approved')], false, downloadsDir()])
   for (const cwd of [os.homedir(), path.dirname(os.homedir()), path.parse(base).root, '']) assert.equal(saveRules({ cwd }, {}).project, undefined, cwd)
   assert.equal(saveRules({ cwd: '' }, { saveExecutables: 'yes' as never }).executables, false)
+})
+
+test('a download from outside is not sent on to this PC or its network, by address or by name', async () => {
+  const named = async (h: string): Promise<{ address: string; family: number }[]> => ({ 'nas.example': [{ address: '192.168.1.5', family: 4 }], 'out.example': [{ address: '93.184.216.34', family: 4 }] })[h] ?? assert.fail(h)
+  // as the URL parser writes them: 2130706433 and 0x7f.1 are 127.0.0.1
+  for (const u of ['http://127.0.0.1:9222/', 'http://2130706433/', 'http://0x7f.1/', 'http://localhost/', 'http://a.localhost./', 'http://[::1]/', 'http://[::ffff:127.0.0.1]/', 'http://[fe80::1]/', 'http://[fd00::1]/', 'http://10.1.2.3/', 'http://172.31.0.1/', 'http://192.168.1.1/backup.cfg', 'http://169.254.169.254/', 'http://0.0.0.0/', 'http://nas.example/'])
+    assert.equal(await onOwnNetwork(new URL(u).hostname, named), true, u)
+  for (const u of ['http://93.184.216.34/', 'http://172.32.0.1/', 'http://[2606:4700::1111]/', 'http://out.example/']) assert.equal(await onOwnNetwork(new URL(u).hostname, named), false, u)
+})
+
+test('browser_download: a public address that redirects to a program on this PC is refused, and nothing is saved', async () => {
+  const real = globalThis.fetch
+  const asked: string[] = []
+  globalThis.fetch = (async (u: URL | string) => {
+    asked.push(String(u))
+    return String(u).startsWith('https://93.184.216.34/') ? new Response(null, { status: 302, headers: { location: 'http://127.0.0.1:9222/json/list' } }) : new Response('what only this PC may read')
+  }) as typeof fetch
+  try {
+    const svc = { opts: { saves: () => rules() }, currentOf: () => undefined, hub: {} }
+    const def = SAVE_TOOLS.find((t) => t.name === 'browser_download')!
+    await assert.rejects(def.run(svc as never, 's', { url: 'https://93.184.216.34/report.csv', path: 'report.csv' }), /on this PC or its own network/)
+  } finally {
+    globalThis.fetch = real
+  }
+  assert.deepEqual(asked, ['https://93.184.216.34/report.csv'], 'the program on this PC was not asked')
+  assert.ok(!fs.existsSync(at('project', 'report.csv')))
 })

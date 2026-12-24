@@ -101,6 +101,21 @@ test('cwd: an existing project folder only, never a drive, the home or the data 
   await no('//server/share', /network or device/)
   for (const d of [path.parse(root).root, own.home, path.dirname(own.home), own.data, path.join(own.data, 'profiles'), path.join(own.data, 'worktrees')]) await no(d, /not a project folder/)
   if (process.platform === 'win32') await no('/c/work', /drive letter/)
+  // what programs read or run by themselves: a session there could write hooks and settings nobody was asked about
+  for (const d of ['.git', '.git/hooks', '.claude', '.vscode']) {
+    fs.mkdirSync(path.join(good, d), { recursive: true })
+    await no(path.join(good, d), /settings|run by themselves/)
+  }
+  if (process.platform === 'win32')
+    for (const d of ['AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Startup', 'Documents/WindowsPowerShell']) {
+      fs.mkdirSync(path.join(own.home, d), { recursive: true })
+      await no(path.join(own.home, d), /run by themselves/)
+    }
+  // a repository that lies below such a folder is a project like any other (.claude/worktrees/x)
+  const below = path.join(good, '.claude', 'worktrees', 'x')
+  fs.mkdirSync(path.join(below, 'src'), { recursive: true })
+  fs.writeFileSync(path.join(below, '.git'), 'gitdir: elsewhere')
+  assert.equal(await checkCwd(path.join(below, 'src'), own), path.join(below, 'src'))
   // a link does not lead around the rule
   fs.symlinkSync(own.data, path.join(good, 'link'), 'junction')
   await no(path.join(good, 'link'), /not a project folder/)

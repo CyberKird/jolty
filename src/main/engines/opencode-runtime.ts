@@ -3,7 +3,7 @@ import fs from 'fs'
 import os from 'os'
 import path from 'path'
 import type { PermissionMode } from '@shared/types'
-import { BROWSER_BLOCKED_TOOLS, BROWSER_READ_TOOLS, BROWSER_SERVER, browserPrompt } from '../browser'
+import { BROWSER_BLOCKED_TOOLS, BROWSER_READ_TOOLS, BROWSER_SAVE_TOOLS, BROWSER_SERVER, browserPrompt } from '../browser'
 import { COMPUTER_ACT_TOOLS, COMPUTER_READ_TOOLS, COMPUTER_SERVER, computerPrompt } from '../computer/names'
 import { JOLTY_READ_TOOLS, JOLTY_SELF_TOOLS, JOLTY_SERVER, joltyToolsPrompt } from '../jolty-tools'
 import { ASK_USER_TOOL, askRule } from '../ask-user'
@@ -84,12 +84,13 @@ export function opencodePermissions(mode: PermissionMode, protectSecrets = true)
 
 type Rule = 'ask' | 'allow' | 'deny'
 
-/** The browser's tools by name (opencode calls MCP tools `<server>_<tool>`): looking is free, acting asks in Manual mode. */
-function browserRules(mode: PermissionMode): Record<string, Rule> {
+/** The browser's tools by name (opencode calls MCP tools `<server>_<tool>`): looking is free, acting asks in Manual mode, a file from a page asks unless nothing does. */
+export function browserRules(mode: PermissionMode): Record<string, Rule> {
   const acting: Rule = mode === 'ask' || mode === 'plan' ? 'ask' : 'allow'
   return {
     [`${BROWSER_SERVER}_*`]: acting,
     ...Object.fromEntries(BROWSER_READ_TOOLS.map((t) => [`${BROWSER_SERVER}_${t}`, 'allow' as Rule])),
+    ...Object.fromEntries(BROWSER_SAVE_TOOLS.map((t) => [`${BROWSER_SERVER}_${t}`, (mode === 'full' ? 'allow' : 'ask') as Rule])),
     ...Object.fromEntries(BROWSER_BLOCKED_TOOLS.map((t) => [`${BROWSER_SERVER}_${t}`, 'deny' as Rule]))
   }
 }

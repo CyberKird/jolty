@@ -32,11 +32,11 @@ const RUNS = new Set(
     'wsf wsh wsc ws sct shb shs hta lnk url website scf inf ins isp reg jar jnlp jnl class appx appxbundle msix msixbundle appinstaller application appref-ms gadget ' +
     'settingcontent-ms library-ms search-ms searchconnector-ms diagcab diagcfg diagpkg theme themepack deskthemepack rdp chm hlp grp job xbap xll xla xlam xlsm xltm xlsb docm dotm pptm potm ppam ppsm sldm ' +
     'ade adp accde accda accdr mda mdb mde iqy slk osd iso img vhd vhdx wim sh bash zsh fish csh ksh command run py pyw pyc pyo pyz pyzw pyd pl pm rb php lua tcl awk ahk au3 ' +
-    'node asar vsix crx xpi app dmg pkg deb rpm appimage apk ipa so dylib desktop service gradle'
+    'node asar vsix crx xpi app dmg pkg deb rpm appimage apk ipa so dylib desktop service gradle kts csproj vbproj fsproj vcxproj proj props targets sln slnx'
   ).split(' ')
 )
 /** Files a build tool runs by their name. */
-const RUNS_BY_NAME = /^(makefile|gnumakefile|justfile|rakefile|gemfile|vagrantfile|jenkinsfile|dockerfile|package\.json|cmakelists\.txt)$/i
+const RUNS_BY_NAME = /^(makefile|gnumakefile|justfile|rakefile|gemfile|vagrantfile|jenkinsfile|dockerfile|package\.json|cmakelists\.txt|binding\.gyp|build\.rs|(docker-)?compose(\.[\w-]+)*\.ya?ml)$/i
 /** Files that agents and Windows read by themselves as instructions: never from a page, whatever the switch says. */
 const INSTRUCTS = /^((claude|agents?|gemini|skill|soul|hermes)(\.[\w-]+)*\.md|opencode\.jsonc?|desktop\.ini|autorun\.inf)$/i
 const DEVICE = /^(con|prn|aux|nul|com[0-9\u00b9\u00b2\u00b3]|lpt[0-9\u00b9\u00b2\u00b3]|conin\$|conout\$|clock\$)$/i
