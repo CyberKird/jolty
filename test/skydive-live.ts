@@ -87,10 +87,17 @@ async function main(): Promise<void> {
     assert.equal(await page('o.textContent'), 'sent 1')
     assert.ok(sent.ms >= 4900, 'the countdown ran')
     console.log('\nNOW: press Esc twice, quickly (20 s)\n')
-    for (let i = 0; i < 100 && !stopped; i++) {
+    // said on the screen too (the person may not see this console), and written down: what the window got and what the hook saw
+    await page(`window.escs=[];addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.repeat)escs.push(Math.round(e.timeStamp))});
+      const n=document.createElement('div');n.textContent='APASĂ Esc DE DOUĂ ORI, REPEDE';
+      n.style.cssText='position:fixed;inset:0;display:grid;place-items:center;background:#111;color:#e8ff00;font:700 34px system-ui;text-align:center';document.body.append(n)`)
+    let seen = 1e9
+    for (let i = 0; i < 150 && !stopped; i++) {
       run.working('live')
+      seen = Math.min(seen, await input.idleMs())
       await pause(200)
     }
+    console.log('Escape presses the window got (ms):', JSON.stringify(await page('escs')), '| the hook saw real input', seen < 30000 ? `${Math.round(seen)} ms before a look` : 'never')
     assert.ok(stopped, 'Esc twice stops')
     assert.equal((await call('computer_key', { keys: 'tab' })).isError, true)
     console.log('ALL OK')
