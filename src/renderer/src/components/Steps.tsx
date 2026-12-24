@@ -1,4 +1,4 @@
-import { Check, ChevronRight } from 'lucide-react'
+import { Check, ChevronRight, X } from 'lucide-react'
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 import { tr } from '@shared/i18n'
 import { changedPaths } from '@shared/file-size'
@@ -93,6 +93,9 @@ export const StepsGroup = memo(function StepsGroup({ items, run, first, live }: 
   // a card of one call reads as that call (a task list call beside it is drawn as the list, not counted)
   const one = run.tools === 1 ? currentTool(items, run) : undefined
   const session = useSessionStep(one ?? tool)
+  // folded, the card also says when a step in it went wrong (the check would claim they all went well)
+  const failed = useMemo(() => calls.filter((it) => it.kind === 'tool' && it.status === 'error' && !isPlanTool(it)).length, [calls])
+  const wrong = !failed ? '' : one ? tr("eroare") : failed === 1 ? tr("{n} eșuat", { n: failed }) : tr("{n} eșuate", { n: failed })
   const label = one
     ? session ? `${session.verb} ${session.target}` : `${toolVerb(one.name)} ${toolTarget(one.name, one.title, one.input)}`
     : live
@@ -104,10 +107,13 @@ export const StepsGroup = memo(function StepsGroup({ items, run, first, live }: 
     <div className={`steps ${live ? 'steps-running' : ''} ${open ? 'steps-open' : ''}`} data-item={run.id}>
       <button type="button" className="steps-head" aria-expanded={open} onClick={() => setOpened(run.id, !open)} title={hint}>
         <span className="steps-state" aria-hidden="true">
-          {live ? <Spinner /> : <Check size={14} strokeWidth={2.25} className="steps-done" />}
+          {live ? <Spinner /> : failed ? <X size={14} strokeWidth={2.25} className="steps-failed" /> : <Check size={14} strokeWidth={2.25} className="steps-done" />}
         </span>
         <span className="steps-text">
-          <span className={`steps-count ${one ? 'steps-one' : ''}`}>{label}</span>
+          <span className="steps-line">
+            <span className={`steps-count ${one ? 'steps-one' : ''}`}>{label}</span>
+            {wrong && <span className="steps-wrong">{wrong}</span>}
+          </span>
           {now && (
             <span className="steps-now" role="status">
               {now}

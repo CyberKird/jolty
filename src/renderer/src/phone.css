@@ -193,6 +193,18 @@
     inset-inline: 0;
     width: auto;
     max-width: none;
+    /* no taller than the room above the box: its first rows ran off the top of the screen, where nothing could bring them back */
+    max-height: calc(var(--vvh, var(--fill-h, 100dvh)) - var(--box-h, 0px) - env(safe-area-inset-top) - 14px);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  html.remote .composer .picker-pop:not(.sel-pop) > * {
+    flex: none;
+  }
+  html.remote .composer .picker-pop:not(.sel-pop) > .picker-list {
+    flex: 0 1 auto;
+    min-height: 96px;
   }
 }
 

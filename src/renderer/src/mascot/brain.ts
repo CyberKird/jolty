@@ -5,7 +5,7 @@ import { FLOORS, goal, spot, visible, WORK, type Eyes, type Goal, type Pose } fr
 import { HIP_Y, Ragdoll, scaleRagdoll, type Ledge } from './ragdoll'
 import type { Puppet } from './Rig3D'
 import { dim } from './size'
-import { blocked, forget, freeSpot, modalOpen, pathBlocked, type Spot } from './free'
+import { blocked, coveredOver, forget, freeSpot, modalOpen, pathBlocked, type Spot } from './free'
 import { GAGS, pickGag } from './brain-gags'
 
 type Mode = 'ground' | 'walk' | 'jump' | 'air' | 'held' | 'dash' | 'rag'
@@ -177,8 +177,8 @@ export class Brain {
   /** every moment he is checked against what is under him: still in the way after a beat, he moves */
   private guard = (): void => {
     if (document.hidden || (this.mode !== 'ground' && this.mode !== 'walk')) return void (this.blockedSince = 0)
-    // a picture, a menu or a dialog over everything: he is behind it, so he stays put and quiet until it closes
-    if (modalOpen() || performance.now() < this.edgeUntil) return void (this.blockedSince = 0)
+    // a picture, a right-click menu or a dialog over everything: he is behind it, so he stays put and quiet until it closes
+    if (coveredOver() || performance.now() < this.edgeUntil) return void (this.blockedSince = 0)
     // on his way to a free spot: a turn back now would only send him to and fro
     const ok = !blocked(this.x, this.y, this.scale) || (this.mode === 'walk' && !blocked(this.walkTo, this.y, this.scale))
     if (ok) {

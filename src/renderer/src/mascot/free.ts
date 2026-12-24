@@ -34,7 +34,7 @@ const SURFACES = `${FLOORS}, .card, .start, h1, h2`
 const MARGIN = 5
 const SCROLLBAR = 14
 
-let cache: { at: number; boxes: Box[]; modal: boolean } = { at: -1e9, boxes: [], modal: false }
+let cache: { at: number; boxes: Box[]; modal: boolean; over: boolean } = { at: -1e9, boxes: [], modal: false, over: false }
 
 const box = (r: DOMRect): Box => ({ l: r.left, t: r.top, r: r.right, b: r.bottom })
 
@@ -77,12 +77,20 @@ function read(): void {
   const sel = getSelection()
   if (sel && !sel.isCollapsed && sel.rangeCount) addRect(sel.getRangeAt(0).getBoundingClientRect())
   // a question card is a dialog by role but sits in the page: counted as a modal, it kept him where he stood, over the buttons
-  cache = { at: performance.now(), boxes, modal: Boolean(document.querySelector('.modal-back, .lightbox, .wn, [role=menu], [role=dialog]:not(.permission)')) }
+  const over = Boolean(document.querySelector('.modal-back, .lightbox, .wn, [role=menu]:not(.picker-pop), [role=dialog]:not(.permission)'))
+  cache = { at: performance.now(), boxes, over, modal: over || Boolean(document.querySelector('[role=menu]')) }
 }
 
 function obstacles(): Box[] {
   if (performance.now() - cache.at > 160) read()
   return cache.boxes
+}
+
+/** a dialog, a lightbox or a right-click menu is drawn over him (z-index 48). A picker's menu is not: it opens under him, so he has to
+ * leave it like anything else in his way. */
+export function coveredOver(): boolean {
+  obstacles()
+  return cache.over
 }
 
 /** a menu, a dialog or a lightbox is open: he gets out of its way and keeps quiet */

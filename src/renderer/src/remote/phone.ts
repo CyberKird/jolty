@@ -27,6 +27,13 @@ export function setupPhone(): void {
   document.addEventListener('click', (e) => {
     if (narrow.matches && e.target instanceof HTMLElement && e.target.classList.contains('app') && useStore.getState().sidebarOpen) useStore.setState({ sidebarOpen: false })
   })
+  // the conversation or page already open changes nothing above, but a tap on it asks to see it all the same
+  document.addEventListener('click', (e) => {
+    if (e.defaultPrevented || !narrow.matches || !(e.target instanceof Element)) return
+    const row = e.target.closest('.nav-item.active, .session-item.active, .live-item.active')
+    const inner = e.target.closest('button, input')
+    if (row && (!inner || inner === row)) useStore.setState({ sidebarOpen: false })
+  })
   // the visible height: on iOS the keyboard covers the page instead of shrinking it, so the composer would hide under it
   const vv = window.visualViewport
   if (vv) {

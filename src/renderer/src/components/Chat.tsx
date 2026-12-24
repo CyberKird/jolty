@@ -254,13 +254,20 @@ function Composer(p: ComposerProps) {
     const el = wrapRef.current
     const main = el?.parentElement
     if (!el || !main) return
-    const set = (): void => main.style.setProperty('--composer-h', `${el.offsetHeight}px`)
+    const set = (): void => {
+      main.style.setProperty('--composer-h', `${el.offsetHeight}px`)
+      // from the top of the box itself (no strips) to the bottom: a menu that opens above it on a phone has the rest of the screen
+      const box = el.querySelector('.composer')
+      if (box) main.style.setProperty('--box-h', `${Math.round(el.getBoundingClientRect().bottom - box.getBoundingClientRect().top)}px`)
+    }
     set()
     const ro = new ResizeObserver(set)
-    ro.observe(el)
+    // with its padding: a phone turned on its side changes only the room kept for the home bar
+    ro.observe(el, { box: 'border-box' })
     return () => {
       ro.disconnect()
       main.style.removeProperty('--composer-h')
+      main.style.removeProperty('--box-h')
     }
   }, [])
   const loaded = useAllModels(p.groups ? NO_PROFILES : p.profiles)

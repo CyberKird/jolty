@@ -172,6 +172,11 @@ export function measurePhone() {
   probe.remove()
   // with the keyboard up (html.kb, remote/phone.ts) the home bar is under the keyboard: the page ends above both
   if (document.documentElement.classList.contains('kb')) inset.b = 0
+  // a menu that opens upward stays whole on the screen: what runs off its top cannot be scrolled to
+  for (const e of document.querySelectorAll('.picker-pop[data-state="open"]')) {
+    const r = e.getBoundingClientRect()
+    if (r.height && r.top < inset.t) out.unsafe.push(`${name(e)} starts at ${Math.round(r.top)}, above the screen's ${inset.t}`)
+  }
   if (inset.t || inset.r || inset.b || inset.l) {
     // what scrolls passes under the bars, as it should: only what stays put has to keep clear of them
     const scrolls = (e) => {

@@ -197,7 +197,8 @@
     "test:save-guard": "esbuild test/save-guard-test.ts --bundle --platform=node --format=cjs --external:ws --external:@anthropic-ai/claude-agent-sdk --external:@playwright/mcp --alias:electron=./test/electron-stub.ts --alias:@shared=./src/shared --outfile=out-test/save-guard-test.cjs --log-level=warning && node --test out-test/save-guard-test.cjs",
     "test:instructions": "esbuild test/instructions-test.ts --bundle --platform=node --format=cjs --external:electron --external:ws --external:@anthropic-ai/claude-agent-sdk --external:@playwright/mcp --alias:@shared=./src/shared --outfile=out-test/instructions-test.cjs --log-level=warning && node --test out-test/instructions-test.cjs",
     "test:instructions-engines": "esbuild test/instructions-engines-test.ts --bundle --platform=node --format=cjs --external:electron --external:@anthropic-ai/claude-agent-sdk --external:@playwright/mcp --alias:@shared=./src/shared --outfile=out-test/instructions-engines-test.js --log-level=warning && electron --no-sandbox out-test/instructions-engines-test.js",
-    "test:instructions-ui": "electron-vite build && node test/instructions-ui.mjs"
+    "test:instructions-ui": "electron-vite build && node test/instructions-ui.mjs",
+    "test:small-fit-ui": "electron-vite build && node test/small-fit-ui.mjs"
   },
   "dependencies": {
     "@anthropic-ai/claude-agent-sdk": "^0.3.353",

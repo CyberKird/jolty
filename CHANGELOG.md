@@ -10,6 +10,18 @@
 - The model can check how loaded the PC is before heavy work: memory, processor, disks, graphics card and the programs that use the most. It only reads, and it has its own switch in Settings, Model access.
 - Instructions for every conversation. Write once in Settings, Models and sessions, how you want models to work, and Jolty gives the text to all of them: Claude, Codex, OpenCode, Gemini, Hermes, local models and API key profiles. A change reaches open conversations with their next message. A model can change the text only with your click.
 - Models save files from the browser without the Save dialog. They download a file with your browser's logins, or write what a page holds straight to a file. They write only to the project folder, Jolty's temporary folder and the folders you add in Settings, never replace a file, and do not save programs or scripts unless you allow it at the PC.
+### Fixed
+
+- A folded card of steps no longer shows a green check when a step in it failed. It shows a red mark and says how many failed.
+- Glass and Frost: the working line above the message box stands on its own small pane, so an approval's buttons or the text that scrolls behind it no longer run through its words. A click beside it reaches the conversation.
+- Glass and Frost: the cards above the message box (a costly message, a note about your message, the check of the files, an update) no longer let the conversation show through their text.
+- Settings, backup: the last update stands apart from the button under it, and everything in that card is evenly spaced again.
+- Settings, Jolty in the browser: the install steps stay inside their card in a narrow window, however long the folder's path is, and the copy icon beside it is no longer squeezed.
+- Phone: the date under your own message is always whole. When there is no room beside the buttons it takes a line of its own, and on small phones the buttons fit too.
+- The mascot moves away when a menu opens under him, for example the list of models in a small window.
+- Phone: the menus above the message box (models, permissions, tools) stay whole on the screen. The first rows of the model list could run off the top.
+- Phone: a tap on the conversation or page already open closes the drawer and shows it.
+- Phone, Glass and Frost: the hint about adding Jolty to the home screen can be read, the message box no longer shows through it.
 
 ## 0.43.0
 

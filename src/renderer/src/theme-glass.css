@@ -349,11 +349,24 @@ html:is([data-theme='glass'], [data-theme='frost']) .main:has(> .messages) > .co
   background: var(--glass-sheen), var(--glass-bar-fill);
   backdrop-filter: var(--glass-lens-bar);
 }
-/* the task strip floats over the chat too: a dense pane (no second blur to redraw while text streams under it), so the lines
+/* the strips and cards on the message box float over the chat too: a dense pane (no second blur to redraw while text streams under it), so the lines
    scrolling behind it do not show through its text */
-html:is([data-theme='glass'], [data-theme='frost']) .main:has(> .messages) > .composer-wrap :is(.tasks, .compact-strip) {
+html:is([data-theme='glass'], [data-theme='frost']) .main:has(> .messages) > .composer-wrap :is(.tasks, .compact-strip, .costly, .composer-notice, .verification-strip) {
   /* the dense fill twice: one layer still let the text behind ghost through the open list */
   background: var(--glass-sheen), linear-gradient(var(--glass-bar-solid), var(--glass-bar-solid)), var(--glass-bar-solid);
+}
+/* the working line stands on a small dense pane of its own, so what scrolls behind it (an approval's buttons, the text) never runs
+   through its words. The rest of its row is empty: a click there reaches the chat below. */
+html:is([data-theme='glass'], [data-theme='frost']) .main:has(> .messages) > .composer-wrap > .work-status-row {
+  padding-bottom: 6px;
+  pointer-events: none;
+}
+html:is([data-theme='glass'], [data-theme='frost']) .main:has(> .messages) > .composer-wrap .work-status {
+  padding: 2px 11px 2px 9px;
+  border-radius: 999px;
+  background: linear-gradient(var(--glass-bar-solid), var(--glass-bar-solid)), var(--glass-bar-solid);
+  box-shadow: var(--glass-rim);
+  pointer-events: auto;
 }
 
 html:is([data-theme='glass'], [data-theme='frost']) :is(.start, .stat, .search input) {
