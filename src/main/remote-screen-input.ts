@@ -81,7 +81,10 @@ export class ScreenInputs {
         const n = Math.round(num(m.notches, -40, 40) ?? 0)
         if (!n) return
         const evs: Ev[] = []
-        for (let i = 0; i < Math.abs(n); i++) evs.push(['w', i * 6, n < 0 ? 120 : -120, m.horizontal === true ? 1 : 0])
+        // the phone counts down and right as positive; Windows counts away from the user, and to the right
+        const horizontal = m.horizontal === true
+        const turn = (n < 0) === horizontal ? -120 : 120
+        for (let i = 0; i < Math.abs(n); i++) evs.push(['w', i * 6, turn, horizontal ? 1 : 0])
         this.play(evs)
         return
       }
