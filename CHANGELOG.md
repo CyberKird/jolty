@@ -10,8 +10,22 @@
 - The model can check how loaded the PC is before heavy work: memory, processor, disks, graphics card and the programs that use the most. It only reads, and it has its own switch in Settings, Model access.
 - Instructions for every conversation. Write once in Settings, Models and sessions, how you want models to work, and Jolty gives the text to all of them: Claude, Codex, OpenCode, Gemini, Hermes, local models and API key profiles. A change reaches open conversations with their next message. A model can change the text only with your click.
 - Models save files from the browser without the Save dialog. They download a file with your browser's logins, or write what a page holds straight to a file. They write only to the project folder, Jolty's temporary folder and the folders you add in Settings, never replace a file, and do not save programs or scripts unless you allow it at the PC.
+
+### Improvements
+
+- Computer control looks different: the coloured frame and tint over your screen are gone. You see Jolty's own pointer, with the bolt of its logo, the way it goes, the button or field it is about to use, and clicks, drags and scrolling at the moment they happen, in the colours of your theme.
+- One bar at every pace says what the model is doing and which step it is at. It has a Stop button, counts the seconds before Jolty takes the mouse, and lets you approve a program right there. It slides out of the way when the pointer needs its place.
+- Computer control is faster. Jolty reads the screen much more quickly and no longer waits for things that move by themselves, like a video or a spinner. On the Fast pace a series of five steps takes about half the time it did.
+- The model needs fewer calls: it can get the list of buttons together with the picture, start a program inside a series of steps, and no longer waits eight seconds when a link opens in a browser that is already running.
+- The box of the Skydive shortcut is clearer, and in Glass and Frost it no longer has a coloured rectangle behind it. Settings shows how the pointer moves at each pace.
+- Scrolling to the right in computer control goes to the right. It went to the left.
+- Clicks answer at once while the model writes a large file with Live code open. Only the lines that change are drawn again, not all of them 16 times a second.
+- Smoother on the phone and on slow PCs: opening Settings, a conversation or the model menu makes the page work out far fewer styles.
+
 ### Fixed
 
+- Glass and Frost: the side chat stands beside the conversation. The chat's header and message box no longer run under it, and in a narrow window the conversation does not show through it.
+- A new conversation whose first answer came, or failed, at once no longer goes on showing that it works. In the Volt theme it could stay that way, without its title and model, until the next message.
 - Safety of the new features: "Allow" on the screen bar ignores a click made in the half second the question comes up, sessions cannot be started in settings or start-up folders, files that build tools run by themselves are not saved, a download cannot be redirected to this PC or its network, and OpenCode asks before saving a file from a page.
 - Phone, PC screen: sliding two fingers sideways now scrolls the right way. It went the opposite way.
 - A folded card of steps no longer shows a green check when a step in it failed. It shows a red mark and says how many failed.
@@ -24,18 +38,6 @@
 - Phone: the menus above the message box (models, permissions, tools) stay whole on the screen. The first rows of the model list could run off the top.
 - Phone: a tap on the conversation or page already open closes the drawer and shows it.
 - Phone, Glass and Frost: the hint about adding Jolty to the home screen can be read, the message box no longer shows through it.
-### Improvements
-
-- Computer control looks different: the coloured frame and tint over your screen are gone. You see Jolty's own pointer, with the bolt of its logo, the way it goes, the button or field it is about to use, and clicks, drags and scrolling at the moment they happen, in the colours of your theme.
-- One bar at every pace says what the model is doing and which step it is at. It has a Stop button, counts the seconds before Jolty takes the mouse, and lets you approve a program right there. It slides out of the way when the pointer needs its place.
-- Computer control is faster. Jolty reads the screen much more quickly and no longer waits for things that move by themselves, like a video or a spinner. On the Fast pace a series of five steps takes about half the time it did.
-- The model needs fewer calls: it can get the list of buttons together with the picture, start a program inside a series of steps, and no longer waits eight seconds when a link opens in a browser that is already running.
-- The box of the Skydive shortcut is clearer, and in Glass and Frost it no longer has a coloured rectangle behind it. Settings shows how the pointer moves at each pace.
-- Scrolling to the right in computer control goes to the right. It went to the left.
-### Improvements
-
-- Clicks answer at once while the model writes a large file with Live code open. Only the lines that change are drawn again, not all of them 16 times a second.
-- Smoother on the phone and on slow PCs: opening Settings, a conversation or the model menu makes the page work out far fewer styles.
 
 ## 0.43.0
 

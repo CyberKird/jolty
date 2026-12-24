@@ -333,15 +333,21 @@ export const useStore = create<State>((set, get) => ({
     noteOpened(meta.id)
     // a conversation just made has nothing older to read
     if (Date.now() - meta.createdAt < 10_000) markWhole(meta.id)
-    const apply = (): void =>
+    // the cross-fade calls this late: a short turn may have changed the conversation, or ended, by then, and what its events said stays
+    const apply = (): void => {
       set((s) => ({
-        sessions: [meta, ...s.sessions.filter((session) => session.id !== meta.id)],
+        sessions: [{ ...meta, ...s.sessions.find((session) => session.id === meta.id) }, ...s.sessions.filter((session) => session.id !== meta.id)],
         activeId: meta.id,
         page: 'chat',
-        status: { ...s.status, [meta.id]: 'running' },
-        clocks: { ...s.clocks, [meta.id]: { turn: Date.now() } },
+        status: { ...s.status, [meta.id]: s.status[meta.id] ?? 'running' },
+        clocks: { ...s.clocks, [meta.id]: s.clocks[meta.id] ?? { turn: Date.now() } },
         transcripts: { ...s.transcripts, [meta.id]: s.transcripts[meta.id] || [] }
       }))
+      // it ended before it was on screen: it is on screen now
+      if (!get().unseen[meta.id]) return
+      void api.sessions.seen(meta.id).catch(() => undefined)
+      get().dismissUnseen(meta.id)
+    }
     if (get().activeId === meta.id && get().page === 'chat') apply()
     else swapPage(apply)
   },

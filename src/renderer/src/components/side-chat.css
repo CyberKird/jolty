@@ -6,6 +6,8 @@
 }
 @media (min-width: 1100px) {
   .main:has(> .side-chat[data-state='open']) {
+    /* for what floats over the chat and so does not follow the padding (theme-glass.css) */
+    --side-room: var(--side-chat-w);
     padding-inline-end: var(--side-chat-w);
   }
 }

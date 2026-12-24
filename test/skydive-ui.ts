@@ -144,7 +144,9 @@ async function marks(theme: 'volt' | 'glass' | 'frost'): Promise<void> {
   bar.prepare()
   o.active(D)
   const w = BrowserWindow.getAllWindows().find((x) => x.getTitle() !== 'Skydive') as BrowserWindow
-  await pause(700)
+  // its page may still be loading (marks wait for it): a fixed pause was too short on a busy PC
+  for (let i = 0; i < 100 && (w.webContents.isLoading() || !(await js<boolean>(w, 'Boolean(window.__look)'))); i++) await pause(100)
+  await pause(300)
   const kinds = ['circle', 'arrow', 'point'] as const
   const spots = [[20, 20], [1900, 15], [1905, 1065], [10, 1070], [960, 540]]
   for (const [i, [x, y]] of spots.entries()) {

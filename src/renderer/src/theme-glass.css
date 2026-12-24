@@ -323,7 +323,8 @@ html:is([data-theme='glass'], [data-theme='frost']) .main:has(> .messages) {
 html:is([data-theme='glass'], [data-theme='frost']) #root .main > .chat-header {
   position: absolute;
   top: 8px;
-  inset-inline: 14px;
+  inset-inline: 14px calc(14px + var(--side-room, 0px));
+  transition: inset-inline-end var(--t-slow) var(--e-move);
   z-index: 6;
   height: 52px;
   padding: 0 18px;
@@ -333,13 +334,20 @@ html:is([data-theme='glass'], [data-theme='frost']) #root .main > .chat-header {
   backdrop-filter: var(--glass-lens-bar);
   box-shadow: var(--glass-rim-hi);
 }
+/* too narrow for both (side-chat.css): the side chat is a drawer over the conversation, which must not show through its words */
+@media (max-width: 1099px) {
+  html:is([data-theme='glass'], [data-theme='frost']) .main > .side-chat {
+    background: linear-gradient(var(--glass-bar-solid), var(--glass-bar-solid)), var(--glass-bar-solid);
+  }
+}
 html:is([data-theme='glass'], [data-theme='frost']) .main > .messages {
   padding-top: 84px;
   padding-bottom: calc(var(--composer-h, 120px) + 28px);
 }
 html:is([data-theme='glass'], [data-theme='frost']) .main > .messages ~ .composer-wrap {
   position: absolute;
-  inset-inline: 0;
+  inset-inline: 0 var(--side-room, 0px);
+  transition: inset-inline-end var(--t-slow) var(--e-move);
   bottom: 0;
   z-index: 6;
   pointer-events: none;

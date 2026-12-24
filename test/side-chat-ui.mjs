@@ -55,6 +55,40 @@ try {
   check(sessions().length === before, 'the side chat is not saved to sessions.json')
   check((await win.locator('.session-item').count()) === 1, 'the sidebar does not list the side chat')
   await shot(win, 'side-1-open.png')
+  // Glass and Frost: the header and the message box float over the chat, and stop where the side chat begins too; in a narrow window
+  // the side chat is a drawer over the conversation, and nothing reads through it
+  const theme = async (t) => {
+    await win.evaluate((theme) => window.jolty.app.saveSettings({ theme }), t)
+    await win.evaluate(() => window.dispatchEvent(new Event('jolty:settings')))
+    await win.waitForFunction((t) => (document.documentElement.dataset.theme || 'volt') === t, t)
+    await pause(700)
+  }
+  const resize = async (w, h) => {
+    await app.evaluate(({ BrowserWindow }, [w, h]) => BrowserWindow.getAllWindows()[0].setContentSize(w, h), [w, h])
+    await win.waitForFunction((narrow) => innerWidth < 1100 === narrow, w < 1100)
+    await pause(1200)
+  }
+  for (const t of ['glass', 'frost', 'volt']) {
+    await theme(t)
+    const under = await win.evaluate(() => {
+      const from = document.querySelector('.side-chat').getBoundingClientRect().left
+      return ['.main > .chat-header', '.main > .composer-wrap .composer'].map((q) => Math.round(document.querySelector(q).getBoundingClientRect().right - from)).filter((px) => px > 0)
+    })
+    check(under.length === 0, `${t}: the header and the message box end before the side chat ${under.length ? `(${under.join(', ')} px under it)` : ''}`)
+  }
+  await resize(1000, 800)
+  for (const t of ['glass', 'frost', 'volt']) {
+    await theme(t)
+    const seen = await win.evaluate(() => {
+      const s = getComputedStyle(document.querySelector('.side-chat'))
+      const through = (c) => { const p = /rgba?\(([^)]+)\)/.exec(c)[1].split(','); return p.length > 3 ? 1 - Number(p[3]) : 0 }
+      // the colour and the gradient over it: what is left of what lies behind
+      return [s.backgroundColor, ...(s.backgroundImage.match(/^linear-gradient\((rgba?\([^)]+\))/) || []).slice(1)].reduce((k, c) => k * through(c), 1)
+    })
+    check(seen < 0.03, `${t}: the drawer hides the conversation behind it (${Math.round(seen * 100)}% shows)`)
+    await shot(win, `side-1-drawer-${t}.png`)
+  }
+  await resize(1500, 920)
   await win.locator(`${side} .side-head button[title^="Închide"]`).click()
   await pause(400)
   check((await win.locator(side).count()) === 0, 'the panel closes')

@@ -24,7 +24,8 @@ export function openWhatsNew(): void {
 const GROUPS: Record<string, { label: () => string; icon: LucideIcon }> = {
   new: { label: () => tr("Nou"), icon: Sparkles },
   improvements: { label: () => tr("Îmbunătățiri"), icon: Gem },
-  fixes: { label: () => tr("Reparații"), icon: Bug }
+  fixes: { label: () => tr("Reparații"), icon: Bug },
+  fixed: { label: () => tr("Reparații"), icon: Bug }
 }
 
 /** Jolty cheering in the hero: the app's own 3D model, the eyes on the cursor; still when motion is reduced. */
