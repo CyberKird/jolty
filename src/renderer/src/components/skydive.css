@@ -287,7 +287,13 @@ html .sky-acts .btn:not(.primary) {
 .sky-count b {
   font: 700 13px var(--code);
 }
-html.skydive.reduce-motion :is(.sky-bar, .sky-lead > *, .sky-mark svg, .sky-text > span, .sky-detail, .sky-acts) {
+/* written out: a list at the end of a selector is tried on every element. :not(_) keeps the weight the list had */
+html.skydive.reduce-motion .sky-bar:not(_),
+html.skydive.reduce-motion .sky-lead > :not(_),
+html.skydive.reduce-motion .sky-mark svg,
+html.skydive.reduce-motion .sky-text > span,
+html.skydive.reduce-motion .sky-detail:not(_),
+html.skydive.reduce-motion .sky-acts:not(_) {
   animation: none;
   transition: none;
 }
