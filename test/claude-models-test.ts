@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 import { modelScore } from '../src/shared/scores'
-import { mergeAccountModels, newestDefaultId, newestOpus, parseAccountModels } from '../src/shared/claude-models'
+import { defaultModels } from '../src/main/engines/account-default'
+import { ACCOUNT_RETRY_MS, MODEL_LIST_HOLD_MS, mergeAccountModels, modelListStep, newestDefaultId, newestOpus, parseAccountModels } from '../src/shared/claude-models'
 
 const eff = { low: { supported: true }, medium: { supported: true }, high: { supported: true }, xhigh: { supported: true }, max: { supported: true } }
 const account = parseAccountModels({
@@ -114,4 +118,47 @@ test('a newer Opus on the account takes over the default row, so a chat with not
   // Claude Code's own default is already the newest: nothing to override
   assert.equal(newestDefaultId(mergeAccountModels(sdk(), account, NOW)), undefined)
   assert.equal(newestDefaultId(sdk()), undefined)
+})
+
+test('a failed account read is asked again soon, without starting Claude Code again for its own list', () => {
+  const t = 1e9
+  assert.equal(modelListStep(undefined, t), 'probe')
+  const live = { at: t, keep: MODEL_LIST_HOLD_MS, probedAt: t }
+  assert.equal(modelListStep(live, t + MODEL_LIST_HOLD_MS - 1), 'cached')
+  assert.equal(modelListStep(live, t + MODEL_LIST_HOLD_MS), 'probe')
+  const failed = { at: t, keep: ACCOUNT_RETRY_MS, probedAt: t }
+  assert.equal(modelListStep(failed, t + ACCOUNT_RETRY_MS - 1), 'cached')
+  assert.equal(modelListStep(failed, t + ACCOUNT_RETRY_MS), 'account', 'only the account is asked again')
+  // still failing 9 minutes on: still only the account; Claude Code's list is read again after 10 minutes, as before
+  assert.equal(modelListStep({ at: t + 9 * 60e3, keep: ACCOUNT_RETRY_MS, probedAt: t }, t + 9 * 60e3 + ACCOUNT_RETRY_MS), 'account')
+  assert.equal(modelListStep({ at: t + 9.9 * 60e3, keep: ACCOUNT_RETRY_MS, probedAt: t }, t + 9.9 * 60e3 + ACCOUNT_RETRY_MS), 'probe')
+})
+
+test('the newest default is kept on disk, so a chat that starts before the list is read again does not run on the older model', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'jolty-default-model-'))
+  const file = path.join(dir, 'account-default.json')
+  const first = defaultModels(() => file)
+  assert.equal(first.get('p1'), undefined, 'nothing known yet: Claude Code picks')
+  first.set('p1', 'claude-opus-5-6')
+  first.set('p2', 'claude-sonnet-5-6')
+  // a new run of the app, before it has read any model list
+  const next = defaultModels(() => file)
+  assert.equal(next.get('p1'), 'claude-opus-5-6')
+  assert.equal(next.get('p2'), 'claude-sonnet-5-6')
+  // Claude Code caught up: nothing to override any more, also for the run after
+  next.set('p1', undefined)
+  assert.equal(next.get('p1'), undefined)
+  assert.equal(defaultModels(() => file).get('p1'), undefined)
+  assert.equal(defaultModels(() => file).get('p2'), 'claude-sonnet-5-6')
+  // a broken or foreign file never names a model
+  fs.writeFileSync(file, JSON.stringify({ p1: 'rm -rf /', p2: 5 }))
+  assert.equal(defaultModels(() => file).get('p1'), undefined)
+  assert.equal(defaultModels(() => file).get('p2'), undefined)
+  fs.writeFileSync(file, '{oops')
+  assert.equal(defaultModels(() => file).get('p1'), undefined)
+  // a folder it cannot write to only loses the early start
+  const ro = defaultModels(() => path.join(dir, 'missing', 'x.json'))
+  ro.set('p1', 'claude-opus-5-6')
+  assert.equal(ro.get('p1'), 'claude-opus-5-6')
+  fs.rmSync(dir, { recursive: true, force: true })
 })

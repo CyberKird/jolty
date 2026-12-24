@@ -82,6 +82,18 @@ export function newestDefaultId(models: ModelOption[]): string | undefined {
   return def?.alias ? def.id : undefined
 }
 
+/** a list read live from the account holds this long; Claude Code's own list (one process started per read) too */
+export const MODEL_LIST_HOLD_MS = 10 * 60 * 1000
+/** a failed account read is asked again this soon */
+export const ACCOUNT_RETRY_MS = 30 * 1000
+
+/** What a model list read must redo: nothing while the list holds, only the cheap account read after a failed one, Claude Code's own list once it is 10 minutes old. */
+export function modelListStep(cached: { at: number; keep: number; probedAt: number } | undefined, now = Date.now()): 'cached' | 'account' | 'probe' {
+  if (!cached) return 'probe'
+  if (now - cached.at < cached.keep) return 'cached'
+  return now - cached.probedAt < MODEL_LIST_HOLD_MS ? 'account' : 'probe'
+}
+
 export function parseAccountModels(raw: unknown): AccountModel[] {
   const data = (raw as { data?: unknown })?.data
   return Array.isArray(data) ? (data as AccountModel[]).filter((m) => m && typeof m.id === 'string') : []
