@@ -54,7 +54,14 @@ async function byName(svc: ComputerService, s: Session, name: string): Promise<T
   if (!fg) throw new UserError('No window is in front to look for that control in.')
   const blocked = blockedReason({ exe: fg.exe, title: fg.title, cls: fg.cls, path: fg.path }, st.secure)
   if (blocked) throw new UserError(blocked)
-  const r = await svc.input.find(fg.hwnd, name)
+  let r = await svc.input.find(fg.hwnd, name)
+  // Chromium and Electron programs build their list of controls only once somebody asks: the first question can come back empty
+  for (const wait of [150, 400]) {
+    if (r.nodes.length || r.timeout) break
+    await svc.sleep(wait)
+    svc.alive(s)
+    r = await svc.input.find(fg.hwnd, name)
+  }
   s.tree = true
   if (!r.nodes.length) throw new UserError(r.timeout ? `"${fg.title}" did not answer about its controls in time. Click by coordinates.` : `No visible control named "${name}" in "${fg.title}". Look at the names with computer_ui_tree, or click by coordinates.`)
   const active = r.nodes.filter((n) => CLICKABLE.has(n.type))
