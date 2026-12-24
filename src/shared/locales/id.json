@@ -2455,5 +2455,20 @@
  "Lucrează cât de repede se poate: cursorul sare direct la țintă, textul intră dintr-odată, mai mulți pași merg într-o singură cerere. Îți scrie și îți arată pe ecran ce face. Îl oprești cu Stop de pe ecran, cu Esc de două ori sau cu scurtătura lui. Când recunoaște că un pas trimite un mesaj sau șterge definitiv, vezi întâi o numărătoare de câteva secunde și poți renunța.": "Bekerja secepat mungkin: kursor langsung melompat ke sasaran, teks masuk sekaligus, beberapa langkah dikirim dalam satu permintaan. Ia menulis dan menunjuk di layar apa yang sedang dilakukannya. Hentikan dengan Stop di layar, dengan Esc dua kali, atau dengan pintasannya. Saat mengenali langkah yang mengirim pesan atau menghapus permanen, kamu lebih dulu melihat hitung mundur beberapa detik dan bisa membatalkannya.",
  "Scurtătura Skydive": "Pintasan Skydive",
  "Oriunde ai fi: spui sau scrii ce vrei, Enter pornește lucrul pe PC. Apăsată din nou cât lucrează, îl oprește.": "Di mana pun kamu berada: ucapkan atau tulis yang kamu mau, Enter memulai pekerjaan di PC. Ditekan lagi saat ia bekerja, ia berhenti.",
- "Oprește Skydive cât lucrează": "Hentikan Skydive saat bekerja"
+ "Oprește Skydive cât lucrează": "Hentikan Skydive saat bekerja",
+ "Un folder de pe rețea nu poate fi folosit aici.": "Folder jaringan tidak dapat digunakan di sini.",
+ "Alege un folder mai mic: nu un disc întreg și nici folderul tău de utilizator.": "Pilih folder yang lebih kecil: bukan seluruh drive dan bukan folder pengguna Anda.",
+ "Instrucțiuni salvate. Se aplică de la următorul mesaj, în toate conversațiile.": "Instruksi disimpan. Berlaku mulai pesan berikutnya, di semua percakapan.",
+ "Instrucțiuni pentru toate conversațiile": "Instruksi untuk semua percakapan",
+ "Scrie o dată cum vrei să lucreze modelele: Jolty le dă textul în fiecare conversație, pe orice motor și orice cont. Se adaugă la fișierele tale CLAUDE.md și AGENTS.md, nu le înlocuiește. Un model îl poate schimba doar cu acordul tău.": "Tulis sekali saja cara kerja model yang Anda inginkan: Jolty memberikan teks ini di setiap percakapan, dengan mesin dan akun apa pun. Teks ini melengkapi file CLAUDE.md dan AGENTS.md Anda, bukan menggantikannya. Model hanya dapat mengubahnya dengan persetujuan Anda.",
+ "De exemplu: Răspunde-mi scurt. Rulează testele înainte să spui că e gata.": "Contoh: Jawab dengan singkat. Jalankan tes sebelum mengatakan pekerjaan selesai.",
+ "Salvează instrucțiunile": "Simpan instruksi",
+ "Revino la textul salvat": "Kembali ke teks yang tersimpan",
+ "{n} din {max} caractere": "{n} dari {max} karakter",
+ "Fișiere salvate din browser": "File yang disimpan dari browser",
+ "Modelul poate salva un fișier sau date dintr-o pagină fără fereastra de salvare. Scrie doar în folderul proiectului, în folderul temporar Jolty și în folderele de mai jos, și nu înlocuiește niciodată un fișier.": "Model dapat menyimpan file atau data dari halaman tanpa jendela penyimpanan. Model hanya menulis ke folder proyek, folder sementara Jolty, dan folder di bawah ini, serta tidak pernah mengganti file.",
+ "Nu mai salva în acest folder": "Berhenti menyimpan ke folder ini",
+ "Alege un folder în care modelele au voie să salveze": "Pilih folder tempat model boleh menyimpan",
+ "Permite salvarea programelor și a scripturilor": "Izinkan penyimpanan program dan skrip",
+ "Fișiere ca .exe, .bat, .ps1 sau .js pot face orice pe PC dacă sunt deschise. Lasă debifat dacă nu ai nevoie. Se schimbă doar de la PC.": "File seperti .exe, .bat, .ps1, atau .js dapat melakukan apa saja di PC jika dibuka. Biarkan nonaktif jika tidak Anda perlukan. Hanya bisa diubah di PC."
 }

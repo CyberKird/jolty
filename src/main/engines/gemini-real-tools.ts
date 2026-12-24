@@ -1,6 +1,6 @@
 // The tool groups Gemini can use in a chat: the Jolty browser and the PC, the same servers Claude and Codex reach over
 // MCP, called here in the app itself (the page cannot speak MCP, so gemini-tools.ts carries the requests in text).
-import { BROWSER_ACT_TOOLS, BROWSER_BLOCKED_TOOLS, BROWSER_READ_TOOLS, BROWSER_RULES, BROWSER_SERVER } from '../browser'
+import { BROWSER_ACT_TOOLS, BROWSER_BLOCKED_TOOLS, BROWSER_READ_TOOLS, BROWSER_RULES, BROWSER_SAVE_TOOLS, BROWSER_SERVER } from '../browser'
 import { COMPUTER_ACT_TOOLS, COMPUTER_READ_TOOLS, COMPUTER_RULES, COMPUTER_SERVER } from '../computer/names'
 import { nativeComputer } from '../computer/native'
 import { nativeBrowser } from '../jbrowser/native'
@@ -11,12 +11,12 @@ import type { GeminiTools } from './gemini-web'
 import type { ToolSet } from './gemini-tools'
 
 const BROWSER_HOW =
-  "Tabs you open appear in a separate Jolty browser window, so the user's own tabs stay untouched. Read pages with browser_snapshot (refs like e12 stay valid until the page changes; mode \"text\" gives just the readable text of an article or thread), use browser_find for things off screen and browser_scroll to move. Use browser_take_screenshot only when you need to see layout or images."
+  "Tabs you open appear in a separate Jolty browser window, so the user's own tabs stay untouched. Read pages with browser_snapshot (refs like e12 stay valid until the page changes; mode \"text\" gives just the readable text of an article or thread), use browser_find for things off screen and browser_scroll to move. Use browser_take_screenshot only when you need to see layout or images. To get a file use browser_download, and for data that is only in the page browser_save; never click something that starts a normal download."
 
 const browserSet: ToolSet = {
   server: BROWSER_SERVER,
   mcp: { handle: (sid, msg) => nativeBrowser.service.handle(sid, msg) },
-  expose: (n) => BROWSER_READ_TOOLS.includes(n) || BROWSER_ACT_TOOLS.includes(n),
+  expose: (n) => BROWSER_READ_TOOLS.includes(n) || BROWSER_ACT_TOOLS.includes(n) || BROWSER_SAVE_TOOLS.includes(n),
   kind: (n) => (BROWSER_BLOCKED_TOOLS.includes(n) ? 'blocked' : BROWSER_READ_TOOLS.includes(n) ? 'read' : BROWSER_ACT_TOOLS.includes(n) ? 'act' : 'other'),
   rules: `The browser tools (the user's Jolty browser window): ${BROWSER_HOW} ${BROWSER_RULES}`
 }

@@ -2,7 +2,11 @@
 // models read after every action, the live picture for Jolty's panel, and the MCP message handling.
 import type { BrowserHub } from './hub'
 import { NoTabError, Tab } from './tab'
+import type { SaveRules } from './save-guard'
 import { TOOLS, type ToolResult } from './tools'
+import { SAVE_TOOLS } from './tools-save'
+
+const ALL = [...TOOLS, ...SAVE_TOOLS]
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
 
@@ -15,6 +19,8 @@ export interface ServiceOptions {
   ensureBrowser?: () => Promise<void>
   /** close the tabs Jolty opened when the chat is done with them (on unless the setting says no) */
   autoClose?: () => boolean
+  /** where this chat's browser_download and browser_save may write; nothing: it may not save at all */
+  saves?: (sid: string) => SaveRules | undefined
   log?: (m: string) => void
 }
 
@@ -338,7 +344,7 @@ export class BrowserService {
     }
     if (method === 'ping') return reply({})
     if (method === 'tools/list') {
-      return reply({ tools: TOOLS.map((t) => ({ name: t.name, description: t.description, inputSchema: t.inputSchema, ...(t.annotations ? { annotations: t.annotations } : {}) })) })
+      return reply({ tools: ALL.map((t) => ({ name: t.name, description: t.description, inputSchema: t.inputSchema, ...(t.annotations ? { annotations: t.annotations } : {}) })) })
     }
     if (method === 'tools/call') {
       const params = (msg.params || {}) as { name?: string; arguments?: Record<string, unknown> }
@@ -356,16 +362,18 @@ export class BrowserService {
   }
 
   private async run(sid: string, name: string, args: Record<string, unknown>): Promise<ToolResult> {
-    const def = TOOLS.find((t) => t.name === name)
+    const def = ALL.find((t) => t.name === name)
     const fail = (text: string): ToolResult => ({ content: [{ type: 'text', text }], isError: true })
     if (!def) return fail(`Unknown tool ${name}`)
     if (!this.hub.connected) await this.opts.ensureBrowser?.()
     if (!this.hub.connected) return fail(this.opts.notConnected())
+    const limit = def.timeoutMs ?? 90000
+    let timer: NodeJS.Timeout | undefined
     try {
       return await Promise.race([
         def.run(this, sid, args),
-        sleep(90000).then(() => {
-          throw new Error(`${name} took more than 90 seconds`)
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(new Error(`${name} took more than ${Math.round(limit / 1000)} seconds`)), limit)
         })
       ])
     } catch (e) {
@@ -378,6 +386,8 @@ export class BrowserService {
         where = await this.state(sid, tab, { snapshot: false }).catch(() => '')
       }
       return fail(`### Error\n${msg}${where ? '\n\n' + where : ''}`)
+    } finally {
+      clearTimeout(timer)
     }
   }
 }

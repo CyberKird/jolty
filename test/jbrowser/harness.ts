@@ -9,10 +9,17 @@ import { BrowserHub } from '../../src/main/jbrowser/hub'
 import { BrowserService } from '../../src/main/jbrowser/service'
 import { PAGES } from './pages'
 
+/** what /dl/private.bin gives to who is signed in */
+export const BLOB = Buffer.from(Array.from({ length: 200_000 }, (_, i) => (i * 7) % 256))
+
 const TOKEN = 'test-token-0123456789abcdef0123456789abcdef'
 
 export interface Harness {
   site: string
+  /** the project folder of every chat but `reader`, which may not save */
+  project: string
+  /** what the site was asked for under /dl/, with the cookies that came along */
+  asked: { path: string; cookie: string; agent: string; referer: string }[]
   hub: BrowserHub
   svc: BrowserService
   call(name: string, args?: Record<string, unknown>, sid?: string): Promise<{ text: string; images: number; isError: boolean }>
@@ -29,8 +36,30 @@ export async function startHarness(opts: { overlay?: boolean } = {}): Promise<Ha
   const ext = path.join(root, 'ext')
   fs.cpSync(path.resolve(firefox ? 'browser-extension-firefox' : 'browser-extension'), ext, { recursive: true })
 
+  const project = path.join(root, 'project')
+  fs.mkdirSync(project)
+  const asked: Harness['asked'] = []
+  const download = (req: http.IncomingMessage, res: http.ServerResponse, url: URL): void => {
+    const cookie = String(req.headers.cookie || '')
+    if (url.pathname === '/login') return void res.writeHead(200, { 'content-type': 'text/html', 'set-cookie': ['sid=secret; HttpOnly; Path=/', 'strict=1; HttpOnly; SameSite=Strict; Path=/'] }).end('<title>In</title>in')
+    asked.push({ path: url.pathname, cookie, agent: String(req.headers['user-agent'] || ''), referer: String(req.headers.referer || '') })
+    const to = url.pathname === '/dl/loop' ? '/dl/loop' : url.searchParams.get('to')
+    if (to) return void res.writeHead(302, { location: to }).end()
+    if (url.pathname === '/dl/private.bin') {
+      if (!cookie.includes('sid=secret')) return void res.writeHead(200, { 'content-type': 'text/html' }).end('<h1>Log in</h1>')
+      return void res.writeHead(200, { 'content-type': 'application/octet-stream', 'content-disposition': 'attachment; filename="..\\\\..\\\\evil.exe"' }).end(BLOB)
+    }
+    if (url.pathname === '/dl/huge') return void res.writeHead(200, { 'content-length': String(3 * 1024 ** 3) }).write('x')
+    if (url.pathname === '/dl/cut') {
+      res.writeHead(200, { 'content-length': '1000' }).write('half')
+      return void setTimeout(() => res.destroy(), 200)
+    }
+    if (url.pathname === '/dl/open') return void res.writeHead(200, { 'content-type': 'text/plain' }).end('open file')
+    res.writeHead(404).end('no')
+  }
   const site = http.createServer((req, res) => {
     const url = new URL(req.url || '/', 'http://x')
+    if (url.pathname.startsWith('/dl/') || url.pathname === '/login') return download(req, res, url)
     const page = PAGES[url.pathname]
     res.writeHead(page ? 200 : 404, { 'content-type': 'text/html; charset=utf-8' }).end(page || 'not found')
   })
@@ -53,6 +82,7 @@ export async function startHarness(opts: { overlay?: boolean } = {}): Promise<Ha
   const svc: BrowserService = new BrowserService(hub, {
     overlay: () => opts.overlay !== false,
     notConnected: () => 'not connected',
+    saves: (sid) => (sid === 'reader' ? undefined : { project, folders: [], temp: path.join(root, 'temp'), dataDir: path.join(root, 'data'), executables: false }),
     log: debug('[svc]')
   })
   const port = await hub.start()
@@ -91,6 +121,8 @@ export async function startHarness(opts: { overlay?: boolean } = {}): Promise<Ha
 
   return {
     site: siteUrl,
+    project,
+    asked,
     hub,
     svc,
     rpc,
@@ -109,6 +141,7 @@ export async function startHarness(opts: { overlay?: boolean } = {}): Promise<Ha
       else proc.kill()
       await hub.stop()
       site.close()
+      site.closeAllConnections()
       await new Promise((r) => setTimeout(r, 400))
       fs.rmSync(root, { recursive: true, force: true, maxRetries: 20, retryDelay: 500 })
     }

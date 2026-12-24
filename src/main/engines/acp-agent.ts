@@ -20,6 +20,8 @@ export interface AcpAgent {
   modeId(mode: PermissionMode): string
   /** the approval option that lasts for the conversation only, never a permanent one */
   sessionAllow(option: AcpObject): boolean
+  /** the agent takes Jolty's instructions when its process starts, and tells the conversation itself when they changed (OpenCode) */
+  instructions?: boolean
   /** approvals are fixed when the process starts, so a new permission mode needs a fresh process */
   restartOnMode: boolean
   currentModel(state: AcpObject): string
@@ -80,6 +82,7 @@ export const OPENCODE: AcpAgent = {
   launch: (mode, browser, computer, mcpOff) => launchOpencode(mode, browser, computer, mcpOff),
   prepare: ensureOpencode2,
   browser: true,
+  instructions: true,
   joltyTools: true,
   modeId: (mode) => mode === 'plan' ? 'plan' : 'build',
   // opencode keeps an "always" answer in memory for the running process, not on disk

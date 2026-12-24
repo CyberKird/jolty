@@ -10,6 +10,7 @@ import { loadSettings } from '../store'
 import { codexItem, planItemSteps, saveImages } from './codex-items'
 import { JsonRpcProcess, type RpcRequest } from './jsonrpc'
 import { COPY_RULE, IMAGE_RULE, LANGUAGE_RULE, PLAN_RULES, STEER_RULE, WRITING_RULES } from './prompt'
+import { userInstructions } from './user-instructions'
 import type { EngineHost, EngineSession } from './types'
 import { statusOf, type ConnectorInfo } from '@shared/connectors'
 import { offFor } from '../connector-off'
@@ -238,6 +239,8 @@ export class CodexSession implements EngineSession, ThreadListener {
 
   /** whether the thread's computer tools were configured for Manual mode */
   private startedManual = false
+  /** the user's instructions the thread was given: after a change the next turn starts it again */
+  private instructions = ''
   /** the servers of the thread changed (browser, computer, connectors): it is let go and resumed before the next turn */
   private reload = false
   /** the connectors that were off when the thread was loaded */
@@ -262,11 +265,13 @@ export class CodexSession implements EngineSession, ThreadListener {
     const rpc = await this.server.get()
     // computer tools are approved in the thread's config: crossing the Manual mode line needs the thread started again
     const manual = this.meta.permissionMode === 'ask'
-    if (this.threadId && !this.reload && !(this.meta.computer && this.startedManual !== manual)) return rpc
+    const instructions = userInstructions()
+    if (this.threadId && !this.reload && instructions === this.instructions && !(this.meta.computer && this.startedManual !== manual)) return rpc
     // a temporary thread is nowhere on disk: once let go it could not come back
     if (this.threadId && this.meta.temporary) return rpc
     await this.letGo(rpc)
     this.startedManual = manual
+    this.instructions = instructions
     const off = offFor(this.meta)
     this.loadedOff = off.join('\n')
     const own = await codexOwnServers(rpc, engineDir(this.meta))
@@ -276,7 +281,7 @@ export class CodexSession implements EngineSession, ThreadListener {
       model: this.meta.model || null,
       approvalPolicy: mode.approvalPolicy,
       sandbox: mode.sandbox,
-      developerInstructions: [LANGUAGE_RULE, WRITING_RULES, PLAN_RULES, STEER_RULE, COPY_RULE, IMAGE_RULE, this.meta.parentId || this.meta.scheduled ? NOBODY_WATCHING : askRule('ask_user tool of the "jolty" MCP server'), joltyToolsPrompt(), this.learnRule(), this.meta.browser ? browserPrompt() : '', this.meta.computer ? computerPrompt() : ''].filter(Boolean).join(' '),
+      developerInstructions: [LANGUAGE_RULE, WRITING_RULES, PLAN_RULES, STEER_RULE, COPY_RULE, IMAGE_RULE, this.meta.parentId || this.meta.scheduled ? NOBODY_WATCHING : askRule('ask_user tool of the "jolty" MCP server'), joltyToolsPrompt(), this.learnRule(), this.meta.browser ? browserPrompt() : '', this.meta.computer ? computerPrompt() : '', instructions].filter(Boolean).join(' '),
       // one dotted key per server: the user's own MCP servers from config.toml stay next to them
       config: {
         ...codexConnectorConfig(own, off),

@@ -2455,5 +2455,20 @@
  "Lucrează cât de repede se poate: cursorul sare direct la țintă, textul intră dintr-odată, mai mulți pași merg într-o singură cerere. Îți scrie și îți arată pe ecran ce face. Îl oprești cu Stop de pe ecran, cu Esc de două ori sau cu scurtătura lui. Când recunoaște că un pas trimite un mesaj sau șterge definitiv, vezi întâi o numărătoare de câteva secunde și poți renunța.": "يعمل بأسرع ما يمكن: يقفز المؤشر مباشرة إلى الهدف، ويُدخل النص دفعة واحدة، وتُرسل عدة خطوات في طلب واحد. يكتب ويشير على الشاشة إلى ما يفعله. أوقفه بزر Stop على الشاشة أو بالضغط على Esc مرتين أو باختصاره. وعندما يتعرّف على خطوة ترسل رسالة أو تحذف نهائيًا، ترى أولًا عدًا تنازليًا لبضع ثوانٍ ويمكنك الإلغاء.",
  "Scurtătura Skydive": "اختصار Skydive",
  "Oriunde ai fi: spui sau scrii ce vrei, Enter pornește lucrul pe PC. Apăsată din nou cât lucrează, îl oprește.": "أينما كنت: قل أو اكتب ما تريد، ويبدأ Enter العمل على الكمبيوتر. وإذا ضغطته مرة أخرى أثناء العمل يتوقف.",
- "Oprește Skydive cât lucrează": "إيقاف Skydive أثناء عمله"
+ "Oprește Skydive cât lucrează": "إيقاف Skydive أثناء عمله",
+ "Un folder de pe rețea nu poate fi folosit aici.": "لا يمكن استخدام مجلد شبكة هنا.",
+ "Alege un folder mai mic: nu un disc întreg și nici folderul tău de utilizator.": "اختر مجلدًا أصغر: ليس قرصًا كاملًا ولا مجلد المستخدم الخاص بك.",
+ "Instrucțiuni salvate. Se aplică de la următorul mesaj, în toate conversațiile.": "تم حفظ التعليمات. تسري بدءًا من الرسالة التالية في جميع المحادثات.",
+ "Instrucțiuni pentru toate conversațiile": "تعليمات لجميع المحادثات",
+ "Scrie o dată cum vrei să lucreze modelele: Jolty le dă textul în fiecare conversație, pe orice motor și orice cont. Se adaugă la fișierele tale CLAUDE.md și AGENTS.md, nu le înlocuiește. Un model îl poate schimba doar cu acordul tău.": "اكتب مرة واحدة كيف تريد أن تعمل النماذج: يعطيها Jolty هذا النص في كل محادثة، مع أي محرك وأي حساب. يُضاف النص إلى ملفات CLAUDE.md وAGENTS.md لديك ولا يحل محلها. لا يستطيع النموذج تغييره إلا بموافقتك.",
+ "De exemplu: Răspunde-mi scurt. Rulează testele înainte să spui că e gata.": "مثال: أجب باختصار. شغّل الاختبارات قبل أن تقول إن العمل انتهى.",
+ "Salvează instrucțiunile": "حفظ التعليمات",
+ "Revino la textul salvat": "العودة إلى النص المحفوظ",
+ "{n} din {max} caractere": "{n} من {max} حرف",
+ "Fișiere salvate din browser": "الملفات المحفوظة من المتصفح",
+ "Modelul poate salva un fișier sau date dintr-o pagină fără fereastra de salvare. Scrie doar în folderul proiectului, în folderul temporar Jolty și în folderele de mai jos, și nu înlocuiește niciodată un fișier.": "يستطيع النموذج حفظ ملف أو بيانات من صفحة دون نافذة الحفظ. يكتب فقط في مجلد المشروع ومجلد Jolty المؤقت والمجلدات أدناه، ولا يستبدل أي ملف أبدًا.",
+ "Nu mai salva în acest folder": "إيقاف الحفظ في هذا المجلد",
+ "Alege un folder în care modelele au voie să salveze": "اختر مجلدًا يُسمح للنماذج بالحفظ فيه",
+ "Permite salvarea programelor și a scripturilor": "السماح بحفظ البرامج والنصوص البرمجية",
+ "Fișiere ca .exe, .bat, .ps1 sau .js pot face orice pe PC dacă sunt deschise. Lasă debifat dacă nu ai nevoie. Se schimbă doar de la PC.": "ملفات مثل ‎.exe أو ‎.bat أو ‎.ps1 أو ‎.js يمكنها فعل أي شيء على الكمبيوتر عند فتحها. اترك هذا الخيار معطلًا إن لم تكن بحاجة إليه. لا يمكن تغييره إلا من الكمبيوتر."
 }

@@ -58,6 +58,7 @@ import * as devInfo from './dev-info'
 import { getLang, setLang, tr } from '@shared/i18n'
 import { openableUrl } from '@shared/links'
 import { chatImage } from './chat-images'
+import { cleanInstructions } from '@shared/global-instructions'
 import { sharedMemoryDir } from './learning'
 import { askImages, readImage, tempRoot, type Root } from './path-images'
 import { AgentsReader } from './agents'
@@ -319,6 +320,7 @@ async function applySettings(patch: unknown): Promise<AppSettings> {
   const lists = patch && typeof patch === 'object' ? (['mcpOffDefault', 'mcpAlwaysDefault'] as const).filter((k) => k in patch) : []
   // undefined stays undefined: the default again, not an empty list
   for (const k of lists) if ((patch as Record<string, unknown>)[k] !== undefined) (patch as Record<string, unknown>)[k] = cleanNames((patch as Record<string, unknown>)[k])
+  if (patch && typeof patch === 'object' && 'globalInstructions' in patch) patch.globalInstructions = cleanInstructions(patch.globalInstructions)
   const saved = store.saveSettings(patch as never)
   if (lists.length) void jolty.connectorDefaultsChanged()
   if (patch && typeof patch === 'object' && 'language' in patch) setLang(saved.language)
@@ -716,6 +718,8 @@ function registerIpc(): void {
     if (patch && typeof patch === 'object') delete (patch as { imageFolders?: unknown }).imageFolders
     // the same for the general Jolty folder (app:setProjectsFolder)
     if (patch && typeof patch === 'object') delete (patch as { projectsDir?: unknown }).projectsDir
+    // and for the folders models may save files in (app:addSaveFolder)
+    if (patch && typeof patch === 'object') delete (patch as { saveFolders?: unknown }).saveFolders
     return applySettings(patch)
   })
   // what models changed in Jolty and in the engines' files (model-changes.ts)
@@ -845,6 +849,21 @@ function registerIpc(): void {
   })
   handle('app:removeImageFolder', (dir: unknown) => {
     const saved = store.saveSettings({ imageFolders: (store.loadSettings().imageFolders ?? []).filter((d) => d !== dir) })
+    send({ type: 'settingsChanged' })
+    return saved
+  })
+  handle('app:addSaveFolder', async () => {
+    const had = store.loadSettings().saveFolders ?? []
+    const r = win && (await dialog.showOpenDialog(win, { properties: ['openDirectory', 'createDirectory'] }))
+    const dir = r && !r.canceled ? r.filePaths[0] : undefined
+    if (dir && /^[\\/]{2}/.test(dir)) throw new Error(tr("Un folder de pe rețea nu poate fi folosit aici."))
+    if (dir && refuseRoot(dir)) throw new Error(tr("Alege un folder mai mic: nu un disc întreg și nici folderul tău de utilizator."))
+    const saved = store.saveSettings(dir && !had.some((d) => d.toLowerCase() === dir.toLowerCase()) ? { saveFolders: [...had, dir] } : {})
+    send({ type: 'settingsChanged' })
+    return saved
+  })
+  handle('app:removeSaveFolder', (dir: unknown) => {
+    const saved = store.saveSettings({ saveFolders: (store.loadSettings().saveFolders ?? []).filter((d) => d !== dir) })
     send({ type: 'settingsChanged' })
     return saved
   })

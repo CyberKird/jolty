@@ -8,6 +8,8 @@
 - A lead can take in results as they come, instead of waiting for all its sessions, and put away the ones it is done with. Their engine stops using memory. Nothing is deleted: the conversation, the worktree and the branch stay.
 - Started sessions can work in another project folder. The folder has to exist, and a whole drive, your user folder and Jolty's own data are refused.
 - The model can check how loaded the PC is before heavy work: memory, processor, disks, graphics card and the programs that use the most. It only reads, and it has its own switch in Settings, Model access.
+- Instructions for every conversation. Write once in Settings, Models and sessions, how you want models to work, and Jolty gives the text to all of them: Claude, Codex, OpenCode, Gemini, Hermes, local models and API key profiles. A change reaches open conversations with their next message. A model can change the text only with your click.
+- Models save files from the browser without the Save dialog. They download a file with your browser's logins, or write what a page holds straight to a file. They write only to the project folder, Jolty's temporary folder and the folders you add in Settings, never replace a file, and do not save programs or scripts unless you allow it at the PC.
 
 ## 0.43.0
 

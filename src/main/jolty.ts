@@ -46,6 +46,7 @@ import { ClaudeDriver } from './engines/claude'
 import { CodexDriver } from './engines/codex'
 import { AcpDriver } from './engines/acp'
 import { GeminiWebDriver } from './engines/gemini-web'
+import { carryInstructions } from './engines/user-instructions'
 import { realBrowser } from './engines/gemini-browser'
 import { realTools } from './engines/gemini-real-tools'
 import { AGENTS, HERMES, OPENCODE } from './engines/acp-agent'
@@ -332,6 +333,7 @@ export class Jolty {
     this.claudeWeb.start()
     this.transcripts.start()
     setHelper({ ask: (prompt) => this.helperAsk(prompt), enabled: () => store.loadSettings().learningLoop !== false })
+    nativeBrowser.chat = (id) => this.chat(id)
     bindJoltyTools({
       sessions: () => store.loadSessions(),
       meta: (id) => this.findMeta(id),
@@ -1165,6 +1167,9 @@ export class Jolty {
       if (silent()) this.send({ type: 'status', sessionId, status: 'idle' })
     } catch (err) {
       this.briefed.delete(sessionId)
+      // the engine's conversation never began, so it was told nothing
+      const meta = this.live.get(sessionId)?.meta
+      if (meta && !meta.engineSessionId) meta.instructions = undefined
       // an engine that failed has said so itself
       if (silent()) {
         const error = err instanceof Error ? err.message : String(err)
@@ -1268,6 +1273,7 @@ export class Jolty {
     await earlier
     if (this.stopCount.get(sessionId) !== stops) return void this.briefed.delete(sessionId)
     if (chosen?.note) chosen.sent(userId)
+    prompt = carryInstructions(s.meta, prompt)
     const sent = s.send(prompt || 'Look at the attached image.', images, userId)
     handedOver()
     await sent
@@ -2544,6 +2550,7 @@ export class Jolty {
       if (meta.engineSessionId) meta.pastEngineIds = [...(meta.pastEngineIds ?? []), meta.engineSessionId]
       if (from) this.cameFrom.set(sessionId, { ...meta })
       meta.engineSessionId = undefined
+      meta.instructions = undefined
       meta.handoffFrom = undefined
       meta.handoffPending = true
       // like any new engine conversation: right in the project, once there is one

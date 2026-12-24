@@ -2464,5 +2464,20 @@
  "Lucrează cât de repede se poate: cursorul sare direct la țintă, textul intră dintr-odată, mai mulți pași merg într-o singură cerere. Îți scrie și îți arată pe ecran ce face. Îl oprești cu Stop de pe ecran, cu Esc de două ori sau cu scurtătura lui. Când recunoaște că un pas trimite un mesaj sau șterge definitiv, vezi întâi o numărătoare de câteva secunde și poți renunța.": "जितना हो सके उतनी तेज़ी से काम करता है: कर्सर सीधे लक्ष्य पर पहुँचता है, टेक्स्ट एक साथ लिखा जाता है और कई चरण एक ही अनुरोध में जाते हैं। यह क्या कर रहा है, यह स्क्रीन पर लिखता और दिखाता है। इसे स्क्रीन के Stop से, दो बार Esc से या इसके शॉर्टकट से रोकें। जब यह पहचानता है कि कोई चरण संदेश भेजता है या हमेशा के लिए हटाता है, तो पहले कुछ सेकंड की उलटी गिनती दिखती है और आप रद्द कर सकते हैं।",
  "Scurtătura Skydive": "Skydive शॉर्टकट",
  "Oriunde ai fi: spui sau scrii ce vrei, Enter pornește lucrul pe PC. Apăsată din nou cât lucrează, îl oprește.": "आप कहीं भी हों: जो चाहिए वह बोलें या लिखें, Enter से PC पर काम शुरू होता है। काम के दौरान दोबारा दबाने पर वह रुक जाता है।",
- "Oprește Skydive cât lucrează": "काम के दौरान Skydive रोकें"
+ "Oprește Skydive cât lucrează": "काम के दौरान Skydive रोकें",
+ "Un folder de pe rețea nu poate fi folosit aici.": "यहाँ नेटवर्क फ़ोल्डर का इस्तेमाल नहीं किया जा सकता।",
+ "Alege un folder mai mic: nu un disc întreg și nici folderul tău de utilizator.": "कोई छोटा फ़ोल्डर चुनें: पूरी ड्राइव या आपका यूज़र फ़ोल्डर नहीं।",
+ "Instrucțiuni salvate. Se aplică de la următorul mesaj, în toate conversațiile.": "निर्देश सहेजे गए। ये अगले संदेश से सभी बातचीत में लागू होंगे।",
+ "Instrucțiuni pentru toate conversațiile": "सभी बातचीत के लिए निर्देश",
+ "Scrie o dată cum vrei să lucreze modelele: Jolty le dă textul în fiecare conversație, pe orice motor și orice cont. Se adaugă la fișierele tale CLAUDE.md și AGENTS.md, nu le înlocuiește. Un model îl poate schimba doar cu acordul tău.": "एक बार लिखें कि आप मॉडल से कैसे काम करवाना चाहते हैं: Jolty यह टेक्स्ट हर बातचीत में, हर इंजन और हर खाते पर मॉडल को देता है। यह आपकी CLAUDE.md और AGENTS.md फ़ाइलों के साथ जुड़ता है, उनकी जगह नहीं लेता। मॉडल इसे केवल आपकी मंज़ूरी से बदल सकता है।",
+ "De exemplu: Răspunde-mi scurt. Rulează testele înainte să spui că e gata.": "उदाहरण: जवाब छोटे रखें। काम पूरा हुआ कहने से पहले टेस्ट चलाएँ।",
+ "Salvează instrucțiunile": "निर्देश सहेजें",
+ "Revino la textul salvat": "सहेजे गए टेक्स्ट पर लौटें",
+ "{n} din {max} caractere": "{max} में से {n} वर्ण",
+ "Fișiere salvate din browser": "ब्राउज़र से सहेजी गई फ़ाइलें",
+ "Modelul poate salva un fișier sau date dintr-o pagină fără fereastra de salvare. Scrie doar în folderul proiectului, în folderul temporar Jolty și în folderele de mai jos, și nu înlocuiește niciodată un fișier.": "मॉडल सहेजने की विंडो के बिना कोई फ़ाइल या पेज का डेटा सहेज सकता है। वह केवल प्रोजेक्ट फ़ोल्डर, Jolty के अस्थायी फ़ोल्डर और नीचे दिए गए फ़ोल्डरों में लिखता है, और कभी किसी फ़ाइल को नहीं बदलता।",
+ "Nu mai salva în acest folder": "इस फ़ोल्डर में सहेजना बंद करें",
+ "Alege un folder în care modelele au voie să salveze": "वह फ़ोल्डर चुनें जिसमें मॉडल सहेज सकते हैं",
+ "Permite salvarea programelor și a scripturilor": "प्रोग्राम और स्क्रिप्ट सहेजने की अनुमति दें",
+ "Fișiere ca .exe, .bat, .ps1 sau .js pot face orice pe PC dacă sunt deschise. Lasă debifat dacă nu ai nevoie. Se schimbă doar de la PC.": ".exe, .bat, .ps1 या .js जैसी फ़ाइलें खोले जाने पर PC पर कुछ भी कर सकती हैं। ज़रूरत न हो तो इसे बंद रहने दें। यह केवल PC पर बदला जा सकता है।"
 }

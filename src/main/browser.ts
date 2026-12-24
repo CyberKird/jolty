@@ -47,6 +47,9 @@ export const BROWSER_ACT_TOOLS = [
   'browser_handle_dialog'
 ]
 
+/** Writes a file on the PC (jbrowser/save-guard.ts says where): asked each time, like evaluate and upload. */
+export const BROWSER_SAVE_TOOLS = ['browser_download', 'browser_save']
+
 /** The site a browser tool result says the tab is on ("- Page URL: https://host/path"). */
 export function pageHost(result: string): string | undefined {
   return /Page URL:\s*https?:\/\/([^\s/:?#]+)/i.exec(result)?.[1]?.toLowerCase()
@@ -67,7 +70,7 @@ export function browserPrompt(): string {
       : "You can operate the user's real browser (their logged-in sessions) with the jolty-browser tools."
   const how =
     mode === 'jolty'
-      ? " Tabs you open appear in a separate browser window kept for you, so the user's own tabs stay untouched; take over the tab the user has open (browser_use_current_tab) only when they ask you to work on it. Read pages with browser_snapshot (refs like e12 stay valid until the page changes), use browser_find for things off screen, browser_scroll to move, and browser_take_screenshot only when you need to see layout or images."
+      ? " Tabs you open appear in a separate browser window kept for you, so the user's own tabs stay untouched; take over the tab the user has open (browser_use_current_tab) only when they ask you to work on it. Read pages with browser_snapshot (refs like e12 stay valid until the page changes), use browser_find for things off screen, browser_scroll to move, and browser_take_screenshot only when you need to see layout or images. To get a file use browser_download, and for data that is only in the page browser_save; never click something that starts a normal download, because it opens a Save dialog you cannot see or answer."
       : ''
   return `${who}${how} Gemini (gemini.google.com) can be used through this browser when the user is signed in to Google there; it reads video, audio and very long documents natively, so use it for those when asked or when you cannot do it yourself. ${BROWSER_RULES}`
 }

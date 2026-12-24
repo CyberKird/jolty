@@ -5,6 +5,7 @@ import { GEMINI_BROWSER } from './gemini'
 import { LANGUAGES, tr } from './i18n'
 import { ACCESS_GROUPS, ACCESS_LABEL, type AccessGroup, type ModelAccess } from './model-access'
 import { COSTLY_TOKENS } from './resume-cost'
+import { INSTRUCTIONS_MAX } from './global-instructions'
 import type { AppSettings } from './types'
 
 /** 0: never by a model; 1: applied at once, with undo; 2: only after the user clicks yes. */
@@ -16,6 +17,8 @@ export type SettingType =
   | { min: number; max: number; or?: string }
   /** a short line of text */
   | 'text'
+  /** several lines of text */
+  | 'prose'
   /** a profile id, or a list of them */
   | 'profile'
   | 'profiles'
@@ -87,6 +90,8 @@ export const SETTINGS: Record<keyof AppSettings, SettingDef> = {
   costlyChats: { group: 'chats', risk: 1, type: 'bool', def: true, label: () => tr("Întreabă înainte de mesajele scumpe") },
   costlyChatTokens: { group: 'chats', risk: 1, type: { min: 20_000, max: 10_000_000 }, def: COSTLY_TOKENS, label: () => tr("De la câți tokeni"), what: 'for costlyChats' },
   compactAhead: { group: 'chats', risk: 1, type: 'bool', def: true, label: () => tr("Compactează din timp conversațiile pline") },
+  // what every conversation is told, on every engine: words from a page must never end up here without the user reading them
+  globalInstructions: { group: 'chats', risk: 2, type: 'prose', label: () => tr("Instrucțiuni pentru toate conversațiile"), what: 'given to every engine in every conversation; the whole text' },
   learningLoop: { group: 'chats', risk: 1, type: 'bool', def: true, label: () => tr("Învață din conversații") },
 
   askEffort: { group: 'models', risk: 1, type: 'bool', def: true, label: () => tr("Întreabă nivelul de gândire") },
@@ -132,6 +137,9 @@ export const SETTINGS: Record<keyof AppSettings, SettingDef> = {
   // it is how the user sees that a model is at work on a page
   browserOverlay: { group: 'browser', risk: 2, type: 'bool', def: true, label: () => tr("Arată ce face modelul în pagină") },
   browserAutoClose: { group: 'browser', risk: 1, type: 'bool', def: true, label: () => tr("Închide taburile deschise de model") },
+
+  saveFolders: { group: 'browser', risk: 0, type: 'names', label: () => tr("Fișiere salvate din browser"), what: 'more folders browser_download and browser_save may write to; the user adds them in the folder dialog' },
+  saveExecutables: { group: 'browser', risk: 2, type: 'bool', def: false, pcOnly: true, label: () => tr("Permite salvarea programelor și a scripturilor"), tightens: (_from, to) => to !== true },
 
   computerHuman: { group: 'computer', risk: 1, type: { of: ['max', 'normal', 'fast', 'skydive'] }, def: 'fast', label: () => tr("Cât de uman"), what: 'skydive: as fast as possible, a Stop bar and marks on screen, a countdown before sending or deleting' },
   skydiveKey: { group: 'computer', risk: 1, type: 'hotkey', label: () => tr("Scurtătura Skydive"), what: 'starts and stops Skydive; like Ctrl+Alt+Shift+J; "off" turns it off' },
@@ -183,7 +191,7 @@ export const isSettingKey = (k: unknown): k is SettingKey => typeof k === 'strin
 export function typeHint(def: SettingDef): string {
   const t = def.type
   if (t === 'bool') return 'true|false'
-  if (typeof t === 'string') return { text: 'text', profile: 'profile id', profiles: '[profile ids]', file: 'path of a program', folder: 'path of a folder', names: '[names]', hotkey: 'key combination' }[t]
+  if (typeof t === 'string') return { text: 'text', prose: `text, several lines, at most ${INSTRUCTIONS_MAX} characters`, profile: 'profile id', profiles: '[profile ids]', file: 'path of a program', folder: 'path of a folder', names: '[names]', hotkey: 'key combination' }[t]
   if ('of' in t) return t.of.join('|')
   if ('map' in t) return t.hint
   return `${t.min}..${t.max}${t.or ? `|${t.or}` : ''}`
@@ -214,6 +222,8 @@ function read(def: SettingDef, raw: unknown): unknown {
 }
 
 const LINE = /^[^\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2066-\u2069]+$/
+/** what the user could not see on the card that asks */
+const HIDDEN = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u00ad\u061c\u180e\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]|\udb40[\udc00-\udfff]/
 const LOCAL = /^[a-z]:[\\/][^<>"|?*\u0000-\u001f]*$/i
 const isList = (v: unknown): v is string[] => Array.isArray(v) && v.length <= 60 && v.every((x) => typeof x === 'string' && x.trim() !== '' && x.length <= 120 && LINE.test(x))
 
@@ -227,6 +237,7 @@ export function checkSetting(key: SettingKey, raw: unknown, current: unknown, ct
   const t = def.type
   if (t === 'bool') return typeof v === 'boolean' ? v : no()
   if (t === 'text') return typeof v === 'string' && v.length <= 80 && LINE.test(v) ? v : no()
+  if (t === 'prose') return typeof v === 'string' && v.length <= INSTRUCTIONS_MAX && !HIDDEN.test(v) ? v.trim() : no()
   if (t === 'file' || t === 'folder') return typeof v === 'string' && v.length <= 260 && LINE.test(v) && LOCAL.test(v) && !v.split(/[\\/]/).includes('..') ? v : no()
   if (t === 'profile') return typeof v === 'string' && (ctx.profiles.includes(v) || v === GEMINI_BROWSER) ? v : no()
   if (t === 'profiles') return isList(v) && v.every((x) => ctx.profiles.includes(x)) ? [...new Set(v)] : no()
@@ -287,5 +298,6 @@ export function showValue(key: string, v: unknown): string {
   if (v === undefined || v === null) return def === undefined ? tr("Implicit") : `${plain(key, def)} (${tr("implicit")})`
   if (Array.isArray(v)) return v.length ? v.map((x) => plain('', x)).join(', ') : tr("niciunul")
   if (typeof v === 'object') return Object.entries(v).map(([k, x]) => `${key === 'modelAccess' && k in ACCESS_LABEL ? ACCESS_LABEL[k as AccessGroup]() : k}: ${plain(k, x)}`).join(', ') || tr("Implicit")
+  if (key === 'globalInstructions' && v === '') return tr("Implicit")
   return v === '' ? tr("Oprită") : plain(key, v)
 }

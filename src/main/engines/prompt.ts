@@ -1,4 +1,4 @@
-// Instructions Jolty adds to every conversation, on both engines.
+// Instructions Jolty adds to every conversation, on every engine.
 
 /** The user wants no em or en dashes anywhere: not in replies, not in what the model writes to disk. */
 export const WRITING_RULES =

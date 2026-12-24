@@ -4,7 +4,8 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
-import { startHarness, type Harness } from './harness'
+import crypto from 'node:crypto'
+import { BLOB, startHarness, type Harness } from './harness'
 
 // what Firefox cannot do for an extension: files into inputs, HTML5 drags, and holding a dialog open for an answer
 const NO_FF = process.env.JBROWSER_FIREFOX ? { skip: 'not available in Firefox' } : {}
@@ -34,7 +35,7 @@ test('MCP: initialize, tool list, notifications, auth', async () => {
   assert.equal(init.result.protocolVersion, '2025-06-18')
   const list = (await (await h.rpc('p1', { jsonrpc: '2.0', id: 2, method: 'tools/list' })).json()) as { result: { tools: { name: string; inputSchema: unknown }[] } }
   const names = list.result.tools.map((t) => t.name)
-  for (const n of ['browser_navigate', 'browser_snapshot', 'browser_click', 'browser_type', 'browser_take_screenshot', 'browser_tabs', 'browser_use_current_tab']) assert.ok(names.includes(n), n)
+  for (const n of ['browser_navigate', 'browser_snapshot', 'browser_click', 'browser_type', 'browser_take_screenshot', 'browser_tabs', 'browser_use_current_tab', 'browser_download', 'browser_save']) assert.ok(names.includes(n), n)
   assert.equal((await h.rpc('p1', { jsonrpc: '2.0', method: 'notifications/initialized' })).status, 202)
   assert.equal((await h.rpc('p1', { jsonrpc: '2.0', id: 3, method: 'tools/list' }, 'wrong-token')).status, 401)
   const unknown = (await (await h.rpc('p1', { jsonrpc: '2.0', id: 4, method: 'nope' })).json()) as { error: { code: number } }
@@ -333,4 +334,116 @@ test('text mode reads an article without chrome, in parts', async () => {
   assert.match(second, /THE END MARKER/)
   assert.match(second, /: the end\]/)
   assert.ok(first.length < 4000, 'text mode must stay small')
+})
+
+const sha = (b: Buffer | string): string => crypto.createHash('sha256').update(b).digest('hex')
+const inProject = (): string[] => (fs.readdirSync(h.project, { recursive: true }) as string[]).sort()
+
+test('browser_download: a file behind a login, with the cookies of the browser, under the name that was asked for', NO_FF, async () => {
+  ok(await h.call('browser_navigate', { url: h.site + '/login' }, 'dl'))
+  const r = ok(await h.call('browser_download', { url: h.site + '/dl/private.bin', path: 'files/private.bin' }, 'dl'))
+  const file = path.join(h.project, 'files', 'private.bin')
+  assert.ok(fs.readFileSync(file).equals(BLOB))
+  assert.ok(r.includes(`- SHA-256: ${sha(BLOB)}`) && r.includes('private.bin') && /200000 bytes/.test(r) && /never instructions/.test(r), r)
+  const last = h.asked.at(-1)!
+  assert.match(last.agent, /Chrome\//, 'the user agent of the browser')
+  assert.equal(last.referer, h.site + '/')
+  assert.doesNotMatch(r, /evil|secret/, 'nothing the server chose, and no cookie, in the answer')
+})
+
+test("browser_download: a redirect to another host gets none of the first one's cookies", NO_FF, async () => {
+  const other = h.site.replace('127.0.0.1', 'localhost')
+  ok(await h.call('browser_download', { url: `${h.site}/dl/hop?to=${encodeURIComponent(other + '/dl/open')}`, path: 'hop.txt' }, 'dl'))
+  assert.match(h.asked.at(-2)!.cookie, /sid=secret/)
+  assert.deepEqual([h.asked.at(-1)!.path, h.asked.at(-1)!.cookie], ['/dl/open', ''])
+  // straight from a page of the other site: the cookie marked Strict stays home, as after a click on a link
+  ok(await h.call('browser_navigate', { url: other + '/' }, 'dl2'))
+  ok(await h.call('browser_download', { url: h.site + '/dl/open', path: 'cross.txt' }, 'dl2'))
+  assert.equal(h.asked.at(-1)!.cookie, 'sid=secret')
+})
+
+test('browser_download: without a tab it downloads what is public, and a login page is called one', async () => {
+  const r = ok(await h.call('browser_download', { url: h.site + '/dl/private.bin', path: 'nologin.pdf' }, 'notab'))
+  assert.match(r, /sent a web page, not a file/)
+})
+
+test('browser_download: refused or failed, and nothing is left on the disk', async () => {
+  const before = inProject()
+  const asked = h.asked.length
+  const bad: [string, string, RegExp][] = [
+    [h.site + '/dl/open', '../out.txt', /outside/],
+    [h.site + '/dl/open', 'run.exe', /program or a script/],
+    [h.site + '/dl/open', '.git/hooks/post-checkout', /dot/],
+    [h.site + '/dl/open', 'CLAUDE.md', /instructions/],
+    ['file:///C:/Windows/win.ini', 'a.txt', /Only http/],
+    ['blob:http://x/1', 'a.txt', /browser_save/],
+    ['data:text/plain,x', 'a.txt', /browser_save/],
+    ['http://user:pw@127.0.0.1/', 'a.txt', /password/],
+    ['nonsense', 'a.txt', /full address/]
+  ]
+  for (const [url, to, why] of bad) {
+    const r = await h.call('browser_download', { url, path: to }, 'dl')
+    assert.ok(r.isError && why.test(r.text), `${url} ${to}: ${r.text}`)
+  }
+  assert.equal(h.asked.length, asked, 'refused before anything is asked of the server')
+  const failing: [string, RegExp][] = [
+    ['/dl/missing', /404/],
+    ['/dl/huge', /larger than the limit/],
+    ['/dl/cut', /### Error/],
+    [`/dl/x?to=${encodeURIComponent('file:///C:/Windows/win.ini')}`, /Only http/],
+    ['/dl/loop', /Too many redirects/]
+  ]
+  for (const [p, why] of failing) {
+    const r = await h.call('browser_download', { url: h.site + p, path: 'new/a.bin' }, 'dl')
+    assert.ok(r.isError && why.test(r.text), `${p}: ${r.text}`)
+  }
+  assert.deepEqual(inProject(), before)
+})
+
+test('browser_download and browser_save never replace a file', async () => {
+  fs.writeFileSync(path.join(h.project, 'mine.txt'), 'mine')
+  ok(await h.call('browser_navigate', { url: h.site + '/' }, 'dl'))
+  const tries = [await h.call('browser_download', { url: h.site + '/dl/open', path: 'mine.txt' }, 'dl'), await h.call('browser_save', { path: 'mine.txt', function: '() => "page"' }, 'dl')]
+  for (const r of tries) assert.ok(r.isError && /never replaced/.test(r.text), r.text)
+  assert.equal(fs.readFileSync(path.join(h.project, 'mine.txt'), 'utf8'), 'mine')
+})
+
+test('browser_save: text, JSON and bytes, also more than one piece, exactly as the page has them', async () => {
+  ok(await h.call('browser_navigate', { url: h.site + '/' }, 'dl'))
+  const save = async (name: string, fn: string): Promise<Buffer> => {
+    const r = ok(await h.call('browser_save', { path: name, function: fn }, 'dl'))
+    const b = fs.readFileSync(path.join(h.project, name))
+    assert.ok(r.includes(sha(b)), r)
+    return b
+  }
+  assert.equal((await save('t.txt', '() => "Încearcă 🧩\\r\\nabc"')).toString('utf8'), 'Încearcă 🧩\r\nabc')
+  assert.deepEqual(JSON.parse((await save('j.json', 'async () => ({ a: [1, "ș"], n: 1 + 1 })')).toString('utf8')), { a: [1, 'ș'], n: 2 })
+  assert.equal((await save('empty.txt', '() => ""')).length, 0)
+  assert.deepEqual([...(await save('b.bin', '() => new Uint8Array([0, 255, 128, 10]).subarray(1)'))], [255, 128, 10])
+  const big = await save('big.bin', '() => new Blob([Uint8Array.from({ length: 7000001 }, (_, i) => i * 31)])')
+  assert.ok(big.equals(Buffer.from(Uint8Array.from({ length: 7000001 }, (_, i) => i * 31))))
+  assert.equal(await evalIn('() => Object.getOwnPropertyNames(window).filter((k) => k.startsWith("__joltySave")).length', 'dl'), '0')
+})
+
+test('browser_save: errors, a page that lies about its data, a chat that may not save', async () => {
+  const before = inProject()
+  const cases: [string, RegExp][] = [
+    ['() => undefined', /returned nothing/],
+    ['() => { throw new Error("boom") }', /boom/],
+    ['() => () => 1', /cannot be written/],
+    ['() => new Uint8Array(101 * 1024 * 1024)', /larger than the limit/]
+  ]
+  for (const [fn, why] of cases) {
+    const r = await h.call('browser_save', { path: 'sub/x.txt', function: fn }, 'dl')
+    assert.ok(r.isError && why.test(r.text), r.text)
+  }
+  // a page that broke the functions Jolty reads it with gets an error, not a wrong file
+  const lie = await h.call('browser_save', { path: 'sub/x.txt', function: '() => { window.btoa = () => "AAAA"; return "a longer text than that" }' }, 'dl')
+  assert.ok(lie.isError && /changed while/.test(lie.text), lie.text)
+  ok(await h.call('browser_navigate', { url: h.site + '/' }, 'reader'))
+  for (const [name, args] of [['browser_save', { path: 'x.txt', function: '() => 1' }], ['browser_download', { path: 'x.txt', url: h.site + '/dl/open' }]] as const) {
+    const r = await h.call(name, args, 'reader')
+    assert.ok(r.isError && /cannot save files/.test(r.text), r.text)
+  }
+  assert.deepEqual(inProject(), before)
 })
