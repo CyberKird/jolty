@@ -147,8 +147,10 @@ try {
   // ---- themes, sizes, languages
   const look = async (name, patch, size) => {
     if (patch) {
-      await win.evaluate((p) => window.jolty.app.saveSettings(p), patch)
-      await win.reload()
+      // a new language reloads the page by itself; a second reload of ours would race with it
+      const own = win.waitForEvent('load', { timeout: 8000 }).then(() => true, () => false)
+      await win.evaluate((p) => window.jolty.app.saveSettings(p), patch).catch(() => undefined)
+      if (!(patch.language && (await own))) await win.reload()
       await win.waitForSelector('.brand-name')
       await win.locator('.session-item').first().click()
       await card.waitFor()
