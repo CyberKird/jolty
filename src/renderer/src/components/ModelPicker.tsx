@@ -6,6 +6,7 @@ import { isNanoGptProfile, type PrivacySummary } from '@shared/nanogpt'
 import { privacyMap } from '../nanogpt-privacy'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { modelRow } from '@shared/claude-models'
 import { capability } from '@shared/complexity'
 import { iqAt, modelScore } from '@shared/scores'
 import type { BrowserMode, EngineKind, ModelOption, PermissionMode, Profile, SiteTrust } from '@shared/types'
@@ -181,7 +182,7 @@ export function ModelPicker(p: {
     }
   }
   const group = p.groups.find((g) => g.profile.id === p.profileId)
-  const current = group?.models.find((m) => m.id === p.model || m.alias === p.model) || group?.models.find((m) => m.isDefault)
+  const current = modelRow(group?.models, p.model)
   const efforts = current?.efforts || []
   const effort = p.effort || current?.defaultEffort
   const currentScore = group && current ? modelScore(group.profile, current) : undefined

@@ -37,6 +37,12 @@ try {
   await win.waitForSelector('.session-item', { timeout: 60000 })
   await win.keyboard.press('Escape')
 
+  // a long Live list scrolls: it never pushes the account row at the foot of the sidebar out of the window
+  const accountInSight = async (theme) => {
+    const cut = await win.evaluate(() => document.querySelector('.account-row').getBoundingClientRect().bottom - document.querySelector('.sidebar').getBoundingClientRect().bottom)
+    assert.ok(cut <= 1, `${theme}: the account row is ${Math.round(cut)} px below the sidebar in a window ${await win.evaluate(() => innerHeight)} px high`)
+  }
+
   // finished sessions show their last answer as a second line, old ones stay single-line
   const rowOf = (t) => win.locator('.session-item', { hasText: t }).first()
   assert.equal((await rowOf('Fix the login bug').locator('.row-sub').innerText()).trim(), 'Fixed the token refresh and added a test.')
@@ -114,9 +120,11 @@ try {
   }
   await win.locator('.session-item', { hasText: own }).scrollIntoViewIfNeeded()
   await shot(win, '6-lead-agent')
+  await accountInSight('glass')
   await win.evaluate(() => window.jolty.app.saveSettings({ theme: 'volt' }))
   await win.waitForFunction(() => document.documentElement.dataset.theme !== 'glass')
   await shot(win, '7-lead-agent-volt')
+  await accountInSight('volt')
   // the lead ended its turn and waits for them: still the lead
   await send({ type: 'status', sessionId: 'lead', status: 'idle' })
   await pause(300)

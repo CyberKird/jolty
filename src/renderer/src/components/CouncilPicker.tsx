@@ -4,6 +4,7 @@
 import { Check, FileText, Search, ShieldAlert, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { modelRow } from '@shared/claude-models'
 import { companyOf, COUNCIL_PICKS, samePick, type CouncilDraft, type CouncilPick } from '@shared/council'
 import { modelScore } from '@shared/scores'
 import { tr, trn } from '@shared/i18n'
@@ -159,7 +160,7 @@ function Sheet({ session, itemId }: { session: SessionMeta; itemId: string }) {
                 {page && option({ profileId: g.profile.id }, tr("Modelul ales în pagina Gemini"))}
                 {models.map((m) => {
                   const sc = modelScore(g.profile, m)
-                  const here = g.profile.id === session.profileId && (m.id === session.model || m.alias === session.model)
+                  const here = g.profile.id === session.profileId && m.id === modelRow(g.models, session.model)?.id
                   return option(
                     { profileId: g.profile.id, model: m.id },
                     m.label,

@@ -76,6 +76,11 @@ export function mergeAccountModels(list: ModelOption[], account: AccountModel[],
   return out
 }
 
+/** The row a chat runs on: its picked model (or the row that replaced it), else the default one. Nothing picked must not match a row that merely has no alias; a list that marks no default shows its first row. */
+export function modelRow(models: ModelOption[] | undefined, id: string | undefined): ModelOption | undefined {
+  return (id ? models?.find((m) => m.id === id || m.alias === id) : undefined) ?? models?.find((m) => m.isDefault) ?? (id ? undefined : models?.[0])
+}
+
 /** The model a chat with nothing picked must run on: the default row when the account replaced it with a newer model of its line (Claude Code would start the older one). */
 export function newestDefaultId(models: ModelOption[]): string | undefined {
   const def = models.find((m) => m.isDefault)

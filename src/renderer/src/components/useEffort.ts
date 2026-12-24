@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { modelRow } from '@shared/claude-models'
 import { effortPosition, effortTier } from '@shared/effort-level'
 import type { Profile, SessionMeta } from '@shared/types'
 import { useStore } from '../store'
@@ -31,7 +32,7 @@ export function useEffort(sessionId: string): { position: number; tier: number }
   const groups = useAllModels(one)
   const models = groups[0]?.models
   return useMemo(() => {
-    const current = models?.find((m) => m.id === model || m.alias === model) || models?.find((m) => m.isDefault)
+    const current = modelRow(models, model)
     const position = effortPosition(effort, current?.efforts || [], current?.defaultEffort)
     return { position, tier: effortTier(position) }
   }, [models, model, effort])

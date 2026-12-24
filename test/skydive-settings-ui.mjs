@@ -90,7 +90,14 @@ try {
   }
   await win.evaluate(() => window.jolty.app.saveSettings({ computerHuman: 'fast' }))
   check((await keys()).includes('Ctrl+Alt+F9'), 'a key the user chose stays on every level')
-  // the chat the start bar makes
+  // the chat the start bar makes. The helper of Computer is played by a small program: the real one listens to the mouse and keyboard of this PC
+  const helper = path.join(root, 'helper.cjs')
+  fs.writeFileSync(helper, "require('readline').createInterface({ input: process.stdin }).on('line', (l) => console.log(JSON.stringify({ id: JSON.parse(l).id, ok: true })))")
+  await app.evaluate((_e, js) => {
+    const cp = process.getBuiltinModule('node:child_process')
+    const spawn = cp.spawn
+    cp.spawn = (exe, args, o) => (/[\\/]helper-[^\\/]*\.exe$/i.test(String(exe)) ? spawn(process.execPath, [js], { ...o, env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', NODE_OPTIONS: '' } }) : spawn(exe, args, o))
+  }, helper)
   const meta = await win.evaluate((cwd) => window.jolty.sessions.start({ profileId: 'mock', cwd, permissionMode: 'autoEdit', skydive: true }), project)
   const saved = JSON.parse(fs.readFileSync(path.join(data, 'sessions.json'), 'utf8')).find((s) => s.id === meta.id)
   check(saved.skydive === true && saved.computer === true, 'the chat works on that level with Computer on')

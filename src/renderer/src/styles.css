@@ -324,7 +324,7 @@ html:not(.remote) .app {
 
 .session-list {
   /* on a short window the usage below gives up its room first: a few conversations stay in sight */
-  flex: 1 1 150px;
+  flex: 1 100 150px;
   overflow-y: auto;
   min-height: 56px;
   /* the scrollbar sits left of the width handle on the sidebar's edge (5px), so it can be grabbed */
@@ -425,7 +425,9 @@ html:not(.remote) .app {
 
 /* Live: what works, waits for the user or just finished, above the conversation list */
 .live-list {
-  flex: none;
+  /* the usage and the conversations give up their room first; then this list scrolls, so the account row never leaves the window */
+  flex: 0 1 auto;
+  min-height: 96px;
   max-height: 36vh;
   overflow-y: auto;
   margin-inline-end: 5px;
@@ -3180,7 +3182,7 @@ html:is([data-theme='glass'], [data-theme='frost']) .question-option kbd {
 .meter {
   position: relative;
   /* --meter-h comes from dragging the line above it; it may shrink when the window gets short */
-  flex: 0 8 var(--meter-h, auto);
+  flex: 0 800 var(--meter-h, auto);
   min-height: 64px;
   max-height: max(40%, var(--meter-h, 0px));
   display: flex;

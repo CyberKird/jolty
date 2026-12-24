@@ -16,6 +16,7 @@ import type { ActivityKind } from '@shared/activity'
 import { tr, trn } from '@shared/i18n'
 import { ActivityGraph, ActivitySizer } from './ActivityGraph'
 import { useAllModels } from './ModelPicker'
+import { modelRow } from '@shared/claude-models'
 import { iqAt, modelScore } from '@shared/scores'
 import './activity-graph.css'
 
@@ -556,7 +557,7 @@ export function LivePanel({ session }: { session?: SessionMeta }) {
   const profiles = useStore((s) => s.profiles)
   const own = useMemo(() => profiles.filter((p) => p.id === session?.profileId), [profiles, session?.profileId])
   const [modelGroup] = useAllModels(own)
-  const modelOpt = modelGroup?.models.find((m) => m.id === session?.model || m.alias === session?.model) || modelGroup?.models.find((m) => m.isDefault)
+  const modelOpt = modelRow(modelGroup?.models, session?.model)
   const modelSc = modelGroup && modelOpt ? modelScore(modelGroup.profile, modelOpt) : undefined
   const runEffort = session?.effort || modelOpt?.defaultEffort
   const modelIq = modelSc ? iqAt(modelSc, runEffort) : undefined

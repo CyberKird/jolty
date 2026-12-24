@@ -5,7 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { modelScore } from '../src/shared/scores'
 import { defaultModels } from '../src/main/engines/account-default'
-import { ACCOUNT_RETRY_MS, MODEL_LIST_HOLD_MS, mergeAccountModels, modelListStep, newestDefaultId, newestOpus, parseAccountModels } from '../src/shared/claude-models'
+import { ACCOUNT_RETRY_MS, MODEL_LIST_HOLD_MS, mergeAccountModels, modelListStep, modelRow, newestDefaultId, newestOpus, parseAccountModels } from '../src/shared/claude-models'
 
 const eff = { low: { supported: true }, medium: { supported: true }, high: { supported: true }, xhigh: { supported: true }, max: { supported: true } }
 const account = parseAccountModels({
@@ -161,4 +161,19 @@ test('the newest default is kept on disk, so a chat that starts before the list 
   ro.set('p1', 'claude-opus-5-6')
   assert.equal(ro.get('p1'), 'claude-opus-5-6')
   fs.rmSync(dir, { recursive: true, force: true })
+})
+
+test('a chat with nothing picked shows the default row, not the first row without an alias', () => {
+  const opus = parseAccountModels({ data: [{ id: 'claude-opus-5-6', display_name: 'Claude Opus 5.6', created_at: '2026-12-21T00:00:00Z', line: 'opus', capabilities: { effort: eff } }] })
+  const out = mergeAccountModels(sdk(), opus, NOW)
+  assert.equal(out.find((m) => !m.alias)?.id, 'fable')
+  assert.equal(modelRow(out, undefined)?.label, 'Opus 5.6')
+  assert.equal(modelRow(out, '')?.label, 'Opus 5.6')
+  assert.equal(modelRow(out, 'opus')?.label, 'Opus 5.6')
+  assert.equal(modelRow(out, 'fable')?.id, 'fable')
+  assert.equal(modelRow(out, 'gone')?.label, 'Opus 5.6')
+  const plain = [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }]
+  assert.equal(modelRow(plain, undefined)?.id, 'a')
+  assert.equal(modelRow(plain, 'gone'), undefined)
+  assert.equal(modelRow(undefined, 'opus'), undefined)
 })

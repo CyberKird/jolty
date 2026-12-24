@@ -9,6 +9,7 @@ import { usageRisk } from '@shared/usage-risk'
 import type { AppSettings, Attachment, ChatItem, ModelOption, PermissionMode, Profile, SessionMeta } from '@shared/types'
 import { hasJoltyBrowser, hasJoltyComputer, hasJoltyTools, isAcp, opensAuto } from '@shared/types'
 import { sameProvider } from '@shared/provider'
+import { modelRow } from '@shared/claude-models'
 import { asksEffort, chosenEffort } from '@shared/effort-choice'
 import { api, basename, compactBefore, compactFirst, ENGINE_LABEL, errMsg, levelColor, resetIn, setCompactFirst, timeAgo, useStore } from '../store'
 import { ChatImage } from './ImageViewer'
@@ -272,7 +273,7 @@ function Composer(p: ComposerProps) {
   const secret = sendProfile && !sendProfile.local ? secretHint(text) : undefined
   // someone else's personal data going to a route that may keep it: one line, only when it is true
   const sendGroup = groups.find((g) => g.profile.id === p.profileId)
-  const sendModel = sendGroup?.models.find((m) => m.id === p.model || m.alias === p.model) || sendGroup?.models.find((m) => m.isDefault)
+  const sendModel = modelRow(sendGroup?.models, p.model)
   // the thinking level is asked once per model, before its first message; a message into a running turn never waits for it
   const choices = useEffortChoices()
   const asks = !p.running && asksEffort(choices, engine, sendModel)
