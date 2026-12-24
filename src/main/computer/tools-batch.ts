@@ -36,12 +36,17 @@ function parsed(s: string): unknown {
   }
 }
 
+/** Before a spot is compared the screen is watched this long at least, and until it rests. Only steps aimed by x and y pay it. */
+const SPOT_REST = { minMs: 100, quietMs: 80, hopeMs: 100, maxMs: 1000 }
+
 /** Why the next step must not run, or undefined. */
 async function surprise(svc: ComputerService, s: Session, step: Step, since: number): Promise<string | undefined> {
   // injected input does not count here, only the real mouse and keyboard
   if ((await svc.input.idleMs()) < Date.now() - since) throw new TakenOver('The user touched the mouse or keyboard, so Jolty stopped. Wait a few seconds, take a screenshot, and continue only if the screen is as expected.')
   if (step.do !== 'click' && step.do !== 'drag') return undefined
   if (step.x === undefined || step.ref !== undefined || step.name !== undefined) return undefined
+  // the quick wait after a step can end on a hover, before what the click did is painted: the spot would still look right
+  await svc.settle(s, SPOT_REST, SPOT_REST.minMs)
   const v = svc.needView(s)
   const f = v.display.scaleFactor
   const points: [unknown, unknown][] = step.do === 'drag' ? [[step.x, step.y], [step.to_x, step.to_y]] : [[step.x, step.y]]

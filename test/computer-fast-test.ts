@@ -27,6 +27,8 @@ function rig(mode: PermissionMode = 'auto') {
     found: [] as UiNode[],
     focused: null as null | { password: boolean; name: string },
     spot: 0,
+    /** a change on the screen that is painted only once it was watched this long (ms) */
+    late: undefined as { after: number; spot: number } | undefined,
     answer: 'allow' as 'allow' | 'deny' | 'allowSession',
     /** what each plan that is played does to the PC */
     onPlay: (_n: number, _evs: Ev[]) => {},
@@ -47,7 +49,10 @@ function rig(mode: PermissionMode = 'auto') {
       return { jpeg: Buffer.from('jpg'), view: viewOf(d, region ?? d), same, changed: { x: 100, y: 100, w: 50, h: 50 } }
     },
     mark: async () => {},
-    settle: async () => ({ changed: true, still: true, ms: 1 }),
+    settle: async (_k, _r, t) => {
+      if (pc.late && t.minMs >= pc.late.after) pc.spot = pc.late.spot
+      return { changed: true, still: true, ms: 1 }
+    },
     spot: async () => pc.spot
   }
   const svc: ComputerService = new ComputerService({
@@ -284,6 +289,16 @@ test('computer_do stops when the spot changed, cannot be compared, or the user t
     assert.equal(played.length, 1)
     if (pc.idle < 0) assert.equal(grabs.length, 1, 'not even a look once the user has the mouse')
   }
+})
+
+test('computer_do sees a change that is painted a moment after the click that caused it', async () => {
+  const { pc, call, played } = rig()
+  await call('computer_screenshot')
+  // as in the live probe: the quick wait after the first click ends on the hover, the page moves only later
+  pc.onPlay = () => void (pc.late = { after: 100, spot: 0.6 })
+  const r = await call('computer_do', { steps: [{ do: 'click', x: 10, y: 10 }, { do: 'click', x: 300, y: 300 }] })
+  assert.match(say(r), /no longer looks/)
+  assert.equal(played.length, 1)
 })
 
 test('inside computer_do blocked windows, secret fields, refusals and the action limit hold for every step', async () => {
