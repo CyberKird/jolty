@@ -3,7 +3,7 @@
 // Closing the panel keeps it for the session; it can be promoted to a normal chat or its answer quoted into the main composer.
 import { ArrowUp, ArrowUpRight, MessagesSquare, Quote as QuoteIcon, Square, X } from 'lucide-react'
 import { Spin } from './Spin'
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { create } from 'zustand'
 import type { ChatItem, SessionMeta } from '@shared/types'
 import { isAcp } from '@shared/types'
@@ -73,6 +73,12 @@ function useOneAtATime(mainId: string, side: boolean): void {
   const was = useRef({ side: false, live: false })
   /** the Live panel was closed here, not by the user */
   const lent = useRef(false)
+  // for side-chat.css
+  useLayoutEffect(() => {
+    const app = document.querySelector('.app')
+    app?.toggleAttribute('data-side-open', side)
+    return () => app?.removeAttribute('data-side-open')
+  }, [side])
   useEffect(() => {
     const before = was.current
     was.current = { side, live }

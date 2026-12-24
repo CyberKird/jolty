@@ -34,15 +34,16 @@
   transition-duration: var(--t-exit-slow);
   transition-timing-function: var(--e-in);
 }
-/* the Live panel beside it leaves the chat its 480 px (whether there is room for both at all: SideChat.tsx) */
+/* the Live panel beside it leaves the chat its 480 px (whether there is room for both at all: SideChat.tsx)
+   The mark on .app comes from there too: as an .app:has() every change in the page worked out the styles again, all of them. */
 @media (min-width: 1181px) {
-  .app:has(.side-chat[data-state='open']) {
+  .app[data-side-open] {
     --live-cap: max(300px, calc(100vw - min(var(--side-w, 248px), 30vw) - 860px));
   }
-  .app.no-sidebar:has(.side-chat[data-state='open']) {
+  .app.no-sidebar[data-side-open] {
     --live-cap: max(300px, calc(100vw - 860px));
   }
-  .app:has(.side-chat[data-state='open']) > .live:not(.closed) {
+  .app[data-side-open] > .live:not(.closed) {
     max-width: var(--live-cap);
   }
 }
