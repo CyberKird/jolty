@@ -4,6 +4,7 @@ import type { ChatItem, PermissionRequest, PlanStep, SessionMeta } from '@shared
 import { changesOf, relPath, type Change } from '@shared/changes'
 import { clock } from '@shared/eta'
 import { dragShield } from '../dragShield'
+import { showLines, splitHtmlLines } from '../live-lines'
 import { api, basename, useStore, type Draft } from '../store'
 import { sendChat } from '../outbox'
 import { toolKind } from './Messages'
@@ -185,7 +186,8 @@ function looksLikeDiff(s: string): boolean {
 /**
  * A file being written arrives whole every 60 ms. Putting all of it in the page each time (parse, colour,
  * then the layout the scroll to the bottom forces) grew with the file and kept the page busy, so clicks
- * stopped landing. While it is written only its last lines, the ones in view, are shown; all of it once done.
+ * stopped landing. While it is written only its last lines, the ones in view, are shown, and only the ones that
+ * changed are written again (live-lines.ts); all of it once done.
  */
 const LIVE_TAIL = 150
 
@@ -198,29 +200,48 @@ function tailOf(text: string): { above: number; tail: string } {
   return { above, tail: text.slice(cut + 1) }
 }
 
+const diffLines = (text: string): string[] =>
+  text.split('\n').map((l) => {
+    const esc = l.replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    const cls = l.startsWith('+') ? 'add' : l.startsWith('-') ? 'del' : l.startsWith('@@') ? 'hunk' : ''
+    return `<span class="diff-line ${cls}" style="display:block;padding:0">${esc || ' '}</span>`
+  })
+
+/** The file while the model writes it. */
+function WritingCode({ draft }: { draft: Draft }) {
+  const linesRef = useRef<HTMLSpanElement>(null)
+  const { above, tail } = useMemo(() => tailOf(draft.content), [draft])
+  useLayoutEffect(() => {
+    if (linesRef.current) showLines(linesRef.current, { from: above, lines: looksLikeDiff(draft.content) ? diffLines(tail) : splitHtmlLines(highlightLive(tail, langOf(draft.path))) })
+  }, [draft, above, tail])
+  return (
+    <>
+      <code>
+        {above > 0 && (
+          <>
+            <span className="code-above">{tr("… încă {v0} rânduri mai sus", { v0: above })}</span>
+            {'\n'}
+          </>
+        )}
+        <span ref={linesRef} />
+      </code>
+      <span className="caret" />
+    </>
+  )
+}
+
+function WrittenCode({ draft }: { draft: Draft }) {
+  const html = useMemo(() => (looksLikeDiff(draft.content) ? diffLines(draft.content).join('') : highlight(draft.content, langOf(draft.path))), [draft])
+  return <code dangerouslySetInnerHTML={{ __html: html }} />
+}
+
 function LiveCode({ drafts }: { drafts: Draft[] }) {
   const [pinned, setPinned] = useState<string>()
   const preRef = useRef<HTMLPreElement>(null)
   const current = drafts.find((d) => d.toolId === pinned) || drafts[drafts.length - 1]
-  const html = useMemo(() => {
-    if (!current) return ''
-    const { above, tail } = current.done ? { above: 0, tail: current.content } : tailOf(current.content)
-    const more = above ? `<span class="code-above">${tr("… încă {v0} rânduri mai sus", { v0: above }).replace(/&/g, '&amp;').replace(/</g, '&lt;')}</span>\n` : ''
-    if (looksLikeDiff(current.content)) {
-      return more + tail
-        .split('\n')
-        .map((l) => {
-          const esc = l.replace(/&/g, '&amp;').replace(/</g, '&lt;')
-          const cls = l.startsWith('+') ? 'add' : l.startsWith('-') ? 'del' : l.startsWith('@@') ? 'hunk' : ''
-          return `<span class="diff-line ${cls}" style="display:block;padding:0">${esc || ' '}</span>`
-        })
-        .join('')
-    }
-    return current.done ? highlight(tail, langOf(current.path)) : more + highlightLive(tail, langOf(current.path))
-  }, [current])
   useEffect(() => {
     if (preRef.current && current && !current.done) preRef.current.scrollTop = preRef.current.scrollHeight
-  }, [html, current])
+  }, [current])
   if (!current) return <div className="faint small">{tr("Codul apare aici caracter cu caracter, cât timp modelul îl scrie.")}</div>
   const files = drafts.slice(-5)
   return (
@@ -241,10 +262,7 @@ function LiveCode({ drafts }: { drafts: Draft[] }) {
           </span>
           <span className={`tag ${current.done ? '' : 'volt'}`}>{current.done ? 'scris' : current.name === 'Write' ? 'scrie' : tr("editează")}</span>
         </div>
-        <pre ref={preRef}>
-          <code dangerouslySetInnerHTML={{ __html: html }} />
-          {!current.done && <span className="caret" />}
-        </pre>
+        <pre ref={preRef}>{current.done ? <WrittenCode draft={current} /> : <WritingCode key={current.toolId} draft={current} />}</pre>
       </div>
     </>
   )
