@@ -106,7 +106,13 @@ try {
       bw.setContentSize(cw, ch)
     }, [w, h])
     await win.waitForTimeout(500)
-    const size = await win.evaluate(() => [innerWidth, innerHeight])
+    let size = await win.evaluate(() => [innerWidth, innerHeight])
+    // a window beyond every monitor (test runs out of sight) gets its frame added to the size: asked again without it
+    if (size[0] !== w || size[1] !== h) {
+      await app.evaluate(({ BrowserWindow }, [cw, ch]) => BrowserWindow.getAllWindows()[0].setContentSize(cw, ch), [2 * w - size[0], 2 * h - size[1]])
+      await win.waitForTimeout(500)
+      size = await win.evaluate(() => [innerWidth, innerHeight])
+    }
     check(size[0] === w && size[1] === h, `${w}x${h}: window has that size (${size.join('x')})`)
     await win.waitForSelector('.mascot')
     await win.waitForTimeout(1500)
@@ -124,6 +130,7 @@ try {
     // 3. a menu is open
     await win.locator('.composer .picker-model .picker-btn').click()
     await win.waitForTimeout(4000)
+    if (process.env.SHOTS) await win.screenshot({ path: path.join(process.env.SHOTS, `menu-${w}x${h}.png`) })
     await win.keyboard.press('Escape')
     // 4. a conversation with messages, then his own gags
     await ta.fill('salut')

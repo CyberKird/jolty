@@ -190,7 +190,8 @@
     "test:child-computer": "esbuild test/child-computer-test.ts --bundle --platform=node --format=cjs --external:electron --external:@anthropic-ai/claude-agent-sdk --external:@playwright/mcp --alias:@shared=./src/shared --outfile=out-test/child-computer-test.js --log-level=warning && electron --no-sandbox out-test/child-computer-test.js",
     "test:edge-strip": "esbuild test/edge-strip-test.ts --bundle --platform=node --format=cjs --alias:electron=./test/electron-stub.ts --alias:@shared=./src/shared --outfile=out-test/edge-strip-test.cjs --log-level=warning && node --test out-test/edge-strip-test.cjs",
     "test:edge-strip-ui": "electron-vite build && node test/edge-strip-ui.mjs",
-    "test:overflow-ui": "electron-vite build && node test/overflow-ui.mjs"
+    "test:overflow-ui": "electron-vite build && node test/overflow-ui.mjs",
+    "test:small-fit-ui": "electron-vite build && node test/small-fit-ui.mjs"
   },
   "dependencies": {
     "@anthropic-ai/claude-agent-sdk": "^0.3.353",

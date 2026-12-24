@@ -65,6 +65,9 @@
 .steps-done {
   color: var(--volt);
 }
+.steps-failed {
+  color: var(--critical);
+}
 .steps-spin {
   display: block;
   width: 14px;
@@ -99,7 +102,24 @@
   gap: 2px;
   min-width: 0;
 }
+/* what the card holds, then how many of its steps failed: the first is cut short when there is no room, the second never */
+.steps-line {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+.steps-wrong {
+  flex: none;
+  font-family: var(--label);
+  font-weight: 500;
+  font-size: 12px;
+  line-height: 19px;
+  color: var(--del-ink);
+  white-space: nowrap;
+}
 .steps-count {
+  min-width: 0;
   overflow: hidden;
   font-family: var(--label);
   font-weight: 500;
@@ -306,7 +326,7 @@ html.low-power:is([data-theme='glass'], [data-theme='frost']) .steps {
   box-shadow: var(--glass-rim);
 }
 /* the inner boxes of a card and of the thinking line keep their own corners, not the pane's */
-html:is([data-theme='glass'], [data-theme='frost']) :is(.steps-state, .steps-text, .think-shimmer, .think-sheen, .think-sheen > span) {
+html:is([data-theme='glass'], [data-theme='frost']) :is(.steps-state, .steps-text, .steps-line, .think-shimmer, .think-sheen, .think-sheen > span) {
   border-radius: 0;
 }
 

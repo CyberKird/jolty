@@ -166,41 +166,43 @@ export function UserMsg({ item, text, children }: { item: Extract<ChatItem, { ki
       )}
       <div className="umsg-acts" role="toolbar" aria-label={tr("Acțiuni pentru mesaj")} aria-busy={busy || undefined}>
         <MsgTime at={item.at} />
-        <button type="button" className="cp cp-reply" title={tr("Răspunde la acest mesaj")} aria-label={tr("Răspunde la acest mesaj")} onClick={() => quoteActive(text)}>
-          <i className="ic ic-reply" aria-hidden />
-        </button>
-        <button type="button" className="cp cp-mention" title={tr("Menționează mesajul: următorul tău mesaj se va referi la acesta")} aria-label={tr("Menționează mesajul")} onClick={() => mentionActive(item.id)}>
-          <AtSign size={13} aria-hidden />
-        </button>
-        {ctx && (
-          <>
-            <button type="button" className="cp" title={tr("Ramură nouă de aici: o conversație nouă cu tot ce a fost înainte de acest mesaj")} aria-label={tr("Ramură nouă de aici")} onClick={() => void fork()}>
-              <GitBranch size={13} aria-hidden />
-            </button>
-            <button
-              type="button"
-              className="cp"
-              aria-disabled={locked || undefined}
-              title={locked ? `${tr("Revino la acest mesaj")}. ${runningHint}` : tr("Revino la acest mesaj: tot ce a urmat se scoate, iar textul se întoarce în căsuță")}
-              aria-label={tr("Revino la acest mesaj")}
-              onClick={() => void start('undo')}
-            >
-              <Undo2 size={13} aria-hidden />
-            </button>
-            <button
-              type="button"
-              className="cp"
-              aria-disabled={locked || undefined}
-              aria-pressed={editing}
-              title={locked ? `${tr("Editează și retrimite")}. ${runningHint}` : tr("Editează și retrimite: conversația continuă de aici cu textul nou")}
-              aria-label={tr("Editează și retrimite")}
-              onClick={() => { if (!locked) setEditing((v) => !v) }}
-            >
-              <Pencil size={13} aria-hidden />
-            </button>
-          </>
-        )}
-        <CopyButton label={tr("Copiază mesajul")} said={tr("Mesaj copiat")} get={() => text} />
+        <span className="umsg-btns">
+          <button type="button" className="cp cp-reply" title={tr("Răspunde la acest mesaj")} aria-label={tr("Răspunde la acest mesaj")} onClick={() => quoteActive(text)}>
+            <i className="ic ic-reply" aria-hidden />
+          </button>
+          <button type="button" className="cp cp-mention" title={tr("Menționează mesajul: următorul tău mesaj se va referi la acesta")} aria-label={tr("Menționează mesajul")} onClick={() => mentionActive(item.id)}>
+            <AtSign size={13} aria-hidden />
+          </button>
+          {ctx && (
+            <>
+              <button type="button" className="cp" title={tr("Ramură nouă de aici: o conversație nouă cu tot ce a fost înainte de acest mesaj")} aria-label={tr("Ramură nouă de aici")} onClick={() => void fork()}>
+                <GitBranch size={13} aria-hidden />
+              </button>
+              <button
+                type="button"
+                className="cp"
+                aria-disabled={locked || undefined}
+                title={locked ? `${tr("Revino la acest mesaj")}. ${runningHint}` : tr("Revino la acest mesaj: tot ce a urmat se scoate, iar textul se întoarce în căsuță")}
+                aria-label={tr("Revino la acest mesaj")}
+                onClick={() => void start('undo')}
+              >
+                <Undo2 size={13} aria-hidden />
+              </button>
+              <button
+                type="button"
+                className="cp"
+                aria-disabled={locked || undefined}
+                aria-pressed={editing}
+                title={locked ? `${tr("Editează și retrimite")}. ${runningHint}` : tr("Editează și retrimite: conversația continuă de aici cu textul nou")}
+                aria-label={tr("Editează și retrimite")}
+                onClick={() => { if (!locked) setEditing((v) => !v) }}
+              >
+                <Pencil size={13} aria-hidden />
+              </button>
+            </>
+          )}
+          <CopyButton label={tr("Copiază mesajul")} said={tr("Mesaj copiat")} get={() => text} />
+        </span>
       </div>
       {ask && <Confirm ask={ask} busy={busy} onFiles={(on) => setAsk({ ...ask, files: on })} onCancel={() => setAsk(undefined)} onConfirm={() => void confirm()} />}
     </>

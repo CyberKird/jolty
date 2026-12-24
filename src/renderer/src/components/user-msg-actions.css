@@ -26,6 +26,9 @@
 @media (hover: none) {
   .umsg-acts { opacity: 1; }
 }
+.umsg-btns {
+  display: contents;
+}
 .umsg-acts .cp {
   height: 22px;
   min-width: 22px;
@@ -144,12 +147,33 @@
 /* phone: the row is always there, each action a full 44 px square */
 html.remote .umsg-acts {
   opacity: 1;
-  height: 44px;
+  height: auto;
+  min-height: 44px;
+  max-width: 100%;
   gap: 0;
+  /* six buttons leave no room for a long date on a narrow phone: it goes on a line of its own above them, whole */
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+html.remote .umsg-btns {
+  display: flex;
+}
+/* the six buttons need 264 px */
+@media (max-width: 360px) {
+  html.remote .messages-inner {
+    padding-inline: 24px;
+  }
 }
 html.remote .umsg-acts .cp {
   height: 44px;
   min-width: 44px;
+}
+/* a folded phone's cover screen: a little narrower, on one row */
+@media (max-width: 310px) {
+  html.remote .umsg-acts .cp {
+    min-width: 0;
+    width: 38px;
+  }
 }
 html.remote .msg-user.umsg-edit {
   width: 100%;

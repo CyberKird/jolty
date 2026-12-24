@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.44.0
+
+### Fixed
+
+- A folded card of steps no longer shows a green check when a step in it failed. It shows a red mark and says how many failed.
+- Glass and Frost: the working line above the message box stands on its own small pane, so an approval's buttons or the text that scrolls behind it no longer run through its words. A click beside it reaches the conversation.
+- Settings, backup: the last update stands apart from the button under it, and everything in that card is evenly spaced again.
+- Phone: the date under your own message is always whole. When there is no room beside the buttons it takes a line of its own, and on small phones the buttons fit too.
+- The mascot moves away when a menu opens under him, for example the list of models in a small window.
+- Phone, Glass and Frost: the hint about adding Jolty to the home screen can be read, the message box no longer shows through it.
+
 ## 0.43.0
 
 ### New
