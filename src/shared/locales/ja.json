@@ -2559,5 +2559,15 @@
  "Nu a rămas nimic din ce a făcut agentul.": "エージェントの作業内容は残っていません。",
  "Îi scrie sarcina…": "作業内容を書いています…",
  "{n} agenți lucrează": "{n} 件のエージェントが作業中",
- "Rulează {n} subagenți": "{n} 件のサブエージェントを実行中"
+ "Rulează {n} subagenți": "{n} 件のサブエージェントを実行中",
+ "Clic: strânge sesiunile pornite": "クリック: 開始したセッションを折りたたむ",
+ "Clic: arată sesiunile pornite": "クリック: 開始したセッションを表示",
+ "{n} sesiuni": "{n} 件のセッション",
+ "{n} așteaptă": "{n} 件待機中",
+ "Muți sesiunea „{title}” sub această conversație?": "セッション「{title}」をこの会話に移動しますか？",
+ "Lași această conversație să scrie sesiunii „{title}”?": "この会話からセッション「{title}」への書き込みを許可しますか？",
+ "Sesiunea a fost pornită de conversația „{lead}”.": "このセッションは会話「{lead}」が開始しました。",
+ "De acum răspunde aici: grupul din Live, trezirile și notificările vin cu ea, iar conversația veche află că nu mai e a ei.": "今後はここに報告します。Live での位置、呼び出し、通知も一緒に移り、元の会話には自分のものでなくなったことが伝えられます。",
+ "Rămâne la conversația ei. Nu mai întreb a doua oară pentru aceste două conversații.": "セッションは元の会話に残ります。この2つの会話については再度確認しません。",
+ "Sesiunea „{title}” a trecut la conversația „{lead}”.": "セッション「{title}」は会話「{lead}」に移りました。"
 }

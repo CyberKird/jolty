@@ -2561,5 +2561,16 @@
  "Nu a rămas nimic din ce a făcut agentul.": "لم يبق شيء مما فعله الوكيل.",
  "Îi scrie sarcina…": "يكتب مهمته…",
  "{n} agenți lucrează": "{n} وكلاء يعملون",
- "Rulează {n} subagenți": "يشغّل {n} وكلاء فرعيين"
+ "Rulează {n} subagenți": "يشغّل {n} وكلاء فرعيين",
+ "Clic: strânge sesiunile pornite": "نقرة: طيّ الجلسات التي بدأها",
+ "Clic: arată sesiunile pornite": "نقرة: إظهار الجلسات التي بدأها",
+ "{n} sesiuni": "{n} جلسات",
+ "{n} sesiuni#one": "جلسة واحدة",
+ "{n} așteaptă": "{n} بانتظارك",
+ "Muți sesiunea „{title}” sub această conversație?": "نقل الجلسة «{title}» إلى هذه المحادثة؟",
+ "Lași această conversație să scrie sesiunii „{title}”?": "السماح لهذه المحادثة بالكتابة إلى الجلسة «{title}»؟",
+ "Sesiunea a fost pornită de conversația „{lead}”.": "بدأت هذه الجلسةَ المحادثةُ «{lead}».",
+ "De acum răspunde aici: grupul din Live, trezirile și notificările vin cu ea, iar conversația veche află că nu mai e a ei.": "من الآن تقدّم تقاريرها هنا: ينتقل معها مكانها في Live والتنبيهات والإشعارات، وتعلم المحادثة القديمة أنها لم تعد تابعة لها.",
+ "Rămâne la conversația ei. Nu mai întreb a doua oară pentru aceste două conversații.": "تبقى مع محادثتها. لن يُطرح السؤال مرة أخرى لهاتين المحادثتين.",
+ "Sesiunea „{title}” a trecut la conversația „{lead}”.": "انتقلت الجلسة «{title}» إلى المحادثة «{lead}»."
 }

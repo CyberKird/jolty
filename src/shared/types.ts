@@ -218,6 +218,10 @@ export interface SessionMeta {
   parentId?: string
   /** its lead put it away (close_session): out of the lead's lists and wake-ups, everything else as it was */
   leadClosed?: boolean
+  /** other chats the user let control this started session (one click each, for good): send_to_session and take_over_session */
+  allowed?: string[]
+  /** what this chat's model has to hear before it goes on: sessions of its own that another chat took over */
+  leadNews?: string[]
   /** a git worktree of the project made for this session: `root` is the repository, `base` the commit it was cut from */
   worktree?: { path: string; branch: string; base: string; root: string }
   /** pinned: listed in a section at the top of the sidebar */

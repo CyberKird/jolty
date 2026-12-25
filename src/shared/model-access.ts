@@ -36,6 +36,7 @@ const TOOL_GROUP: Record<string, AccessGroup> = {
   wait_for_sessions: 'sessions',
   send_to_session: 'sessions',
   close_session: 'sessions',
+  take_over_session: 'sessions',
   ledger_read: 'ledger',
   ledger_write: 'ledger',
   list_models: 'models',

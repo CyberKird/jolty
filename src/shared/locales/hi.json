@@ -2570,5 +2570,15 @@
  "Nu a rămas nimic din ce a făcut agentul.": "एजेंट के काम का कुछ भी नहीं बचा है।",
  "Îi scrie sarcina…": "उसका काम लिखा जा रहा है…",
  "{n} agenți lucrează": "{n} एजेंट काम कर रहे हैं",
- "Rulează {n} subagenți": "{n} सब-एजेंट चल रहे हैं"
+ "Rulează {n} subagenți": "{n} सब-एजेंट चल रहे हैं",
+ "Clic: strânge sesiunile pornite": "क्लिक: शुरू किए गए सत्र समेटें",
+ "Clic: arată sesiunile pornite": "क्लिक: शुरू किए गए सत्र दिखाएँ",
+ "{n} sesiuni": "{n} सत्र",
+ "{n} așteaptă": "{n} इंतज़ार में",
+ "Muți sesiunea „{title}” sub această conversație?": "सत्र \"{title}\" को इस बातचीत के नीचे ले जाएँ?",
+ "Lași această conversație să scrie sesiunii „{title}”?": "इस बातचीत को सत्र \"{title}\" में लिखने दें?",
+ "Sesiunea a fost pornită de conversația „{lead}”.": "यह सत्र बातचीत \"{lead}\" ने शुरू किया था।",
+ "De acum răspunde aici: grupul din Live, trezirile și notificările vin cu ea, iar conversația veche află că nu mai e a ei.": "अब से यह यहाँ रिपोर्ट करेगा: Live में इसकी जगह, जगाने के संदेश और सूचनाएँ इसके साथ आएँगी, और पुरानी बातचीत को बताया जाएगा कि यह अब उसका नहीं है।",
+ "Rămâne la conversația ei. Nu mai întreb a doua oară pentru aceste două conversații.": "यह अपनी बातचीत के साथ ही रहेगा। इन दोनों बातचीतों के लिए दोबारा नहीं पूछा जाएगा।",
+ "Sesiunea „{title}” a trecut la conversația „{lead}”.": "सत्र \"{title}\" बातचीत \"{lead}\" के पास चला गया।"
 }

@@ -2581,5 +2581,16 @@
  "Nu a rămas nimic din ce a făcut agentul.": "Não restou nada do que o agente fez.",
  "Îi scrie sarcina…": "Escrevendo a tarefa dele…",
  "{n} agenți lucrează": "{n} agentes trabalhando",
- "Rulează {n} subagenți": "Executando {n} subagentes"
+ "Rulează {n} subagenți": "Executando {n} subagentes",
+ "Clic: strânge sesiunile pornite": "Clique: recolher as sessões iniciadas",
+ "Clic: arată sesiunile pornite": "Clique: mostrar as sessões iniciadas",
+ "{n} sesiuni": "{n} sessões",
+ "{n} sesiuni#one": "1 sessão",
+ "{n} așteaptă": "{n} esperando",
+ "Muți sesiunea „{title}” sub această conversație?": "Mover a sessão \"{title}\" para esta conversa?",
+ "Lași această conversație să scrie sesiunii „{title}”?": "Permitir que esta conversa escreva para a sessão \"{title}\"?",
+ "Sesiunea a fost pornită de conversația „{lead}”.": "A sessão foi iniciada pela conversa \"{lead}\".",
+ "De acum răspunde aici: grupul din Live, trezirile și notificările vin cu ea, iar conversația veche află că nu mai e a ei.": "A partir de agora ela responde aqui: o lugar em Live, os avisos e as notificações vêm junto, e a conversa antiga fica sabendo que não é mais dela.",
+ "Rămâne la conversația ei. Nu mai întreb a doua oară pentru aceste două conversații.": "Ela fica com a conversa dela. Não será perguntado de novo para essas duas conversas.",
+ "Sesiunea „{title}” a trecut la conversația „{lead}”.": "A sessão \"{title}\" passou para a conversa \"{lead}\"."
 }

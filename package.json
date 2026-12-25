@@ -61,6 +61,7 @@
     "test:agent-cards": "esbuild test/agent-cards-test.ts --bundle --platform=node --format=cjs --alias:electron=./test/electron-stub.ts --alias:@shared=./src/shared --outfile=out-test/agent-cards-test.cjs --log-level=warning && node --test out-test/agent-cards-test.cjs",
     "test:agent-engines": "esbuild test/agent-engines-test.ts --bundle --platform=node --format=cjs --external:electron --external:@anthropic-ai/claude-agent-sdk --external:@playwright/mcp --alias:@shared=./src/shared --outfile=out-test/agent-engines-test.js --log-level=warning && electron --no-sandbox out-test/agent-engines-test.js",
     "test:agents-live-ui": "electron-vite build && node test/agents-live-ui.mjs",
+    "test:kids-ui": "electron-vite build && node test/kids-ui.mjs",
     "test:agents-ui": "electron-vite build && node test/agents-ui.mjs",
     "test:msg-ref": "esbuild test/msg-ref-test.ts --bundle --platform=node --format=cjs --alias:@shared=./src/shared --outfile=out-test/msg-ref-test.cjs --log-level=warning && node --test out-test/msg-ref-test.cjs",
     "test:msg-menu-ui": "electron-vite build && node test/msg-menu-ui.mjs",

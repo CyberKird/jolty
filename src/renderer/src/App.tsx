@@ -14,6 +14,8 @@ import { ScreenBar } from './components/ScreenBar'
 import { Sidebar } from './components/Sidebar'
 import { InboxDot, SeenOnTouch } from './components/InboxBadge'
 import { api, liveRows, useStore } from './store'
+import { liveGroups, liveShown } from '@shared/live'
+import { kidsOpen } from './components/KidsToggle'
 import { batchDeltas } from './event-batch'
 import { liveKey } from './live-keys'
 import { setupOutbox } from './outbox'
@@ -195,10 +197,10 @@ export function App() {
       const s = useStore.getState()
       // Alt+1..9: the Nth conversation of the Live list
       if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && /^[1-9]$/.test(e.key)) {
-        const row = liveRows(s)[Number(e.key) - 1]
+        const row = liveShown(liveGroups(liveRows(s), s.sessions), (id) => kidsOpen('live', id))[Number(e.key) - 1]
         if (row) {
           e.preventDefault()
-          void s.openSession(row.session.id)
+          void s.openSession(row.id)
         }
         return
       }

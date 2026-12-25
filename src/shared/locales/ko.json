@@ -2559,5 +2559,15 @@
  "Nu a rămas nimic din ce a făcut agentul.": "에이전트가 한 일이 남아 있지 않습니다.",
  "Îi scrie sarcina…": "작업 내용을 작성하는 중…",
  "{n} agenți lucrează": "에이전트 {n}개가 작업 중",
- "Rulează {n} subagenți": "하위 에이전트 {n}개 실행 중"
+ "Rulează {n} subagenți": "하위 에이전트 {n}개 실행 중",
+ "Clic: strânge sesiunile pornite": "클릭: 시작한 세션 접기",
+ "Clic: arată sesiunile pornite": "클릭: 시작한 세션 보기",
+ "{n} sesiuni": "세션 {n}개",
+ "{n} așteaptă": "{n}개 대기 중",
+ "Muți sesiunea „{title}” sub această conversație?": "세션 \"{title}\"을(를) 이 대화로 옮길까요?",
+ "Lași această conversație să scrie sesiunii „{title}”?": "이 대화가 세션 \"{title}\"에 메시지를 보내도록 허용할까요?",
+ "Sesiunea a fost pornită de conversația „{lead}”.": "이 세션은 대화 \"{lead}\"에서 시작했습니다.",
+ "De acum răspunde aici: grupul din Live, trezirile și notificările vin cu ea, iar conversația veche află că nu mai e a ei.": "이제부터 여기로 보고합니다. Live의 위치, 깨우기, 알림이 함께 옮겨지고, 이전 대화에는 더 이상 자기 세션이 아니라고 알립니다.",
+ "Rămâne la conversația ei. Nu mai întreb a doua oară pentru aceste două conversații.": "세션은 원래 대화에 남습니다. 이 두 대화에 대해서는 다시 묻지 않습니다.",
+ "Sesiunea „{title}” a trecut la conversația „{lead}”.": "세션 \"{title}\"이(가) 대화 \"{lead}\"(으)로 옮겨졌습니다."
 }

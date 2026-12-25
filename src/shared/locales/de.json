@@ -2579,5 +2579,16 @@
  "Nu a rămas nimic din ce a făcut agentul.": "Von der Arbeit des Agenten ist nichts mehr vorhanden.",
  "Îi scrie sarcina…": "Schreibt seine Aufgabe…",
  "{n} agenți lucrează": "{n} Agenten arbeiten",
- "Rulează {n} subagenți": "{n} Subagenten laufen"
+ "Rulează {n} subagenți": "{n} Subagenten laufen",
+ "Clic: strânge sesiunile pornite": "Klick: gestartete Sitzungen einklappen",
+ "Clic: arată sesiunile pornite": "Klick: gestartete Sitzungen zeigen",
+ "{n} sesiuni": "{n} Sitzungen",
+ "{n} sesiuni#one": "1 Sitzung",
+ "{n} așteaptă": "{n} warten",
+ "Muți sesiunea „{title}” sub această conversație?": "Sitzung „{title}“ unter diese Unterhaltung verschieben?",
+ "Lași această conversație să scrie sesiunii „{title}”?": "Darf diese Unterhaltung der Sitzung „{title}“ schreiben?",
+ "Sesiunea a fost pornită de conversația „{lead}”.": "Die Sitzung wurde von der Unterhaltung „{lead}“ gestartet.",
+ "De acum răspunde aici: grupul din Live, trezirile și notificările vin cu ea, iar conversația veche află că nu mai e a ei.": "Ab jetzt berichtet sie hier: Ihr Platz in Live, das Wecken und die Benachrichtigungen kommen mit, und die alte Unterhaltung erfährt, dass sie ihr nicht mehr gehört.",
+ "Rămâne la conversația ei. Nu mai întreb a doua oară pentru aceste două conversații.": "Sie bleibt bei ihrer Unterhaltung. Für diese beiden Unterhaltungen wird nicht noch einmal gefragt.",
+ "Sesiunea „{title}” a trecut la conversația „{lead}”.": "Die Sitzung „{title}“ gehört jetzt zur Unterhaltung „{lead}“."
 }

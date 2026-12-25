@@ -1,7 +1,9 @@
 import { Check, CircleAlert, GitBranch, GitMerge, X } from 'lucide-react'
-import { useMemo } from 'react'
+import { Fragment, useMemo } from 'react'
 import { api, basename, liveRows, useStore } from '../store'
-import { attentionCount, LEAD_NAME, nextAttention } from '@shared/live'
+import { attentionCount, LEAD_NAME, liveGroups, nextAttention, type LiveState } from '@shared/live'
+import { KidsToggle, useOpenKids } from './KidsToggle'
+import type { SessionMeta } from '@shared/types'
 import { keyLabels } from '@shared/shortcuts'
 import { copyItem, showMenu } from './ContextMenu'
 import { BranchButton, openMerge } from './MergePanel'
@@ -30,28 +32,22 @@ export function LiveList() {
     void api.sessions.seen(id).catch(() => undefined)
   }
   const setPage = useStore((s) => s.setPage)
+  const opened = useOpenKids()
+  const groups = useMemo(() => liveGroups(rows, sessions), [rows, sessions])
   if (!rows.length) return null
   const need = attentionCount(rows)
   const next = nextAttention(rows, page === 'chat' ? activeId : undefined)
   const chip = (keys: string[]): string[] => keyLabels(keys, MAC)
-  return (
-    <section className="live-list" aria-label={tr("Live")}>
-      <div className="live-head">
-        <span className="live-head-count">
-          <span className="label">{tr("Live")}</span>
-          <span className="label">{rows.length}</span>
-        </span>
-        {need > 0 && <button type="button" className="label live-need" onClick={() => setPage('inbox')} title={`${tr("Conversații care așteaptă un răspuns sau au terminat și nu le-ai văzut")}\n${tr("Deschide pagina „Te așteaptă”")}`}>{need === 1 ? tr("1 așteaptă după tine") : tr("{n} așteaptă după tine", { n: need })}</button>}
-      </div>
-      {rows.map(({ session: s, state, depth, lead }, i) => {
+  let at = -1
+  const row = (s: SessionMeta, state: LiveState | 'parent', lead: boolean, depth: number, kids: number): React.ReactNode => {
+        const i = ++at
         const profile = profiles.find((p) => p.id === s.profileId)
         const step = plans[s.id]?.find((x) => x.status === 'active')?.text
-        const kids = state === 'leading' ? rows.filter((r) => r.session.parentId === s.id).length : 0
         const detail = state === 'waiting' ? permissions[s.id]?.[0]?.title : step || basename(s.cwd)
         return (
           <div
             key={s.id}
-            className={`live-item ${state} ${page === 'chat' && activeId === s.id ? 'active' : ''}`}
+            className={`live-item ${state === 'parent' ? '' : state} ${page === 'chat' && activeId === s.id ? 'active' : ''}`}
             style={depth ? { paddingInlineStart: 26 } : undefined}
             role="button"
             tabIndex={0}
@@ -77,17 +73,18 @@ export function LiveList() {
           >
             {state === 'waiting' && <CircleAlert size={13} className="live-icon wait mark-old" />}
             {state === 'done' && <Check size={13} className="live-icon done mark-old" />}
-            {state === 'leading' ? <span className="awaiting-mark" aria-hidden="true" /> : <EngineMark engine={s.engine} profile={profile} model={s.model} state={state} className={state === 'running' ? '' : 'mark-new'} />}
+            {state === 'leading' ? <span className="awaiting-mark" aria-hidden="true" /> : <EngineMark engine={s.engine} profile={profile} model={s.model} state={state === 'parent' ? '' : state} className={state === 'running' ? '' : 'mark-new'} />}
             <span className="live-text">
               <span className="live-title">
                 <BranchButton s={s} />
                 <span className="ellipsis">{lead ? LEAD_NAME : s.title}</span>
               </span>
               {lead && <span className="lead-own ellipsis">{s.title}</span>}
-              <span className="live-sub ellipsis" style={{ ['--c' as string]: profile?.color }}>
-                {state === 'waiting' ? tr("Așteaptă aprobarea ta") : state === 'done' ? tr("Gata") : state === 'leading' ? awaitingText(Math.max(kids, 1)) : tr("Rulează")}
+              {/* what its sessions do is on the line under it */}
+              {!(kids > 0 && (state === 'leading' || state === 'parent')) && <span className="live-sub ellipsis" style={{ ['--c' as string]: profile?.color }}>
+                {state === 'waiting' ? tr("Așteaptă aprobarea ta") : state === 'done' ? tr("Gata") : state === 'leading' ? awaitingText(1) : tr("Rulează")}
                 {detail ? ` · ${detail}` : ''}
-              </span>
+              </span>}
             </span>
             {state === 'running' && (
               <span className="live-time">
@@ -108,6 +105,26 @@ export function LiveList() {
               </button>
             )}
           </div>
+        )
+  }
+  return (
+    <section className="live-list" aria-label={tr("Live")}>
+      <div className="live-head">
+        <span className="live-head-count">
+          <span className="label">{tr("Live")}</span>
+          <span className="label">{rows.length}</span>
+        </span>
+        {need > 0 && <button type="button" className="label live-need" onClick={() => setPage('inbox')} title={`${tr("Conversații care așteaptă un răspuns sau au terminat și nu le-ai văzut")}\n${tr("Deschide pagina „Te așteaptă”")}`}>{need === 1 ? tr("1 așteaptă după tine") : tr("{n} așteaptă după tine", { n: need })}</button>}
+      </div>
+      {groups.map((g) => {
+        const open = opened.has(`live:${g.session.id}`)
+        const n = (st: LiveState): number => g.kids.filter((k) => k.state === st).length
+        return (
+          <Fragment key={g.session.id}>
+            {row(g.session, g.state, g.lead, 0, g.kids.length)}
+            {g.kids.length > 0 && <KidsToggle place="live" lead={g.session.id} counts={{ running: n('running') + n('leading'), waiting: n('waiting'), done: n('done') }} active={page === 'chat' && g.kids.some((k) => k.session.id === activeId)} />}
+            {open && g.kids.map((k) => row(k.session, k.state, false, 1, 0))}
+          </Fragment>
         )
       })}
       {next && (

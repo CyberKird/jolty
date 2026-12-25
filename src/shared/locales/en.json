@@ -2579,5 +2579,16 @@
  "Nu a rămas nimic din ce a făcut agentul.": "Nothing is left of what the agent did.",
  "Îi scrie sarcina…": "Writing its task…",
  "{n} agenți lucrează": "{n} agents are working",
- "Rulează {n} subagenți": "Running {n} subagents"
+ "Rulează {n} subagenți": "Running {n} subagents",
+ "Clic: strânge sesiunile pornite": "Click: fold the started sessions",
+ "Clic: arată sesiunile pornite": "Click: show the started sessions",
+ "{n} sesiuni": "{n} sessions",
+ "{n} sesiuni#one": "1 session",
+ "{n} așteaptă": "{n} waiting",
+ "Muți sesiunea „{title}” sub această conversație?": "Move the session \"{title}\" under this conversation?",
+ "Lași această conversație să scrie sesiunii „{title}”?": "Let this conversation write to the session \"{title}\"?",
+ "Sesiunea a fost pornită de conversația „{lead}”.": "The session was started by the conversation \"{lead}\".",
+ "De acum răspunde aici: grupul din Live, trezirile și notificările vin cu ea, iar conversația veche află că nu mai e a ei.": "From now on it reports here: its place in Live, the wake-ups and the notifications come with it, and the old conversation is told that it is no longer its own.",
+ "Rămâne la conversația ei. Nu mai întreb a doua oară pentru aceste două conversații.": "It stays with its own conversation. You are not asked again for these two conversations.",
+ "Sesiunea „{title}” a trecut la conversația „{lead}”.": "The session \"{title}\" moved to the conversation \"{lead}\"."
 }

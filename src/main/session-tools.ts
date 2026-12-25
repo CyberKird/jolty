@@ -30,7 +30,8 @@ export const SESSION_TOOLS = [
         state: { type: 'string', enum: FILTERS, description: 'only the sessions in this state (default all: every one not closed)' },
         ids: IDS,
         full: { type: 'boolean', description: 'true: the whole last answer instead of its end; name the sessions with ids, whole answers are long' },
-        limit: { type: 'number', description: 'at most this many, the last active first' }
+        limit: { type: 'number', description: 'at most this many, the last active first' },
+        others: { type: 'boolean', description: 'true: the sessions started by the other chats of the user instead of yours, each with the chat that leads it. Only when the user asked you about them' }
       }
     },
     annotations: { readOnlyHint: true }
@@ -47,6 +48,12 @@ export const SESSION_TOOLS = [
       }
     },
     annotations: { readOnlyHint: true }
+  },
+  {
+    name: 'take_over_session',
+    description:
+      'Moves a session another chat started under this chat: from then on it is yours (list_sessions, send_to_session, close_session, the wake-ups), and the chat that led it is told that it no longer is. Only when the user asked for it. To just say something to such a session, send_to_session is enough and leaves it where it is. The first time, the user confirms with a click.',
+    inputSchema: { type: 'object', properties: { id: { type: 'string', description: 'session id, from list_sessions with others: true' } }, required: ['id'] }
   },
   {
     name: 'close_session',
@@ -67,13 +74,15 @@ export interface ListOptions {
   state: StateFilter
   full: boolean
   limit?: number
+  /** the sessions of the other chats instead of the caller's own */
+  others?: boolean
 }
 
 export function parseListArgs(a: Record<string, unknown>): ListOptions {
   const state = a.state === undefined || a.state === null || a.state === '' ? 'all' : String(a.state).toLowerCase()
   if (!FILTERS.includes(state as StateFilter)) throw new Error(`state must be one of ${FILTERS.join(', ')}`)
   const n = Math.round(Number(a.limit))
-  return { state: state as StateFilter, full: a.full === true, limit: n > 0 ? n : undefined }
+  return { state: state as StateFilter, full: a.full === true, limit: n > 0 ? n : undefined, ...(a.others === true ? { others: true } : {}) }
 }
 
 /** What the list needs to know about a session, besides its meta. */
@@ -86,6 +95,8 @@ export interface SessionView {
   waiting?(id: string): string | undefined
   /** when the session last did anything, undefined when unknown */
   lastActivity?(id: string): number | undefined
+  /** the chat that leads it, by its title: only when the sessions of other chats are listed */
+  leadOf?(k: SessionMeta): string
 }
 
 export function stateOf(v: SessionView, id: string): SessionState {
@@ -127,7 +138,7 @@ export function formatSessions(v: SessionView, kids: SessionMeta[], opts: ListOp
   let cut = false
   const lines = shown.map(({ k, state }) => {
     const where = k.worktree ? `branch ${k.worktree.branch}, folder ${k.worktree.path}` : `folder ${k.cwd}`
-    const out = [`- ${k.title} (id: ${k.id}) ${k.leadClosed ? 'CLOSED, ' : ''}${LABEL[state]}, ${where}, ${ago(now - active(k))}`]
+    const out = [`- ${k.title} (id: ${k.id}) ${k.leadClosed ? 'CLOSED, ' : ''}${LABEL[state]}, ${where}, ${ago(now - active(k))}${v.leadOf ? `, started by the chat ${JSON.stringify(v.leadOf(k))}` : ''}`]
     if (state === 'waiting') out.push(`  asks the user for ${v.waiting?.(k.id)}`)
     const long = opts.full || fresh.has(k.id)
     const answer = v.lastAnswer(k.id, opts.full ? FULL_ANSWER : long ? NEWS_ANSWER : SHORT_ANSWER)

@@ -19,7 +19,8 @@ import { useSubtitlesOn } from './useRowSub'
 import { ArchivedSection } from './ArchivedSection'
 import { OrganizeMenu } from './OrganizeMenu'
 import { reopenClosed } from '../organize'
-import { splitSessions } from '@shared/organize'
+import { splitSessions, underLeads } from '@shared/organize'
+import { KidsToggle, useOpenKids } from './KidsToggle'
 import { tr, trn } from '@shared/i18n'
 import type { SessionMeta } from '@shared/types'
 import { needsAttention } from '@shared/skills'
@@ -438,12 +439,40 @@ const LATEST = 8
 /** from this many conversations on, only the rows near the visible part of the list are in the page */
 const LAZY_FROM = 120
 
-function GroupRows({ list, activeId, searching, lazy, above, onRemove }: { list: SessionMeta[]; activeId?: string; searching: boolean; lazy: boolean; /** rows above this group */ above: number; onRemove: (id: string) => void }) {
+/** A conversation with the sessions it started folded under it. */
+function LeadRow({ s, kids, activeId, onRemove }: { s: SessionMeta; kids?: SessionMeta[]; activeId?: string; onRemove: (id: string) => void }) {
+  return (
+    <>
+      <SessionRow s={s} onRemove={onRemove} kidsBelow={Boolean(kids)} />
+      {kids && <KidRows lead={s.id} kids={kids} activeId={activeId} onRemove={onRemove} />}
+    </>
+  )
+}
+
+function KidRows({ lead, kids, activeId, onRemove }: { lead: string; kids: SessionMeta[]; activeId?: string; onRemove: (id: string) => void }) {
+  const open = useOpenKids().has(`list:${lead}`)
+  const waiting = useStore((st) => kids.filter((k) => st.permissions[k.id]?.length).length)
+  const running = useStore((st) => kids.filter((k) => st.status[k.id] === 'running' && !st.permissions[k.id]?.length).length)
+  return (
+    <>
+      <KidsToggle place="list" lead={lead} counts={{ running, waiting, done: kids.length - running - waiting }} active={kids.some((k) => k.id === activeId)} />
+      {open && (
+        <div className="kid-rows">
+          {kids.map((k) => (
+            <SessionRow key={k.id} s={k} onRemove={onRemove} />
+          ))}
+        </div>
+      )}
+    </>
+  )
+}
+
+function GroupRows({ list, kids, activeId, searching, lazy, above, onRemove }: { list: SessionMeta[]; kids: Map<string, SessionMeta[]>; activeId?: string; searching: boolean; lazy: boolean; /** rows above this group */ above: number; onRemove: (id: string) => void }) {
   const [all, setAll] = useState(false)
   const subtitles = useSubtitlesOn()
   const capped = !all && !searching && list.length > GROUP_CAP + 5
   // the open conversation is always drawn, even past the cap
-  const shown = capped ? [...list.slice(0, GROUP_CAP), ...list.slice(GROUP_CAP).filter((s) => s.id === activeId)] : list
+  const shown = capped ? [...list.slice(0, GROUP_CAP), ...list.slice(GROUP_CAP).filter((s) => s.id === activeId || kids.get(s.id)?.some((k) => k.id === activeId))] : list
   const hidden = list.length - shown.length
   return (
     <>
@@ -451,14 +480,14 @@ function GroupRows({ list, activeId, searching, lazy, above, onRemove }: { list:
         ? Array.from({ length: Math.ceil(shown.length / CHUNK) }, (_, i) => {
             const part = shown.slice(i * CHUNK, (i + 1) * CHUNK)
             // a row is 32 px, 46 with its second line
-            const guess = part.reduce((h, s) => h + (subtitles && s.lastSnippet ? 46 : 32), 0)
+            const guess = part.reduce((h, s) => h + (subtitles && s.lastSnippet ? 46 : 32) + (kids.has(s.id) ? 26 : 0), 0)
             return (
               <LazyRows key={i} guess={guess} first={above + i * CHUNK < 40}>
-                {() => part.map((s) => <SessionRow key={s.id} s={s} onRemove={onRemove} />)}
+                {() => part.map((s) => <LeadRow key={s.id} s={s} kids={kids.get(s.id)} activeId={activeId} onRemove={onRemove} />)}
               </LazyRows>
             )
           })
-        : shown.map((s) => <SessionRow key={s.id} s={s} onRemove={onRemove} />)}
+        : shown.map((s) => <LeadRow key={s.id} s={s} kids={kids.get(s.id)} activeId={activeId} onRemove={onRemove} />)}
       {capped && hidden > 0 && (
         <button type="button" className="session-more" onClick={() => setAll(true)}>
           {tr("Arată încă {n}", { n: hidden })}
@@ -519,15 +548,20 @@ export function Sidebar() {
   // temporary chats are listed too (marked); they live in memory only and are wiped when deleted or when Jolty closes
   // a chat that ends or starts sorts the list again: not while the user is about to click in it (steady.ts)
   const saved = useSteady(sessions, stillListed)
-  const { groups, pinned, archived } = useMemo(() => {
-    const parts = splitSessions(saved.filter((s) => !q || s.title.toLowerCase().includes(q.toLowerCase()) || s.cwd.toLowerCase().includes(q.toLowerCase())))
+  const { groups, pinned, archived, kids } = useMemo(() => {
+    // a search shows what it finds, wherever it stands
+    const tree = q ? { rest: saved, kids: new Map<string, SessionMeta[]>() } : underLeads(saved)
+    const by = new Map(saved.map((s) => [s.id, s]))
+    const parts = splitSessions(tree.rest.filter((s) => !q || s.title.toLowerCase().includes(q.toLowerCase()) || s.cwd.toLowerCase().includes(q.toLowerCase())))
     const map = new Map<string, typeof parts.rest>()
     for (const s of parts.rest) {
-      const g = map.get(s.cwd)
+      // a started session belongs to the project of the chat that started it, not to the folder made for it
+      const cwd = s.parentId ? (by.get(s.parentId)?.cwd ?? s.worktree?.root ?? s.cwd) : s.cwd
+      const g = map.get(cwd)
       if (g) g.push(s)
-      else map.set(s.cwd, [s])
+      else map.set(cwd, [s])
     }
-    return { groups: [...map.entries()], pinned: parts.pinned, archived: parts.archived }
+    return { groups: [...map.entries()], pinned: parts.pinned, archived: parts.archived, kids: tree.kids }
   }, [saved, q])
 
   const removeSession = async (id: string): Promise<void> => {
@@ -595,9 +629,9 @@ export function Sidebar() {
   const recent = useMemo(() => {
     if (!longList || !recentOnly) return null
     const ids = new Set(everyone.slice(0, PHONE_RECENT).map((s) => s.id))
-    if (activeId) ids.add(activeId)
+    if (activeId) ids.add(saved.find((s) => s.id === activeId)?.parentId ?? activeId).add(activeId)
     return ids
-  }, [longList, recentOnly, everyone, activeId])
+  }, [longList, recentOnly, everyone, activeId, saved])
   const seen = (list: SessionMeta[]): SessionMeta[] => (recent ? list.filter((s) => recent.has(s.id)) : list)
   const at = nav.findIndex((n) => n.id === page)
   // the highlight sits on the row as drawn: a phone's rows are 44 px, not the desktop's 34, and a label can wrap in some languages
@@ -746,7 +780,7 @@ export function Sidebar() {
           <div className="session-group pinned">
             <div className="session-group-title">{tr("Fixate")}</div>
             {seen(pinned).map((s) => (
-              <SessionRow key={s.id} s={s} onRemove={(id) => void removeSession(id)} />
+              <LeadRow key={s.id} s={s} kids={kids.get(s.id)} activeId={activeId} onRemove={(id) => void removeSession(id)} />
             ))}
           </div>
         )}
@@ -756,8 +790,8 @@ export function Sidebar() {
           if (!folded.has(cwd) || q) above += Math.min(list.length, GROUP_CAP)
           return (
           <div className="session-group" key={cwd}>
-            <GroupTitle cwd={cwd} list={listAll} folded={folded.has(cwd) && !q} onFold={() => fold(cwd)} drag={groupDrag(cwd)} />
-            {(!folded.has(cwd) || Boolean(q)) && <GroupRows list={list} activeId={activeId} searching={Boolean(q)} lazy={lazy} above={before} onRemove={(id) => void removeSession(id)} />}
+            <GroupTitle cwd={cwd} list={listAll.flatMap((s) => [s, ...(kids.get(s.id) ?? [])])} folded={folded.has(cwd) && !q} onFold={() => fold(cwd)} drag={groupDrag(cwd)} />
+            {(!folded.has(cwd) || Boolean(q)) && <GroupRows list={list} kids={kids} activeId={activeId} searching={Boolean(q)} lazy={lazy} above={before} onRemove={(id) => void removeSession(id)} />}
           </div>
           )
         })}

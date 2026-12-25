@@ -13,3 +13,19 @@ export function finishedToArchive<S extends Pick<SessionMeta, 'id' | 'pinned' | 
 ): S[] {
   return list.filter((s) => (s.scheduled || s.parentId) && !s.pinned && !s.archived && !s.temporary && status[s.id] !== 'running' && !permissions[s.id]?.length)
 }
+
+/**
+ * The sessions a chat started stand under it in the conversation list, not in a project group of their own (each works in a folder of its
+ * own, a git worktree). `kids` by the id of the chat; `rest` is everybody else, with the ones whose chat is gone, archived, or that the
+ * user pinned.
+ */
+export function underLeads<S extends Pick<SessionMeta, 'id' | 'parentId' | 'pinned' | 'archived'>>(list: S[]): { rest: S[]; kids: Map<string, S[]> } {
+  const leads = new Set(list.filter((s) => !s.archived && !s.parentId).map((s) => s.id))
+  const kids = new Map<string, S[]>()
+  const rest = list.filter((s) => {
+    if (!s.parentId || s.pinned || s.archived || !leads.has(s.parentId)) return true
+    kids.set(s.parentId, [...(kids.get(s.parentId) ?? []), s])
+    return false
+  })
+  return { rest, kids }
+}
