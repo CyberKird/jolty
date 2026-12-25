@@ -41,6 +41,7 @@
 - A conversation that ran in the background opened with its whole history at once and was slow. It opens with the latest part, like the others.
 - Image preview: a zoomed picture can no longer slide out of the window, with the wheel, the keys, a drag or when the window changes size. Its buttons no longer sit under the window's own minimize, maximize and close.
 - On the phone the context indicator is back in the header of a conversation.
+- On the phone Send stays above the keyboard when Jolty also asks how much a new model should think.
 - On the phone what is chosen looks chosen again: in menus, lists and the model button some marks were missing.
 - Buttons that stop a recording, a shortcut or a side chat said "Shut down" in English, and the like in other languages. They say "Stop".
 

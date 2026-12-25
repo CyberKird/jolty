@@ -63,6 +63,7 @@ export async function openPhone({ port, prefix = 'jolty-remote-phone-', lang = '
       await phone.waitForTimeout(550)
     }
     let kbFrom = null
+    let off = [0, 0]
     const closeAll = async () => {
       await phone.evaluate(() => document.activeElement?.blur?.())
       if (kbFrom) {
@@ -158,13 +159,17 @@ export async function openPhone({ port, prefix = 'jolty-remote-phone-', lang = '
         await phone.waitForTimeout(600)
       }
     }
+    // a window off the screens comes out a few pixels off, always by the same: learnt once, so that a size is one step as on a phone
     async function resize(w, h) {
-      await app.evaluate((_e, [w, h]) => globalThis.__phone.setContentSize(w, h), [w, h])
-      await phone.waitForFunction(([w, h]) => window.innerWidth === w && window.innerHeight === h, [w, h], { timeout: 700 }).catch(async () => {
-        // a window off the screens comes out a few pixels off: asked again with the difference
+      const set = () => app.evaluate((_e, [w, h]) => globalThis.__phone.setContentSize(w, h), [w + off[0], h + off[1]])
+      const there = (timeout) => phone.waitForFunction(([w, h]) => window.innerWidth === w && window.innerHeight === h, [w, h], { timeout })
+      await set()
+      await there(1500).catch(async () => {
         const [a, b] = await phone.evaluate(() => [innerWidth, innerHeight])
-        await app.evaluate((_e, [w, h]) => globalThis.__phone.setContentSize(w, h), [2 * w - a, 2 * h - b])
-        await phone.waitForFunction(([w, h]) => window.innerWidth === w && window.innerHeight === h, [w, h], { timeout: 5000 })
+        off = [off[0] + w - a, off[1] + h - b]
+        await set()
+        // smaller than Windows lets a window be: measured as it is
+        await there(3000).catch(() => undefined)
       })
       await phone.waitForTimeout(250)
     }

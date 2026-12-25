@@ -146,6 +146,13 @@ html.remote.kb .ea-chip {
     flex: none;
   }
 }
+/* the keyboard takes half the screen: while the question is there too, the connectors' row gives its place, or Send would be under the edge */
+@media (max-width: 599px) {
+  html.remote.kb .composer:has(.effort-ask) .composer-tools > .picker:not(.picker-model, .picker-mode, .picker-tools),
+  html.remote.kb .composer:has(.effort-ask) .composer-tools > .tool-chip {
+    display: none;
+  }
+}
 /* on its side a phone has the width: the question and the levels share the row */
 @media (min-width: 600px) {
   html.remote.kb .effort-ask {
