@@ -96,6 +96,25 @@ try {
     if (lang === 'en') check(/Read the order code for races/.test(first) && /Explore/.test(first) && /Read src\/checkout\/order\.ts/.test(first) && /Haiku 5\.5/.test(first) && /12 steps/.test(first) && /34\.1k tokens/.test(first) && /0:4\d/.test(first), `${tag}: a row says what, who, what now, with how much (${first.replace(/\n/g, ' | ')})`)
     check((await row('l1').locator('.engine-mark.running').count()) === 1, `${tag}: the mark of a running agent is the one that works`)
     check(/uncensored/.test(await row('l3').locator('.engine-mark').getAttribute('title')) && !/uncensored/.test(await row('l1').locator('.engine-mark').getAttribute('title')), `${tag}: the mark is that of the agent's own model, with its horns`)
+    // the film of a mark with horns has both on every part of it: the logo or the bolt, and the horns in their own colour
+    const drawn = theme === 'legacy' ? [] : await row('l3').locator('.em-film').evaluate(async (el) => {
+      const img = new Image()
+      for (let i = 0; i < 50 && !el.style.backgroundImage; i++) await new Promise((r) => setTimeout(r, 100))
+      img.src = el.style.backgroundImage.slice(5, -2)
+      await img.decode()
+      const c = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height })
+      const g = c.getContext('2d')
+      g.drawImage(img, 0, 0)
+      const px = img.height
+      return [0, 15, 30, 45, 55, 60, 88].map((f) => {
+        const d = g.getImageData(f * px, 0, px, px).data
+        const seen = new Set()
+        let n = 0
+        for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 230) { n++; seen.add([d[i], d[i + 1], d[i + 2]].map((v) => v >> 5).join()) }
+        return { f, n, colours: seen.size }
+      })
+    })
+    check(drawn.every((x) => x.n > 12 && x.colours >= 2), `${tag}: a working mark with horns is drawn in every state (${JSON.stringify(drawn)})`)
     check((await win.locator('.agc-strip').count()) === 0, `${tag}: with the card in sight there is no line above the composer`)
     await shot('running')
     if (process.env.GIF) {

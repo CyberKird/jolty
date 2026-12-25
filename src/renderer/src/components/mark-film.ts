@@ -310,6 +310,8 @@ function turned(i: number): number {
 /** The horns on every frame, in their own colour: from where the logo has them onto the bolt, leaning with it when it knocks. */
 function crown(g: CanvasRenderingContext2D, id: string, px: number, color: string): void {
   const from = hornsOf(id).horns
+  // the colouring before this drew only inside what was there
+  g.globalCompositeOperation = 'source-over'
   const unit = px / (1 + ROOM * 2) / 24
   for (let i = 0; i < FILM.frames; i++) {
     const t = turned(i)
