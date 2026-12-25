@@ -2,6 +2,7 @@
 // the way the Claude app does it. Also the compact permission-mode menu next to it.
 import { makerLogo } from '@shared/ai-logo'
 import { AiLogo, MakerLogo } from './EngineMark'
+import { PATCH } from './mark-film'
 import { useLegacy } from './theme-watch'
 import { Check, ChevronDown, ShieldOff } from 'lucide-react'
 import { isUncensored } from '@shared/uncensored'
@@ -29,10 +30,13 @@ export interface ModelGroup {
   privacy?: Record<string, PrivacySummary>
 }
 
-/** A small shield with a slash on models that answer without refusals, so they are not mistaken for the usual ones. */
-export function UncensoredMark({ id, size = 12 }: { id?: string; size?: number }) {
-  if (!isUncensored(id)) return null
+/** An eye patch on models that answer without refusals, so they are not mistaken for the usual ones (Legacy: a shield with a slash).
+ *  `worn`: the model's logo beside the name has it on already. */
+export function UncensoredMark({ id, size = 12, worn }: { id?: string; size?: number; worn?: boolean }) {
+  const legacy = useLegacy()
+  if (!isUncensored(id) || (worn && !legacy)) return null
   const text = tr("Fără filtre de refuz: model abliterated sau uncensored.")
+  if (!legacy) return <svg className="uncensored-mark patch" viewBox="-3 1 29 19" role="img" aria-label={text}><title>{text}</title><path d={PATCH} /></svg>
   return <ShieldOff className="uncensored-mark" size={size} aria-label={text}><title>{text}</title></ShieldOff>
 }
 
@@ -212,7 +216,7 @@ export function ModelPicker(p: {
         <AccountMark profile={group?.profile} model={current?.id || p.model} size={7} />
         {/* a community model is named "owner/model": in the narrow button the model is what tells it apart, the whole name is in the menu and the tooltip */}
         <span className="ellipsis">{label.replace(/^[\w.-]+\//, '') || label}</span>
-        <UncensoredMark id={current?.id || p.model} />
+        <UncensoredMark id={current?.id || p.model} worn={Boolean(group)} />
         {effort && <span className="picker-effort">{effort}</span>}
         <ChevronDown size={13} />
       </button>
@@ -266,9 +270,9 @@ export function ModelPicker(p: {
                     >
                       <span className="picker-opt-text">
                         <span className="picker-opt-name">
-                          {mixed(g.models) && <MakerLogo model={m.id} />}
+                          {(mixed(g.models) || isUncensored(m.id)) && <MakerLogo model={m.id} />}
                           {m.label}
-                          <UncensoredMark id={m.id} />
+                          <UncensoredMark id={m.id} worn={Boolean(makerLogo(m.id))} />
                           <PrivacyMark privacy={pr} />
                           {sc && (
                             <span key={iq} className={`picker-score ${on ? 'tick' : ''} ${sc.measured ? 'est' : iq >= 45 ? 'hi' : iq < 25 ? 'lo' : ''}`}>

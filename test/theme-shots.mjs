@@ -85,17 +85,20 @@ fs.writeFileSync(path.join(data, 'transcripts', 's1.json'), JSON.stringify(items
 // every engine once at rest, then the states
 const MARKS = process.env.MARKS === '1'
 const markRows = [
+  ['Kimi, abliterated', 'p8', 'yetalabs/kimi-k3.1-pro-abliterated'], ['GLM, uncensored', 'p8', 'z-ai/glm-5.3-uncensored'], ['DeepSeek, uncensored', 'p8', 'deepseek/deepseek-v4.1-flash-1214-uncensored'], ['Muse Ember on OpenCode', 'p4', 'opencode/muse-ember-1.1-free'], ['Hy4 on OpenCode', 'p4', 'opencode/hy4-flash-free'], ['Big Pickle on OpenCode', 'p4', 'opencode/big-pickle'],
   ['Claude', 'p1', 'claude-opus-5-5'], ['OpenAI', 'p2', 'gpt-6.2'], ['Codex, automatic model', 'p2'], ['Gemini', 'p3'], ['OpenCode', 'p4'], ['Hermes', 'p5'], ['DeepSeek', 'p7', 'deepseek-flash'],
   ['Kimi on NanoGPT', 'p8', 'moonshotai/kimi-k3'], ['GLM on NanoGPT', 'p8', 'zai-org/glm-5.2'], ['MiMo', 'p8', 'xiaomi/mimo-v2.5-pro'], ['Qwen, local', 'p6', 'qwen3:32b'], ['Gemma, local', 'p6', 'gemma4:27b'], ['Llama, local', 'p6', 'llama4:70b'], ['Mistral', 'p8', 'mistralai/devstral-3'],
   ['Grok', 'p8', 'x-ai/grok-5'], ['MiniMax', 'p8', 'minimax/minimax-m3'], ['Ollama, unknown model', 'p6', 'my-finetune:latest'], ['OpenRouter, automatic', 'p9', 'auto'], ['NanoGPT, automatic', 'p8', 'auto-model'],
-  ['Running: Claude', 'p1'], ['Running: OpenAI', 'p2', 'gpt-6.2'], ['Waiting: Gemini', 'p3'], ['Error: DeepSeek', 'p7', 'deepseek-flash'], ['Finished: Claude', 'p1'], ['Lead with sessions', 'p1'], ['Started: Kimi', 'p8', 'moonshotai/kimi-k3']
+  ['Running: Claude', 'p1'], ['Running: OpenAI', 'p2', 'gpt-6.2'], ['Waiting: Gemini', 'p3'], ['Error: DeepSeek', 'p7', 'deepseek-flash'], ['Finished: Claude', 'p1'], ['Lead with sessions', 'p1'], ['Started: Kimi', 'p8', 'moonshotai/kimi-k3'],
+ 
+  ['Running: GLM, uncensored', 'p8', 'z-ai/glm-5.3-uncensored'], ['Waiting: Kimi, abliterated', 'p8', 'yetalabs/kimi-k3.1-pro-abliterated'], ['Error: DeepSeek, uncensored', 'p8', 'deepseek/deepseek-v4.1-flash-1214-uncensored']
 ]
 const mark = (title) => `s${markRows.findIndex((r) => r[0].startsWith(title)) + 1}`
 if (MARKS) {
   const eng = [['p1', 'Claude work', 'claude', 'subscription'], ['p2', 'Codex', 'codex', 'subscription'], ['p3', 'Gemini', 'gemini', 'subscription'], ['p4', 'OpenCode', 'opencode', 'existing'], ['p5', 'Hermes', 'hermes', 'existing'], ['p6', 'Ollama', 'claude', 'endpoint', 'http://127.0.0.1:9'], ['p7', 'DeepSeek', 'claude', 'endpoint', 'https://api.deepseek.com/anthropic'], ['p8', 'NanoGPT', 'claude', 'endpoint', 'https://api.nano-gpt.com/api'], ['p9', 'OpenRouter', 'claude', 'endpoint', 'https://openrouter.ai/api']]
   const colors = ['#d97757', '#10a37f', '#6f8cff', '#e8a13c', '#7a7cf0', '#8fb8a8', '#5b8def', '#c77dff', '#94a3b8']
   fs.writeFileSync(path.join(data, 'profiles.json'), JSON.stringify(eng.map(([id, name, engine, auth, baseUrl], i) => ({ id, name, engine, auth, color: colors[i], ...(baseUrl ? { baseUrl, local: id === 'p6' } : {}) }))))
-  fs.writeFileSync(path.join(data, 'sessions.json'), JSON.stringify(markRows.map(([title, p, model], i) => ({ id: `s${i + 1}`, profileId: p, engine: eng.find((e) => e[0] === p)[2], ...(model ? { model } : {}), cwd: dirs[i < 19 ? 0 : 1], title, permissionMode: 'ask', createdAt: 1, updatedAt: now - (i + 2) * 60_000, ...(title.startsWith('Started') ? { parentId: mark('Lead') } : {}) }))))
+  fs.writeFileSync(path.join(data, 'sessions.json'), JSON.stringify(markRows.map(([title, p, model], i) => ({ id: `s${i + 1}`, profileId: p, engine: eng.find((e) => e[0] === p)[2], ...(model ? { model } : {}), cwd: dirs[i < 25 ? 0 : 1], title, permissionMode: 'ask', createdAt: 1, updatedAt: now - (i + 2) * 60_000, ...(title.startsWith('Started') ? { parentId: mark('Lead') } : {}) }))))
 }
 
 const env = { ...process.env, JOLTY_TEST: '1', JOLTY_DATA_DIR: data }
@@ -129,9 +132,11 @@ try {
       if (process.env.INJECT) await win.addStyleTag({ path: path.resolve(process.env.INJECT) })
       await pause(1500)
       if (MARKS) {
-        for (const t of ['Running: Claude', 'Running: OpenAI', 'Finished', 'Started']) await engine({ type: 'status', sessionId: mark(t), status: 'running' })
+        for (const t of ['Running: Claude', 'Running: OpenAI', 'Running: GLM', 'Finished', 'Started']) await engine({ type: 'status', sessionId: mark(t), status: 'running' })
         await engine({ type: 'permission', sessionId: mark('Waiting'), request: { id: 'q', toolName: 'Bash', title: 'Run a command', canAllowForSession: false } })
+        await engine({ type: 'permission', sessionId: mark('Waiting: Kimi'), request: { id: 'q2', toolName: 'Bash', title: 'Run a command', canAllowForSession: false } })
         await engine({ type: 'status', sessionId: mark('Error'), status: 'error' })
+        await engine({ type: 'status', sessionId: mark('Error: DeepSeek, uncensored'), status: 'error' })
         await pause(400)
         await engine({ type: 'status', sessionId: mark('Finished'), status: 'idle' })
         await win.evaluate(() => { document.querySelector('.nav').style.display = 'none'; document.querySelector('.meter').style.display = 'none'; document.querySelector('.session-list').scrollTop = 0; document.querySelector('.live-list').style.maxHeight = 'none' })

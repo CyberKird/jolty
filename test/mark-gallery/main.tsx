@@ -15,7 +15,7 @@ import { EngineMark, type MarkState } from '../../src/renderer/src/components/En
 
 applyTheme((new URLSearchParams(location.search).get('theme') || 'volt') as 'volt')
 const p = (name: string, engine: Profile['engine'], baseUrl?: string): Profile => ({ id: name, name, engine, auth: baseUrl ? 'endpoint' : 'subscription', isDefaultDir: false, baseUrl, color: '#888' })
-const WHO: [string, Profile, string?][] = [['Speed up the invoice export', p('Claude', 'claude')], ['Login page keeps the old session', p('Codex', 'codex'), 'gpt-6.2'], ['Sources for the harbor article', p('Gemini', 'gemini')], ['Import last year from CSV', p('DeepSeek', 'claude', 'https://api.deepseek.com'), 'deepseek-flash'], ['Rewrite the interview outline', p('NanoGPT', 'claude', 'https://api.nano-gpt.com'), 'kimi-k3']]
+const WHO: [string, Profile, string?][] = [['Speed up the invoice export', p('Claude', 'claude')], ['Login page keeps the old session', p('Codex', 'codex'), 'gpt-6.2'], ['Sources for the harbor article', p('Gemini', 'gemini')], ['Import last year from CSV', p('DeepSeek', 'claude', 'https://api.deepseek.com'), 'deepseek-flash'], ['Rewrite the interview outline', p('NanoGPT', 'claude', 'https://api.nano-gpt.com'), 'kimi-k3'], ['Translate the old letters', p('NanoGPT', 'claude', 'https://api.nano-gpt.com'), 'z-ai/glm-5.3-uncensored'], ['Outline for chapter two', p('NanoGPT', 'claude', 'https://api.nano-gpt.com'), 'deepseek-v4.1-flash-uncensored']]
 let set: (s: [MarkState, string]) => void
 function Stage() {
   const [[state, text], put] = useState<[MarkState, string]>(['', 'At rest: the logo of the AI'])

@@ -17,9 +17,66 @@ export const FILM = { logo: 0, bolt: 30, charge: 31, cut: 55, spark: 56, knock: 
 export const ROOM = 0.31
 
 const isLogo = (id: string): id is AiLogoId => id in AI_LOGOS
+const svgUrl = (body: string): string => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'>${body}</svg>`)}")`
+
+/** How the eye patch of an uncensored model sits on a logo, on its 24 grid: the middle of the patch, its size, and the tilt of the strap in
+ *  degrees (it runs from edge to edge of the grid, so it goes round the head and not through the air). */
+type Fit = [x: number, y: number, size: number, tilt: number]
+/** Logos with a face wear it on an eye; letters and signs where they can still be told: in a counter, or on one of two halves. */
+const FITS: Partial<Record<string, Fit>> = {
+  // the eye of the whale, the llama, the girl, the cat, the eye that is the whole logo
+  deepseek: [14.2, 11.6, 0.9, 30],
+  ollama: [16.4, 11.2, 0.66, 30],
+  hermes: [9.4, 11, 0.7, -30],
+  longcat: [15, 13.4, 0.72, 30],
+  nvidia: [10.2, 11.8, 0.86, 30],
+  // the right one of two: loops, ears, panes, and the letters over the smile
+  meta: [17.6, 12, 0.7, 30],
+  mistral: [16.4, 11, 0.8, 30],
+  microsoft: [17.4, 7.6, 0.72, 30],
+  aws: [16.8, 9, 0.76, 30],
+  xiaomi: [16, 11.4, 0.8, 30],
+  // the middle of a ring or a star, the counter of a letter
+  qwen: [12, 12.4, 0.84, 30],
+  google: [11.6, 12.4, 0.92, 30],
+  gemini: [12, 12, 0.74, 30],
+  claude: [12, 12.4, 0.84, 30],
+  openai: [12, 12.4, 0.84, 30],
+  hunyuan: [12.4, 12.2, 0.9, 30],
+  grok: [12, 12.4, 0.84, 30],
+  ling: [10.6, 14.4, 0.84, 30],
+  opencode: [12, 12, 0.8, 30],
+  // between the arms of the K, its stem, its foot and its dot stay free; under the top bar of the Z
+  kimi: [15.6, 12, 0.8, 30],
+  moonshot: [13, 12, 0.9, 30],
+  zai: [12.6, 11.6, 0.9, 30]
+}
+const FIT: Fit = [12.6, 12, 0.82, 30]
+/** on the bolt: small, for the bolt is thin and its colour is the state */
+const ON_BOLT: Fit = [12.2, 11.8, 0.68, 30]
+const fitOf = (id: string): Fit => FITS[id] ?? FIT
+
+/** The strap and the patch as one path: a thin strap on a slant and a round patch that rises above it. Few shapes, seen 15 pixels wide. */
+function patchPath([x, y, size, tilt]: Fit): string {
+  const a = (tilt * Math.PI) / 180
+  const at = (u: number, v: number): string => `${+(x + u * Math.cos(a) - v * Math.sin(a)).toFixed(2)} ${+(y + u * Math.sin(a) + v * Math.cos(a)).toFixed(2)}`
+  const p = (u: number, v: number): string => `${+(x + u * size).toFixed(2)} ${+(y + v * size).toFixed(2)}`
+  const left = -(x + 0.6) / Math.cos(a)
+  const right = (24.6 - x) / Math.cos(a)
+  const line = -1.6 * size
+  return `M${at(left, line - 1)}L${at(right, line - 1)}L${at(right, line + 1)}L${at(left, line + 1)}ZM${p(-5.4, -0.6)}C${p(-5.4, -4)} ${p(-3, -5)} ${p(0, -5)}C${p(3, -5)} ${p(5.4, -4)} ${p(5.4, -0.6)}C${p(5.4, 3.2)} ${p(3, 5.6)} ${p(0, 5.6)}C${p(-3, 5.6)} ${p(-5.4, 3.2)} ${p(-5.4, -0.6)}Z`
+}
+export const patchOn = (id: string): string => patchPath(fitOf(id))
+/** The patch alone, with nothing under it: beside a model whose maker has no logo. */
+export const PATCH = patchPath(FIT)
+/** the rim cut out of the logo round the patch, so it stands apart on any background, glass too */
+const RIM = 2.3
+
 /** The logo as an image for a CSS mask; undefined when there is none. */
-export function logoUrl(id: string): string | undefined {
-  return isLogo(id) ? `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'>${AI_LOGOS[id]}</svg>`)}")` : undefined
+export function logoUrl(id: string, patch = false): string | undefined {
+  if (!isLogo(id)) return undefined
+  if (!patch) return svgUrl(AI_LOGOS[id])
+  return svgUrl(`<mask id='m' maskUnits='userSpaceOnUse' x='0' y='0' width='24' height='24'><path fill='#fff' d='M0 0H24V24H0Z'/><path stroke='#000' stroke-width='${RIM}' d='${patchOn(id)}'/></mask><g mask='url(#m)'>${AI_LOGOS[id]}</g>`)
 }
 
 interface Shapes {
@@ -243,10 +300,42 @@ function draw(id: string, px: number): HTMLCanvasElement {
 const drawn = new Map<string, HTMLCanvasElement>()
 const films = new Map<string, Promise<string>>()
 
-/** The film of a logo in a colour, as an address for `background-image`. Made once; `size` is the logo's, in CSS pixels. */
-export function film(id: string, color: string, size: number): Promise<string> {
+/** How far each frame is from the logo (0) to the bolt (1), as draw() made it: the patch goes along. */
+function turned(i: number): number {
+  if (i < FILM.bolt) return ease(i / FILM.bolt)
+  if (i < FILM.spark || i >= FILM.knock) return 1
+  const t = (i - FILM.spark) / (FILM.knock - FILM.spark - 1)
+  return ease(Math.round((1 - Math.min(1, t * 1.25)) * FILM.bolt) / FILM.bolt)
+}
+/** The patch on every frame, sliding from where the logo wears it to the bolt and back. */
+function dress(g: CanvasRenderingContext2D, id: string, px: number, color: string): void {
+  const from = fitOf(id)
+  const unit = px / (1 + ROOM * 2) / 24
+  for (let i = 0; i < FILM.frames; i++) {
+    const k = turned(i)
+    const path = new Path2D(patchPath(from.map((v, n) => v + (ON_BOLT[n] - v) * k) as Fit))
+    g.save()
+    g.beginPath()
+    g.rect(i * px, 0, px, px)
+    g.clip()
+    g.translate(i * px + unit * 24 * ROOM, unit * 24 * ROOM)
+    g.scale(unit, unit)
+    g.globalCompositeOperation = 'destination-out'
+    g.lineWidth = RIM
+    g.stroke(path)
+    g.fill(path)
+    g.globalCompositeOperation = 'source-over'
+    g.fillStyle = color
+    g.fill(path)
+    g.restore()
+  }
+}
+
+/** The film of a logo in a colour, as an address for `background-image`. Made once; `size` is the logo's, in CSS pixels; `patch` the
+ *  colour of the eye patch, when it wears one. */
+export function film(id: string, color: string, size: number, patch = ''): Promise<string> {
   const px = Math.round(size * (1 + ROOM * 2) * Math.min(3, Math.max(1, window.devicePixelRatio || 1)))
-  const key = `${id}|${color}|${px}`
+  const key = `${id}|${color}|${px}|${patch}`
   let f = films.get(key)
   if (!f) {
     f = new Promise((done) => {
@@ -258,6 +347,7 @@ export function film(id: string, color: string, size: number): Promise<string> {
       g.globalCompositeOperation = 'source-in'
       g.fillStyle = color
       g.fillRect(0, 0, c.width, c.height)
+      if (patch) dress(g, id, px, patch)
       c.toBlob((b) => {
         if (!b) return done('none')
         const url = URL.createObjectURL(b)

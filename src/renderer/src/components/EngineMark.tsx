@@ -1,9 +1,10 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import type { EngineKind, Profile } from '@shared/types'
-import { logoFor, makerLogo, whoHint } from '@shared/ai-logo'
+import { logoFor, makerLogo, wearsPatch, whoHint } from '@shared/ai-logo'
+import { isUncensored } from '@shared/uncensored'
 import { useThemeVersion } from './theme-watch'
 import { clockNow } from './phase'
-import { film, logoUrl } from './mark-film'
+import { film, logoUrl, patchOn } from './mark-film'
 import './engine-mark.css'
 
 export type MarkState = '' | 'running' | 'waiting' | 'error' | 'done'
@@ -27,22 +28,38 @@ function join(el: HTMLElement, loop: number): void {
   for (const a of el.getAnimations()) if (a.effect?.getComputedTiming().iterations === Infinity) a.startTime = now - (now % loop)
 }
 
+/** The eye patch of an uncensored model, where its logo wears it; the film of a mark at work has its own (mark-film.ts). */
+const Patch = ({ on }: { on: string }) => (
+  <svg className="em-patch" viewBox="0 0 24 24" aria-hidden>
+    <path d={patchOn(on)} />
+  </svg>
+)
+/** With the patch on, the mark is drawn a little larger, in the same place: less of the logo shows, so what does has to be bigger. */
+const dressed = (size: number, patch: boolean): CSSProperties => (patch ? ({ '--ls': `${Math.round(size * 1.2)}px`, '--lm': `${(size - Math.round(size * 1.2)) / 2}px` } as CSSProperties) : ({ '--ls': `${size}px` } as CSSProperties))
+
 /** The still logo of whoever answers: the model's maker, else the provider or engine, else a dot. Legacy draws the account's square from the same element. */
 export function AiLogo({ engine, profile, model, size = 13, title, tint }: { engine: EngineKind; profile?: Profile; model?: string; size?: number; title?: string; /** in the account's colour, where the account is what is shown */ tint?: boolean }) {
-  const logo = logoUrl(logoFor(engine, profile, model))
+  // an account shows itself, not the first model it lists
+  const patch = isUncensored(model)
+  const id = logoFor(engine, profile, model)
+  const logo = logoUrl(id, patch)
   return (
-    <span className="dot ai-logo" title={title} style={{ '--ls': `${size}px`, background: profile?.color, ...(tint ? { '--lc': profile?.color } : {}) } as CSSProperties}>
+    <span className="dot ai-logo" title={title ?? (patch ? 'uncensored' : undefined)} style={{ ...dressed(size, patch), background: profile?.color, ...(tint ? { '--lc': profile?.color } : {}) } as CSSProperties}>
       <i className={logo ? 'em-logo' : 'em-none'} style={logo ? { maskImage: logo } : undefined} aria-hidden />
+      {patch && <Patch on={id} />}
     </span>
   )
 }
 
 /** The maker of one model in a list of models from many makers; nothing when its name does not say. */
 export function MakerLogo({ model, size = 12 }: { model: string; size?: number }) {
-  const logo = logoUrl(makerLogo(model) || '')
+  const patch = isUncensored(model)
+  const id = makerLogo(model) || ''
+  const logo = logoUrl(id, patch)
   return logo ? (
-    <span className="maker-logo" style={{ '--ls': `${size}px` } as CSSProperties} aria-hidden>
+    <span className="maker-logo" title={patch ? 'uncensored' : undefined} style={dressed(size, patch)} aria-hidden={!patch}>
       <i className="em-logo" style={{ maskImage: logo }} />
+      {patch && <Patch on={id} />}
     </span>
   ) : null
 }
@@ -55,7 +72,9 @@ export function MakerLogo({ model, size = 12 }: { model: string; size?: number }
  */
 export function EngineMark({ engine, profile, model, state = '', size = 13, className = '' }: { engine: EngineKind; profile?: Profile; model?: string; state?: MarkState; size?: number; className?: string }) {
   const id = logoFor(engine, profile, model)
-  const logo = logoUrl(id)
+  const patch = wearsPatch(profile, model)
+  const logo = logoUrl(id, patch)
+  const drawn = patch ? Math.round(size * 1.2) : size
   const theme = useThemeVersion()
   const strip = useRef<HTMLElement>(null)
   const before = useRef(state)
@@ -72,7 +91,8 @@ export function EngineMark({ engine, profile, model, state = '', size = 13, clas
     const el = strip.current
     if (!el || !play) return
     let live = true
-    void film(id, getComputedStyle(el.parentElement!).color, size).then((url) => {
+    const look = getComputedStyle(el.parentElement!)
+    void film(id, look.color, drawn, patch ? look.getPropertyValue('--patch').trim() : '').then((url) => {
       if (!live) return
       el.style.backgroundImage = url
       el.dataset.play = play
@@ -87,18 +107,20 @@ export function EngineMark({ engine, profile, model, state = '', size = 13, clas
     return () => {
       live = false
     }
-  }, [play, id, size, theme])
+  }, [play, id, drawn, patch, theme])
   return (
-    <span className={`dot engine-mark ${state} ${className}`} style={{ '--ls': `${size}px`, ...(state === 'waiting' ? {} : { background: profile?.color }) } as CSSProperties} title={whoHint(engine, profile, model)}>
+    <span className={`dot engine-mark ${state} ${className}`} style={{ ...dressed(size, patch), ...(state === 'waiting' ? {} : { background: profile?.color }) } as CSSProperties} title={whoHint(engine, profile, model)}>
       {play ? (
         <span className="em-window" aria-hidden>
           <i key={play} ref={strip} className="em-film" onAnimationEnd={(e) => (e.currentTarget.dataset.enter ? join(e.currentTarget, LOOP) : leaving && setLeaving(''))} />
           {/* until the film is there (made once per logo and colour) the logo stands in its place */}
           <i className={logo ? 'em-logo' : 'em-none'} style={logo ? { maskImage: logo } : undefined} />
+          {patch && <Patch on={id} />}
         </span>
       ) : (
         <i className={logo ? 'em-logo' : 'em-none'} style={logo ? { maskImage: logo } : undefined} aria-hidden />
       )}
+      {patch && !play && <Patch on={id} />}
     </span>
   )
 }
