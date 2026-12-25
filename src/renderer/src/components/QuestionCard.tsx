@@ -2,12 +2,13 @@
 // picture is a tile with it, one with something to read shows it beside or under the list. One click chooses; the magnifier (or V) opens an
 // option large without choosing it, where the others are a step away. The card never covers the conversation: it scrolls inside, and folds
 // to one line.
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ImageOff, ZoomIn } from 'lucide-react'
+import { ChevronDown, ChevronUp, Columns2, ImageOff, Moon, Sun, ZoomIn } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { tr } from '@shared/i18n'
 import type { AskOption, AskQuestion, PermissionRequest } from '@shared/types'
 import { exitMs } from '../usePresence'
 import { ImageViewer } from './ImageViewer'
+import { OptionStage } from './OptionStage'
 import { Markdown, useChatImage } from './Rich'
 import './question.css'
 
@@ -39,24 +40,47 @@ function ThumbAsk({ src }: { src: string }) {
   ) : null
 }
 
-/** One option large, the others a step to the left and right. */
+/** One option large, the others a step to the left and right; or some of them side by side. */
 function Large({ q, at, picked, onAt, onChoose, onClose }: { q: AskQuestion; at: number | undefined; picked: string[]; onAt: (k: number) => void; onChoose: (label: string) => void; onClose: () => void }) {
   // what was shown stays while it fades out
   const last = useRef(0)
   if (at !== undefined) last.current = at
   const k = last.current
-  const o = q.options[k]
-  const pic = useChatImage(o.image)
   const list = q.options.map((x, i) => (seen(x) ? i : -1)).filter((i) => i >= 0)
-  const step = (by: number): void => onAt(list[(list.indexOf(k) + by + list.length) % list.length])
-  const choose = (): void => {
-    if (!picked.includes(o.label)) onChoose(o.label)
+  /** the options side by side, in their order; undefined: one at a time */
+  const [side, setSide] = useState<number[]>()
+  const [real, setReal] = useState(false)
+  const [light, setLight] = useState(false)
+  const next = (from: number, by: number): number => list[(list.indexOf(from) + by + list.length) % list.length]
+  const shown = side ?? [k]
+  const choose = (n: number): void => {
+    if (!picked.includes(q.options[n].label)) onChoose(q.options[n].label)
     onClose()
   }
+  const toggle = (n: number): void => {
+    if (!side) return onAt(n)
+    const now = side.includes(n) ? side.filter((x) => x !== n) : [...side, n].sort((a, b) => a - b)
+    if (now.length) setSide(now)
+  }
+  const compare = (): void => (side ? (onAt(side[0]), setSide(undefined)) : setSide([k, next(k, 1)].sort((a, b) => a - b)))
   useEffect(() => {
     if (at === undefined) return
     const onKey = (e: KeyboardEvent): void => {
-      const act = e.key === 'ArrowLeft' ? () => step(-1) : e.key === 'ArrowRight' ? () => step(1) : e.key === 'Enter' ? choose : e.key.toLowerCase() === 'v' && !e.ctrlKey && !e.metaKey ? onClose : undefined
+      if (e.ctrlKey || e.metaKey || e.altKey) return
+      // a button with the focus is pressed by its own Enter
+      const own = (document.activeElement as HTMLElement | null)?.closest('.lightbox button')
+      const key = e.key.toLowerCase()
+      const n = Number(e.key)
+      const act =
+        e.key === 'ArrowLeft' && !side ? () => onAt(next(k, -1))
+        : e.key === 'ArrowRight' && !side ? () => onAt(next(k, 1))
+        : e.key === 'Enter' && !own && !side ? () => choose(k)
+        : key === 'c' && list.length > 1 ? compare
+        : key === 'r' ? () => setReal(!real)
+        : key === 'b' ? () => setLight(!light)
+        : key === 'v' ? onClose
+        : n >= 1 && list.includes(n - 1) ? () => toggle(n - 1)
+        : undefined
       if (!act) return
       e.preventDefault()
       e.stopPropagation()
@@ -65,32 +89,48 @@ function Large({ q, at, picked, onAt, onChoose, onClose }: { q: AskQuestion; at:
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
   })
+  const pics = shown.some((n) => q.options[n].image)
   return (
     <ImageViewer
       open={at !== undefined}
-      src={pic.url || ''}
-      name={o.label}
+      src=""
+      name={shown.map((n) => q.options[n].label).join(' · ')}
       onClose={onClose}
-      body={o.image && !pic.failed ? undefined : (
-        <div className="question-read" onClick={(e) => e.stopPropagation()}>
-          <Preview text={o.preview || o.description || o.label} />
-        </div>
-      )}
+      body={
+        <OptionStage
+          options={shown.map((n) => q.options[n])}
+          real={real}
+          light={light}
+          read={(o) => <Preview text={o.preview || o.description || o.label} />}
+          caption={side && ((o) => (
+            <>
+              <span className="ellipsis">{o.label}</span>
+              <button type="button" className="lightbox-btn question-choose" title={tr("Alege varianta asta")} onClick={() => choose(q.options.indexOf(o))}>{tr("Alege")}</button>
+            </>
+          ))}
+        />
+      }
+      extra={pics ? (
+        <>
+          <button type="button" className="lightbox-btn" aria-pressed={real} title={tr("Mărimea reală, un pixel al imaginii pe un pixel al ecranului (R)")} onClick={() => setReal(!real)}>100%</button>
+          <button type="button" className="lightbox-btn" aria-pressed={light} aria-label={tr("Fundal deschis sau închis (B)")} title={tr("Fundal deschis sau închis (B)")} onClick={() => setLight(!light)}>
+            {light ? <Moon size={16} /> : <Sun size={16} />}
+          </button>
+        </>
+      ) : undefined}
       foot={
         <>
           {list.length > 1 && (
-            <button className="lightbox-btn" onClick={() => step(-1)} title={tr("Varianta anterioară")} aria-label={tr("Varianta anterioară")}>
-              <ChevronLeft size={18} />
-            </button>
+            <div className="stage-chips" role="group" aria-label={q.question}>
+              {list.map((n) => (
+                <button key={n} type="button" className="lightbox-btn" aria-pressed={shown.includes(n)} title={`${q.options[n].label} (${n + 1})`} onClick={() => toggle(n)}>{n + 1}</button>
+              ))}
+              <button type="button" className="lightbox-btn" aria-pressed={Boolean(side)} title={tr("Pune variantele una lângă alta; cifrele le adaugă și le scot (C)")} onClick={compare}>
+                <Columns2 size={16} /> <span>{tr("Compară")}</span>
+              </button>
+            </div>
           )}
-          <button className="lightbox-btn question-choose" title={o.label} onClick={choose}>
-            {tr("Alege varianta asta")}
-          </button>
-          {list.length > 1 && (
-            <button className="lightbox-btn" onClick={() => step(1)} title={tr("Varianta următoare")} aria-label={tr("Varianta următoare")}>
-              <ChevronRight size={18} />
-            </button>
-          )}
+          {!side && <button type="button" className="lightbox-btn question-choose" title={`${q.options[k].label} (Enter)`} onClick={() => choose(k)}>{tr("Alege varianta asta")}</button>}
         </>
       }
     />

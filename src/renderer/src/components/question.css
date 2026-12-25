@@ -283,11 +283,113 @@ html .lightbox .lightbox-foot {
 .lightbox-foot .question-choose:hover {
   background: #e2e2e2;
 }
-.lightbox[data-foot] img {
-  max-height: calc(100vh - 190px);
+.lightbox-btn[aria-pressed='true'] {
+  border-color: #fff;
+  background: rgba(255, 255, 255, 0.2);
 }
-html.remote .lightbox[data-foot] img {
-  max-height: calc(var(--fill-h, 100dvh) - 190px);
+.lightbox[data-foot] {
+  padding: 64px 24px 92px;
+}
+.stage {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+  height: 100%;
+  cursor: default;
+}
+.stage-one {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.stage-pane {
+  position: relative;
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 10px;
+  color: #fff;
+  cursor: grab;
+}
+.stage-pane:active {
+  cursor: grabbing;
+}
+/* the ground the picture is judged on, whatever the theme */
+.stage:is([data-light], :not([data-n='1'])) .stage-pane {
+  background: #101012;
+}
+.stage[data-light] .stage-pane {
+  background: #f4f4f2;
+}
+html .lightbox .stage-pane img {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 0;
+  cursor: inherit;
+  animation: none;
+}
+/* at rest the pane's own height limits it; a grid row does not by itself */
+.stage-pane > img {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+}
+.stage[data-real] .stage-pane > img {
+  inset: auto;
+  position: static;
+}
+.stage-under {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 4px 0;
+  color: #fff;
+  font-size: 14px;
+}
+.stage-under .lightbox-btn {
+  flex: none;
+  height: 36px;
+  border: 0;
+  border-radius: 8px;
+  font: 500 13.5px var(--label);
+  cursor: pointer;
+}
+.stage-under .question-choose {
+  padding: 0 14px;
+  background: #fff;
+  color: #141414;
+}
+.stage-chips {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+}
+.lightbox-foot .lightbox-btn {
+  gap: 7px;
+}
+@media (max-width: 640px) {
+  .lightbox[data-foot] {
+    padding: 68px 10px 142px;
+  }
+  .lightbox-foot {
+    flex-wrap: wrap;
+  }
+  /* one under the other: side by side they would be stamps */
+  .stage {
+    grid-template-rows: repeat(var(--n), minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .stage-chips span {
+    display: none;
+  }
+}
+html.remote .lightbox[data-foot] {
+  padding: calc(72px + env(safe-area-inset-top)) 10px calc(142px + env(safe-area-inset-bottom));
 }
 html.remote .lightbox-foot {
   padding-bottom: calc(16px + env(safe-area-inset-bottom));
