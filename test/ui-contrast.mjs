@@ -13,7 +13,7 @@ import { measurePhone } from './remote-ui-measure.mjs'
 const out = path.resolve(process.env.SHOTS || 'shots-remote')
 fs.mkdirSync(path.join(out, 'desktop'), { recursive: true })
 const label = process.env.LABEL || 'run'
-const THEMES = (process.env.THEMES || 'volt,glass,frost').split(',')
+const THEMES = (process.env.THEMES || 'volt,volt-light,volt-oled,glass,frost,legacy').split(',')
 const data = fs.mkdtempSync(path.join(os.tmpdir(), 'jolty-contrast-'))
 const items = [
   { kind: 'user', id: 'u1', text: 'Make the bridge deck longer' },
@@ -38,7 +38,8 @@ delete env.ELECTRON_RUN_AS_NODE
 const app = await electron.launch({ args: [path.resolve('out/main/index.js'), '--user-data-dir=' + path.join(data, 'electron'), '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding'], env, timeout: 60000 })
 const report = []
 try {
-  const win = await app.firstWindow()
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setPosition(-6000, 100)) // off every screen
+    const win = await app.firstWindow()
   win.setDefaultTimeout(30000)
   await win.waitForSelector('.brand-name', { timeout: 60000 })
   // the build stamp of a run from source is not in the app people have

@@ -255,11 +255,11 @@ html.remote .pair-code {
   font-size: 22px;
   letter-spacing: 0.22em;
   text-align: center;
-  text-transform: uppercase;
+  text-transform: var(--label-case, uppercase);
 }
 html.remote .pair-code::placeholder {
   font-size: 15px;
-  letter-spacing: 0.04em;
+  letter-spacing: var(--label-track, 0.04em);
   text-transform: none;
 }
 html.remote .pair-go {
@@ -300,8 +300,8 @@ html.remote .sheet-title {
   padding: 16px 18px 10px;
   font-family: var(--label);
   font-size: 12px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  letter-spacing: var(--label-track, 0.14em);
+  text-transform: var(--label-case, uppercase);
   color: var(--grey);
 }
 html.remote .sheet-list {
@@ -586,7 +586,7 @@ html.remote .link-pill i {
     display: none;
   }
   /* Volt's message box stands under the conversation, not over it: the empty room around the messages gives way before Send does */
-  html.remote.kb[data-theme='volt'] .main > .messages {
+  html.remote.kb[data-kind='solid'] .main > .messages {
     padding-block: 10px 8px;
   }
   /* and little is left above it (a small phone, or one on its side): the bars at the top make room, so the whole message box stays in
@@ -601,12 +601,12 @@ html.remote .link-pill i {
   html.remote.kb-short #root .main > .chat-header {
     display: none;
   }
-  html.remote.kb-short:is([data-theme='volt'], [data-theme='glass'], [data-theme='frost']) .main > .messages {
+  html.remote.kb-short[data-theme] .main > .messages {
     padding-top: 10px;
     -webkit-mask-image: none;
     mask-image: none;
   }
-  html.remote.kb-short[data-theme='volt'] .main > .messages {
+  html.remote.kb-short[data-kind='solid'] .main > .messages {
     padding-block: 4px 0;
   }
 

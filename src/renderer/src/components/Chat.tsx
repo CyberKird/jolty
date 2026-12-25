@@ -1,6 +1,6 @@
 import { ArrowRight, ArrowUp, ClipboardList, FolderOpen, FolderSync, GitFork, Globe, MessageSquareDashed, Monitor, RotateCcw, Paperclip, PanelRightClose, PanelRightOpen, Power, Sparkles, Square, X, ArrowRightLeft, ScanSearch } from 'lucide-react'
 import { Spin } from './Spin'
-import { Fragment, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, lazy, Suspense, type CSSProperties } from 'react'
 import type { ReactNode, RefObject } from 'react'
 import { assess, recommend } from '@shared/complexity'
 import { secretHint } from '@shared/secrets'
@@ -43,7 +43,7 @@ import { SelectionPopup } from './SelectionPopup'
 import { CompactStrip, TaskStrip, UpdateStrip, VerificationStrip } from './Tasks'
 import { LimitStrip } from './LimitStrip'
 import { getLang, tr } from '@shared/i18n'
-import { Liquid } from './Liquid'
+import { useLegacy } from './theme-watch'
 import { VoiceButton } from './VoiceButton'
 import { LiveWords, useLiveText } from '../live-text'
 import { AwaitingStatus, useAwaiting, WorkStatus } from './WorkStatus'
@@ -55,6 +55,7 @@ import { isPlanTool } from '@shared/plan-marks'
 import { cardLive, stepRuns } from '@shared/steps'
 import { usePttSetting } from '../dictation'
 import './composer-status.css'
+import { AiLogo } from './EngineMark'
 import { Trans } from './Trans'
 import { OwnKeyStrip } from './Welcome'
 import { usePresence, useSettled } from '../usePresence'
@@ -116,7 +117,10 @@ async function toAttachment(file: File): Promise<Attachment | undefined> {
   return { id: crypto.randomUUID(), name: `${base}.${mime === 'image/png' ? 'png' : 'jpg'}`, mime, data }
 }
 
-export function ProfileDot({ profile, size = 7 }: { profile?: Profile; size?: number }) {
+/** An account: the logo of the AI behind it in the account's colour (Legacy: a square in that colour). */
+export function ProfileDot({ profile, size = 7, model }: { profile?: Profile; size?: number; /** the model in use, when it is known: its maker's logo */ model?: string }) {
+  const legacy = useLegacy()
+  if (profile && !legacy) return <AiLogo engine={profile.engine} profile={profile} model={model} size={Math.max(12, size + 5)} tint />
   return <span className="dot" style={{ width: size, height: size, background: profile?.color || 'var(--grey-2)' }} />
 }
 
@@ -783,6 +787,9 @@ function useTight(below: number): RefObject<HTMLDivElement | null> {
   return ref
 }
 
+/** The sphere with liquid in it: Legacy only, and loaded only there. */
+const Liquid = lazy(() => import('./Liquid').then((m) => ({ default: m.Liquid })))
+
 /** How full the context is, with one click to compact it, like the Claude app's context indicator. */
 function ContextMeter({ session, running }: { session: SessionMeta; running: boolean }) {
   const sessionId = session.id
@@ -791,6 +798,7 @@ function ContextMeter({ session, running }: { session: SessionMeta; running: boo
   const ctx = now ?? session.ctx
   const cold = useResumeCost(session)
   const toast = useStore((s) => s.toast)
+  const legacy = useLegacy()
   if (!ctx?.used) return null
   const pct = ctx.window ? Math.min(100, (ctx.used / ctx.window) * 100) : undefined
   const k = (n: number): string => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : `${Math.round(n / 1000)}k`)
@@ -808,7 +816,13 @@ function ContextMeter({ session, running }: { session: SessionMeta; running: boo
         void api.sessions.compact(sessionId).then(() => toast(tr("Compactez conversația…"))).catch((e) => toast(errMsg(e), true))
       }}
     >
-      <Liquid pct={pct ?? 0} size={21} high={pct !== undefined && pct >= 80} calm={!running} />
+      {legacy ? (
+        <Suspense fallback={<span style={{ width: 21, height: 21 }} />}>
+          <Liquid pct={pct ?? 0} size={21} high={pct !== undefined && pct >= 80} calm={!running} />
+        </Suspense>
+      ) : (
+        <span className="context-ring" style={{ '--p': pct ?? 0 } as CSSProperties} aria-hidden />
+      )}
       {pct !== undefined ? `${Math.round(pct)}%` : k(ctx.used)}
     </button>
   )

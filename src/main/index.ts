@@ -1,4 +1,5 @@
 // a restore downloaded in the last run goes in place before anything reads the data folder
+import { themeOf } from '../shared/themes'
 import './backup/at-start'
 // first: every module after this one builds its texts in the chosen language
 import './lang'
@@ -187,7 +188,7 @@ function glassSupport(): Promise<'ok' | 'os' | 'effects-off'> {
 }
 
 /** the colour of the rows Windows leaves open under a maximized window when the taskbar hides itself (edge-strip.ts) */
-let edgeColour: string | undefined = '#020204'
+let edgeColour: string | undefined = themeOf(undefined).frame.page
 let closeEdgeNow: (() => void) | undefined
 
 /** The caption buttons stop above the bar's bottom line (36 px with it), or the line would end where they begin. */
@@ -199,16 +200,15 @@ async function applyWindowGlass(): Promise<void> {
   const s = store.loadSettings()
   const supported = (await glassSupport()) === 'ok'
   if (!win || win.isDestroyed()) return
-  const frost = s.theme === 'frost'
-  const clear = (s.theme === 'glass' || frost) && supported && (s.glassClear || 0) > 0
+  const { frame, kind } = themeOf(s.theme)
+  const clear = kind === 'glass' && supported && (s.glassClear || 0) > 0
   win.setBackgroundMaterial(clear ? 'acrylic' : 'none')
-  win.setBackgroundColor(clear ? '#00000000' : frost ? '#e6e9f1' : '#020204')
-  edgeColour = clear ? undefined : frost ? '#e6e9f1' : '#020204'
+  win.setBackgroundColor(clear ? '#00000000' : frame.page)
+  edgeColour = clear ? undefined : frame.page
   closeEdgeNow?.()
-  // a glass theme draws its own bar: the caption buttons sit on it without a block of their own
-  const glass = s.theme === 'glass' || frost
+  // a glass theme draws its own bar: the caption buttons sit on it without a block of their own (its bar colour is clear)
   // the bar is 36 CSS px: at a page zoom the caption buttons follow it, so they never stand taller or shorter than the bar
-  win.setTitleBarOverlay({ color: glass ? '#00000000' : '#060709', symbolColor: frost ? '#1c1e2c' : glass ? '#e6e4f5' : '#a3a3a3', height: captionHeight() })
+  win.setTitleBarOverlay({ color: frame.bar, symbolColor: frame.ink, height: captionHeight() })
 }
 
 /** interface size (ui-scale.ts): the page zoom from the setting or the window's screen, applied only when it changes */
@@ -232,6 +232,7 @@ function changeScale(dir: 1 | -1 | 0): void {
 }
 
 function createWindow(): void {
+  const { frame } = themeOf(store.loadSettings().theme)
   win = new BrowserWindow({
     width: 1320,
     height: 860,
@@ -239,13 +240,13 @@ function createWindow(): void {
     minHeight: 600,
     title: 'Jolty',
     icon,
-    backgroundColor: '#020204',
+    backgroundColor: frame.page,
     // no menu bar at all (not one that Alt brings up): holding Alt in the message box is push-to-talk
     autoHideMenuBar: false,
     show: false,
     // our own dark title bar with the native Windows caption buttons on top of it
     titleBarStyle: 'hidden',
-    titleBarOverlay: { color: '#060709', symbolColor: '#a3a3a3', height: 35 },
+    titleBarOverlay: { color: frame.bar, symbolColor: frame.ink, height: 35 },
     webPreferences: {
       preload: path.join(__dirname, '../preload/index.js'),
       contextIsolation: true,
@@ -276,7 +277,7 @@ function createWindow(): void {
     // back at the PC: the list shows what finished, so the phones may tell about these chats again
     remote.push.cameBack()
     const s = store.loadSettings()
-    if ((s.glassClear || 0) > 0 && (s.theme === 'glass' || s.theme === 'frost')) void applyWindowGlass()
+    if ((s.glassClear || 0) > 0 && themeOf(s.theme).kind === 'glass') void applyWindowGlass()
   })
   win.webContents.on('did-finish-load', applyZoom)
   // a window dragged to another screen takes that screen's size (auto only changes anything there)

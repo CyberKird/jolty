@@ -25,7 +25,13 @@ const env = { ...process.env, JOLTY_TEST: '1', JOLTY_DATA_DIR: data }
 delete env.ELECTRON_RUN_AS_NODE
 const launch = () => electron.launch({ args: [path.resolve('out/main/index.js'), '--user-data-dir=' + path.join(data, 'electron')], env, timeout: 60000 })
 const theme = (win) => win.evaluate(() => document.documentElement.dataset.theme)
+const pick = async (win, name) => {
+  await win.locator('.theme-sel').click()
+  await win.locator('.sel-pop [role=option]', { has: win.getByText(name, { exact: true }) }).click()
+}
 const open = async (app) => {
+  // off every screen: nothing opens over what the user is doing
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setPosition(-6000, 100))
   const win = await app.firstWindow()
   win.setDefaultTimeout(30000)
   await win.setViewportSize({ width: 1400, height: 900 })
@@ -45,9 +51,24 @@ try {
   assert.notEqual(bubble, '0px', 'glass rounds the message bubble')
 
   await win.getByText('Settings', { exact: true }).first().click()
-  await win.waitForSelector('.theme-opt')
+  await win.waitForSelector('.theme-sel')
   await win.screenshot({ path: path.join(shots, 'glass-settings.png') })
-  assert.equal(await win.locator('.theme-opt.on b').innerText(), 'Glass')
+  assert.equal(await win.locator('.theme-sel b').innerText(), 'Glass')
+
+  // the drop-down: the current theme has the focus, the arrows move, Esc closes it without a change, it stays inside the window
+  await win.locator('.theme-sel').click()
+  await win.waitForSelector('.sel-pop')
+  assert.equal(await win.locator('.sel-pop [aria-selected="true"] b').innerText(), 'Glass', 'the current theme is marked')
+  assert.equal(await win.evaluate(() => document.activeElement?.querySelector('b')?.textContent), 'Glass', 'and focused')
+  await win.keyboard.press('ArrowDown')
+  assert.equal(await win.evaluate(() => document.activeElement?.querySelector('b')?.textContent), 'Frost', 'the arrow goes to the next')
+  await new Promise((r) => setTimeout(r, 600))
+  const box = await win.locator('.sel-pop').evaluate((el) => { const r = el.getBoundingClientRect(); return [r.left >= 0, r.top >= 0, r.right <= innerWidth, r.bottom <= innerHeight] })
+  assert.deepEqual(box, [true, true, true, true], 'the whole list is inside the window')
+  await win.keyboard.press('Escape')
+  await win.waitForSelector('.sel-pop', { state: 'detached' })
+  assert.equal(await theme(win), 'glass', 'Esc changes nothing')
+  assert.ok(await win.evaluate(() => document.activeElement?.classList.contains('theme-sel')), 'Esc gives the focus back to the button')
 
   // the other pages in glass, for a look at contrast
   for (const page of ['Usage', 'Accounts and keys', 'Skills', 'System check']) {
@@ -56,10 +77,10 @@ try {
     await win.screenshot({ path: path.join(shots, `glass-${page.split(' ')[0].toLowerCase()}.png`) })
   }
   await win.getByText('Settings', { exact: true }).first().click()
-  await win.waitForSelector('.theme-opt')
+  await win.waitForSelector('.theme-sel')
 
   // the light theme
-  await win.getByRole('radio', { name: /^Frost/ }).click()
+  await pick(win, 'Frost')
   assert.equal(await theme(win), 'frost', 'the picker switches to Frost')
   await new Promise((r) => setTimeout(r, 500))
   await win.screenshot({ path: path.join(shots, 'frost-settings.png') })
@@ -68,13 +89,20 @@ try {
   await new Promise((r) => setTimeout(r, 400))
   await win.screenshot({ path: path.join(shots, 'frost-chat.png') })
   await win.getByText('Settings', { exact: true }).first().click()
-  await win.waitForSelector('.theme-opt')
-  await win.getByRole('radio', { name: /^Volt/ }).click()
+  await win.waitForSelector('.theme-sel')
+  await pick(win, 'Volt')
   assert.equal(await theme(win), 'volt', 'the picker switches at once')
-  const sharp = await win.locator('.card').first().evaluate((el) => getComputedStyle(el).borderRadius)
-  assert.equal(sharp, '0px', 'volt keeps its sharp corners')
+  const radius = () => win.locator('.card').first().evaluate((el) => getComputedStyle(el).borderRadius)
+  assert.equal(await radius(), '8px', 'volt has its small corners')
   await win.screenshot({ path: path.join(shots, 'volt-settings.png') })
-  await win.getByRole('radio', { name: /^Glass/ }).click()
+  for (const [name, id] of [['Volt Light', 'volt-light'], ['Volt OLED', 'volt-oled'], ['Legacy', 'legacy']]) {
+    await pick(win, name)
+    assert.equal(await theme(win), id, `the picker switches to ${name}`)
+    await new Promise((r) => setTimeout(r, 400))
+    await win.screenshot({ path: path.join(shots, `${id}-settings.png`) })
+  }
+  assert.equal(await radius(), '0px', 'legacy keeps its sharp corners')
+  await pick(win, 'Glass')
   await new Promise((r) => setTimeout(r, 600))
   await app.close()
 

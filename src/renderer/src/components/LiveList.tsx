@@ -7,6 +7,8 @@ import { copyItem, showMenu } from './ContextMenu'
 import { BranchButton, openMerge } from './MergePanel'
 import { Elapsed } from './Elapsed'
 import { awaitingText } from '@shared/lead-wake'
+import { EngineMark } from './EngineMark'
+import { whoHint } from '@shared/ai-logo'
 import './live-list.css'
 import { tr } from '@shared/i18n'
 import { useShallow } from 'zustand/shallow'
@@ -50,7 +52,7 @@ export function LiveList() {
             style={depth ? { paddingInlineStart: 26 } : undefined}
             role="button"
             tabIndex={0}
-            title={`${s.title}\n${s.cwd}${i < 9 ? `\nAlt+${i + 1}` : ''}${state === 'done' ? `\n${tr("Ascunde din Live")}: ${chip(['Mod', 'D']).join('+')}` : ''}`}
+            title={`${s.title}\n${whoHint(s.engine, profile, s.model)}\n${s.cwd}${i < 9 ? `\nAlt+${i + 1}` : ''}${state === 'done' ? `\n${tr("Ascunde din Live")}: ${chip(['Mod', 'D']).join('+')}` : ''}`}
             onClick={() => void openSession(s.id)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') {
@@ -70,7 +72,9 @@ export function LiveList() {
               ])
             }
           >
-            {state === 'waiting' ? <CircleAlert size={13} className="live-icon wait" /> : state === 'done' ? <Check size={13} className="live-icon done" /> : state === 'leading' ? <span className="awaiting-mark" aria-hidden="true" /> : <span className="dot running" />}
+            {state === 'waiting' && <CircleAlert size={13} className="live-icon wait mark-old" />}
+            {state === 'done' && <Check size={13} className="live-icon done mark-old" />}
+            {state === 'leading' ? <span className="awaiting-mark" aria-hidden="true" /> : <EngineMark engine={s.engine} profile={profile} model={s.model} state={state} className={state === 'running' ? '' : 'mark-new'} />}
             <span className="live-text">
               <span className="live-title">
                 <BranchButton s={s} />

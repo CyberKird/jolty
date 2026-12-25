@@ -12,7 +12,7 @@ import { openPhone } from './remote-ui-phone.mjs'
 
 const shots = path.resolve(process.env.SHOTS || 'shots-remote', 'matrix')
 fs.mkdirSync(shots, { recursive: true })
-const THEMES = (process.env.THEMES || 'volt,glass,frost').split(',')
+const THEMES = (process.env.THEMES || 'volt,volt-light,volt-oled,glass,frost,legacy').split(',')
 // small Android, common Android, iPhone, iPhone Pro Max, a short screen, two phones on their side
 // a folded phone's cover screen, small Android, Pixel/Galaxy (20:9), iPhone, Pixel XL, iPhone Pro Max, an unfolded foldable, a short
 // screen, two phones on their side, and a tablet both ways

@@ -46,7 +46,7 @@
   border: 1px solid var(--line-2);
   font-family: var(--label);
   font-size: 11px;
-  letter-spacing: 0.06em;
+  letter-spacing: var(--label-track, 0.06em);
   color: var(--grey);
 }
 .merge-chip.add {

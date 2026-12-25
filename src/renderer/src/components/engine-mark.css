@@ -1,0 +1,204 @@
+/* The logos of the AI a conversation or an account uses, and the mark that moves while it works (EngineMark.tsx, mark-film.ts).
+   Legacy keeps its coloured squares: there nothing inside the element is shown. */
+html[data-theme='legacy'] :is(.engine-mark, .ai-logo) > *,
+html[data-theme='legacy'] :is(.maker-logo, .mark-new) {
+  display: none;
+}
+html[data-ui='new'] .mark-old {
+  display: none;
+}
+html[data-ui='new'] :is(.engine-mark, .ai-logo),
+.maker-logo {
+  position: relative;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: var(--ls);
+  height: var(--ls);
+  border-radius: 0;
+  background: none !important;
+  box-shadow: none;
+  color: var(--lc, var(--grey-2));
+  animation: none;
+}
+.em-logo {
+  display: block;
+  width: var(--ls);
+  height: var(--ls);
+  border-radius: 0;
+  background: currentColor;
+  mask: center / contain no-repeat;
+}
+/* nobody to name: a neutral dot */
+.em-none {
+  display: block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+html[data-ui='new'] .engine-mark.running {
+  color: var(--volt-ink, var(--volt));
+}
+html[data-ui='new'] .engine-mark.waiting {
+  color: var(--warning);
+}
+html[data-ui='new'] .engine-mark.error {
+  color: var(--critical);
+}
+html[data-ui='new'] .engine-mark.done {
+  color: var(--white);
+}
+
+/* one frame of the film: the logo and the room round it (ROOM in mark-film.ts) */
+.em-window {
+  --fs: calc(var(--ls) * 1.62);
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--fs);
+  height: var(--fs);
+  margin: calc(var(--fs) / -2) 0 0 calc(var(--fs) / -2);
+  border-radius: 0;
+  overflow: hidden;
+  contain: strict;
+}
+.em-window > :is(.em-logo, .em-none) {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+}
+.em-film[data-play] ~ i {
+  display: none;
+}
+/* 98 frames side by side; a frame is shown by sliding it into the window. The distances are lengths, never percentages: a slide measured
+   in percent of its own box is one the page's main thread may have to play. One animation at a time on a strip, for the same reason: with
+   two on the transform (measured) the page restyled at every frame of the screen, with one the compositor plays it alone. Without motion each state is its own still frame. */
+.em-film {
+  --f: 0;
+  display: block;
+  width: calc(var(--fs) * 98);
+  height: var(--fs);
+  background: 0 0 / 100% 100% no-repeat;
+  transform: translateX(calc(var(--fs) * -1 * var(--f)));
+}
+.em-film:is([data-play='running'], [data-play='waiting']) {
+  --f: 30;
+}
+.em-film[data-play='error'] {
+  --f: 55;
+}
+.em-film[data-play='running'] {
+  will-change: transform;
+  animation: mark-work 7.2s infinite;
+}
+.em-film[data-play='running'][data-enter='turn'] {
+  animation: mark-turn 0.5s steps(31, jump-none) forwards;
+}
+.em-film[data-play='running'][data-enter='wait'] {
+  animation: mark-rest var(--wait) steps(1) forwards;
+}
+.em-film[data-play='waiting'] {
+  will-change: transform;
+  animation: mark-knock 1.6s infinite;
+}
+.em-film[data-play='spark'] {
+  animation: mark-spark 0.7s steps(30, jump-none) both;
+}
+.em-film[data-play='back'] {
+  animation: mark-turn 0.45s steps(31, jump-none) reverse both;
+}
+@keyframes mark-turn {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(calc(var(--fs) * -30));
+  }
+}
+@keyframes mark-rest {
+  from,
+  to {
+    transform: translateX(0);
+  }
+}
+@keyframes mark-spark {
+  from {
+    transform: translateX(calc(var(--fs) * -56));
+  }
+  to {
+    transform: translateX(calc(var(--fs) * -85));
+  }
+}
+/* four charges of 1.2 s (20 frames a second), back into the logo, 1.4 s as the logo, into the bolt again */
+@keyframes mark-work {
+  0%,
+  16.667%,
+  33.334%,
+  50.001% {
+    transform: translateX(calc(var(--fs) * -31));
+    animation-timing-function: steps(24, jump-none);
+  }
+  16.666%,
+  33.333%,
+  50%,
+  66.666% {
+    transform: translateX(calc(var(--fs) * -54));
+    animation-timing-function: steps(1);
+  }
+  66.667% {
+    transform: translateX(calc(var(--fs) * -30));
+    animation-timing-function: steps(31, jump-none);
+  }
+  73.611% {
+    transform: translateX(0);
+    animation-timing-function: steps(1);
+  }
+  93.056% {
+    transform: translateX(0);
+    animation-timing-function: steps(31, jump-none);
+  }
+  100% {
+    transform: translateX(calc(var(--fs) * -30));
+  }
+}
+/* two knocks, then it stands still and waits */
+@keyframes mark-knock {
+  0% {
+    transform: translateX(calc(var(--fs) * -86));
+    animation-timing-function: steps(12, jump-none);
+  }
+  30% {
+    transform: translateX(calc(var(--fs) * -97));
+    animation-timing-function: steps(1);
+  }
+  30.001%,
+  100% {
+    transform: translateX(calc(var(--fs) * -30));
+    animation-timing-function: steps(1);
+  }
+}
+/* nobody sees it: the window is hidden, or the Live panel is closed */
+html.doc-hidden .em-film,
+.live.closed .em-film {
+  animation-play-state: paused !important;
+}
+/* still: the bolt, the cut bolt or the logo, and nothing moves */
+html:is(.low-power, .reduce-motion) .em-film {
+  will-change: auto;
+  animation: none !important;
+}
+
+/* the ring of a chat that waits for its sessions stands in the same room; the lines under the title start where the title does */
+html[data-ui='new'] :is(.session-item .dot.awaiting, .live-item .awaiting-mark) {
+  width: 9px;
+  height: 9px;
+  margin-inline: 2px;
+  border-radius: 50%;
+}
+html[data-ui='new'] .session-item :is(.row-sub, .lead-own) {
+  padding-inline-start: 23px;
+}
+.maker-logo {
+  width: 16px;
+}

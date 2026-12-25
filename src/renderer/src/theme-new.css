@@ -1,0 +1,1060 @@
+/* The interface as it is now, for every theme but Legacy (html[data-ui='new'], set by theme.ts). It says how things are built: the type
+   scale, spacing, what is a box and what is not, what may carry the accent. What they are made of comes from the theme: Volt and its
+   variants set tokens (theme-volt.css), Glass and Frost lay their material over it (theme-glass.css, imported after this, so its panes win).
+   styles.css under it is the shared base and, alone, the Legacy look. The phone sheets come later still and win over all of it.
+
+   - The accent is a signal. It marks what runs now, where you are, and the one action a screen is for. Counts, icons, ticks, links at rest
+     and borders are neutral. --volt is the accent as a text or a line, --volt-fill as a fill, always with --on-volt on it.
+   - Type: --display only for page, dialog and first screen titles; everything that is read or pressed is --label in sentence case.
+     Weight and size make the order, never capitals or letter spacing.
+   - Surfaces instead of outlines: a box is a step of tone. A line only separates columns and table rows.
+   - Corners by size: --r-ctl controls and rows, --radius boxes, --r-pop what floats, --r-dialog dialogs. */
+html[data-ui='new'] {
+  --label-case: none;
+  --label-track: 0;
+  --label: 'Atkinson Hyperlegible Next Variable', 'Segoe UI', sans-serif;
+  --code: 'Atkinson Hyperlegible Mono Variable', ui-monospace, Consolas, monospace;
+  --display: 'Noto Serif Display ExtraCondensed', 'Atkinson Hyperlegible Next Variable', 'Segoe UI', sans-serif;
+  /* the main button, and a bar that fills up */
+  --primary: var(--volt-fill);
+  --primary-hover: var(--volt-fill-hover);
+  --bar: var(--volt-fill);
+  font-family: var(--label);
+}
+/* no Arabic in these faces, and its letters must stay joined */
+html[data-ui='new'][dir='rtl'] {
+  --label: 'Segoe UI', Tahoma, sans-serif;
+  --display: 'Segoe UI', Tahoma, sans-serif;
+}
+
+
+/* ------------------------------------------------------------------ type */
+html[data-ui='new'] .label {
+  font-size: 12.5px;
+}
+html[data-ui='new'] .titlebar .brand-name {
+  margin-top: -1px;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+html[data-ui='new'] .page-title {
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: 0;
+}
+html[data-ui='new'] .page-title b {
+  color: inherit;
+  font-weight: inherit;
+}
+html[data-ui='new'] .lead {
+  margin: 8px 0 28px;
+  font-size: 15px;
+  text-wrap: pretty;
+}
+html[data-ui='new'] .modal-title {
+  margin-bottom: 20px;
+  font-size: 27px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0;
+}
+html[data-ui='new'] .page {
+  padding-top: 36px;
+}
+/* figures, states and headings inside an answer are read, not displayed: the text face */
+html[data-ui='new'] :is(.stat .v, .use-metric b, .meter-head .pct, .permission-title, .md h1, .md h2, .md h3, .mascot-bubble) {
+  font-family: var(--label);
+}
+html[data-ui='new'] .btn,
+html[data-ui='new'] :is(input, select, textarea) {
+  letter-spacing: 0;
+}
+
+/* ------------------------------------------------------------------ controls */
+html[data-ui='new'] .btn {
+  height: 34px;
+  padding: 0 14px;
+  border-color: transparent;
+  border-radius: var(--r-ctl);
+  background: var(--s3);
+  font-size: 13.5px;
+  font-weight: 500;
+}
+html[data-ui='new'] .btn:hover {
+  border-color: transparent;
+  background: var(--s4);
+  color: var(--white);
+}
+html[data-ui='new'] .btn.small {
+  height: 30px;
+  padding: 0 11px;
+  font-size: 13px;
+}
+html[data-ui='new'] .btn.icon {
+  padding: 0;
+}
+html[data-ui='new'] .btn.ghost {
+  background: transparent;
+}
+html[data-ui='new'] .btn.ghost:hover {
+  background: var(--hover);
+}
+html[data-ui='new'] .btn.primary {
+  background: var(--primary);
+  color: var(--on-volt);
+  font-weight: 600;
+}
+html[data-ui='new'] .btn.primary:hover {
+  background: var(--primary-hover);
+  color: var(--on-volt);
+  box-shadow: none;
+}
+/* nothing to do yet: the volt waits until the button can act */
+html[data-ui='new'] .btn.primary:disabled {
+  opacity: 1;
+  background: var(--s3);
+  color: var(--grey-2);
+}
+html[data-ui='new'] .btn.on {
+  background: var(--white);
+  color: var(--black);
+}
+html[data-ui='new'] .btn.danger:hover {
+  background: rgba(208, 59, 59, 0.16);
+  color: var(--del-ink);
+}
+html[data-ui='new'] :is(.input, .select, .textarea) {
+  border-color: transparent;
+  border-radius: var(--r-ctl);
+  background-color: var(--s2);
+}
+html[data-ui='new'] :is(.input, .select, .textarea):hover {
+  background-color: var(--s3);
+}
+html[data-ui='new'] :is(.input, .textarea):focus {
+  border-color: var(--line-3);
+}
+/* a field that stands on a dialog or a menu is one step lighter than what it stands on */
+html[data-ui='new'] :is(.modal, .picker-pop) :is(.input, .select, .textarea) {
+  background-color: var(--s3);
+}
+html[data-ui='new'] .field > label {
+  font-size: 13px;
+  color: var(--white);
+}
+html[data-ui='new'] .segmented {
+  gap: 2px;
+  padding: 2px;
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: var(--s2);
+}
+html[data-ui='new'] .segmented button {
+  height: 28px;
+  border: 0;
+  border-radius: 4px;
+  font-size: 13px;
+}
+html[data-ui='new'] .segmented button:hover {
+  background: var(--hover);
+}
+html[data-ui='new'] .segmented button.on {
+  background: var(--s4);
+  color: var(--white);
+}
+html[data-ui='new'] .pill-select {
+  border-color: transparent;
+  border-radius: var(--r-ctl);
+  background: var(--s2);
+}
+html[data-ui='new'] input[type='checkbox'] {
+  border-radius: 4px;
+}
+html[data-ui='new'] .tag {
+  height: 22px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--s3);
+  font-size: 12.5px;
+}
+html[data-ui='new'] .tag.good {
+  background: rgba(12, 163, 12, 0.14);
+}
+html[data-ui='new'] .tag.warn {
+  background: rgba(250, 178, 25, 0.12);
+}
+html[data-ui='new'] .tag.bad {
+  background: rgba(208, 59, 59, 0.16);
+}
+html[data-ui='new'] .tag.volt {
+  background: rgba(var(--volt-rgb), 0.1);
+}
+html[data-ui='new'] :is(.kbd-chip, .mic-kbd, .live-kbd, .keys kbd, .question-option kbd, .picker-key, .ctx-item kbd) {
+  padding: 1px 5px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--s4);
+  font-family: var(--label);
+  font-size: 11.5px;
+  color: var(--grey);
+}
+
+/* ------------------------------------------------------------------ boxes: a step of grey, no outline */
+html[data-ui='new'] :is(.card, .panel, .start, .stat, .inbox-ask, .inbox-row, .pack-group) {
+  border-color: transparent;
+  border-radius: var(--radius);
+  background: var(--s1);
+}
+html[data-ui='new'] .card:hover {
+  border-color: transparent;
+}
+html[data-ui='new'] .card.signal {
+  background: var(--s2);
+}
+html[data-ui='new'] .grid {
+  gap: 10px;
+}
+html[data-ui='new'] .profile-card[data-drop] {
+  border-color: var(--volt);
+}
+html[data-ui='new'] .stat-strip {
+  gap: 10px;
+}
+html[data-ui='new'] .stat .v {
+  margin-top: 2px;
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+html[data-ui='new'] .stat .k {
+  font-size: 13px;
+}
+/* figures inside a card stand on the card itself: no box in a box */
+html[data-ui='new'] .card .stat {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+html[data-ui='new'] .use-metric b {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+html[data-ui='new'] .meter-head .pct {
+  font-size: 18px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+html[data-ui='new'] :is(.track, .fill, .meter-track, .meter-fill, .tasks-track) {
+  border-radius: 999px;
+}
+html[data-ui='new'] .table th {
+  padding-block: 6px;
+  border-bottom-color: var(--line);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+/* the mark of an account: a round dot in its colour */
+html[data-ui='new'] :is(.dot, .awaiting-mark) {
+  border-radius: 50%;
+}
+
+/* the icon beside a card's title is a picture of it, not a signal */
+html[data-ui='new'] .page svg[stroke='var(--volt)'] {
+  stroke: var(--grey);
+}
+
+/* ------------------------------------------------------------------ what floats */
+html[data-ui='new'] :is(.picker-pop, .picker-tip, .ctx, .mentions, .sel-popup, .tooltip, .find-bar) {
+  border-color: var(--line-2);
+  border-radius: var(--r-pop);
+  background: var(--pop);
+  box-shadow: var(--pop-shadow);
+}
+html[data-ui='new'] .find-bar {
+  backdrop-filter: none;
+}
+html[data-ui='new'] :is(.picker-tip b, .tooltip b) {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--white);
+}
+html[data-ui='new'] :is(.picker-opt, .ctx-item, .mention, .sel-popup button) {
+  border-radius: var(--r-ctl);
+}
+html[data-ui='new'] :is(.picker-opt:hover, .picker-opt:focus-visible, .mention.on, .ctx-item.on) {
+  background: var(--press);
+}
+html[data-ui='new'] .ctx-item:hover:not(:disabled):not([aria-disabled='true']) {
+  background: var(--press);
+}
+html[data-ui='new'] .ctx-item.on svg,
+html[data-ui='new'] .ctx-item:hover:not(:disabled):not([aria-disabled='true']) svg {
+  color: var(--white);
+}
+html[data-ui='new'] .mention svg {
+  color: var(--grey);
+}
+html[data-ui='new'] :is(.picker-group-head, .sel-group, .picker-foot-label, .mentions-hint) {
+  font-size: 12.5px;
+}
+/* the score beside a model's name: a figure, not a badge */
+html[data-ui='new'] .picker-score {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--grey-2);
+}
+html[data-ui='new'] .picker-score.hi {
+  color: var(--white);
+}
+html[data-ui='new'] :is(.picker-badge, .picker-tag) {
+  padding: 0 5px;
+  border-color: transparent;
+  border-radius: 4px;
+  background: var(--s4);
+  font-size: 11.5px;
+  color: var(--grey);
+}
+html[data-ui='new'] .picker-badge.privacy.keeps {
+  background: rgba(250, 178, 25, 0.12);
+  color: var(--warning);
+}
+html[data-ui='new'] .modal-back {
+  background: var(--scrim);
+}
+html[data-ui='new'] :is(.modal, .wn) {
+  border-color: var(--line);
+  border-radius: var(--r-dialog);
+  background: var(--pop);
+  box-shadow: var(--pop-shadow);
+}
+html[data-ui='new'] .modal :is(.segmented, .card, .panel, .stat) {
+  background: var(--s1);
+}
+html[data-ui='new'] .keys-group h3 {
+  font-size: 13px;
+  color: var(--grey);
+}
+html[data-ui='new'] :is(.toast, .toast.error) {
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-pop);
+  background: var(--s3);
+  box-shadow: var(--pop-shadow);
+}
+html[data-ui='new'] .toast.error {
+  border-color: rgba(208, 59, 59, 0.55);
+}
+html[data-ui='new'] .toast-stack {
+  gap: 8px;
+}
+html[data-ui='new'] .toast-action {
+  border: 0;
+  border-radius: 5px;
+  background: var(--s4);
+  font-size: 13px;
+}
+html[data-ui='new'] .power-bar {
+  border-radius: var(--r-pop);
+  box-shadow: var(--pop-shadow);
+}
+
+/* ------------------------------------------------------------------ tabs */
+html[data-ui='new'] .page-tab {
+  padding: 0 11px;
+  font-size: 13.5px;
+}
+html[data-ui='new'] .page-tabs {
+  margin-bottom: 20px;
+}
+html[data-ui='new'] .live-tab {
+  font-size: 13px;
+}
+html[data-ui='new'] :is(.page-tab-count, .live-tab-count) {
+  color: var(--grey-2);
+  font-variant-numeric: tabular-nums;
+}
+html[data-ui='new'] :is(.page-tab.on, .live-tab.on) svg {
+  color: var(--white);
+}
+html[data-ui='new'] :is(.page-tab-bar, .live-tab-bar) {
+  background: var(--bar);
+  border-radius: 2px;
+  box-shadow: none;
+}
+html[data-ui='new'] .lib-chip {
+  border-radius: var(--r-ctl);
+}
+
+/* ------------------------------------------------------------------ title bar and sidebar */
+html[data-ui='new'] .titlebar {
+  border-bottom: 0;
+}
+html[data-ui='new'] :is(.titlebar-btn, .chrome-toggle, .picker-btn, .live-close, .meter-refresh, .head-act, .live-x) {
+  border-radius: var(--r-ctl);
+}
+html[data-ui='new'] :is(.titlebar-btn, .meter-refresh, .head-act):hover {
+  background: var(--press);
+}
+html[data-ui='new'] .update-pill {
+  border: 0;
+  border-radius: 5px;
+  background: rgba(var(--volt-rgb), 0.12);
+  font-size: 12.5px;
+}
+html[data-ui='new'] .update-pill:hover {
+  background: var(--volt-fill);
+  color: var(--on-volt);
+}
+html[data-ui='new'] .update-pill.quiet {
+  background: transparent;
+}
+/* starting a conversation is always one click away, so it need not shout: a raised row, the plus in volt */
+html[data-ui='new'] .btn.new-chat {
+  justify-content: flex-start;
+  gap: 11px;
+  margin: 8px;
+  padding: 0 12px;
+  background: var(--s3);
+  color: var(--white);
+  font-size: 14px;
+  font-weight: 500;
+}
+html[data-ui='new'] .btn.new-chat:hover {
+  background: var(--s4);
+  color: var(--white);
+}
+html[data-ui='new'] .btn.new-chat svg {
+  color: var(--volt);
+}
+html[data-ui='new'] .nav {
+  padding-top: 0;
+}
+html[data-ui='new'] :is(.nav-item, .nav-glow, .session-item, .live-item, .meter-row, .session-more, .archived-head, .account-chip, .bug-btn) {
+  border-radius: var(--r-ctl);
+}
+html[data-ui='new'] .nav-glow {
+  background: var(--press);
+}
+html[data-ui='new'] :is(.nav-item, .session-item, .live-item, .meter-row, .account-chip, .bug-btn, .session-more, .live-next):hover {
+  background: var(--hover);
+}
+html[data-ui='new'] .nav-item.active:hover {
+  background: transparent;
+}
+html[data-ui='new'] .nav-item.active svg {
+  transform: none;
+}
+html[data-ui='new'] .nav-item .count {
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+html[data-ui='new'] .nav-item .count:is(.nav-alert, .inbox-count) {
+  padding: 0 6px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--s4);
+  color: var(--white);
+}
+html[data-ui='new'] .side-head {
+  padding: 14px 14px 6px 20px;
+}
+html[data-ui='new'] .search {
+  margin: 0 8px 10px;
+}
+html[data-ui='new'] .search input {
+  border-color: transparent;
+  border-radius: var(--r-ctl);
+  background: var(--s2);
+}
+html[data-ui='new'] .search input:focus {
+  border-color: var(--line-3);
+}
+html[data-ui='new'] :is(.session-group-title, .archived-head) {
+  font-size: 12.5px;
+}
+html[data-ui='new'] :is(.session-item.active, .live-item.active) {
+  background: var(--press);
+}
+html[data-ui='new'] :is(.session-item .when, .session-item .row-sub, .live-time, .live-sub) {
+  font-size: 12px;
+}
+html[data-ui='new'] .session-item .pin-mark {
+  color: var(--grey-2);
+}
+html[data-ui='new'] .session-item .pin-mark {
+  margin-inline-end: 4px;
+}
+html[data-ui='new'] .session-item .row-act:hover {
+  color: var(--white);
+}
+/* the mark at the row's start says it waits or is done; no bar on its edge */
+html[data-ui='new'] .live-item:is(.waiting, .done) {
+  box-shadow: none;
+}
+html[data-ui='new'] .live-item:focus-visible {
+  box-shadow: inset 0 0 0 1px var(--volt);
+}
+html[data-ui='new'] :is(.meter-limit, .meter-24h) {
+  font-size: 12px;
+}
+html[data-ui='new'] .account-row {
+  padding: 4px;
+}
+html[data-ui='new'] .account-chip {
+  padding: 8px 10px;
+  font-size: 14px;
+}
+html[data-ui='new'] .account-avatar:not(.off) {
+  background: var(--s4);
+  color: var(--white);
+}
+
+/* on a light page the wordmark is printed in ink, as the brand has it */
+html[data-ui='new'][data-scheme='light'] .titlebar-wordmark {
+  filter: brightness(0);
+}
+/* the accent as a word, where a theme has a deeper shade for that */
+html[data-ui='new'] .volt,
+html[data-ui='new'] :is(.work-status, .tasks-clock):is([data-kind='background'], [data-kind='sessions'], [data-kind='question'], [data-kind='approval']) :is(.work-head, .tasks-clock-act) {
+  color: var(--volt-ink, var(--volt));
+}
+
+/* ------------------------------------------------------------------ chat header */
+html[data-ui='new'] .chat-header {
+  height: 52px;
+}
+html[data-ui='new'] .chat-header .hdr-act {
+  padding-inline: 10px;
+}
+html[data-ui='new'] .chat-header[data-tight] {
+  gap: 6px;
+}
+html[data-ui='new'] .chat-header[data-tight] .hdr-act {
+  padding-inline: 0;
+}
+/* folder and account are facts about the title: plain words after it */
+html[data-ui='new'] .meta-chip {
+  padding: 0;
+  border: 0;
+  line-height: 24px;
+  font-size: 13px;
+  color: var(--grey-2);
+}
+html[data-ui='new'] .context-meter {
+  border-color: transparent;
+  border-radius: var(--r-ctl);
+  font-size: 12.5px;
+}
+html[data-ui='new'] .context-meter:hover {
+  background: var(--hover);
+}
+html[data-ui='new'] .mini-limit {
+  font-size: 12px;
+}
+
+/* ------------------------------------------------------------------ the conversation */
+html[data-ui='new'] .msg-user {
+  padding: 10px 15px;
+  border-color: transparent;
+  border-radius: var(--r-pop);
+  background: var(--s3);
+}
+html[data-ui='new'] .pending-msg .msg-user {
+  border-color: var(--line-3);
+  background: transparent;
+}
+html[data-ui='new'] .msg-user.umsg-edit {
+  border-color: var(--line-3);
+  background: var(--s2);
+}
+html[data-ui='new'] :is(.turn-head, .reasoning summary, .reasoning-head, .pending-turn, .umsg-time) {
+  font-size: 12.5px;
+}
+html[data-ui='new'] .reasoning .body {
+  border-inline-start-color: var(--line-2);
+}
+html[data-ui='new'] :is(.msg-quote, .quote-bar) {
+  border-inline-start-color: var(--line-3);
+}
+html[data-ui='new'] :is(.reply-btn, .pending-act, .pending-steer, .cp, .file-chip, .advice-apply) {
+  border-radius: 5px;
+}
+html[data-ui='new'] .cp:hover {
+  border-color: transparent;
+  background: var(--press);
+  color: var(--white);
+}
+html[data-ui='new'] :is(.msgbar, .umsg-acts) .cp:not([aria-disabled='true']):is(:hover, :focus-visible) {
+  background: var(--press);
+}
+html[data-ui='new'] .msg-notice {
+  border-color: transparent;
+  border-radius: var(--radius);
+  background: var(--s2);
+}
+html[data-ui='new'] .msg-notice.error {
+  background: rgba(208, 59, 59, 0.12);
+}
+html[data-ui='new'] .msg-notice.warn {
+  background: rgba(250, 178, 25, 0.09);
+}
+
+/* answers read like a document: headings by size and weight, quotes set back, tables by their rows */
+html[data-ui='new'] .md :is(h1, h2, h3, h4) {
+  margin: 26px 0 8px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.008em;
+  text-wrap: balance;
+}
+html[data-ui='new'] .md > :first-child {
+  margin-top: 0;
+}
+html[data-ui='new'] .md h1 {
+  font-size: 23px;
+}
+html[data-ui='new'] .md h2 {
+  font-size: 20px;
+}
+html[data-ui='new'] .md h3 {
+  font-size: 17px;
+}
+html[data-ui='new'] .md h4 {
+  font-size: 15.5px;
+}
+html[data-ui='new'] .md a {
+  color: var(--white);
+  text-decoration-color: rgba(var(--volt-rgb), 0.65);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+html[data-ui='new'] .md a:hover {
+  color: var(--volt);
+}
+html[data-ui='new'] .md blockquote {
+  margin: 14px 0;
+  padding: 2px 0;
+  padding-inline-start: 16px;
+  border-inline-start: 2px solid var(--line-3);
+}
+html[data-ui='new'] .md blockquote > :last-child {
+  margin-bottom: 0;
+}
+html[data-ui='new'] .md :not(pre) > code {
+  padding: 1.5px 5px;
+  border-color: transparent;
+  border-radius: 4px;
+  background: var(--s3);
+}
+html[data-ui='new'] .md code.cv:hover {
+  background: var(--s4);
+}
+html[data-ui='new'] .md table {
+  font-variant-numeric: tabular-nums;
+}
+html[data-ui='new'] .md :is(th, td) {
+  padding: 7px 28px 7px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  text-align: start;
+}
+html[data-ui='new'] .md :is(th, td):last-child {
+  padding-inline-end: 4px;
+}
+html[data-ui='new'] .md th {
+  border-bottom-color: var(--line-2);
+  font-size: 13px;
+  font-weight: 500;
+}
+html[data-ui='new'] .md tbody tr:last-child td {
+  border-bottom: 0;
+}
+html[data-ui='new'] :is(.cb, .md > pre) {
+  border-color: transparent;
+  border-radius: var(--radius);
+  background: var(--s1);
+}
+html[data-ui='new'] .md .cb pre {
+  padding-top: 6px;
+  border-top: 0;
+  background: transparent;
+}
+html[data-ui='new'] .cb-lang::before,
+html[data-ui='new'] .cp .lbl {
+  font-size: 12.5px;
+}
+html[data-ui='new'] .cb-more {
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+/* ------------------------------------------------------------------ tool cards */
+html[data-ui='new'] .steps {
+  border-color: transparent;
+}
+html[data-ui='new'] .steps-head::before {
+  background: var(--hover);
+}
+html[data-ui='new'] .steps-done {
+  color: var(--grey-2);
+}
+html[data-ui='new'] .steps-body {
+  gap: 0;
+  padding: 2px 4px 4px;
+  border-top: 0;
+}
+html[data-ui='new'] .tool {
+  border: 0;
+  border-radius: var(--r-ctl);
+}
+html[data-ui='new'] .steps-body > .tool {
+  margin: 0;
+  background: transparent;
+  box-shadow: none;
+}
+html[data-ui='new'] .steps-body > :not(.tool) {
+  margin-inline: 8px;
+}
+html[data-ui='new'] .tool-head {
+  height: 32px;
+  padding: 0 8px;
+  border-radius: var(--r-ctl);
+}
+html[data-ui='new'] .tool-head:hover {
+  background: var(--hover);
+}
+html[data-ui='new'] :is(.tool-verb, .tool-state) {
+  font-size: 13px;
+}
+html[data-ui='new'] .tool-target {
+  color: var(--grey);
+}
+html[data-ui='new'] .tool-head:is(:hover, [aria-expanded='true']) .tool-target {
+  color: var(--white);
+}
+html[data-ui='new'] .tool-body {
+  margin: 2px 8px 8px;
+  border-top: 0;
+  border-radius: var(--r-ctl);
+}
+html[data-ui='new'] .tool-bar {
+  border-bottom: 0;
+}
+
+/* ------------------------------------------------------------------ approvals and questions */
+html[data-ui='new'] .permission {
+  padding: 16px 18px;
+  border-color: var(--line-2);
+  border-radius: var(--r-pop);
+  background: var(--s2);
+  box-shadow: none;
+}
+html[data-ui='new'] .permission-title {
+  margin-bottom: 8px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+html[data-ui='new'] .permission .tag.volt {
+  background: var(--s4);
+  color: var(--grey);
+}
+html[data-ui='new'] .permission .body {
+  border: 0;
+  border-radius: var(--r-ctl);
+}
+html[data-ui='new'] .question-option {
+  border-color: transparent;
+  border-radius: var(--radius);
+  background: var(--s3);
+}
+html[data-ui='new'] .question-option:hover {
+  background: var(--s4);
+}
+html[data-ui='new'] .question-option[data-on] {
+  border-color: var(--volt);
+}
+
+/* ------------------------------------------------------------------ message box */
+html[data-ui='new'] .composer {
+  border-radius: var(--r-pop);
+  background: var(--s2);
+}
+html[data-ui='new'] .composer textarea {
+  min-height: 68px;
+  padding: 15px 18px 6px;
+}
+html[data-ui='new'] .composer-bar {
+  padding: 4px 8px 8px;
+  border-top: 0;
+}
+html[data-ui='new'] .composer .btn.icon:not(.primary) {
+  background: transparent;
+}
+html[data-ui='new'] .composer .btn.icon:not(.primary):hover {
+  background: var(--press);
+}
+html[data-ui='new'] :is(.picker-btn:hover, .chrome-toggle:hover, .picker-btn[aria-expanded='true']) {
+  border-color: transparent;
+  background: var(--press);
+}
+html[data-ui='new'] .chrome-toggle.on {
+  border-color: transparent;
+}
+html[data-ui='new'] .send-btn {
+  height: 32px;
+}
+html[data-ui='new'] :is(.composer-notice, .verification-strip, .compact-strip, .limit-strip, .umsg-confirm, .queued) {
+  border-color: var(--line);
+  border-radius: var(--radius);
+  background: var(--s2);
+  box-shadow: none;
+}
+html[data-ui='new'] .composer-notice.error {
+  border-color: rgba(208, 59, 59, 0.55);
+}
+html[data-ui='new'] .limit-strip:not(.planned) {
+  border-color: rgba(250, 178, 25, 0.35);
+}
+html[data-ui='new'] .verification-strip {
+  margin-bottom: 8px;
+  padding: 6px 8px 6px 14px;
+  font-size: 13px;
+}
+html[data-ui='new'] .update-strip {
+  color: var(--white);
+}
+html[data-ui='new'] .verification-strip button {
+  border: 0;
+  border-radius: 5px;
+  background: var(--s4);
+}
+/* the question about thinking is part of the box, not a banner in it */
+html[data-ui='new'] .effort-ask {
+  border-top-color: var(--line);
+  background: transparent;
+}
+html[data-ui='new'] .ea-chip {
+  border-color: transparent;
+  border-radius: var(--r-ctl);
+  background: var(--s3);
+  font-size: 13px;
+}
+html[data-ui='new'] .ea-chip.on {
+  border-color: var(--volt);
+  background: var(--s3);
+}
+html[data-ui='new'] .ea-chip:hover {
+  border-color: transparent;
+  background: var(--s4);
+  transform: none;
+}
+/* the task strip is the top of the message box */
+html[data-ui='new'] .tasks {
+  border-radius: var(--r-pop) var(--r-pop) 0 0;
+}
+html[data-ui='new'] .tasks ~ .composer {
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
+}
+html[data-ui='new'] .tasks ~ .verification-strip {
+  margin-bottom: 0;
+  border-color: var(--line-2);
+  border-bottom: 0;
+  border-radius: 0;
+}
+html[data-ui='new'] .tasks-count {
+  font-size: 13px;
+}
+html[data-ui='new'] :is(.tasks-clock, .work-status, .turn-footer) {
+  font-size: 12px;
+}
+html[data-ui='new'] .queue-title {
+  font-size: 12.5px;
+  color: var(--grey);
+}
+html[data-ui='new'] .attachment {
+  border-color: transparent;
+  border-radius: var(--r-ctl);
+  background: var(--s3);
+}
+
+/* ------------------------------------------------------------------ first screen */
+html[data-ui='new'] .welcome {
+  justify-content: center;
+}
+html[data-ui='new'] .welcome .headline {
+  font-size: clamp(38px, 8.6cqi, 66px);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.005em;
+}
+html[data-ui='new'] .welcome .context {
+  margin-top: 14px;
+  font-size: 15.5px;
+}
+html[data-ui='new'] .starts {
+  gap: 8px;
+  margin-top: 28px;
+}
+html[data-ui='new'] .start {
+  padding: 12px 14px;
+}
+html[data-ui='new'] .start:hover {
+  background: var(--s3);
+}
+html[data-ui='new'] .start-when {
+  font-size: 12.5px;
+}
+
+/* words the code writes in small letters open like any other */
+html[data-ui='new'] .tool-state::first-letter {
+  text-transform: uppercase;
+}
+
+/* ------------------------------------------------------------------ Live panel (its head is in components/live-now.css) */
+html[data-ui='new'] .plan-step .box {
+  border-radius: 50%;
+}
+html[data-ui='new'] :is(.plan-eta, .changes-sum, .filemap-legend) {
+  font-size: 13px;
+}
+html[data-ui='new'] :is(.change, .code-live, .terminal) {
+  border-color: transparent;
+  border-radius: var(--r-ctl);
+}
+html[data-ui='new'] .change {
+  margin-bottom: 2px;
+  overflow: hidden;
+}
+html[data-ui='new'] .change-row:is(:hover, [aria-expanded='true']) {
+  background: var(--hover);
+}
+html[data-ui='new'] .cell {
+  border-radius: 3px;
+}
+html[data-ui='new'] .cell.hot {
+  box-shadow: none;
+}
+html[data-ui='new'] .terminal .cmd::before {
+  color: var(--grey-2);
+}
+
+/* ------------------------------------------------------------------ What's new */
+html[data-ui='new'] .wn-hero {
+  border-bottom: 0;
+  background: var(--s1);
+}
+html[data-ui='new'] .wn-hero::after {
+  background: var(--line-2);
+}
+html[data-ui='new'] .wn-headline {
+  font-size: 38px;
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: 0;
+}
+html[data-ui='new'] .wn-release-title {
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+html[data-ui='new'] :is(.wn-kicker, .wn-group-name) {
+  font-size: 13px;
+  font-weight: 600;
+}
+html[data-ui='new'] :is(.wn-kicker, .wn-group-name.new) {
+  color: var(--white);
+}
+html[data-ui='new'] .wn-version {
+  border: 0;
+  border-radius: 4px;
+  background: var(--s4);
+  color: var(--white);
+}
+html[data-ui='new'] .wn-close {
+  border-color: transparent;
+  border-radius: var(--r-ctl);
+}
+html[data-ui='new'] .wn-close:hover {
+  background: var(--s4);
+  color: var(--white);
+}
+html[data-ui='new'] .wn-rail-item {
+  margin: 0 10px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: var(--r-ctl);
+}
+html[data-ui='new'] .wn-rail-item.on {
+  background: var(--press);
+  color: var(--white);
+}
+html[data-ui='new'] .wn-item {
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+}
+@media (max-width: 820px) {
+  html[data-ui='new'] .wn-headline {
+    font-size: 28px;
+  }
+}
+
+/* ------------------------------------------------------------------ the phone */
+html.remote[data-ui='new'] .pair-headline {
+  font-size: clamp(44px, 14vw, 72px);
+  font-weight: 600;
+  line-height: 0.98;
+}
+@media (max-width: 760px), (max-height: 520px) and (orientation: landscape) {
+  html.remote[data-ui='new'] .page-title {
+    font-size: clamp(34px, 10vw, 44px);
+  }
+  html.remote[data-ui='new'] .composer:focus-within {
+    border-color: var(--line-3);
+    box-shadow: none;
+  }
+}
+html.remote[data-ui='new'] .sheet-title {
+  font-size: 13px;
+}
+
+/* ------------------------------------------------------------------ smaller windows */
+@media (max-width: 1080px) {
+  html[data-ui='new'] .page {
+    padding-top: 28px;
+  }
+}
+@media (max-height: 780px) and (min-width: 761px) {
+  html[data-ui='new']:not(.remote) .welcome .headline {
+    font-size: clamp(34px, 7cqi, 48px);
+  }
+}
+
+/* ------------------------------------------------------------------ volt as a fill: always with ink on it */
+html[data-ui='new'] :is(.dot.running:not(.engine-mark), .plan-step.active .box, .cell.hot, .cell.created) {
+  background: var(--volt-fill) !important;
+  border-color: var(--volt-fill);
+}
+html[data-ui='new'] :is(.plan-progress div, .progress div, .tasks-track span, .caret) {
+  background: var(--bar);
+}
+html[data-ui='new'] :is(.work-clock-dot, .diff-add, .advice-level i.on) {
+  background: var(--volt-fill);
+}
+html[data-ui='new'] :is(input[type='checkbox'], input[type='radio']):checked {
+  background: var(--volt-fill);
+}
+html[data-ui='new'] :is(.lib-chip.on, .advice-apply:hover, .attachment button:hover, .attachment button:focus-visible) {
+  background: var(--volt-fill);
+  color: var(--on-volt);
+}

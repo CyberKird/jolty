@@ -1,0 +1,326 @@
+/* Volt, Volt Light and Volt OLED: one look in three sets of colours, from the Joltarise identity (paper, ink, volt). How things are built
+   is in theme-new.css; here is only what they are made of. On paper volt cannot be read as text, so there --volt is a deep olive for words
+   and lines, and the volt itself (--volt-fill) lies behind ink like a highlighter. */
+html[data-look='volt'] {
+  --radius: 8px;
+  --r-ctl: 6px;
+  --r-pop: 10px;
+  --r-dialog: 12px;
+  --pop: var(--s2);
+  --volt-fill: #d4ff00;
+  --volt-fill-hover: #e0ff4a;
+  --on-volt: #141414;
+  --on-accent: #141414;
+  --scroll-w: 6px;
+  --scroll-radius: 999px;
+}
+html[data-theme='volt'] {
+  --black: #0b0b0a;
+  --s1: #11110f;
+  --s2: #191917;
+  --s3: #22221f;
+  --s4: #2f2e2a;
+  --line: rgba(239, 236, 227, 0.08);
+  --line-2: rgba(239, 236, 227, 0.14);
+  --line-3: rgba(239, 236, 227, 0.26);
+  --white: #efece3;
+  --grey: #b3b0a6;
+  --grey-2: #94918a;
+  --volt-dim: rgba(var(--volt-rgb), 0.07);
+  --hover: rgba(239, 236, 227, 0.05);
+  --press: rgba(239, 236, 227, 0.09);
+  --pop-shadow: 0 16px 40px -8px rgba(0, 0, 0, 0.7), 0 2px 8px rgba(0, 0, 0, 0.35);
+  --scrim: rgba(5, 5, 4, 0.72);
+  --scroll-track: transparent;
+  --scroll-thumb: rgba(239, 236, 227, 0.16);
+  --scroll-thumb-hover: rgba(239, 236, 227, 0.34);
+}
+/* true black: the big areas are switched off, a box is told apart by room and a thin dim line, and only what floats is lifted. The text
+   is a dimmed paper, not white: pure white on pure black swims after a page of reading */
+html[data-theme='volt-oled'] {
+  --black: #000;
+  --s1: #000;
+  --s2: #0d0d0c;
+  --s3: #181816;
+  --s4: #272622;
+  --line: rgba(222, 219, 210, 0.11);
+  --line-2: rgba(222, 219, 210, 0.17);
+  --line-3: rgba(222, 219, 210, 0.3);
+  --white: #d8d5cb;
+  --grey: #a19e95;
+  --grey-2: #87847b;
+  --volt-dim: rgba(var(--volt-rgb), 0.06);
+  --hover: rgba(222, 219, 210, 0.06);
+  --press: rgba(222, 219, 210, 0.11);
+  --pop-shadow: none;
+  --scrim: rgba(0, 0, 0, 0.76);
+  --scroll-track: transparent;
+  --scroll-thumb: rgba(222, 219, 210, 0.16);
+  --scroll-thumb-hover: rgba(222, 219, 210, 0.34);
+}
+html[data-theme='volt-light'] {
+  color-scheme: light;
+  --black: #efece3;
+  --s1: #e5e1d5;
+  --s2: #faf8f2;
+  --s3: #dedaca;
+  --s4: #cfcab8;
+  --line: rgba(20, 20, 20, 0.11);
+  --line-2: rgba(20, 20, 20, 0.19);
+  --line-3: rgba(20, 20, 20, 0.42);
+  --white: #141414;
+  --grey: #46443d;
+  --grey-2: #5a574e;
+  --volt: #4d5b00;
+  --volt-2: #4d5b00;
+  --volt-ink: #4d5b00;
+  --bar: #141414;
+  --volt-dim: rgba(var(--volt-rgb), 0.28);
+  --volt-line: rgba(20, 20, 20, 0.34);
+  --hover: rgba(20, 20, 20, 0.055);
+  --press: rgba(20, 20, 20, 0.1);
+  --good: #1b6e2a;
+  --warning: #8a5000;
+  --serious: #a8431a;
+  --critical: #b3261e;
+  --add: rgba(27, 110, 42, 0.14);
+  --add-ink: #14582a;
+  --del: rgba(179, 38, 30, 0.12);
+  --del-ink: #97201a;
+  --danger: #97201a;
+  --pop-shadow: 0 18px 40px -12px rgba(48, 42, 22, 0.34), 0 2px 8px rgba(48, 42, 22, 0.12);
+  --scrim: rgba(48, 44, 32, 0.42);
+  --scroll-track: transparent;
+  --scroll-thumb: rgba(20, 20, 20, 0.22);
+  --scroll-thumb-hover: rgba(20, 20, 20, 0.44);
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%2346443d' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E");
+}
+html.low-power[data-look='volt'] {
+  --pop-shadow: none;
+}
+html[data-look='volt'] ::selection {
+  background: var(--volt-fill);
+  color: var(--on-volt);
+}
+
+/* code: the volt hue, turned down to a reading colour */
+html[data-look='volt'] :is(.hljs-keyword, .hljs-selector-tag, .hljs-built_in) {
+  color: #c3dc62;
+}
+html[data-look='volt'] :is(.hljs-comment, .hljs-quote) {
+  color: #83877a;
+}
+
+/* ------------------------------------------------------------------ Volt Light: volt is a highlighter on paper. A bare volt mark would
+   vanish there, so it carries an ink edge or lies behind ink */
+html[data-theme='volt-light'] .bolt {
+  filter: brightness(0);
+}
+html[data-theme='volt-light'] .brand-name b {
+  color: inherit;
+}
+html[data-theme='volt-light'] .nav-glow {
+  background: var(--volt-fill);
+}
+html[data-theme='volt-light'] :is(.nav-item.active, .nav-item.active svg) {
+  color: var(--on-volt);
+}
+/* a conversation at work: its mark in ink on a dab of volt */
+html[data-theme='volt-light'] .engine-mark.running {
+  color: var(--on-volt);
+}
+html[data-theme='volt-light'] .engine-mark.running::before {
+  content: '';
+  position: absolute;
+  width: calc(var(--ls) + 7px);
+  height: calc(var(--ls) + 7px);
+  border-radius: 5px;
+  background: var(--volt-fill);
+}
+html[data-theme='volt-light'] .btn.new-chat {
+  background: var(--s2);
+}
+html[data-theme='volt-light'] .btn.new-chat:hover {
+  background: var(--s4);
+}
+html[data-theme='volt-light'] .btn.new-chat svg {
+  color: var(--on-volt);
+  background: var(--volt-fill);
+  border-radius: 3px;
+}
+html[data-theme='volt-light'] :is(.dot.running:not(.engine-mark), .plan-step.active .box, .work-clock-dot, .cell.hot, .cell.created) {
+  box-shadow: 0 0 0 1px var(--on-volt);
+}
+html[data-theme='volt-light'] :is(input[type='checkbox'], input[type='radio']):checked {
+  border-color: var(--on-volt);
+}
+html[data-theme='volt-light'] input[type='range']::-webkit-slider-thumb {
+  background: var(--volt-fill);
+  box-shadow: 0 0 0 1.5px var(--on-volt);
+}
+/* what runs now: ink on a stroke of volt */
+html[data-theme='volt-light'] .ln-what.on {
+  padding: 0 6px;
+  margin-inline-start: -3px;
+  border-radius: 4px;
+  background: var(--volt-fill);
+  color: var(--on-volt);
+}
+html[data-theme='volt-light'] .md a {
+  text-decoration-color: var(--volt-fill);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 2px;
+  text-decoration-skip-ink: none;
+}
+html[data-theme='volt-light'] .md a:hover {
+  background: var(--volt-fill);
+  color: var(--on-volt);
+}
+html[data-theme='volt-light'] .md strong {
+  color: var(--white);
+}
+html[data-theme='volt-light'] .welcome .headline span {
+  color: inherit;
+}
+html[data-theme='volt-light'] .msg-user {
+  background: var(--s2);
+}
+html[data-theme='volt-light'] .btn.primary:disabled {
+  background: var(--s3);
+}
+html[data-theme='volt-light'] :is(.card, .panel, .start, .stat, .inbox-ask, .inbox-row, .pack-group, .cb, .md > pre, .steps) {
+  background: #e9e5da;
+}
+html[data-theme='volt-light'] :is(.card .stat, .modal .stat) {
+  background: transparent;
+}
+html[data-theme='volt-light'] .start:hover {
+  background: var(--s3);
+}
+html[data-theme='volt-light'] :is(.modal .segmented, .modal .card, .modal .panel) {
+  background: var(--black);
+}
+html[data-theme='volt-light'] :is(.modal, .picker-pop) :is(.input, .select, .textarea),
+html[data-theme='volt-light'] .question-option {
+  background-color: var(--black);
+}
+html[data-theme='volt-light'] .verification-strip button {
+  background: var(--s3);
+}
+html[data-theme='volt-light'] .segmented {
+  background: var(--s3);
+}
+html[data-theme='volt-light'] .segmented button.on {
+  background: var(--s2);
+}
+html[data-theme='volt-light'] .tag.good {
+  background: rgba(27, 110, 42, 0.13);
+  color: #14582a;
+}
+html[data-theme='volt-light'] .tag.warn {
+  background: rgba(200, 130, 10, 0.18);
+  color: #734200;
+}
+html[data-theme='volt-light'] .tag.bad {
+  background: rgba(179, 38, 30, 0.12);
+  color: #97201a;
+}
+html[data-theme='volt-light'] .tag.volt {
+  background: var(--volt-fill);
+  color: var(--on-volt);
+}
+html[data-theme='volt-light'] .msg-notice.error {
+  color: var(--del-ink);
+}
+html[data-theme='volt-light'] :is(.advice-apply, .update-pill:not(.quiet)) {
+  background: var(--volt-fill);
+  color: var(--on-volt);
+}
+html[data-theme='volt-light'] .btn.voice.rec {
+  background: var(--volt-fill);
+  color: var(--on-volt);
+}
+html[data-theme='volt-light'] .context-ring {
+  background: conic-gradient(var(--on-volt) calc(var(--p) * 1%), var(--line-2) 0);
+}
+html[data-theme='volt-light'] ::highlight(find-current) {
+  background: var(--volt-fill);
+  color: var(--on-volt);
+}
+html[data-theme='volt-light'] :is(.quick-box, .sky-back, .sky-bar) {
+  --ink-on: var(--on-volt);
+}
+html[data-theme='volt-light'] :is(.quick-box, .sky-back) {
+  background: var(--s2);
+  box-shadow: 0 0 0 1px rgba(20, 20, 20, 0.16), 0 5px 12px rgba(48, 42, 22, 0.3);
+}
+html[data-theme='volt-light'] :is(.quick-box, .sky-bar) .btn.primary {
+  background: var(--volt-fill);
+}
+html[data-theme='volt-light'] .power-bar.counting {
+  background: #f6dcd6;
+}
+html[data-theme='volt-light'] .pic-peek {
+  --pic-peek-bg: var(--s2);
+}
+html[data-theme='volt-light'] select option {
+  background: var(--s2);
+  color: var(--white);
+}
+/* the phone's view of the PC's screen stays dark round the picture */
+html[data-theme='volt-light'] .pcs {
+  color-scheme: dark;
+  --white: #efece3;
+  --grey: #b3b0a6;
+  --grey-2: #94918a;
+  --volt: #d4ff00;
+  --line: rgba(239, 236, 227, 0.12);
+  --line-2: rgba(239, 236, 227, 0.2);
+  --s1: #11110f;
+  --s2: #191917;
+  --s3: #22221f;
+  color: var(--white);
+}
+html[data-theme='volt-light'] :is(.hljs-keyword, .hljs-selector-tag, .hljs-built_in) {
+  color: #4d5b00;
+}
+html[data-theme='volt-light'] :is(.hljs-string, .hljs-attr-value, .hljs-regexp) {
+  color: #1b6250;
+}
+html[data-theme='volt-light'] :is(.hljs-number, .hljs-literal) {
+  color: #97401a;
+}
+html[data-theme='volt-light'] :is(.hljs-comment, .hljs-quote) {
+  color: #66635a;
+}
+html[data-theme='volt-light'] :is(.hljs-title, .hljs-title.function_, .hljs-title.class_) {
+  color: #141414;
+}
+html[data-theme='volt-light'] :is(.hljs-attr, .hljs-property, .hljs-variable, .hljs-params, .hljs-type, .hljs-meta, .hljs-punctuation) {
+  color: #46443d;
+}
+
+/* ------------------------------------------------------------------ Volt OLED: lines where the others use a step of tone */
+html[data-theme='volt-oled'] :is(.card, .panel, .start, .stat, .inbox-ask, .inbox-row, .pack-group, .cb, .md > pre, .steps, .msg-user, .composer, .composer-notice, .verification-strip, .compact-strip, .limit-strip, .permission, .search input, .btn.new-chat, .live-pane .terminal, .code-live) {
+  border-color: var(--line);
+  background: var(--black);
+}
+html[data-theme='volt-oled'] :is(.composer, .msg-user, .permission) {
+  border-color: var(--line-2);
+}
+html[data-theme='volt-oled'] .composer:focus-within {
+  border-color: var(--line-3);
+}
+html[data-theme='volt-oled'] :is(.card .stat, .modal .stat) {
+  border: 0;
+  background: transparent;
+}
+html[data-theme='volt-oled'] :is(.start, .btn.new-chat):hover {
+  background: var(--s2);
+}
+html[data-theme='volt-oled'] :is(.titlebar, .side-head) {
+  border-bottom: 0;
+}
+html[data-theme='volt-oled'] .wn-hero {
+  background: var(--black);
+}

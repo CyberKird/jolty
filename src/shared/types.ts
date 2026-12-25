@@ -1,4 +1,5 @@
 // Types shared by the main process, the preload bridge and the renderer.
+import type { ThemeId } from './themes'
 import type { SkydiveAct, SkydiveState } from './skydive'
 import type { CompactEvent } from './compaction'
 import type { TurnOutcome } from './inbox'
@@ -580,8 +581,8 @@ export interface AppSettings {
   autoUpdate?: boolean
   /** the strip above the composer that suggests another model or effort for the task you type; off unless true */
   modelAdvice?: boolean
-  /** colour theme of the interface (renderer/theme.ts); volt when unset */
-  theme?: 'volt' | 'glass' | 'frost'
+  /** colour theme of the interface (shared/themes.ts); volt when unset */
+  theme?: ThemeId
   /** Glass theme: how much of the desktop shows through the window, 0 (solid) to 100; needs Windows 11 22H2 */
   glassClear?: number
   /** a second line under each conversation in the sidebar (what it does or its last answer), a waiting and a finished mark and the elapsed time; on unless false */

@@ -76,8 +76,8 @@
   color: var(--grey);
   font-family: var(--label);
   font-size: 10.5px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: var(--label-track, 0.1em);
+  text-transform: var(--label-case, uppercase);
 }
 .side-brief {
   flex: none;

@@ -1,5 +1,8 @@
 // One picker for every model Jolty knows about (all profiles), with the effort level underneath,
 // the way the Claude app does it. Also the compact permission-mode menu next to it.
+import { makerLogo } from '@shared/ai-logo'
+import { AiLogo, MakerLogo } from './EngineMark'
+import { useLegacy } from './theme-watch'
 import { Check, ChevronDown, ShieldOff } from 'lucide-react'
 import { isUncensored } from '@shared/uncensored'
 import { isNanoGptProfile, type PrivacySummary } from '@shared/nanogpt'
@@ -135,7 +138,12 @@ export function usePopover(): { open: boolean; setOpen: (v: boolean) => void; re
     const onKey = (e: KeyboardEvent): void => {
       if (e.key === 'Escape') {
         setOpen(false)
-        el?.querySelector<HTMLElement>('.picker-btn')?.focus()
+        el?.querySelector<HTMLElement>('.picker-btn, .sel-btn')?.focus()
+      } else if (e.key === 'Home' || e.key === 'End') {
+        if (!el?.contains(document.activeElement) || document.activeElement instanceof HTMLInputElement) return
+        const list = items()
+        list[e.key === 'Home' ? 0 : list.length - 1]?.focus()
+        e.preventDefault()
       } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         const list = items()
         const i = list.indexOf(document.activeElement as HTMLElement)
@@ -152,6 +160,16 @@ export function usePopover(): { open: boolean; setOpen: (v: boolean) => void; re
   }, [open])
   return { open, setOpen, ref, shown, state }
 }
+
+/** An account in the picker: its AI's logo in its colour (Legacy: the coloured square). */
+function AccountMark({ profile, model, size }: { profile?: Profile; model?: string; size: number }) {
+  const legacy = useLegacy()
+  if (profile && !legacy) return <AiLogo engine={profile.engine} profile={profile} model={model} size={13} tint />
+  return <span className="dot" style={{ width: size, height: size, background: profile?.color || 'var(--grey-2)' }} />
+}
+
+/** Models from more than one maker under one account (NanoGPT, OpenRouter, OpenCode, Ollama): each then shows whose it is. */
+const mixed = (models: ModelOption[]): boolean => new Set(models.map((m) => makerLogo(m.id))).size > 1
 
 export function ModelPicker(p: {
   groups: ModelGroup[]
@@ -191,7 +209,7 @@ export function ModelPicker(p: {
   return (
     <div className="picker picker-model" ref={ref}>
       <button className="picker-btn" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} title={group ? `${group.profile.name} · ${label}` : label}>
-        <span className="dot" style={{ width: 7, height: 7, background: group?.profile.color || 'var(--grey-2)' }} />
+        <AccountMark profile={group?.profile} model={current?.id || p.model} size={7} />
         {/* a community model is named "owner/model": in the narrow button the model is what tells it apart, the whole name is in the menu and the tooltip */}
         <span className="ellipsis">{label.replace(/^[\w.-]+\//, '') || label}</span>
         <UncensoredMark id={current?.id || p.model} />
@@ -205,7 +223,7 @@ export function ModelPicker(p: {
             {p.groups.map((g) => (
               <div className="picker-group" key={g.profile.id}>
                 <div className="picker-group-head">
-                  <span className="dot" style={{ width: 6, height: 6, background: g.profile.color }} />
+                  <AccountMark profile={g.profile} size={6} />
                   <span className="ellipsis">{g.profile.name}</span>
                   <span className="picker-engine">{g.profile.local ? 'Local' : ENGINE_LABEL[g.profile.engine]}</span>
                 </div>
@@ -248,6 +266,7 @@ export function ModelPicker(p: {
                     >
                       <span className="picker-opt-text">
                         <span className="picker-opt-name">
+                          {mixed(g.models) && <MakerLogo model={m.id} />}
                           {m.label}
                           <UncensoredMark id={m.id} />
                           <PrivacyMark privacy={pr} />

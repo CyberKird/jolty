@@ -120,8 +120,8 @@ a {
   font-family: var(--label);
   font-weight: 500;
   font-size: 11.5px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  letter-spacing: var(--label-track, 0.12em);
+  text-transform: var(--label-case, uppercase);
   color: var(--grey);
 }
 .mono {
@@ -348,8 +348,8 @@ html:not(.remote) .app {
   font-family: var(--label);
   font-weight: 500;
   font-size: 11.5px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  letter-spacing: var(--label-track, 0.12em);
+  text-transform: var(--label-case, uppercase);
   color: var(--grey-2);
   white-space: nowrap;
   overflow: hidden;
@@ -581,8 +581,8 @@ html:not(.remote) .app {
   font-family: var(--label);
   font-size: 11.5px;
   font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  letter-spacing: var(--label-track, 0.12em);
+  text-transform: var(--label-case, uppercase);
   white-space: nowrap;
   transition: border-color 0.15s, color 0.15s, background 0.15s, box-shadow 0.2s, transform 0.12s;
 }
@@ -688,8 +688,8 @@ html:not(.remote) .app {
   font-family: var(--label);
   font-weight: 500;
   font-size: 11.5px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  letter-spacing: var(--label-track, 0.12em);
+  text-transform: var(--label-case, uppercase);
   color: var(--grey);
   white-space: nowrap;
 }
@@ -745,8 +745,8 @@ html:not(.remote) .app {
   font-family: var(--label);
   font-weight: 500;
   font-size: 11.5px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  letter-spacing: var(--label-track, 0.12em);
+  text-transform: var(--label-case, uppercase);
   color: var(--grey);
   display: flex;
   align-items: center;
@@ -838,8 +838,8 @@ html:not(.remote) .app {
   font-family: var(--label);
   font-weight: 500;
   font-size: 11.5px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: var(--label-track, 0.1em);
+  text-transform: var(--label-case, uppercase);
   white-space: nowrap;
   transition: color 0.15s, background 0.15s;
 }
@@ -1019,7 +1019,7 @@ html:not(.remote) .app {
   font-family: var(--label);
   font-weight: 500;
   font-size: 11.5px;
-  letter-spacing: 0.06em;
+  letter-spacing: var(--label-track, 0.06em);
   color: var(--grey);
   white-space: nowrap;
   max-width: 220px;
@@ -1095,7 +1095,7 @@ html:not(.remote) .app {
   font-family: var(--label);
   font-weight: 500;
   font-size: 11.5px;
-  letter-spacing: 0.06em;
+  letter-spacing: var(--label-track, 0.06em);
   color: var(--grey);
 }
 .mini-limit .track {
@@ -1128,8 +1128,8 @@ html:not(.remote) .app {
   font-family: var(--label);
   font-weight: 500;
   font-size: 11.5px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  letter-spacing: var(--label-track, 0.12em);
+  text-transform: var(--label-case, uppercase);
   color: var(--grey-2);
 }
 
@@ -1143,8 +1143,8 @@ html:not(.remote) .app {
   margin-top: -6px;
   font-family: var(--label);
   font-size: 11.5px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: var(--label-track, 0.08em);
+  text-transform: var(--label-case, uppercase);
   color: var(--grey-2);
 }
 .pending-pill {
@@ -1446,8 +1446,8 @@ html:not(.remote) .app {
   font-family: var(--label);
   font-weight: 500;
   font-size: 11.5px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  letter-spacing: var(--label-track, 0.12em);
+  text-transform: var(--label-case, uppercase);
 }
 .reasoning summary::-webkit-details-marker {
   display: none;
@@ -1462,8 +1462,8 @@ html:not(.remote) .app {
   font-family: var(--label);
   font-weight: 500;
   font-size: 11.5px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  letter-spacing: var(--label-track, 0.12em);
+  text-transform: var(--label-case, uppercase);
   color: var(--volt);
 }
 /* the live thought: readable, tall, follows its newest line; scroll up inside it to read back */
@@ -1507,8 +1507,8 @@ html:not(.remote) .app {
   font-family: var(--label);
   font-weight: 500;
   font-size: 11.5px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  letter-spacing: var(--label-track, 0.12em);
+  text-transform: var(--label-case, uppercase);
   color: var(--grey-2);
 }
 .tool.running .tool-verb {
@@ -1526,8 +1526,8 @@ html:not(.remote) .app {
   font-family: var(--label);
   font-weight: 500;
   font-size: 11.5px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: var(--label-track, 0.1em);
+  text-transform: var(--label-case, uppercase);
 }
 .tool-body {
   border-top: 1px solid var(--line);
@@ -1569,7 +1569,7 @@ html:not(.remote) .app {
   font-family: var(--label);
   font-weight: 500;
   font-size: 11.5px;
-  letter-spacing: 0.06em;
+  letter-spacing: var(--label-track, 0.06em);
   color: var(--grey);
 }
 .diff-line {
@@ -1752,8 +1752,8 @@ html:not(.remote) .app {
 .md th {
   font-family: var(--label);
   font-size: 11.5px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  letter-spacing: var(--label-track, 0.12em);
+  text-transform: var(--label-case, uppercase);
   color: var(--grey);
   font-weight: 400;
 }
@@ -1842,8 +1842,8 @@ html:not(.remote) .app {
   font-family: var(--label);
   font-size: 11.5px;
   font-weight: 500;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  letter-spacing: var(--label-track, 0.12em);
+  text-transform: var(--label-case, uppercase);
   color: var(--grey-2);
   margin-bottom: 10px;
 }
@@ -2280,8 +2280,8 @@ html:is([data-theme='glass'], [data-theme='frost']) .question-option kbd {
   font-family: var(--label);
   font-weight: 500;
   font-size: 11.5px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  letter-spacing: var(--label-track, 0.12em);
+  text-transform: var(--label-case, uppercase);
   color: var(--grey);
 }
 
@@ -2366,8 +2366,8 @@ html:is([data-theme='glass'], [data-theme='frost']) .question-option kbd {
   font-family: var(--label);
   font-weight: 500;
   font-size: 11.5px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  letter-spacing: var(--label-track, 0.12em);
+  text-transform: var(--label-case, uppercase);
   color: var(--grey);
   margin-top: 4px;
 }
@@ -2412,8 +2412,8 @@ html:is([data-theme='glass'], [data-theme='frost']) .question-option kbd {
   font-family: var(--label);
   font-weight: 500;
   font-size: 11.5px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: var(--label-track, 0.1em);
+  text-transform: var(--label-case, uppercase);
   color: var(--grey);
 }
 .browser-live img {
@@ -2527,7 +2527,7 @@ html:is([data-theme='glass'], [data-theme='frost']) .question-option kbd {
   font-family: var(--label);
   font-weight: 500;
   font-size: 11.5px;
-  letter-spacing: 0.04em;
+  letter-spacing: var(--label-track, 0.04em);
   color: var(--grey);
   overflow-wrap: anywhere;
   margin-top: 3px;
@@ -2558,8 +2558,8 @@ html:is([data-theme='glass'], [data-theme='frost']) .question-option kbd {
   font-family: var(--label);
   font-weight: 500;
   font-size: 11.5px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: var(--label-track, 0.08em);
+  text-transform: var(--label-case, uppercase);
   color: var(--grey);
 }
 .filemap-legend span {
@@ -2685,8 +2685,8 @@ html:is([data-theme='glass'], [data-theme='frost']) .question-option kbd {
   font-family: var(--label);
   font-weight: 500;
   font-size: 11.5px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  letter-spacing: var(--label-track, 0.12em);
+  text-transform: var(--label-case, uppercase);
   color: var(--grey);
 }
 .stat .sub {
@@ -2761,8 +2761,8 @@ html:is([data-theme='glass'], [data-theme='frost']) .question-option kbd {
 .tooltip b {
   font-family: var(--label);
   font-size: 11.5px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: var(--label-track, 0.1em);
+  text-transform: var(--label-case, uppercase);
   font-weight: 400;
   color: var(--grey);
 }
@@ -2776,8 +2776,8 @@ html:is([data-theme='glass'], [data-theme='frost']) .question-option kbd {
   text-align: start;
   font-family: var(--label);
   font-size: 11.5px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  letter-spacing: var(--label-track, 0.12em);
+  text-transform: var(--label-case, uppercase);
   font-weight: 400;
   color: var(--grey);
   padding: 8px 10px;
@@ -2930,8 +2930,8 @@ html:is([data-theme='glass'], [data-theme='frost']) .question-option kbd {
   font-family: var(--label);
   font-weight: 500;
   font-size: 11.5px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  letter-spacing: var(--label-track, 0.12em);
+  text-transform: var(--label-case, uppercase);
   color: var(--white);
   white-space: nowrap;
 }
@@ -2946,8 +2946,8 @@ html:is([data-theme='glass'], [data-theme='frost']) .question-option kbd {
   font-family: var(--label);
   font-weight: 500;
   font-size: 11.5px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  letter-spacing: var(--label-track, 0.12em);
+  text-transform: var(--label-case, uppercase);
   color: var(--grey-2);
   white-space: nowrap;
 }
@@ -2969,7 +2969,7 @@ html:is([data-theme='glass'], [data-theme='frost']) .question-option kbd {
   font-family: var(--label);
   font-weight: 500;
   font-size: 11.5px;
-  letter-spacing: 0.08em;
+  letter-spacing: var(--label-track, 0.08em);
   white-space: nowrap;
   transition: background 0.15s, color 0.15s;
 }
@@ -3063,8 +3063,8 @@ html:is([data-theme='glass'], [data-theme='frost']) .question-option kbd {
   font-family: var(--label);
   font-weight: 500;
   font-size: 11.5px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: var(--label-track, 0.1em);
+  text-transform: var(--label-case, uppercase);
   color: var(--grey-2);
 }
 .picker-engine {
@@ -3144,8 +3144,8 @@ html:is([data-theme='glass'], [data-theme='frost']) .question-option kbd {
   font-family: var(--label);
   font-weight: 500;
   font-size: 11.5px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: var(--label-track, 0.1em);
+  text-transform: var(--label-case, uppercase);
   color: var(--white);
 }
 @keyframes tip-in {
@@ -3158,8 +3158,8 @@ html:is([data-theme='glass'], [data-theme='frost']) .question-option kbd {
   font-family: var(--label);
   font-weight: 500;
   font-size: 11.5px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: var(--label-track, 0.08em);
+  text-transform: var(--label-case, uppercase);
   color: var(--grey-2);
   border: 1px solid var(--line-2);
   padding: 1px 4px;
@@ -3176,8 +3176,8 @@ html:is([data-theme='glass'], [data-theme='frost']) .question-option kbd {
   font-family: var(--label);
   font-weight: 500;
   font-size: 11.5px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: var(--label-track, 0.1em);
+  text-transform: var(--label-case, uppercase);
   color: var(--grey-2);
 }
 
@@ -3341,8 +3341,8 @@ html:is([data-theme='glass'], [data-theme='frost']) .question-option kbd {
   font-family: var(--label);
   font-weight: 500;
   font-size: 11.5px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: var(--label-track, 0.1em);
+  text-transform: var(--label-case, uppercase);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -3400,7 +3400,7 @@ html:is([data-theme='glass'], [data-theme='frost']) .question-option kbd {
   font-family: var(--label);
   font-weight: 500;
   font-size: 11.5px;
-  letter-spacing: 0.06em;
+  letter-spacing: var(--label-track, 0.06em);
   color: var(--grey);
 }
 .plus {
@@ -3527,8 +3527,8 @@ html:is([data-theme='glass'], [data-theme='frost']) .question-option kbd {
   font-family: var(--label);
   font-weight: 500;
   font-size: 11.5px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: var(--label-track, 0.08em);
+  text-transform: var(--label-case, uppercase);
   color: var(--grey-2);
 }
 .uncensored-mark {
@@ -3544,7 +3544,7 @@ html:is([data-theme='glass'], [data-theme='frost']) .question-option kbd {
   font-family: var(--label);
   font-weight: 500;
   font-size: 10px;
-  letter-spacing: 0.08em;
+  letter-spacing: var(--label-track, 0.08em);
   color: var(--volt);
   border: 1px solid var(--volt-line);
   padding: 0 4px;
@@ -3932,8 +3932,8 @@ html:is([data-theme='glass'], [data-theme='frost']) .question-option kbd {
   font-family: var(--label);
   font-weight: 500;
   font-size: 11.5px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: var(--label-track, 0.1em);
+  text-transform: var(--label-case, uppercase);
 }
 .tasks-track {
   flex: none;
@@ -4071,7 +4071,7 @@ html:is([data-theme='glass'], [data-theme='frost']) .question-option kbd {
   font-family: var(--label);
   font-weight: 500;
   font-size: 11.5px;
-  letter-spacing: 0.08em;
+  letter-spacing: var(--label-track, 0.08em);
   color: var(--grey-2);
 }
 /* messages waiting for the current turn to end */
@@ -4097,7 +4097,7 @@ html:is([data-theme='glass'], [data-theme='frost']) .question-option kbd {
 .meter-time .pct {
   margin-inline-end: 0;
 }
-.queue-title { display: flex; gap: 6px; align-items: center; color: var(--volt); font: 500 11.5px var(--label); text-transform: uppercase; letter-spacing: 0.08em; padding: 1px 2px; }
+.queue-title { display: flex; gap: 6px; align-items: center; color: var(--volt); font: 500 11.5px var(--label); text-transform: var(--label-case, uppercase); letter-spacing: var(--label-track, 0.08em); padding: 1px 2px; }
 .queue-title span { color: var(--grey-2); }
 .queued {
   display: flex;
@@ -4220,8 +4220,8 @@ html:is([data-theme='glass'], [data-theme='frost']) .question-option kbd {
   font-family: var(--label);
   font-weight: 500;
   font-size: 11.5px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: var(--label-track, 0.08em);
+  text-transform: var(--label-case, uppercase);
   cursor: pointer;
   -webkit-app-region: no-drag;
 }
@@ -4289,7 +4289,7 @@ html:is([data-theme='glass'], [data-theme='frost']) .question-option kbd {
   font-family: var(--label);
   font-weight: 500;
   font-size: 11.5px;
-  letter-spacing: 0.06em;
+  letter-spacing: var(--label-track, 0.06em);
   color: var(--grey-2);
 }
 .ctx-sep {
@@ -4471,8 +4471,8 @@ html:is([data-theme='glass'], [data-theme='frost']) .question-option kbd {
   font-family: var(--label);
   font-weight: 500;
   font-size: 12px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: var(--label-track, 0.1em);
+  text-transform: var(--label-case, uppercase);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -4733,7 +4733,7 @@ html:is([data-theme='glass'], [data-theme='frost']) .question-option kbd {
   background: transparent;
   color: var(--grey-2);
   font: 500 11.5px var(--label);
-  letter-spacing: 0.06em;
+  letter-spacing: var(--label-track, 0.06em);
   text-align: start;
   cursor: pointer;
 }
@@ -4885,8 +4885,8 @@ html:is([data-theme='glass'], [data-theme='frost']) .question-option kbd {
   padding: 8px 10px 4px;
   font-family: var(--label);
   font-size: 11px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: var(--label-track, 0.1em);
+  text-transform: var(--label-case, uppercase);
   color: var(--grey-2);
 }
 /* the pill selects drew their own arrow on the wrapper; the component draws it now */
@@ -4917,7 +4917,7 @@ html[data-theme='frost'] select option {
   flex: none;
   font-family: var(--label);
   font-size: 11.5px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: var(--label-track, 0.08em);
+  text-transform: var(--label-case, uppercase);
   color: var(--grey-2);
 }

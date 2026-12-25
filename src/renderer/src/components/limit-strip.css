@@ -203,7 +203,7 @@ html:is([data-theme='glass'], [data-theme='frost']) .main > .messages ~ .compose
 }
 @media (max-height: 780px) {
   /* no blank run-out under the last message: the card needs the room (in the glass themes that padding is the box's own height) */
-  html[data-theme='volt'] .main[data-limit][data-limit] > .messages {
+  html[data-kind='solid'] .main[data-limit][data-limit] > .messages {
     padding-block: 12px;
   }
 }

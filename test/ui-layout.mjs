@@ -10,7 +10,7 @@ import { _electron as electron } from 'playwright-core'
 const out = path.resolve(process.env.SHOTS || 'shots-remote', 'layout')
 fs.mkdirSync(out, { recursive: true })
 const SIZES = (process.env.SIZES || '960x600,1000x700,1100x700,1180x720,1280x720,1320x860,1366x768,1600x900').split(',').map((s) => s.split('x').map(Number))
-const THEMES = (process.env.THEMES || 'volt,glass,frost').split(',')
+const THEMES = (process.env.THEMES || 'volt,volt-light,volt-oled,glass,frost,legacy').split(',')
 const LANGS = (process.env.LANGS || 'en,ro,de').split(',')
 const long = 'A conversation title that is far too long to fit in the column next to the Live panel of a laptop window'
 const report = []
@@ -24,6 +24,7 @@ for (const lang of LANGS) {
   delete env.ELECTRON_RUN_AS_NODE
   const app = await electron.launch({ args: [path.resolve('out/main/index.js'), '--user-data-dir=' + path.join(data, 'electron'), '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding'], env, timeout: 60000 })
   try {
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setPosition(-6000, 100)) // off every screen
     const win = await app.firstWindow()
     win.setDefaultTimeout(30000)
     await win.waitForSelector('.brand-name', { timeout: 60000 })

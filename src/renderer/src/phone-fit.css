@@ -160,7 +160,7 @@
     border-start-end-radius: 28px;
     border-end-end-radius: 28px;
   }
-  html.remote[data-theme='volt'] #root .app > .sidebar {
+  html.remote[data-kind='solid'] #root .app > .sidebar {
     border-radius: 0;
   }
 
@@ -228,7 +228,7 @@ html.remote:is([data-theme='glass'], [data-theme='frost']) .md pre {
 }
 @media (max-width: 360px) {
   .pcs-bar .pcs-btn {
-    letter-spacing: 0.03em;
+    letter-spacing: var(--label-track, 0.03em);
   }
 }
 

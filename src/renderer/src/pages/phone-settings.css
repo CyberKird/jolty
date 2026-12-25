@@ -46,8 +46,8 @@
   color: var(--volt);
   font-family: var(--label);
   font-size: 11px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: var(--label-track, 0.1em);
+  text-transform: var(--label-case, uppercase);
   animation: ph-rise 0.4s var(--ease) both;
 }
 .ph-pill i {
@@ -317,8 +317,8 @@
   margin: 4px 0 8px;
   font-family: var(--label);
   font-size: 11px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  letter-spacing: var(--label-track, 0.14em);
+  text-transform: var(--label-case, uppercase);
   color: var(--grey);
 }
 .ph-device {

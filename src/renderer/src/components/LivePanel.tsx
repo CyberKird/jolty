@@ -1,5 +1,5 @@
 import { Code2, ExternalLink, Eye, FileDiff as DiffIcon, FolderTree, Globe, ListChecks, RotateCw, SquareTerminal, X, type LucideIcon } from 'lucide-react'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { ChatItem, PermissionRequest, PlanStep, SessionMeta } from '@shared/types'
 import { changesOf, relPath, type Change } from '@shared/changes'
 import { clock } from '@shared/eta'
@@ -15,11 +15,15 @@ import { activityFor, useQuiet } from './useActivity'
 import { useAwaiting } from './WorkStatus'
 import type { ActivityKind } from '@shared/activity'
 import { tr, trn } from '@shared/i18n'
-import { ActivityGraph, ActivitySizer } from './ActivityGraph'
 import { useAllModels } from './ModelPicker'
 import { modelRow } from '@shared/claude-models'
 import { iqAt, modelScore } from '@shared/scores'
-import './activity-graph.css'
+import { LiveNow } from './LiveNow'
+import { useLegacy } from './theme-watch'
+
+// the board of the Legacy theme: its code, its orbs and its styles are loaded only there
+const ActivityGraph = lazy(() => import('./ActivityGraph').then((m) => ({ default: m.ActivityGraph })))
+const ActivitySizer = lazy(() => import('./ActivityGraph').then((m) => ({ default: m.ActivitySizer })))
 
 type Tool = Extract<ChatItem, { kind: 'tool' }>
 
@@ -571,7 +575,7 @@ const NO_COMMENTS: ReviewComment[] = []
 export function LivePanel({ session }: { session?: SessionMeta }) {
   const id = session?.id || ''
   const cwd = session?.cwd || ''
-  // how bright the burst on the board is: the model's intelligence at the thinking level the chat runs at
+  // the model's intelligence at the thinking level the chat runs at
   const profiles = useStore((s) => s.profiles)
   const own = useMemo(() => profiles.filter((p) => p.id === session?.profileId), [profiles, session?.profileId])
   const [modelGroup] = useAllModels(own)
@@ -603,7 +607,10 @@ export function LivePanel({ session }: { session?: SessionMeta }) {
   const quiet = useQuiet(items)
   const compacting = useStore((st) => Boolean(st.compactions[id]?.active))
   const phase = phaseOf(items, status, perms, drafts, awaiting, quiet, compacting)
-  const ctx = useStore((st) => st.contexts[id])
+  const legacy = useLegacy()
+  const known = useStore((st) => st.contexts[id])
+  // a chat from before this start of Jolty: the size it was left with
+  const ctx = known ?? (legacy ? undefined : session?.ctx)
   const ctxPct = ctx?.window ? Math.min(100, (ctx.used / ctx.window) * 100) : undefined
   const tools = items.filter((i): i is Tool => i.kind === 'tool')
   const reads = new Set(tools.filter((t) => toolKind(t.name) === 'read').flatMap(toolPaths)).size
@@ -688,6 +695,24 @@ export function LivePanel({ session }: { session?: SessionMeta }) {
   return (
     <aside ref={panel} className={`live ${open ? '' : 'closed'}`} style={{ '--live-w': `${width}px`, ...(open ? { width } : {}) } as React.CSSProperties} aria-label={tr("Ce face modelul acum")}>
       {open && <div className="live-resize" onPointerDown={startResize} role="separator" aria-orientation="vertical" aria-label={tr("Lățimea panoului")} />}
+      {!legacy && (
+        <LiveNow
+          session={session}
+          profile={own[0]}
+          items={items}
+          phase={phase}
+          failed={status === 'error'}
+          ms={running && timer?.turn ? now - timer.turn : undefined}
+          context={ctxPct}
+          model={modelOpt?.label}
+          effort={runEffort}
+          iq={modelIq}
+          touched={{ reads, edits }}
+          onTab={setPicked}
+          onClose={() => setLiveOpen(false)}
+        />
+      )}
+      {legacy && (
       <div className="live-section live-status">
         <div className="live-label">
           <span>{tr("Live")}</span>
@@ -697,7 +722,7 @@ export function LivePanel({ session }: { session?: SessionMeta }) {
             <X size={14} />
           </button>
         </div>
-        {open && <ActivityGraph items={items} phase={phase} engine={session?.engine || 'claude'} model={session?.model} context={ctxPct} iq={modelIq} effort={runEffort} />}
+        {open && <Suspense fallback={<div style={{ aspectRatio: '360 / 192', margin: '4px auto 10px', width: 'min(100%, 380px)' }} />}><ActivityGraph items={items} phase={phase} engine={session?.engine || 'claude'} model={session?.model} context={ctxPct} iq={modelIq} effort={runEffort} /></Suspense>}
         <div className={`state-name ${phase.on && phase.key !== 'approval' ? 'on' : ''}`} style={phase.key === 'approval' ? { color: 'var(--warning)' } : undefined}>
           {phase.name}
         </div>
@@ -724,7 +749,8 @@ export function LivePanel({ session }: { session?: SessionMeta }) {
         </div>
         )}
       </div>
-      {open && <ActivitySizer />}
+      )}
+      {legacy && open && <Suspense fallback={null}><ActivitySizer /></Suspense>}
       <LiveTabs tabs={TABS} tab={tab} onPick={setPicked} />
       <div className="live-pane" role="tabpanel" key={tab}>
         {tab === 'changes' && <ChangesView changes={changes} cwd={cwd} review={review} onSend={() => void sendReview()} onClear={() => setReviews((r) => ({ ...r, [id]: [] }))} />}

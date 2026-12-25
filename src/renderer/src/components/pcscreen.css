@@ -130,8 +130,8 @@
   min-width: 0;
   font-family: var(--label);
   font-size: 12px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  letter-spacing: var(--label-track, 0.14em);
+  text-transform: var(--label-case, uppercase);
   color: var(--grey);
 }
 .pcs-dot {
@@ -355,8 +355,8 @@
   color: var(--grey);
   font-family: var(--label);
   font-size: 10px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: var(--label-track, 0.08em);
+  text-transform: var(--label-case, uppercase);
   transition: color 0.2s, transform 0.16s var(--ease);
 }
 .pcs-btn:active:not(:disabled) {

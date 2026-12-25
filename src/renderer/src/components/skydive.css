@@ -68,7 +68,7 @@ html[data-theme='frost'] .sky-back {
   background: #f6f7fc;
   box-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgba(30, 36, 70, 0.1), 0 4px 11px rgba(30, 36, 70, 0.28);
 }
-html[data-theme='volt'] .sky-back,
+html[data-theme='legacy'] .sky-back,
 html:not([data-theme]) .sky-back {
   border-radius: 0;
 }

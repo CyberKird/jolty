@@ -12,13 +12,16 @@ import { useAwaiting } from './WorkStatus'
 import { awaitingText } from '@shared/lead-wake'
 import { LEAD_NAME } from '@shared/live'
 import { useRowSub, useSubtitlesOn } from './useRowSub'
+import { EngineMark } from './EngineMark'
+import { whoHint } from '@shared/ai-logo'
 import './row-sub.css'
 
 /** One conversation in the sidebar list: open, rename (double click), pin, archive, remove. */
 export function SessionRow({ s, onRemove }: { s: SessionMeta; onRemove: (id: string) => void }) {
   const active = useStore((st) => st.page === 'chat' && st.activeId === s.id)
   const running = useStore((st) => st.status[s.id] === 'running')
-  const color = useStore((st) => st.profiles.find((p) => p.id === s.profileId)?.color)
+  const failed = useStore((st) => st.status[s.id] === 'error')
+  const profile = useStore((st) => st.profiles.find((p) => p.id === s.profileId))
   const compacting = useStore((st) => st.compactions[s.id]?.active)
   const openSession = useStore((st) => st.openSession)
   const [renaming, setRenaming] = useState(false)
@@ -68,11 +71,12 @@ export function SessionRow({ s, onRemove }: { s: SessionMeta; onRemove: (id: str
       role="button"
       tabIndex={0}
     >
-      {state === 'done' && !waitsKids ? (
-        <Check size={10} strokeWidth={3} className="row-check" aria-label={tr("Gata")} />
+      {waitsKids ? (
+        <span className="dot awaiting" title={awaitingText(awaiting)} />
       ) : (
-        <span className={`dot ${running ? 'running' : ''} ${state === 'waiting' ? 'waiting' : ''} ${waitsKids ? 'awaiting' : ''}`} style={state === 'waiting' || waitsKids ? undefined : { background: color }} title={waitsKids ? awaitingText(awaiting) : undefined} />
+        <EngineMark engine={s.engine} profile={profile} model={s.model} state={state === 'waiting' ? 'waiting' : running ? 'running' : state === 'done' ? 'done' : failed ? 'error' : ''} className={state === 'done' ? 'mark-new' : ''} />
       )}
+      {state === 'done' && !waitsKids && <Check size={10} strokeWidth={3} className="row-check mark-old" aria-label={tr("Gata")} />}
       {compacting && <Spin size={11} className="compact-dot" label={tr("Compactez conversația...")} />}
       <BranchButton s={s} />
       {renaming ? (
@@ -92,7 +96,7 @@ export function SessionRow({ s, onRemove }: { s: SessionMeta; onRemove: (id: str
           onBlur={(e) => void rename(e.currentTarget.value)}
         />
       ) : (
-        <span className="title" title={awaiting ? s.title : undefined} onDoubleClick={() => setRenaming(true)}>
+        <span className="title" title={`${s.title}\n${whoHint(s.engine, profile, s.model)}`} onDoubleClick={() => setRenaming(true)}>
           {s.temporary && <MessageSquareDashed size={11} className="temp-mark" aria-label={tr("Temporar")} />}
           {s.pinned && <Pin size={11} className="pin-mark" aria-label={tr("Fixată")} />}
           {awaiting ? LEAD_NAME : s.title}

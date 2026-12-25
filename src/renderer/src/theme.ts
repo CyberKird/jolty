@@ -1,7 +1,6 @@
 import type { AppSettings } from '@shared/types'
+import { themeOf } from '@shared/themes'
 
-export type ThemeId = NonNullable<AppSettings['theme']>
-export const THEMES: ThemeId[] = ['volt', 'glass', 'frost']
 const KEY = 'jolty:theme'
 
 /**
@@ -37,14 +36,22 @@ function lensFilter(): void {
   document.body.prepend(holder)
 }
 
-/** Puts the theme on <html> (themes.css reads it) and remembers it for the next start. */
+/** Puts the theme on <html> (the sheets read it) and remembers it for the next start. */
 export function applyTheme(theme: AppSettings['theme'], clear = 0): void {
-  const id: ThemeId = theme && THEMES.includes(theme) ? theme : 'volt'
+  const def = themeOf(theme)
+  const glass = def.kind === 'glass'
   const root = document.documentElement
-  root.dataset.theme = id
-  setClear(id === 'volt' ? 0 : clear)
-  if (id !== 'volt') lensFilter()
-  try { localStorage.setItem(KEY, id) } catch { /* private mode: the saved settings still decide */ }
+  const ui = def.look === 'legacy' ? 'legacy' : 'new'
+  root.dataset.ui = ui
+  root.dataset.look = def.look
+  root.dataset.kind = def.kind
+  root.dataset.scheme = def.scheme
+  root.dataset.theme = def.id
+  setClear(glass ? clear : 0)
+  if (glass) lensFilter()
+  // theme-boot.js puts these back before the first paint of the next start
+  try { localStorage.setItem('jolty:look', JSON.stringify({ ui, theme: def.id, look: def.look, kind: def.kind, scheme: def.scheme })) } catch { /* see below */ }
+  try { localStorage.setItem(KEY, def.id) } catch { /* private mode: the saved settings still decide */ }
 }
 
 /** How much of the desktop shows through (0 to 100): the page tint thins out; the system draws the acrylic behind it (main/index.ts). */
@@ -62,5 +69,5 @@ export function setClear(clear: number): void {
 }
 
 export function applySavedTheme(): void {
-  try { applyTheme(localStorage.getItem(KEY) as ThemeId | null || undefined, Number(localStorage.getItem(KEY + ':clear')) || 0) } catch { applyTheme(undefined) }
+  try { applyTheme((localStorage.getItem(KEY) ?? undefined) as AppSettings['theme'], Number(localStorage.getItem(KEY + ':clear')) || 0) } catch { applyTheme(undefined) }
 }

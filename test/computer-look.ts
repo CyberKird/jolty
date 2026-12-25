@@ -2,6 +2,7 @@
 // way to a target, clicks, drags, typing, the bar in every state, the marks. Not a pass or fail test: npm run test:computer-look writes
 // PNGs with their transparency to SHOTS_DIR (and scenes.json, where each one lies on the screen), scripts/computer-sheet.py puts them on
 // a desktop. The windows are far outside every monitor, nothing is clicked, no shortcut is registered. Needs out/ (npm run build).
+import { THEME_IDS, type ThemeId } from '../src/shared/themes'
 import './no-dialogs'
 import { app, BrowserWindow, globalShortcut, ipcMain, screen } from 'electron'
 import fs from 'node:fs'
@@ -12,7 +13,7 @@ import type { DisplayInfo } from '../src/main/computer/geometry'
 import { ScreenOverlay } from '../src/main/computer/overlay'
 import { clickPlan, dragPlan, later, movePlan, planEnd, scrollPlan, typePlan } from '../src/main/computer/plan'
 import { makeRng } from '../src/main/computer/human'
-import { MARK_LOOKS } from '../src/main/computer/overlay-marks'
+import { markLook } from '../src/main/computer/overlay-marks'
 import { SkydiveBar } from '../src/main/computer/skydive-bar'
 import { SkydiveRun } from '../src/main/computer/skydive-run'
 import * as quick from '../src/main/quick'
@@ -49,10 +50,10 @@ async function snap(w: BrowserWindow, name: string, at = w.getBounds()): Promise
 /** Every animation of the page held at `ms` from its start. */
 const hold = (w: BrowserWindow, ms: number): Promise<void> => js(w, `document.getAnimations().filter(a=>a.playState!=='finished'||a.__h).forEach(a=>{a.__h=1;a.pause();a.currentTime=${ms}})`)
 
-async function theme(t: 'volt' | 'glass' | 'frost'): Promise<void> {
+async function theme(t: ThemeId): Promise<void> {
   let sky = false
   const bar = new SkydiveBar({ stop() {}, calm: () => false, hint: () => (sky ? '' : 'Jolty folosește PC-ul · Ctrl+Alt+Esc oprește') })
-  const o = new ScreenOverlay({ bar, run: new SkydiveRun({ active: (on) => bar.show(on), stop() {} }), look: () => ({ ...MARK_LOOKS[t], calm: false }) })
+  const o = new ScreenOverlay({ bar, run: new SkydiveRun({ active: (on) => bar.show(on), stop() {} }), look: () => ({ ...markLook(t), calm: false }) })
   bar.prepare()
   const b = BrowserWindow.getAllWindows().find((x) => x.getTitle() === 'Skydive') as BrowserWindow
   await new Promise<void>((r) => b.webContents.once('did-finish-load', () => r()))
@@ -247,7 +248,7 @@ async function main(): Promise<void> {
     reveal() {}, focus() {}, isMain: () => false, state: () => ({}) as never
   })
   await desktops()
-  for (const t of (process.env.THEMES || 'volt,glass,frost').split(',')) await theme(t as 'volt')
+  for (const t of (process.env.THEMES || THEME_IDS.join(',')).split(',')) await theme(t as ThemeId)
   quick.stop()
   fs.writeFileSync(path.join(shots, 'scenes.json'), JSON.stringify(scenes))
   console.log('WROTE', scenes.length, shots)

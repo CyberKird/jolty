@@ -52,7 +52,7 @@
 .cp[data-copied] { color: var(--volt); border-color: var(--volt-line); }
 .cp[data-copied] .ic { -webkit-mask-image: var(--m-check); mask-image: var(--m-check); }
 .cp[aria-pressed='true'] { color: var(--volt); }
-.cp .lbl { display: inline-grid; font-family: var(--label); font-weight: 500; font-size: 11.5px; letter-spacing: 0.06em; }
+.cp .lbl { display: inline-grid; font-family: var(--label); font-weight: 500; font-size: 11.5px; letter-spacing: var(--label-track, 0.06em); }
 .cp .lbl::before,
 .cp .lbl::after { grid-area: 1 / 1; white-space: nowrap; }
 .cp .lbl::before { content: attr(data-t); }
@@ -87,8 +87,8 @@
   font-family: var(--label);
   font-weight: 500;
   font-size: 11.5px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  letter-spacing: var(--label-track, 0.12em);
+  text-transform: var(--label-case, uppercase);
   color: var(--grey-2);
 }
 .cb-acts,
@@ -119,7 +119,7 @@
   font-family: var(--label);
   font-weight: 500;
   font-size: 11.5px;
-  letter-spacing: 0.08em;
+  letter-spacing: var(--label-track, 0.08em);
   cursor: pointer;
 }
 .cb-more::before { content: attr(data-t); }
@@ -148,7 +148,7 @@
   color: var(--white);
   font-family: var(--label);
   font-size: 11px;
-  letter-spacing: 0.04em;
+  letter-spacing: var(--label-track, 0.04em);
   white-space: nowrap;
   pointer-events: none;
   opacity: 0;
@@ -273,7 +273,7 @@
   color: var(--grey);
   font-family: var(--label);
   font-size: 11.5px;
-  letter-spacing: 0.04em;
+  letter-spacing: var(--label-track, 0.04em);
   cursor: pointer;
 }
 .md .md-img-load::before { content: attr(data-t); }

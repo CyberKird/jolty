@@ -10,7 +10,7 @@ import { helperCapturer } from '../src/main/computer/capture-helper'
 import { NativeInput } from '../src/main/computer/helper'
 import type { Humanness } from '../src/main/computer/human'
 import { ScreenOverlay } from '../src/main/computer/overlay'
-import { MARK_LOOKS } from '../src/main/computer/overlay-marks'
+import { markLook } from '../src/main/computer/overlay-marks'
 import type { ToolResult } from '../src/main/computer/result'
 import { ComputerService } from '../src/main/computer/service'
 import { SkydiveBar } from '../src/main/computer/skydive-bar'
@@ -36,7 +36,7 @@ async function main(): Promise<void> {
   let stopped = false
   const run: SkydiveRun = new SkydiveRun({ active: (on) => (bar.show(on), void input.armEsc(on)), stop: (sid) => ((stopped = true), svc.release(sid)) })
   const bar: SkydiveBar = new SkydiveBar({ stop: () => run.stopAll(), calm: () => false })
-  const overlay = new ScreenOverlay({ bar, run, look: () => ({ ...MARK_LOOKS.volt, calm: false }) })
+  const overlay = new ScreenOverlay({ bar, run, look: () => ({ ...markLook('volt'), calm: false }) })
   input.onStop(() => run.stopAll())
   const svc: ComputerService = new ComputerService({
     input, overlay, capturer: helperCapturer(input, electronCapturer),

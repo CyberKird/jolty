@@ -1,5 +1,7 @@
 // The Skydive part of the screen overlay's page: a line for the user and a point, circle or arrow at a place. Drawn in the colours of
 // the chosen theme, kept inside the display, gone after its time. The texts of a model only ever go in as text, never as markup.
+import { themeOf } from '../../shared/themes'
+
 export interface MarkLook {
   accent: string
   /** what is written on the accent */
@@ -10,11 +12,8 @@ export interface MarkLook {
   calm: boolean
 }
 
-export const MARK_LOOKS: Record<'volt' | 'glass' | 'frost', Omit<MarkLook, 'calm'>> = {
-  volt: { accent: '#d4ff00', ink: '#0b0c0e', edge: 'rgba(6,7,9,.82)', round: 4 },
-  glass: { accent: '#c4b5ff', ink: '#16132a', edge: 'rgba(22,18,44,.8)', round: 14 },
-  frost: { accent: '#f0604d', ink: '#180b10', edge: 'rgba(255,255,255,.92)', round: 14 }
-}
+/** the look of the marks in a theme (shared/themes.ts) */
+export const markLook = (theme: string | undefined): Omit<MarkLook, 'calm'> => themeOf(theme).mark
 
 export const MARK_CSS = String.raw`
 .m{position:fixed;inset:0;pointer-events:none;opacity:1;transition:opacity .28s ease}

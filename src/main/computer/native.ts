@@ -10,7 +10,7 @@ import { helperCapturer } from './capture-helper'
 import { NativeInput, type InputBackend } from './helper'
 import type { Humanness } from './human'
 import { ScreenOverlay } from './overlay'
-import { MARK_LOOKS } from './overlay-marks'
+import { markLook } from './overlay-marks'
 import { ComputerService, type AskInput } from './service'
 import { SkydiveBar } from './skydive-bar'
 import { SkydiveRun } from './skydive-run'
@@ -130,7 +130,7 @@ class NativeComputer {
       overlay: new ScreenOverlay({
         bar: this.bar,
         run: this.run,
-        look: () => ({ ...MARK_LOOKS[loadSettings().theme ?? 'volt'], calm: this.calm() }),
+        look: () => ({ ...markLook(loadSettings().theme), calm: this.calm() }),
         notFullscreen: (hwnd) => input.notFullscreen(hwnd)
       }),
       host: {

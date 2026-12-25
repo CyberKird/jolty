@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import type { ChatItem } from '@shared/types'
 import { tr } from '@shared/i18n'
-import { toolKind } from './Messages'
+import { statsOf } from './activity-stats'
 import { dragShield } from '../dragShield'
 import type { Phase } from './LivePanel'
 import { usePulses, travelMs } from './activity-pulses'
@@ -9,6 +9,7 @@ import { CORE, H, LIGHT, NODES, ROUTES, TOP_Y, BOTTOM_Y, W, WIRES, tileY, type N
 import { ActivityCore } from './ActivityCore'
 import { lightAt, orb, useOrbTheme, type Light, type OrbState } from './activity-orbs'
 import { useLabelFit } from './activity-fit'
+import './activity-graph.css'
 
 // every orb's light, from where it sits relative to the board's one light (and a small variation of its own)
 const LIGHTS = Object.fromEntries(NODES.map((n, i) => [n.id, lightAt(n.x, tileY(n), LIGHT, i + 1)])) as Record<Node, Light>
@@ -20,51 +21,6 @@ const CORE_LIGHT = lightAt(CORE.x, CORE.y, LIGHT, 0)
 // when it works faster. A red badge counts the commands that failed. The look comes from the theme (activity-materials.css): keys on a
 // hardware panel in Volt, glass pucks in Glass, white enamel in Frost. Idle, nothing moves and nothing is drawn; with low-power mode or
 // reduced motion it holds still and shows the same state. The board scales with its width, which the user drags (the grip, bottom right).
-
-export function nodeOf(name: string): Node {
-  if (/browser|playwright/i.test(name)) return 'browser'
-  if (/memory/i.test(name)) return 'memory'
-  if (name === 'Skill') return 'skills'
-  const k = toolKind(name)
-  if (k === 'run') return 'shell'
-  if (k === 'read' || k === 'edit' || k === 'write' || k === 'search') return 'files'
-  if (k === 'web') return 'network'
-  if (k === 'agent') return 'agents'
-  return 'model'
-}
-
-interface Stats {
-  count: Record<Node, number>
-  failed: Record<Node, number>
-  active: Set<Node>
-  /** where the light runs: the place of the newest running tool, else the model while it thinks */
-  target: Node | null
-}
-
-export function statsOf(items: ChatItem[], phase: { key: string }): Stats {
-  const count = Object.fromEntries(NODES.map((n) => [n.id, 0])) as Record<Node, number>
-  const failed = { ...count }
-  const active = new Set<Node>()
-  let target: Node | null = null
-  for (const it of items) {
-    if (it.kind === 'user') count.you++
-    else if (it.kind === 'assistant' || it.kind === 'reasoning') count.model++
-    else if (it.kind === 'tool') {
-      const n = nodeOf(it.name)
-      count[n]++
-      if (it.status === 'error') failed[n]++
-      if (it.status === 'running') {
-        active.add(n)
-        target = n
-      }
-    }
-  }
-  if (phase.key === 'think' || phase.key === 'answer' || phase.key === 'plan') active.add('model')
-  const last = items[items.length - 1]
-  if (last?.kind === 'user' && phase.key !== 'idle') active.add('you')
-  if (!target && active.has('model')) target = 'model'
-  return { count, failed, active, target }
-}
 
 const GRID_KEY = 'jolty.activityWidth'
 const savedWidth = (): number | undefined => {
@@ -161,6 +117,7 @@ function useThroughput(total: number): number {
 const EFFORTS = ['minimal', 'low', 'medium', 'high', 'xhigh', 'max']
 const IQ_TOP = 65
 
+/** Shown by the Legacy theme only (the others have LiveNow.tsx), and loaded only there. */
 export function ActivityGraph({ items, phase, engine, model, context, iq, effort }: { items: ChatItem[]; phase: Phase; engine: string; model?: string; context?: number; iq?: number; effort?: string }) {
   const stats = useMemo(() => statsOf(items, { key: phase.key }), [items, phase.key])
   const waiting = phase.key === 'approval'

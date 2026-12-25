@@ -8,7 +8,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { _electron as electron } from 'playwright-core'
 
-const THEMES = (process.env.THEMES || 'volt,glass,frost').split(',')
+const THEMES = (process.env.THEMES || 'volt,volt-light,volt-oled,glass,frost,legacy').split(',')
 const lang = process.env.LANG_UI || 'ro'
 const PORT = Number(process.env.REMOTE_UI_PORT) || 47943
 const data = fs.mkdtempSync(path.join(os.tmpdir(), 'jolty-small-fit-'))
@@ -98,7 +98,8 @@ const outOfCard = () => [...document.querySelectorAll('.page .card')].flatMap((c
 }).slice(0, 4)
 
 try {
-  const win = await app.firstWindow()
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setPosition(-6000, 100)) // off every screen
+    const win = await app.firstWindow()
   win.setDefaultTimeout(30000)
   await win.waitForSelector('.brand-name', { timeout: 60000 })
   await win.keyboard.press('Escape')

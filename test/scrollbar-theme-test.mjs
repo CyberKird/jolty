@@ -11,7 +11,7 @@ const css = Object.fromEntries(files.map((f) => [f, fs.readFileSync(path.join(di
 const rules = Object.entries(css).flatMap(([file, text]) => [...text.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ file, selector: m[1].trim(), body: m[2] })))
 
 const TOKENS = ['--scroll-w', '--scroll-radius', '--scroll-track', '--scroll-thumb', '--scroll-thumb-hover']
-const themes = [...fs.readFileSync(path.join(dir, 'theme.ts'), 'utf8').matchAll(/THEMES: ThemeId\[\] = \[([^\]]*)\]/g)][0][1].match(/'(\w+)'/g).map((s) => s.slice(1, -1))
+const themes = [...fs.readFileSync('src/shared/themes.ts', 'utf8').matchAll(/^    id: '([\w-]+)'/gm)].map((m) => m[1])
 
 test('no element asks for a native scrollbar', () => {
   for (const r of rules) {
@@ -28,9 +28,10 @@ test('the base look defines every scrollbar token, and the scrollbar is drawn fr
   assert.ok(rules.some((r) => r.selector === '::-webkit-scrollbar-button' && /display:\s*none/.test(r.body)), 'no arrow buttons')
 })
 
+// Legacy is the base sheet with nothing on it
 test('every theme but the base one says how its scrollbar looks', () => {
-  assert.ok(themes.includes('glass') && themes.includes('frost'), `themes read from theme.ts: ${themes}`)
-  for (const id of themes.filter((t) => t !== 'volt')) {
+  assert.ok(themes.includes('glass') && themes.includes('frost'), `themes read from shared/themes.ts: ${themes}`)
+  for (const id of themes.filter((t) => t !== 'legacy')) {
     const own = rules.filter((r) => r.selector.includes(`[data-theme='${id}']`) && !r.selector.includes('::'))
     for (const t of ['--scroll-track', '--scroll-thumb']) assert.ok(own.some((r) => r.body.includes(`${t}:`)), `theme ${id} does not set ${t}`)
   }

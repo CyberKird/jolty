@@ -38,8 +38,8 @@ html[data-theme='frost'] .es {
   font-family: var(--label);
   font-weight: 600;
   font-size: 12px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: var(--label-track, 0.1em);
+  text-transform: var(--label-case, uppercase);
   white-space: nowrap;
   color: var(--white);
 }
@@ -50,7 +50,7 @@ html[data-theme='frost'] .es {
   color: var(--volt-ink, var(--volt));
 }
 .es[data-tier='4'] .es-name {
-  letter-spacing: 0.16em;
+  letter-spacing: var(--label-track, 0.16em);
 }
 /* one name at a time: the old one fades out in the first 40% while it slides up 3 px, the new one comes in over the last 60%, so the
    two never print over each other */

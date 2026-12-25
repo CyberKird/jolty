@@ -14,7 +14,7 @@ import ar from '../src/shared/locales/ar.json'
 import en from '../src/shared/locales/en.json'
 import type { DisplayInfo } from '../src/main/computer/geometry'
 import { ScreenOverlay } from '../src/main/computer/overlay'
-import { MARK_LOOKS } from '../src/main/computer/overlay-marks'
+import { markLook } from '../src/main/computer/overlay-marks'
 import { SkydiveBar } from '../src/main/computer/skydive-bar'
 import { SkydiveRun } from '../src/main/computer/skydive-run'
 import * as quick from '../src/main/quick'
@@ -139,7 +139,7 @@ async function bars(theme: string, l: 'ro' | 'de' | 'ar'): Promise<void> {
 
 async function marks(theme: 'volt' | 'glass' | 'frost'): Promise<void> {
   const bar = new SkydiveBar({ stop() {}, calm: () => false })
-  const o = new ScreenOverlay({ bar, run: new SkydiveRun({ active() {}, stop() {} }), look: () => ({ ...MARK_LOOKS[theme], calm: theme === 'frost' }) })
+  const o = new ScreenOverlay({ bar, run: new SkydiveRun({ active() {}, stop() {} }), look: () => ({ ...markLook(theme), calm: theme === 'frost' }) })
   o.level('a', true)
   bar.prepare()
   o.active(D)

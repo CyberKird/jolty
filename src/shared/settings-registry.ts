@@ -1,5 +1,6 @@
 // Every key of AppSettings, once: what it is, which values it takes and how freely a model may change it (the jolty_settings tool).
 // A new key does not compile without a line here, and test/model-access-test.ts checks the list against types.ts.
+import { DEFAULT_THEME, THEME_IDS } from './themes'
 import { parseHotkey } from './background'
 import { GEMINI_BROWSER } from './gemini'
 import { LANGUAGES, tr } from './i18n'
@@ -59,7 +60,7 @@ const own = (label: string): SettingDef => ({ group: 'system', risk: 0, type: 't
 const path = (label: string): SettingDef => ({ group: 'engines', risk: 2, type: 'file', label: () => label, what: 'program to run instead of the included or found one' })
 
 export const SETTINGS: Record<keyof AppSettings, SettingDef> = {
-  theme: { group: 'look', risk: 1, type: { of: ['volt', 'glass', 'frost'] }, def: 'volt', label: () => tr("Temă"), what: 'volt: black and lime; glass: dark see-through; frost: light' },
+  theme: { group: 'look', risk: 1, type: { of: THEME_IDS }, def: DEFAULT_THEME, label: () => tr("Temă"), what: 'volt: black and lime; volt-light: paper and ink; volt-oled: pure black; glass: dark see-through; frost: light see-through; legacy: the old volt' },
   glassClear: { group: 'look', risk: 1, type: { min: 0, max: 100 }, def: 0, label: () => tr("Fereastră transparentă"), what: 'percent, glass and frost only' },
   language: { group: 'look', risk: 1, type: { of: LANGUAGES.map((l) => l.code) }, label: () => tr("Limba aplicației") },
   uiScale: { group: 'look', risk: 1, type: { min: 80, max: 125, or: 'auto' }, def: 'auto', label: () => tr("Mărimea interfeței"), what: 'percent' },

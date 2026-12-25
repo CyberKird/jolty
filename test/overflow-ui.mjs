@@ -10,7 +10,7 @@ import path from 'node:path'
 import { _electron as electron } from 'playwright-core'
 
 const LANGS = (process.env.LANGS || 'ro,en,de,fr,es,it,pt-BR,ja,ko,hi,ar,id').split(',')
-const THEMES = (process.env.THEMES || 'volt,glass,frost').split(',')
+const THEMES = (process.env.THEMES || 'volt,volt-light,volt-oled,glass,frost,legacy').split(',')
 const STEP = Number(process.env.STEP || 12)
 const shots = process.env.SHOTS
 if (shots) fs.mkdirSync(shots, { recursive: true })
@@ -137,7 +137,8 @@ const bitten = () => {
 }
 
 try {
-  const win = await app.firstWindow()
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setPosition(-6000, 100)) // off every screen
+    const win = await app.firstWindow()
   win.setDefaultTimeout(30000)
   await win.waitForSelector('.brand-name', { timeout: 60000 })
   await app.evaluate(({ ipcMain }, M) => {

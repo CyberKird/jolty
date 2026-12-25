@@ -18,7 +18,18 @@ html:is([data-theme='glass'], [data-theme='frost']) {
   --volt-2: #a592f5;
   --volt-rgb: 196, 181, 255;
   --radius: 22px;
-  --display: 'Barlow', 'Segoe UI', sans-serif;
+  /* what theme-new.css builds with */
+  --r-ctl: 11px;
+  --r-pop: 18px;
+  --r-dialog: 24px;
+  --pop: var(--glass-pop-solid);
+  --hover: rgba(255, 255, 255, 0.06);
+  --press: rgba(255, 255, 255, 0.11);
+  --scrim: rgba(7, 6, 18, 0.66);
+  --pop-shadow: 0 22px 60px -14px rgba(0, 0, 0, 0.7);
+  --volt-fill: var(--volt);
+  --volt-fill-hover: #d3c8ff;
+  --on-volt: #0b0a16;
   /* the scrollbar: a slim rounded pill of glass */
   --scroll-w: 6px;
   --scroll-radius: 999px;
@@ -119,6 +130,10 @@ html:is([data-theme='glass'], [data-theme='frost']) .mascot-bubble {
   border-radius: 10px;
 }
 
+/* strips told apart by one line: with the pane's corners the ends of that line curled up. The scrim behind a dialog fills the window. */
+html:is([data-theme='glass'], [data-theme='frost']) :is(.nav, .side-head, .live-list, .live-head, .live-next, .meter, .meter-head, .account-row, .dev-build, .live-section, .live-status, .live-label, .live-tabs, .live-pane, .page-tabs, .check-row, .picker-group, .picker-foot, .picker-legend, .picker-list, .reset-row, .resets, .theme-clear, .composer-bar, .tasks-list, .question-block, .effort-ask, .cb-head, .tool-bar, .code-live-head, .preview-live-bar, .review-bar, .filemap-row, .keys-row, .agents-dock, .agents-run, .modal-back, .wn-hero, .wn-rail, .wn-release, .plan-step, .counter, .counters, .use-metric, .steps-body) {
+  border-radius: 0;
+}
 /* a box with a border on one side only stays straight (a rounded corner would bend the line into an arc), and so does text that
    starts at the corner of its box: a round corner would cut the first letter */
 html:is([data-theme='glass'], [data-theme='frost']) :is(.md blockquote, .msg-quote, .quote-bar, .titlebar-by, .msg-assistant, .msg-row, .reasoning, .reasoning summary, .md, .state-line, .state-wave) {
@@ -141,22 +156,19 @@ html[data-theme='frost'] :is(input[type='checkbox'], input[type='radio']):not(:c
   border-color: rgba(30, 36, 70, 0.32);
   box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.9), 0 1px 2px rgba(40, 50, 100, 0.12);
 }
-html:is([data-theme='glass'], [data-theme='frost']) :is(.session-item, .live-item, .reply-btn, .pending-act, .pending-steer, .quote-bar, .tool-head, .meta-chip) {
+html:is([data-theme='glass'], [data-theme='frost']) :is(.session-item, .live-item, .reply-btn, .pending-act, .pending-steer, .quote-bar, .tool-head) {
   border-radius: 10px;
 }
 
 /* the glass itself */
-html:is([data-theme='glass'], [data-theme='frost']) :is(.card, .composer, .tool, .permission, .plan, .tasks-bar, .theme-opt, .composer-notice, .attachment, .md pre, .md table) {
+html:is([data-theme='glass'], [data-theme='frost']) :is(.card, .composer, .tool, .permission, .plan, .composer-notice, .attachment, .cb, .md > pre) {
   background: var(--glass-sheen), rgba(255, 255, 255, 0.025);
   box-shadow: var(--glass-rim), var(--glass-drop);
   border-color: transparent;
 }
-html:is([data-theme='glass'], [data-theme='frost']) .md :is(pre, table) {
-  overflow: hidden;
-}
 
 /* small things: a lit rim, no backdrop filter */
-html:is([data-theme='glass'], [data-theme='frost']) :is(.btn, .msg-user, .meta-chip, .select, .input, .textarea) {
+html:is([data-theme='glass'], [data-theme='frost']) :is(.btn, .msg-user, .select, .input, .textarea) {
   background: var(--glass-sheen), rgba(255, 255, 255, 0.03);
   box-shadow: var(--glass-rim-hi);
   border-color: transparent;
@@ -175,7 +187,7 @@ html[data-theme='glass'] .modal {
 html[data-theme='frost'] .modal {
   background: #f0f2fa;
 }
-html:is([data-theme='glass'], [data-theme='frost']) :is(.power-bar, .live-tab-bar, .page-tab-bar) {
+html:is([data-theme='glass'], [data-theme='frost']) .power-bar {
   background: var(--glass-sheen), var(--glass-pop);
   box-shadow: var(--glass-rim-hi);
   border-color: transparent;
@@ -203,15 +215,19 @@ html:is([data-theme='glass'], [data-theme='frost']) .reasoning-live .body {
 
 /* the accent */
 html:is([data-theme='glass'], [data-theme='frost']) .msg-user {
-  background: linear-gradient(135deg, rgba(var(--volt-rgb), 0.3), rgba(56, 189, 248, 0.1) 60%, rgba(255, 255, 255, 0.06));
+  background: var(--glass-sheen), rgba(var(--volt-rgb), 0.17);
 }
-html:is([data-theme='glass'], [data-theme='frost']) .btn.primary {
-  background: linear-gradient(135deg, rgba(210, 198, 255, 0.92), rgba(125, 211, 252, 0.9));
-  color: #0b0a16;
-  box-shadow: var(--glass-rim-hi), 0 10px 30px -10px rgba(var(--volt-rgb), 0.8);
+html:is([data-theme='glass'], [data-theme='frost']) .btn.primary:not(.new-chat) {
+  background: var(--primary);
+  color: var(--on-volt);
+  box-shadow: var(--glass-rim-hi);
 }
-html:is([data-theme='glass'], [data-theme='frost']) .btn.primary:hover {
-  filter: brightness(1.08);
+html:is([data-theme='glass'], [data-theme='frost']) .btn.primary:not(.new-chat):not(:disabled):hover {
+  background: var(--primary-hover);
+}
+html:is([data-theme='glass'], [data-theme='frost']) .btn.primary:not(.new-chat):disabled {
+  background: var(--glass-sheen), rgba(255, 255, 255, 0.05);
+  color: var(--grey-2);
 }
 html:is([data-theme='glass'], [data-theme='frost']) .btn.on {
   background: var(--white);
@@ -229,12 +245,9 @@ html:is([data-theme='glass'], [data-theme='frost']) :is(.session-item.active, .l
   background: var(--glass-sheen), rgba(255, 255, 255, 0.06);
   box-shadow: var(--glass-rim);
 }
-html:is([data-theme='glass'], [data-theme='frost']) .theme-opt.on {
-  box-shadow: var(--glass-rim), 0 0 0 1px var(--volt);
-}
 
 /* pills and circles, as on the reference kits */
-html:is([data-theme='glass'], [data-theme='frost']) :is(.btn, .meta-chip, .select, .input) {
+html:is([data-theme='glass'], [data-theme='frost']) :is(.btn, .select, .input) {
   border-radius: 999px;
 }
 html:is([data-theme='glass'], [data-theme='frost']) .btn.icon {
@@ -254,20 +267,6 @@ html:is([data-theme='glass'], [data-theme='frost'])[data-clear] body {
 }
 html:is([data-theme='glass'], [data-theme='frost'])[data-clear] body::before {
   opacity: 0.85;
-}
-
-/* softer type: the headline keeps its weight, not the stencil caps */
-html:is([data-theme='glass'], [data-theme='frost']) .page-title {
-  font-size: 52px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1;
-}
-html:is([data-theme='glass'], [data-theme='frost']) .brand-name {
-  font-family: 'Bebas Neue', 'Barlow', sans-serif;
-}
-html:is([data-theme='glass'], [data-theme='frost']) .btn {
-  letter-spacing: 0.06em;
 }
 
 /* thick glass: the three columns are slabs that float over the sky with a gap between them, and the small things that were flat
@@ -384,11 +383,6 @@ html:is([data-theme='glass'], [data-theme='frost']) :is(.start, .stat, .search i
   box-shadow: var(--glass-rim);
   border-color: transparent;
 }
-/* a pane inside a pane (the figures in a usage card) keeps its rim but not a second sheen: two sheens stacked lit the corner
-   enough to wash out the grey labels on the dark glass */
-html[data-theme='glass'] .card .stat {
-  background: rgba(255, 255, 255, 0.03);
-}
 html:is([data-theme='glass'], [data-theme='frost']) .start:hover {
   box-shadow: var(--glass-rim-hi);
 }
@@ -500,6 +494,13 @@ html[data-theme='frost'] {
   --warning: #9a5b00;
   --volt-2: #d94c3a;
   --volt-rgb: 240, 96, 77;
+  --hover: rgba(30, 36, 70, 0.055);
+  --press: rgba(30, 36, 70, 0.1);
+  --scrim: rgba(60, 66, 96, 0.4);
+  --pop-shadow: 0 22px 50px -16px rgba(40, 50, 100, 0.45);
+  --volt-fill: #b5361f;
+  --volt-fill-hover: #c4412a;
+  --on-volt: #fff;
   --glass-sheen: linear-gradient(135deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.22) 38%, rgba(255, 255, 255, 0.08) 62%, rgba(255, 255, 255, 0.5) 100%);
   --glass-lens: url(#jolty-lens) blur(6px) saturate(1.6) brightness(1.05);
   --glass-rim: inset 0 0 0 1px rgba(255, 255, 255, 0.8), inset 0 2px 1px -1px #fff, inset 0 -2px 3px -2px rgba(30, 36, 70, 0.2), inset 3px 0 5px -3px rgba(80, 220, 210, 0.5), inset -3px 0 5px -3px rgba(255, 140, 190, 0.5), inset 0 0 22px rgba(255, 255, 255, 0.35);
@@ -547,15 +548,6 @@ html[data-theme='frost'] :is(.hljs-meta, .hljs-punctuation) { color: #6d7189; }
 html[data-theme='frost'] .md strong {
   color: var(--white);
 }
-html[data-theme='frost'] .msg-user {
-  background: linear-gradient(135deg, rgba(var(--volt-rgb), 0.26), rgba(167, 139, 250, 0.16) 60%, rgba(255, 255, 255, 0.45));
-}
-html[data-theme='frost'] .btn.primary {
-  /* coral to rose like before, deep enough for the white label under the sheen's bright corner (4.5:1 there) */
-  background: linear-gradient(135deg, #b5361f, #ac2c58);
-  color: #fff;
-  box-shadow: var(--glass-rim-hi), 0 10px 26px -10px rgba(240, 96, 77, 0.7);
-}
 html[data-theme='frost'] .btn.on {
   background: var(--white);
   color: #fff;
@@ -565,8 +557,11 @@ html.low-power[data-theme='frost'] :is(.picker-pop, .ctx, .mentions, .sel-popup,
 }
 
 /* Frost: coral text and the status tags in inks that read on the pale panes */
-html[data-theme='frost'] :is(.md a, .page-tab-count, .picker-score.hi, .tag.volt) {
+html[data-theme='frost'] :is(.md a, .tag.volt, .hljs-keyword, .hljs-selector-tag, .hljs-built_in) {
   color: var(--volt-ink);
+}
+html[data-theme='frost'] .picker-badge.privacy.keeps {
+  color: #7a4700;
 }
 html[data-theme='frost'] .lib-chip.on {
   background: var(--volt-ink);
@@ -587,7 +582,7 @@ html[data-theme='frost'] :is(.nav-item.active, .page-tab.on, .picker-opt.on) svg
 }
 
 /* Frost's panes are milky, not clear: dark ink keeps 4.5:1 where the pink and teal of the sky glow behind a card */
-html[data-theme='frost'] :is(.card, .composer, .tool, .permission, .plan, .tasks-bar, .theme-opt, .composer-notice, .attachment, .md pre, .md table) {
+html[data-theme='frost'] :is(.card, .composer, .tool, .permission, .plan, .composer-notice, .attachment, .cb, .md > pre) {
   background: var(--glass-sheen), rgba(255, 255, 255, 0.34);
 }
 /* the Frost sky a touch softer: where an orb is large (a small window, a phone) the faint grey ink still reads on it */

@@ -35,8 +35,8 @@
   font-family: var(--label);
   font-weight: 600;
   font-size: 11px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: var(--label-track, 0.1em);
+  text-transform: var(--label-case, uppercase);
   color: var(--white);
 }
 .agents-dock-now {
@@ -219,8 +219,8 @@ html.reduce-motion span.agent-mark.running::after,
   font-family: var(--label);
   font-weight: 600;
   font-size: 12px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: var(--label-track, 0.06em);
+  text-transform: var(--label-case, uppercase);
 }
 .agents-run-id {
   color: var(--grey-2);
@@ -307,7 +307,7 @@ html.reduce-motion span.agent-mark.running::after,
   font-family: var(--label);
   font-size: 10.5px;
   font-weight: 500;
-  letter-spacing: 0.04em;
+  letter-spacing: var(--label-track, 0.04em);
   white-space: nowrap;
 }
 .agent-time {
@@ -378,8 +378,8 @@ html.reduce-motion span.agent-mark.running::after,
   color: var(--grey-2);
   font-family: var(--label);
   font-size: 10.5px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: var(--label-track, 0.06em);
+  text-transform: var(--label-case, uppercase);
   white-space: nowrap;
 }
 .agent-messages {

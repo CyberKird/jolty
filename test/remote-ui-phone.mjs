@@ -33,6 +33,7 @@ export async function openPhone({ port, prefix = 'jolty-remote-phone-', lang = '
     fs.rmSync(data, { recursive: true, force: true })
   }
   try {
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setPosition(-6000, 100))
     const win = await app.firstWindow()
     win.setDefaultTimeout(30000)
     await win.waitForSelector('.brand-name', { timeout: 60000 })
@@ -40,8 +41,10 @@ export async function openPhone({ port, prefix = 'jolty-remote-phone-', lang = '
     if (init) await app.context().addInitScript(init)
     const opened = app.waitForEvent('window')
     await app.evaluate(({ BrowserWindow }, [url, w, h]) => {
-      const bw = new BrowserWindow({ width: w, height: h, useContentSize: true, show: true, webPreferences: { sandbox: true } })
+      const bw = new BrowserWindow({ width: w, height: h, x: -6000, y: 100, useContentSize: true, show: false, webPreferences: { sandbox: true } })
       globalThis.__phone = bw
+      // off every screen and without the focus: the user may be at work or in a game
+      bw.showInactive()
       void bw.loadURL(url)
     }, [`http://127.0.0.1:${port}/#pair=${code}`, size[0], size[1]])
     const phone = await opened

@@ -169,7 +169,7 @@ function swapPage(update: () => void): void {
   const root = document.documentElement
   // the glass themes are translucent: a cross-fade snapshots the whole window twice, and measured at 1440p a page switch then
   // stalled the frame for 120 to 190 ms (volt: 70 to 90). They swap at once and the page's own entrance does the easing.
-  const glass = (root.dataset.theme ?? 'volt') !== 'volt'
+  const glass = root.dataset.kind === 'glass'
   if (!doc.startViewTransition || glass || root.classList.contains('reduce-motion')) return update()
   root.classList.add('vt-page')
   void doc

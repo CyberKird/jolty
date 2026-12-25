@@ -88,7 +88,7 @@ function barColour(colour: string): void {
   // an installed page on iOS draws white status-bar text over the page (black-translucent): on the light theme it would vanish, so
   // the light theme asks for the plain bar with dark text (iOS reads this when the page starts; it applies from the next start)
   const ios = document.querySelector<HTMLMetaElement>('meta[name="apple-mobile-web-app-status-bar-style"]')
-  if (ios) ios.content = document.documentElement.dataset.theme === 'frost' ? 'default' : 'black-translucent'
+  if (ios) ios.content = document.documentElement.dataset.scheme === 'light' ? 'default' : 'black-translucent'
 }
 
 /** The theme changes under the finger: the old background fades away instead of the colours snapping. */

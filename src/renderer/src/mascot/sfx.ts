@@ -88,7 +88,7 @@ export function play(sound: Sound, strength = 0.5): void {
   out.gain.value = 0.55
   out.connect(a.destination)
   const s = Math.max(0.15, Math.min(1, strength))
-  const pane = document.documentElement.dataset.theme !== 'volt' ? GLASS[sound] : undefined
+  const pane = document.documentElement.dataset.kind === 'glass' ? GLASS[sound] : undefined
   if (pane) return pane(a, out, s)
   switch (sound) {
     case 'hop':

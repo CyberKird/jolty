@@ -4,7 +4,6 @@
 // stays clear of it, so it is always crisp HTML. One light for the whole board: each orb gets the reflection angle of where it sits
 // relative to that light, plus a small fixed variation of its own, so no two look stamped. A sphere costs about a millisecond; the
 // results are cached (angles rounded to 4 degrees), and switching theme renders the new set once. No WebGL, nothing to fall back from.
-import { useSyncExternalStore } from 'react'
 import { material, paint, type Light, type RGB } from './orb-shader'
 
 export type OrbState = 'idle' | 'used' | 'on' | 'wait' | 'core' | 'core-on' | 'core-wait' | 'liquid'
@@ -39,18 +38,6 @@ export function lightAt(x: number, y: number, from: { x: number; y: number }, se
 
 // ---- the cache, and the theme it was made for ----
 const cache = new Map<string, string>()
-let version = 0
-const listeners = new Set<() => void>()
-let watching = false
-
-function watch(): void {
-  if (watching || typeof MutationObserver === 'undefined') return
-  watching = true
-  new MutationObserver(() => {
-    version++
-    listeners.forEach((l) => l())
-  }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
-}
 
 /** The two bitmaps of an orb, as URLs for CSS: `size` is the largest it is shown at, in CSS pixels. */
 export function orb(state: OrbState, size: number, light: Light = DEFAULT_LIGHT): { back: string; front: string } {
@@ -82,13 +69,4 @@ export function orb(state: OrbState, size: number, light: Light = DEFAULT_LIGHT)
 }
 
 /** Re-renders a component when the theme changes, so it asks for the new orbs. */
-export function useOrbTheme(): number {
-  watch()
-  return useSyncExternalStore(
-    (l) => {
-      listeners.add(l)
-      return () => listeners.delete(l)
-    },
-    () => version
-  )
-}
+export { useThemeVersion as useOrbTheme } from './theme-watch'

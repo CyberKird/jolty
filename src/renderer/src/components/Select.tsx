@@ -36,6 +36,8 @@ export function Select(p: {
   style?: CSSProperties
   disabled?: boolean
   title?: string
+  /** tall rows (a picture, a second line): the list may use most of the window's height */
+  roomy?: boolean
   id?: string
   'aria-label'?: string
 }) {
@@ -49,14 +51,15 @@ export function Select(p: {
     const r = btn.current?.getBoundingClientRect()
     if (!r) return
     const below = innerHeight - r.bottom
-    const up = below < 240 && r.top > below
+    const up = below < (p.roomy ? 300 : 240) && r.top > below
+    const width = Math.min(Math.max(r.width, 200), innerWidth - 16)
     const room = Math.max(120, (up ? r.top : below) - 14)
     setPos({
       position: 'fixed',
       insetInlineStart: 'auto',
-      left: Math.min(r.left, innerWidth - Math.max(r.width, 200) - 8),
-      width: Math.max(r.width, 200),
-      maxHeight: Math.min(320, room),
+      left: Math.max(8, Math.min(r.left, innerWidth - width - 8)),
+      width,
+      maxHeight: Math.min(p.roomy ? 520 : 320, room),
       ...(up ? { bottom: innerHeight - r.top + 6, top: 'auto', transformOrigin: 'bottom left' } : { top: r.bottom + 6, bottom: 'auto', transformOrigin: 'top left' })
     })
     setOpen(true)

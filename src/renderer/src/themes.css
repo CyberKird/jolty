@@ -1,14 +1,92 @@
-/* Themes: `data-theme` on <html> (App.tsx, from the saved settings). Volt is the base look in styles.css and has no block here.
-   A theme changes the tokens first; the few rules below it are the shapes a token cannot reach (radius, blur, the background).
+/* Themes: shared/themes.ts lists them, theme.ts puts the chosen one on <html> (data-theme, data-look, data-kind, data-scheme).
+   styles.css is the shared base and, on its own, the Legacy look; theme-new.css is how every
+   other theme is built, theme-volt.css the colours of Volt, theme-glass.css the material of Glass and Frost.
+   A theme changes the tokens first; the rules under it are the shapes a token cannot reach (radius, blur, the background).
    A new theme must also set the scrollbar tokens (--scroll-w, --scroll-radius, --scroll-track, --scroll-thumb, --scroll-thumb-hover);
    test/scrollbar-theme-test.mjs fails without them. Never put scrollbar-width or scrollbar-color on an element: it brings back the
    native Windows scrollbar, arrows included, which no theme can colour. */
 
-/* ------------------------------------------------------------------ the picker in Settings (themes drawn in their own colours) */
-.theme-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+/* ------------------------------------------------------------------ the picker (components/ThemePicker.tsx): each theme drawn in its own colours */
+.theme-sel.sel-btn {
+  height: auto;
+  min-height: 58px;
+  padding: 8px 12px 8px 8px;
+}
+.theme-sel .sel-value {
+  flex: 1;
+}
+.theme-row {
+  display: flex;
+  align-items: center;
   gap: 12px;
+  min-width: 0;
+  text-align: start;
+}
+.theme-words {
+  display: grid;
+  min-width: 0;
+  line-height: 1.35;
+}
+.theme-words b {
+  font-size: 14px;
+  font-weight: 600;
+}
+.theme-about {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12.5px;
+  color: var(--grey);
+}
+/* in the list the line is read whole */
+.sel-pop .theme-about {
+  white-space: normal;
+}
+.sel-pop .sel-opt-label:has(.theme-row) {
+  flex: 1;
+}
+.theme-pic {
+  position: relative;
+  flex: none;
+  width: 64px;
+  height: 42px;
+  overflow: hidden;
+  border-radius: 5px;
+  box-shadow: 0 0 0 1px var(--line-2);
+}
+.theme-pic i {
+  position: absolute;
+  border-radius: 1.5px;
+}
+.theme-pic .tp-column {
+  inset: 0 auto 0 0;
+  width: 17px;
+  border-radius: 0;
+}
+.theme-pic .tp-box {
+  top: 6px;
+  inset-inline-end: 6px;
+  width: 22px;
+  height: 8px;
+}
+.theme-pic .tp-text {
+  top: 19px;
+  left: 23px;
+  width: 30px;
+  height: 2.5px;
+  background: currentColor;
+  opacity: 0.85;
+}
+.theme-pic .tp-short {
+  top: 24px;
+  width: 19px;
+  opacity: 0.45;
+}
+.theme-pic .tp-accent {
+  right: 6px;
+  bottom: 5px;
+  width: 11px;
+  height: 7px;
 }
 .theme-clear {
   display: grid;
@@ -30,68 +108,7 @@
   width: 100%;
   accent-color: var(--volt);
 }
-.theme-opt {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  padding: 10px;
-  border: 1px solid var(--line-2);
-  background: transparent;
-  color: var(--white);
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
-  transition: border-color 0.15s, background 0.15s;
-}
-.theme-opt:hover {
-  border-color: var(--line-3);
-}
-.theme-opt.on {
-  border-color: var(--volt);
-  background: var(--volt-dim);
-}
-.theme-swatch {
-  position: relative;
-  display: block;
-  width: 100%;
-  height: 74px;
-  overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-}
-.theme-swatch i {
-  position: absolute;
-  display: block;
-}
-.theme-swatch.volt {
-  background: #020204;
-}
-.theme-swatch.volt i:nth-child(1) { inset: 0 auto 0 0; width: 26%; background: #060709; border-right: 1px solid rgba(255, 255, 255, 0.1); }
-.theme-swatch.volt i:nth-child(2) { top: 14px; right: 12px; width: 44%; height: 14px; background: #0a0b0e; border: 1px solid rgba(255, 255, 255, 0.14); }
-.theme-swatch.volt i:nth-child(3) { bottom: 12px; left: 36%; width: 34px; height: 12px; background: #d4ff00; }
-.theme-swatch.frost {
-  border-radius: 10px;
-  background:
-    linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, 0.8) 50%, transparent 62%),
-    radial-gradient(70% 90% at 0% 0%, rgba(94, 234, 212, 0.6), transparent 70%),
-    radial-gradient(70% 90% at 100% 100%, rgba(251, 146, 181, 0.6), transparent 70%),
-    #e6e9f1;
-}
-.theme-swatch.frost i:nth-child(1) { inset: 0 auto 0 0; width: 26%; background: rgba(255, 255, 255, 0.5); border-right: 1px solid rgba(255, 255, 255, 0.8); }
-.theme-swatch.frost i:nth-child(2) { top: 14px; right: 12px; width: 44%; height: 16px; border-radius: 8px; background: rgba(255, 255, 255, 0.65); border: 1px solid #fff; box-shadow: 0 4px 8px -3px rgba(40, 50, 100, 0.3); }
-.theme-swatch.frost i:nth-child(3) { bottom: 12px; left: 36%; width: 38px; height: 14px; border-radius: 7px; background: linear-gradient(135deg, #ff9a86, #ff6f91); }
-.theme-swatch.glass {
-  border-radius: 10px;
-  background:
-    radial-gradient(70% 90% at 0% 0%, rgba(124, 92, 255, 0.55), transparent 70%),
-    radial-gradient(70% 90% at 100% 100%, rgba(45, 212, 191, 0.4), transparent 70%),
-    #08080f;
-}
-.theme-swatch.glass i:nth-child(1) { inset: 0 auto 0 0; width: 26%; background: rgba(255, 255, 255, 0.06); border-right: 1px solid rgba(255, 255, 255, 0.1); }
-.theme-swatch.glass i:nth-child(2) { top: 14px; right: 12px; width: 44%; height: 16px; border-radius: 8px; background: linear-gradient(135deg, rgba(185, 166, 255, 0.4), rgba(45, 212, 191, 0.2)); border: 1px solid rgba(185, 166, 255, 0.4); }
-.theme-swatch.glass i:nth-child(3) { bottom: 12px; left: 36%; width: 38px; height: 14px; border-radius: 7px; background: linear-gradient(135deg, #c9bbff, #8fd3f4); }
-
-/* ------------------------------------------------------------------ form controls, drawn from the theme tokens in all three themes
+/* ------------------------------------------------------------------ form controls, drawn from the theme tokens in every theme
    The system checkbox, radio and select arrow stay blue and grey on every theme; these follow --volt, --line and --black instead. */
 :root {
   --on-accent: #0a0a0a; /* the tick on an accent fill */
