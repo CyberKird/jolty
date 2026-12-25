@@ -210,6 +210,10 @@ try {
   // target is 44 px and none covers another (test/remote-ui-matrix.mjs runs every screen at seven sizes)
   const size = async (w, h) => {
     await app.evaluate((_e, [w, h]) => globalThis.__phone.setContentSize(w, h), [w, h])
+    // a window off the screens comes out a few pixels off: asked again with the difference
+    await phone.waitForTimeout(250)
+    const [a, b] = await phone.evaluate(() => [innerWidth, innerHeight])
+    if (a !== w || b !== h) await app.evaluate((_e, [w, h]) => globalThis.__phone.setContentSize(w, h), [2 * w - a, 2 * h - b])
     await phone.waitForFunction(([w, h]) => window.innerWidth === w && window.innerHeight === h, [w, h], { timeout: 5000 })
     await phone.waitForTimeout(400)
   }

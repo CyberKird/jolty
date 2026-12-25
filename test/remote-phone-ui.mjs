@@ -76,6 +76,10 @@ async function phoneWindow(part, home) {
 }
 const size = async (part, page, w, h) => {
   await app.evaluate((_e, [part, w, h]) => globalThis.__phones[part].setContentSize(w, h), [part, w, h])
+  // a window off the screens comes out a few pixels off: asked again with the difference
+  await page.waitForTimeout(250)
+  const [a, b] = await page.evaluate(() => [innerWidth, innerHeight])
+  if (a !== w || b !== h) await app.evaluate((_e, [part, w, h]) => globalThis.__phones[part].setContentSize(w, h), [part, 2 * w - a, 2 * h - b])
   await page.waitForFunction(([w, h]) => window.innerWidth === w && window.innerHeight === h, [w, h], { timeout: 5000 })
   await page.waitForTimeout(350)
 }

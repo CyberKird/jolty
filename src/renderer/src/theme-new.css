@@ -1064,6 +1064,12 @@ html.remote[data-ui='new'] .pair-headline {
     box-shadow: none;
   }
 }
+/* the 28 px of a mouse are too little for a finger, wherever a choice stands */
+html.remote[data-ui='new'] .segmented button {
+  height: auto;
+  min-width: 44px;
+  min-height: 44px;
+}
 html.remote[data-ui='new'] .sheet-title {
   font-size: 13px;
 }

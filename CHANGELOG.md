@@ -13,9 +13,11 @@
 - Recent: your latest conversations stand at the top of the list, whatever their project.
 - The agents a conversation starts show in it, each on a live card: which AI works, on what, the step it is at, for how long and with how much. Open a card to read its steps and its answer.
 - A conversation can send a message to a session another conversation started, or take it over. It asks you first, and does it only after your click.
+- The context indicator is a glass sphere with real liquid in it, in every theme. Hover it to see how full the context is and when it compacts by itself. Right click it to compact now, to turn Autocompact on or off, or to choose when it happens, with a recommended setting.
 
 ### Improvements
 
+- Every hover explanation follows your theme, in place of the grey box of Windows.
 - The sidebar is yours to divide: drag the lines between the menu, Live, the conversations and the usage, or move them with the arrow keys. The sizes are kept, a double click brings back the first ones. Live and the usage fold to one line with a click on their title.
 - The conversations get more room: rows in Live are lower and the usage is one line for each account. In a busy sidebar on a 1440 pixel high window, 15 conversations are in sight, where there were 2.
 - When a model asks you to choose, you see what you choose from. Options have pictures and previews in the card, one click picks one, and the magnifier opens it large, next to the others, without picking it. The card scrolls on its own and folds to one line, so the conversation stays in reach.
@@ -38,6 +40,7 @@
 - Clicks no longer get lost right after you change the page or the conversation, or while the lists sort themselves again. The lists wait until your mouse is done.
 - A conversation that ran in the background opened with its whole history at once and was slow. It opens with the latest part, like the others.
 - Image preview: a zoomed picture can no longer slide out of the window, with the wheel, the keys, a drag or when the window changes size. Its buttons no longer sit under the window's own minimize, maximize and close.
+- On the phone the context indicator is back in the header of a conversation.
 - Buttons that stop a recording, a shortcut or a side chat said "Shut down" in English, and the like in other languages. They say "Stop".
 
 ## 0.44.0
