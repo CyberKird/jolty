@@ -715,7 +715,7 @@ export function Sidebar() {
       </div>
       <Resizer axis="y" down label={tr("Înălțimea meniului")} min={72} hold={() => dragSection('nav')} reset={resetSizes} />
       <LiveList />
-      {liveRowsNow > 0 && !liveFolded && <Resizer axis="y" down label={tr("Înălțimea listei Live")} min={62} hold={() => dragSection('live')} reset={resetSizes} />}
+      {liveRowsNow > 0 && !liveFolded && <Resizer axis="y" down label={tr("Înălțimea listei Live")} min={84} hold={() => dragSection('live')} reset={resetSizes} />}
       <div className="side-head">
         <span className="label">{tr("Conversații")}</span>
         <span className="head-right">

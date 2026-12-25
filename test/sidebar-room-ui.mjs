@@ -87,6 +87,7 @@ try {
     }
   }
   if (!process.env.OUT) {
+    for (const h of [680, 600, 480, 420]) { await size(h); whole(await look(), `${h} px, nothing dragged`) }
     await size(900)
     const handle = (name) => win.locator('.resizer-y', { has: win.locator('xpath=self::*[@aria-label]') }).and(win.getByRole('separator', { name }))
     const NAMES = { nav: /Height of the menu/, live: /Height of the Live list/, meter: /usage/i }

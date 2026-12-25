@@ -359,7 +359,7 @@ html:not(.remote) .app {
 
 .session-list {
   /* about eight conversations in an ordinary window; once the user chose the sizes, what is left */
-  --list-min: clamp(150px, 38vh, 340px);
+  --list-min: clamp(84px, min(38vh, 100vh - 470px), 340px);
   flex: 1 1 0;
   overflow-y: auto;
   /* a short list asks only for what it has: the sections above and below keep their room */
@@ -462,7 +462,7 @@ html:not(.remote) .app {
 
 .sidebar[data-sized] .session-list {
   /* what the user left to it, while the other sections and the fixed rows still fit */
-  --list-min: max(84px, min(var(--list-h), 100vh - 440px));
+  --list-min: max(84px, min(var(--list-h), 100vh - 470px));
 }
 /* a very small window (or a large interface scale): every section keeps a line, the conversations two */
 @media (max-height: 540px) {
@@ -519,7 +519,8 @@ html:not(.remote) .app {
 /* Live: what works, waits for the user or just finished, above the conversation list */
 .live-list {
   flex: 0 30 auto;
-  min-height: 62px;
+  /* one conversation is never cut */
+  min-height: calc-size(max-content, min(size, 84px));
   /* a third of the window, until the user drags it */
   max-height: var(--live-h, 33vh);
   overflow-y: auto;
