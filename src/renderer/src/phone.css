@@ -575,7 +575,7 @@ html.remote .link-pill i {
     min-width: 0;
     overflow-wrap: anywhere;
   }
-  html.remote :is(img, video, canvas, svg):not(.icon) {
+  html.remote :is(img, video, canvas, svg):not(.icon, .liquid > canvas) {
     max-width: 100%;
   }
 

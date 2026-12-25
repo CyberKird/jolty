@@ -127,15 +127,19 @@ try {
   await win.keyboard.press('Escape')
   await pause(300)
   // the header of a phone keeps the sphere, and everything in it fits
+  await win.keyboard.press('Control+b')
   await win.evaluate(() => document.documentElement.classList.add('remote'))
   await app.evaluate(({ BrowserWindow }) => { const b = BrowserWindow.getAllWindows()[0]; b.setMinimumSize(320, 400); b.setContentSize(360, 780) })
   await pause(700)
-  ok(await meter.isVisible(), 'a phone shows the sphere')
+  if (shots) await win.screenshot({ path: path.join(shots, 'phone.png') })
+  ok(await win.evaluate(() => { const r = document.querySelector('.context-meter').getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('.context-meter') }), 'a phone shows the sphere, with nothing over it')
+  const round = await meter.locator('canvas').boundingBox()
+  ok(Math.abs(round.width - round.height) < 0.5, `round there too: ${JSON.stringify(round)}`)
   const inside = await meter.boundingBox()
   ok(inside.x >= 0 && inside.x + inside.width <= 360, 'inside its narrow header')
-  if (shots) await win.screenshot({ path: path.join(shots, 'phone.png') })
   await win.evaluate(() => document.documentElement.classList.remove('remote'))
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(1280, 800))
+  await win.keyboard.press('Control+b')
   await pause(700)
 
   // ---- engines that cannot be told

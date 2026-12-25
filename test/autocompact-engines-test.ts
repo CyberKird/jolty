@@ -110,9 +110,10 @@ void app.whenReady().then(async () => {
   await jolty.shutdown()
   await nativeBrowser.stop?.()
   for (const m of mocks) m.kill()
-  await pause(500)
+  process.chdir(os.tmpdir())
+  await pause(3000)
   try {
-    fs.rmSync(data, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 })
+    fs.rmSync(data, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 })
   } catch {
     console.log(`left behind: ${data}`)
   }

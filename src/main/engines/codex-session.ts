@@ -300,7 +300,7 @@ export class CodexSession implements EngineSession, ThreadListener {
       // one dotted key per server: the user's own MCP servers from config.toml stay next to them
       config: {
         ...codexConnectorConfig(own, off),
-        ...codexAutoCompact(loadSettings()),
+        ...this.compactLimit(),
         ...Object.fromEntries(Object.entries({
           ...codexJoltyServer(this.meta.id, this.meta.permissionMode === 'ask'),
           ...(this.meta.browser ? { [BROWSER_SERVER]: this.browserConfig() } : {}),
@@ -317,6 +317,15 @@ export class CodexSession implements EngineSession, ThreadListener {
     this.meta.model = resp.model
     this.host.emit({ type: 'meta', sessionId: this.meta.id, meta: this.meta })
     return rpc
+  }
+
+  /** The autocompact size the user chose; Codex's own when none is, or when the settings cannot be read. */
+  private compactLimit(): ReturnType<typeof codexAutoCompact> {
+    try {
+      return codexAutoCompact(loadSettings())
+    } catch {
+      return {}
+    }
   }
 
   /** The learning rule for this chat's prompt; none for a temporary chat, when the loop is off, or when the settings cannot be read. */
