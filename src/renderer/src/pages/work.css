@@ -1,0 +1,308 @@
+/* The work section of the Usage page (WorkPanel.tsx). Colours, fonts and lines come from the theme; one hue carries every amount. */
+.work {
+  margin-bottom: 44px;
+}
+.work h2 {
+  margin: 34px 0 12px;
+  font-family: var(--label);
+  font-size: 17px;
+  font-weight: 600;
+}
+.work-head,
+.work-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 18px;
+}
+.work-row {
+  margin: 34px 0 14px;
+}
+.work-row h2 {
+  margin: 0;
+}
+.work-outside {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--grey);
+  font-size: 13px;
+  cursor: pointer;
+}
+.work-wait {
+  min-height: 420px;
+}
+.work-progress {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+  color: var(--grey);
+  font-size: 13px;
+}
+
+.work-top {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 32px 40px;
+  margin-top: 26px;
+}
+.work-hero .k,
+.work-fact .k {
+  color: var(--grey);
+  font-family: var(--label);
+  font-size: 13px;
+  font-weight: 500;
+}
+.work-hero {
+  min-width: 0;
+  container-type: inline-size;
+}
+.work-hero .v {
+  margin: 6px 0 10px;
+  font-family: var(--display);
+  /* by the width of its own column: the themes' typefaces differ a lot in width */
+  font-size: clamp(40px, 17cqw, 92px);
+  line-height: 0.9;
+  white-space: nowrap;
+}
+.work-hero p {
+  margin: 0 0 14px;
+  max-width: 46ch;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.work-split {
+  margin-bottom: 14px;
+}
+.work-split .bar {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+}
+.work-split .bar i {
+  flex: 0 1 0;
+  min-width: 3px;
+  background: var(--line-3);
+}
+.work-split .bar i:first-child {
+  border-start-start-radius: 4px;
+  border-end-start-radius: 4px;
+}
+.work-split .bar i:last-child {
+  border-start-end-radius: 4px;
+  border-end-end-radius: 4px;
+}
+.work-split .key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin-top: 8px;
+  color: var(--grey);
+}
+.work-split .key i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-inline-end: 5px;
+  border-radius: 2px;
+  background: var(--line-3);
+}
+.work-split i.many.many {
+  background: var(--volt);
+}
+
+.work-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  align-content: start;
+  gap: 22px 28px;
+}
+.work .work-fact {
+  min-width: 0;
+  border-radius: 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--line-2);
+}
+.work-fact .v {
+  margin: 4px 0 3px;
+  font-family: var(--display);
+  font-size: 38px;
+  line-height: 1;
+}
+.work-fact .sub {
+  color: var(--grey);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.work-plus {
+  color: var(--add-ink);
+}
+.work-minus {
+  color: var(--del-ink);
+}
+
+.work-bar {
+  fill: var(--volt);
+  opacity: 0.72;
+}
+.work-bar.on {
+  opacity: 1;
+}
+
+.work-cal {
+  --cell: 13px;
+  margin-top: 20px;
+}
+.work-cal-scroll {
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+.work-cal-months,
+.work-cal-days {
+  display: grid;
+  grid-auto-columns: minmax(var(--cell), 1fr);
+  gap: 3px;
+  min-width: calc(53 * (var(--cell) + 3px));
+}
+.work-cal-months {
+  grid-template-columns: repeat(53, minmax(var(--cell), 1fr));
+  margin-bottom: 5px;
+  color: var(--grey);
+  font-size: 11.5px;
+}
+.work-cal-months span {
+  grid-row: 1;
+  width: 0;
+  white-space: nowrap;
+}
+.work-cal-days {
+  grid-template-rows: repeat(7, auto);
+  grid-auto-flow: column;
+}
+.work-cal i {
+  display: block;
+  aspect-ratio: 1;
+  border-radius: 2px;
+  background: var(--line);
+}
+.work-cal i[data-level='1'] {
+  background: color-mix(in srgb, var(--volt) 26%, transparent);
+}
+.work-cal i[data-level='2'] {
+  background: color-mix(in srgb, var(--volt) 48%, transparent);
+}
+.work-cal i[data-level='3'] {
+  background: color-mix(in srgb, var(--volt) 72%, transparent);
+}
+.work-cal i[data-level='4'] {
+  background: var(--volt);
+}
+.work-cal-days i:hover {
+  outline: 1px solid var(--white);
+}
+.work-cal-key {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-top: 8px;
+}
+.work-cal-key i {
+  width: 11px;
+}
+
+.work-table {
+  overflow-x: auto;
+}
+.work-table th {
+  white-space: nowrap;
+}
+.work-table th.num {
+  text-align: end;
+}
+.work-table td:first-child {
+  min-width: 190px;
+}
+.work-table td:not(:first-child) {
+  white-space: nowrap;
+}
+.work-table .btn {
+  margin-top: 10px;
+}
+.work-share {
+  display: block;
+  height: 4px;
+  margin-top: 6px;
+  border-radius: 2px;
+  background: var(--line);
+}
+.work-share i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--volt);
+  opacity: 0.72;
+}
+.work-kinds {
+  display: grid;
+  gap: 10px;
+  max-width: 760px;
+  font-size: 14px;
+}
+.work-kinds > div {
+  display: grid;
+  grid-template-columns: minmax(120px, 230px) 1fr 76px;
+  align-items: center;
+  gap: 14px;
+}
+.work-kinds .work-share {
+  margin: 0;
+}
+.work-kinds b {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.work-how {
+  margin-top: 30px;
+}
+.work-how summary {
+  cursor: pointer;
+  font-size: 14px;
+}
+.work-how ul {
+  max-width: 78ch;
+  margin: 10px 0 0;
+  padding-inline-start: 18px;
+  line-height: 1.6;
+}
+.work-accounts {
+  margin: 0 0 14px;
+  font-family: var(--label);
+  font-size: 22px;
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .work-top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 620px) {
+  .work-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+  .work-fact .v {
+    font-size: 32px;
+  }
+  .work-kinds > div {
+    grid-template-columns: minmax(0, 1fr) 64px;
+    gap: 4px 12px;
+  }
+  .work-kinds .work-share {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+}

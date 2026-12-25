@@ -38,6 +38,7 @@ import { sendBugReport } from './bug-report'
 import * as diag from './diag'
 import { absorbDiskFull, diskProblem, onDiskProblem } from './disk'
 import * as care from './housekeeping'
+import * as workStats from './work-stats'
 import { closeEdge } from './edge-strip'
 import { sweep as sweepCheckpoints } from './checkpoints'
 import { clearBrowserData, confirmWipe, wipeIfRequested } from './wipe'
@@ -679,6 +680,7 @@ function registerIpc(): void {
   )
 
   handle('usage:summary', () => jolty.usageSummary())
+  handle('usage:work', (range: unknown, outside: unknown) => workStats.stats(range, outside))
   handle('usage:balance', (id: string) => jolty.balance(id))
   handle('usage:refreshLimits', (id: string) => jolty.refreshLimits(id))
 
@@ -979,6 +981,7 @@ if (!app.requestSingleInstanceLock()) {
         if (rep && Date.now() - rep.at < 120_000 && Notification.isSupported()) new Notification({ title: tr("Jolty a fost restaurat din backup"), body: tr("Vezi în Setări, la Cont, ce s-a restaurat și ce lipsește pe acest PC.") }).show()
       })
     if (!process.env.JOLTY_TEST || process.env.JOLTY_BACKUP_AUTO) backup.startAuto(() => undefined)
+    if (!process.env.JOLTY_TEST) workStats.start()
     if (!process.env.JOLTY_TEST) useTime.startUseTime(() => jolty.anyBusy(), () => BrowserWindow.getAllWindows().some((w) => w.isFocused()))
     // automated runs start with What's new already seen, unless the run sets an older seenVersion itself
     if (process.env.JOLTY_TEST && !store.loadSettings().seenVersion) store.saveSettings({ seenVersion: __JOLTY_VERSION__ })

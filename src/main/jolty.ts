@@ -52,7 +52,7 @@ import { realTools } from './engines/gemini-real-tools'
 import { AGENTS, HERMES, OPENCODE } from './engines/acp-agent'
 import { opencodeExecutable, opencodeOnce } from './engines/opencode-runtime'
 import { hermesExecutable } from './engines/hermes-runtime'
-import type { EngineDriver, EngineHost, EngineSession } from './engines/types'
+import type { EngineDriver, EngineHost, EngineSession, OneShotOpts } from './engines/types'
 import { DESCRIBE_PROMPT } from './engines/claude'
 import { describeWithGemini } from './gemini-vision'
 import { GEMINI_BROWSER } from '@shared/gemini'
@@ -612,10 +612,17 @@ export class Jolty {
 
   private recordUsage(u: TurnUsage): TurnUsage {
     const p = store.loadProfiles().find((x) => x.id === u.profileId)
+    // what a temporary chat spent counts, which chat it was is nobody's business
+    if (u.sessionId && (this.live.get(u.sessionId)?.meta.temporary ?? !this.findMeta(u.sessionId))) u = { ...u, sessionId: undefined }
     if (p?.auth === 'endpoint') u = { ...u, costUsd: endpointCost(u, p, nanoModelNow(p, u.model)?.price) }
     store.appendUsage(u)
     this.send({ type: 'usage', usage: u })
     return u
+  }
+
+  /** The tokens of a question asked on the side (a title, ask_model, a review): they are spent on the account like any other. */
+  private onTheSide(p: Profile, model?: string): OneShotOpts {
+    return { usage: (u) => void this.recordUsage({ ...u, profileId: p.id, engine: p.engine, model: model || p.name, ts: Date.now(), helper: true }) }
   }
 
   private recordLimits(s: RateLimitSnapshot): RateLimitSnapshot {
@@ -1121,7 +1128,7 @@ export class Jolty {
     const vp = this.visionProfile()
     if (!vp) throw new Error(tr("Niciun profil nu poate citi imagini: adaugă un profil Claude sau un model local cu vision."))
     this.onEngineEvent({ type: 'item', sessionId, item: { kind: 'notice', id: randomUUID(), text: tr("Modelul curent nu vede imagini: le descrie „{name}”...", { name: vp.name }), level: 'info' } })
-    const text = await this.driver(vp.engine).describe(vp, images, DESCRIBE_PROMPT)
+    const text = await this.driver(vp.engine).describe(vp, images, DESCRIBE_PROMPT, undefined, this.onTheSide(vp, vp.engine === 'claude' && vp.auth !== 'endpoint' ? 'haiku' : vp.models?.[0]))
     return this.describedBy(images, vp.name, text)
   }
 
@@ -1884,7 +1891,7 @@ export class Jolty {
     const files = readAskFiles(input.files, (kind) => accepts(p, chosen, kind), who)
     const prompt = input.question + files.inlined
     const d = this.driver(p.engine)
-    const answer = p.engine === 'opencode' ? await opencodeOnce(prompt, model!) : await d.describe(p, files.attachments, prompt, model)
+    const answer = p.engine === 'opencode' ? await opencodeOnce(prompt, model!, this.onTheSide(p, model)) : await d.describe(p, files.attachments, prompt, model, this.onTheSide(p, model))
     if (!answer.trim()) throw new Error(`${who} gave no answer.`)
     return { who, answer: answer.trim() }
   }
@@ -2462,7 +2469,7 @@ export class Jolty {
       this.onEngineEvent({ type: 'item', sessionId, item: { kind: 'notice', id: randomUUID(), text, level } })
     note(tr("{name} verifică modificările (doar citire)…", { name: reviewer.name }), 'info')
     try {
-      const verdict = await this.driver(reviewer.engine).describe(reviewer, [], reviewPrompt(diff), reviewer.engine === 'claude' ? 'sonnet' : undefined)
+      const verdict = await this.driver(reviewer.engine).describe(reviewer, [], reviewPrompt(diff), reviewer.engine === 'claude' ? 'sonnet' : undefined, this.onTheSide(reviewer, reviewer.engine === 'claude' ? 'sonnet' : undefined))
       this.touch(sessionId)
       this.onEngineEvent({ type: 'item', sessionId, item: { kind: 'assistant', id: randomUUID(), text: tr("**Review de la {name}**\n\n{verdict}", { name: reviewer.name, verdict }) } })
     } catch (err) {
@@ -2809,7 +2816,7 @@ export class Jolty {
           return models.filter((m) => !m.id.includes('[')).map((m) => {
             const score = modelScore(p, m)
             const run = (prompt: string): Promise<string> =>
-              p.engine === 'opencode' ? opencodeOnce(prompt, m.id) : (d as ClaudeDriver | CodexDriver).describe(p, [], prompt, m.id)
+              p.engine === 'opencode' ? opencodeOnce(prompt, m.id, this.onTheSide(p, m.id)) : (d as ClaudeDriver | CodexDriver).describe(p, [], prompt, m.id, this.onTheSide(p, m.id))
             return { entry: { key: `${p.id}|${m.id}`, engine: p.engine, model: m.id, iq: score?.iq, tps: score?.tps }, run }
           })
         } catch {
@@ -3006,31 +3013,14 @@ export class Jolty {
         return {
           tokens: list.reduce((a, u) => a + u.inputTokens + u.outputTokens + u.cacheReadTokens + u.cacheWriteTokens, 0),
           costUsd: list.reduce((a, u) => a + (u.costUsd || 0), 0),
-          turns: list.length
+          turns: list.filter((u) => !u.helper).length
         }
-      }
-      const byDay = new Map<string, { inputTokens: number; outputTokens: number; costUsd: number }>()
-      for (let i = 13; i >= 0; i--) byDay.set(new Date(now - i * day).toISOString().slice(0, 10), { inputTokens: 0, outputTokens: 0, costUsd: 0 })
-      const byModel = new Map<string, { tokens: number; costUsd: number }>()
-      for (const u of mine) {
-        const d = byDay.get(new Date(u.ts).toISOString().slice(0, 10))
-        if (d) {
-          d.inputTokens += u.inputTokens + u.cacheReadTokens + u.cacheWriteTokens
-          d.outputTokens += u.outputTokens
-          d.costUsd += u.costUsd || 0
-        }
-        const m = byModel.get(u.model) || { tokens: 0, costUsd: 0 }
-        m.tokens += u.inputTokens + u.outputTokens + u.cacheReadTokens + u.cacheWriteTokens
-        m.costUsd += u.costUsd || 0
-        byModel.set(u.model, m)
       }
       return {
         profileId: p.id,
         last24h: window(day),
         last7d: window(7 * day),
         last30d: window(30 * day),
-        byDay: [...byDay.entries()].map(([d, v]) => ({ day: d, ...v })),
-        byModel: [...byModel.entries()].map(([model, v]) => ({ model, ...v })).sort((a, b) => b.tokens - a.tokens),
         limits: limits[p.id]
       }
     })

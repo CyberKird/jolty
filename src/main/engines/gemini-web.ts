@@ -385,7 +385,7 @@ export class GeminiWebSession implements EngineSession {
       }
       this.host.recordUsage({
         profileId: this.profile.id, engine: 'gemini', model: this.meta.model || 'Gemini',
-        inputTokens: roughTokens(asked), outputTokens: roughTokens(said), cacheReadTokens: 0, cacheWriteTokens: 0, ts: Date.now()
+        inputTokens: roughTokens(asked), outputTokens: roughTokens(said), cacheReadTokens: 0, cacheWriteTokens: 0, ts: Date.now(), sessionId: this.meta.id
       })
       this.host.emit({ type: 'status', sessionId: this.meta.id, status: 'idle' })
     } catch (err) {

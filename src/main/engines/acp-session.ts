@@ -216,7 +216,7 @@ export class AcpSession implements EngineSession {
         this.host.recordUsage({
           profileId: this.profile.id, engine: this.agent.engine, model: this.meta.model || this.agent.name,
           inputTokens: Math.max(0, count(usage.inputTokens) - cacheRead), outputTokens: count(usage.outputTokens),
-          cacheReadTokens: cacheRead, cacheWriteTokens: 0, ts: Date.now()
+          cacheReadTokens: cacheRead, cacheWriteTokens: 0, ts: Date.now(), sessionId: this.meta.id
         })
       }
     } catch (err) {

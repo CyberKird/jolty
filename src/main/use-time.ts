@@ -91,7 +91,7 @@ export function stats(): UseStats {
     appMs: c.appMs,
     estimatedMs: c.estimatedMs,
     since: c.since,
-    turns: turns.length,
+    turns: turns.filter((t) => !t.helper).length,
     tokens: turns.reduce((n, t) => n + t.inputTokens + t.outputTokens, 0),
     chats: loadSessions().filter((s) => !s.temporary).length,
     activeDays: days.size

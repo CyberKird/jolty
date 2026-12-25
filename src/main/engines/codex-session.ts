@@ -441,7 +441,8 @@ export class CodexSession implements EngineSession, ThreadListener {
             cacheReadTokens: this.turnUsage.cachedInputTokens,
             cacheWriteTokens: this.turnUsage.cacheWriteInputTokens,
             netInput: true,
-            ts: Date.now()
+            ts: Date.now(),
+            sessionId: this.meta.id
           })
         }
         this.turnUsage = { totalTokens: 0, inputTokens: 0, cachedInputTokens: 0, cacheWriteInputTokens: 0, outputTokens: 0 }
