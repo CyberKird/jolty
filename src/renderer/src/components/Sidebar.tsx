@@ -224,7 +224,7 @@ function UsageMeter() {
         <button type="button" className="section-fold" aria-expanded={!folded} title={tr("Arată sau ascunde consumul pe conturi")} onClick={() => setFolded(!folded)}>
           <span className="label">{tr("Consum live")}</span>
           <ChevronRight size={12} className="section-chev" aria-hidden />
-          {folded && least && <span className="meter-least ellipsis" title={least.name}>{`${least.name} · ${tr("{pct}% rămas", { pct: least.left })}`}</span>}
+          {folded && least && <span className="meter-least ellipsis" title={least.name}>{`${tr("{pct}% rămas", { pct: least.left })} · ${least.name}`}</span>}
         </button>
         <button
           className={`meter-refresh ${refreshing ? 'spinning' : ''}`}

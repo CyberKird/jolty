@@ -127,6 +127,11 @@ html.remote .meter-page {
 .meter-head .section-fold {
   flex: 1;
 }
+/* the words stay on one line, the account's name gives way before the figure */
+.section-fold .label {
+  flex: none;
+  white-space: nowrap;
+}
 .meter-least {
   min-width: 0;
   margin-inline-start: auto;
