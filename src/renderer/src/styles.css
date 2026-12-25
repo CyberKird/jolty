@@ -1248,6 +1248,8 @@ html:not(.remote) .app {
   padding: 32px;
   background: rgba(0, 0, 0, 0.88);
   cursor: zoom-out;
+  /* the title bar under it moves the window, and took the clicks on the upper half of the bar's buttons */
+  -webkit-app-region: no-drag;
 }
 .lightbox-zoom {
   display: flex;
@@ -1282,6 +1284,8 @@ html:not(.remote) .app {
   align-items: center;
   gap: 8px;
   padding: 10px 14px;
+  /* the window's own minimize, maximize and close stand over the top right corner, whatever its width and scale: as .titlebar */
+  padding-right: calc(100vw - env(titlebar-area-width, calc(100vw - 144px)) + 14px);
   /* over a dark backdrop in every theme, so its colors do not follow the theme */
   background: linear-gradient(rgba(0, 0, 0, 0.72), transparent);
   color: #fff;
@@ -3974,8 +3978,11 @@ html:is([data-theme='glass'], [data-theme='frost']) .question-option kbd {
 @media (max-width: 1080px) {
   .tasks, .verification-strip { width: calc(100% - 40px); }
 }
+/* on a wide screen everything that sits on the message box is as wide as it */
 @media (min-width: 1700px) {
-  .tasks {
+  .tasks,
+  .verification-strip,
+  .composer-notice {
     max-width: 1020px;
   }
 }

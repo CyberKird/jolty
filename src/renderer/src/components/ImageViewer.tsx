@@ -31,14 +31,22 @@ function ZoomImage({ src, name }: { src: string; name: string }) {
   const now = useRef(view)
   now.current = view
 
+  /** the image's edges stay at the window's edges, or it sits in the middle while it is smaller than the window */
+  const held = (v: View): View => {
+    const back = box.current?.closest<HTMLElement>('.lightbox')
+    if (!back || v.s <= 1) return v
+    const x = Math.max(0, ((img.current?.offsetWidth ?? 0) * v.s - back.clientWidth) / 2)
+    const y = Math.max(0, ((img.current?.offsetHeight ?? 0) * v.s - back.clientHeight) / 2)
+    return { s: v.s, x: Math.max(-x, Math.min(x, v.x)), y: Math.max(-y, Math.min(y, v.y)) }
+  }
+
   // cx, cy: the point to keep still, from the middle of the window
   const zoom = (next: (s: number) => number, cx = 0, cy = 0): void =>
     setView((v) => {
       const s = Math.min(MAX_ZOOM, Math.max(1, next(v.s)))
       if (s === 1) return REST
       const k = s / v.s
-      const reach = (window.innerWidth * s) / 2
-      return { s, x: Math.max(-reach, Math.min(reach, cx - (cx - v.x) * k)), y: Math.max(-reach, Math.min(reach, cy - (cy - v.y) * k)) }
+      return held({ s, x: cx - (cx - v.x) * k, y: cy - (cy - v.y) * k })
     })
   const from = (e: { clientX: number; clientY: number }): [number, number] => [e.clientX - window.innerWidth / 2, e.clientY - window.innerHeight / 2]
 
@@ -65,14 +73,6 @@ function ZoomImage({ src, name }: { src: string; name: string }) {
     const middle = (): Point => {
       const r = back.getBoundingClientRect()
       return { x: r.left + r.width / 2, y: r.top + r.height / 2 }
-    }
-    /** the image's edges stay at the screen's edges, or it sits in the middle while it is smaller than the screen */
-    const held = (v: View): View => {
-      const w = (img.current?.offsetWidth ?? 0) * v.s
-      const h = (img.current?.offsetHeight ?? 0) * v.s
-      const x = Math.max(0, (w - back.clientWidth) / 2)
-      const y = Math.max(0, (h - back.clientHeight) / 2)
-      return { s: v.s, x: Math.max(-x, Math.min(x, v.x)), y: Math.max(-y, Math.min(y, v.y)) }
     }
     const put = (v: View): void => {
       now.current = v
@@ -119,6 +119,13 @@ function ZoomImage({ src, name }: { src: string; name: string }) {
 
     back.addEventListener('wheel', onWheel, { passive: false })
     window.addEventListener('keydown', onKey)
+    // the window or the picture itself got another size (a resize, the full picture in place of a small copy)
+    const sized = new ResizeObserver(() => {
+      grab.current = undefined
+      setView(held)
+    })
+    sized.observe(back)
+    if (img.current) sized.observe(img.current)
     back.addEventListener('pointerdown', onDown)
     window.addEventListener('pointermove', onMove)
     window.addEventListener('pointerup', onUp)
@@ -126,6 +133,7 @@ function ZoomImage({ src, name }: { src: string; name: string }) {
     return () => {
       back.removeEventListener('wheel', onWheel)
       window.removeEventListener('keydown', onKey)
+      sized.disconnect()
       back.removeEventListener('pointerdown', onDown)
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('pointerup', onUp)
@@ -155,7 +163,7 @@ function ZoomImage({ src, name }: { src: string; name: string }) {
         })}
         onPointerMove={mouse((e) => {
           const g = grab.current
-          if (g) setView((v) => ({ ...v, x: g.x + e.clientX - g.px, y: g.y + e.clientY - g.py }))
+          if (g) setView((v) => held({ ...v, x: g.x + e.clientX - g.px, y: g.y + e.clientY - g.py }))
         })}
         onPointerUp={() => (grab.current = undefined)}
         onPointerCancel={() => (grab.current = undefined)}

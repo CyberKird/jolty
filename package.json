@@ -1,7 +1,7 @@
 {
   "name": "jolty",
   "productName": "Jolty",
-  "version": "0.44.1",
+  "version": "0.45.0",
   "description": "Desktop app for Claude Code and Codex: multiple profiles, API keys, model picker, usage dashboard",
   "author": "CyberKird",
   "license": "SEE LICENSE IN LICENSE",
@@ -99,6 +99,7 @@
     "test:computer-live": "esbuild test/computer-live.ts --bundle --platform=node --format=cjs --external:electron --alias:@shared=./src/shared --outfile=out-test/computer-live.cjs --log-level=warning && electron --no-sandbox out-test/computer-live.cjs",
     "test:chat-tools-unit": "esbuild test/chat-tools-test.ts --bundle --platform=node --format=cjs --alias:@shared=./src/shared --outfile=out-test/chat-tools-test.cjs --log-level=warning && node --test out-test/chat-tools-test.cjs",
     "test:chat-tools": "electron-vite build && node test/chat-tools-ui.mjs",
+    "test:image-viewer-ui": "electron-vite build && node test/image-viewer-ui.mjs",
     "test:chat-image-ui": "electron-vite build && node test/chat-image-ui.mjs",
     "test:github": "esbuild test/github-test.ts --bundle --platform=node --format=cjs --alias:@shared=./src/shared --outfile=out-test/github-test.cjs --log-level=warning && node --test out-test/github-test.cjs",
     "test:review": "esbuild test/review-test.ts --bundle --platform=node --format=cjs --alias:@shared=./src/shared --outfile=out-test/review-test.cjs --log-level=warning && node --test out-test/review-test.cjs",
