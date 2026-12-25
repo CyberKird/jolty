@@ -125,7 +125,8 @@ html.remote.kb .ea-chips {
 html.remote.kb .ea-chip {
   flex: none;
 }
-@media (max-height: 600px) {
+/* and on a narrow one a little taller, where the levels took three rows and pushed Send off the screen */
+@media (max-height: 600px), (max-width: 360px) and (max-height: 700px) {
   html.remote .effort-ask {
     gap: 0;
     padding-block: 6px 2px;

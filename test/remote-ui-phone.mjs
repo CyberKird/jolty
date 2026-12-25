@@ -160,7 +160,12 @@ export async function openPhone({ port, prefix = 'jolty-remote-phone-', lang = '
     }
     async function resize(w, h) {
       await app.evaluate((_e, [w, h]) => globalThis.__phone.setContentSize(w, h), [w, h])
-      await phone.waitForFunction(([w, h]) => window.innerWidth === w && window.innerHeight === h, [w, h], { timeout: 5000 }).catch(() => undefined)
+      await phone.waitForFunction(([w, h]) => window.innerWidth === w && window.innerHeight === h, [w, h], { timeout: 700 }).catch(async () => {
+        // a window off the screens comes out a few pixels off: asked again with the difference
+        const [a, b] = await phone.evaluate(() => [innerWidth, innerHeight])
+        await app.evaluate((_e, [w, h]) => globalThis.__phone.setContentSize(w, h), [2 * w - a, 2 * h - b])
+        await phone.waitForFunction(([w, h]) => window.innerWidth === w && window.innerHeight === h, [w, h], { timeout: 5000 })
+      })
       await phone.waitForTimeout(250)
     }
     const theme = async (t) => {
