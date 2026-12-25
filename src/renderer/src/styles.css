@@ -359,7 +359,7 @@ html:not(.remote) .app {
 
 .session-list {
   /* about eight conversations in an ordinary window; once the user chose the sizes, what is left */
-  --list-min: clamp(84px, min(38vh, 100vh - 470px), 340px);
+  --list-min: clamp(84px, min(38vh, 100vh - 490px), 340px);
   flex: 1 1 0;
   overflow-y: auto;
   /* a short list asks only for what it has: the sections above and below keep their room */
@@ -462,7 +462,7 @@ html:not(.remote) .app {
 
 .sidebar[data-sized] .session-list {
   /* what the user left to it, while the other sections and the fixed rows still fit */
-  --list-min: max(84px, min(var(--list-h), 100vh - 470px));
+  --list-min: max(84px, min(var(--list-h), 100vh - 490px));
 }
 /* a very small window (or a large interface scale): every section keeps a line, the conversations two */
 @media (max-height: 540px) {
@@ -3280,7 +3280,8 @@ html:is([data-theme='glass'], [data-theme='frost']) .question-option kbd {
 .meter {
   position: relative;
   flex: 0 60 auto;
-  min-height: 70px;
+  /* the first account is never cut */
+  min-height: calc-size(max-content, min(size, 90px));
   margin: 0;
   max-height: var(--meter-h, 34%);
   display: flex;

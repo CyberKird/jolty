@@ -94,7 +94,7 @@ try {
   check((await win.locator(side).count()) === 0, 'the panel closes')
 
   // the main chat runs a long turn; the side chat answers meanwhile without stopping it
-  await win.fill('.composer textarea', 'Scrie un raport lung RUN_STREAM=360')
+  await win.fill('.composer textarea', 'Scrie un raport lung RUN_STREAM=1200')
   await win.keyboard.press('Enter')
   await win.waitForSelector('.composer .send-btn.has-kbd')
   await win.locator('.chat-header button[aria-pressed]').click()

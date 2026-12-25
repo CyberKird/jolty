@@ -208,7 +208,7 @@ try {
     }
     await event({ type: 'status', sessionId: 'flow', status: 'idle' })
 
-    const hintless = await win.evaluate(() => [...document.querySelectorAll('.agc button')].filter((b) => !b.title).length)
+    const hintless = await win.evaluate(() => [...document.querySelectorAll('.agc button')].filter((b) => !b.title && !b.hasAttribute('aria-description')).length)
     check(hintless === 0, `${tag}: every button has a hover text (${hintless} without)`)
     const wide = await win.evaluate(() => [...document.querySelectorAll('.agc *')].filter((e) => !e.closest('.em-window') && e.getBoundingClientRect().right > e.closest('.agc').getBoundingClientRect().right + 1).length)
     check(wide === 0, `${tag}: nothing runs out of a card (${wide})`)

@@ -113,6 +113,8 @@ try {
       // the question about the thinking level comes in once the model list is read: measured when it stands, not half faded in
       if (id === 'sidebar-hover') await win.waitForSelector('.effort-ask', { timeout: 20000 })
       await win.waitForFunction(() => !document.getAnimations().some((a) => a.playState === 'running' && a.effect?.target?.closest?.('.effort-ask')), undefined, { timeout: 5000 })
+      // a hover explanation lies over the row below for as long as the pointer rests: that row is not what is read then
+      await win.addStyleTag({ content: '.hover-tip { display: none !important }' })
       // the menu alone there: its shadow falls on what is half under it, which nobody reads while it is open
       const bad = await realContrast(win, id === 'thinking' ? '.picker-pop' : 'body')
       // English words where Romanian or the wrong meaning once stood

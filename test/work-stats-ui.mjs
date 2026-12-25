@@ -169,6 +169,9 @@ try {
   await win.waitForFunction(() => !document.querySelector('.work-bars'))
   await shot('07-today')
   await win.getByRole('button', { name: /^(30 de zile|30 days)$/i }).click()
+  // while the pointer is on one its title is lent to the tip (Tooltip.tsx)
+  await win.mouse.move(2, 400)
+  await win.waitForTimeout(200)
   for (const b of await win.locator('.work button, .work label').all()) assert.ok(await b.getAttribute('title'), 'every control says what it does on hover')
   for (const theme of ['glass', 'frost']) {
     await win.evaluate((t) => window.jolty.app.saveSettings({ theme: t }), theme)

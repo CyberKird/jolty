@@ -217,7 +217,7 @@ function UsageMeter() {
   const least = lefts.length ? lefts.reduce((a, b) => (b.left < a.left ? b : a)) : undefined
   return (
     <>
-      {!folded && <Resizer axis="y" label={tr("Înălțimea consumului live")} min={70} hold={() => dragSection('meter')} reset={resetSizes} />}
+      {!folded && <Resizer axis="y" label={tr("Înălțimea consumului live")} min={90} hold={() => dragSection('meter')} reset={resetSizes} />}
     <section className={`meter ${folded ? 'folded' : ''}`} aria-label={tr("Consum live")}>
       <div className="meter-head">
         <span className={`dot ${running ? 'running' : ''}`} style={{ background: running ? 'var(--volt)' : 'var(--grey-2)' }} />
