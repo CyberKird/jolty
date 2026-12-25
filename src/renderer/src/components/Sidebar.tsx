@@ -593,7 +593,11 @@ export function Sidebar() {
   const orderedGroups = groupIds.map((cwd): [string, SessionMeta[]] => [cwd, byCwd.get(cwd)!])
   const lazy = !phone && saved.length - archived.length > LAZY_FROM
   // a list of names, so the sidebar draws again when a chat starts or stops, not at every word of one
-  const liveNow = useStore((st) => st.sessions.filter((s) => st.status[s.id] === 'running' || st.permissions[s.id]?.length).map((s) => s.id).join())
+  const liveNow = useStore((st) => {
+    // a chat whose started sessions still work stands under Live too (shared/live.ts: leading)
+    const leading = new Set(st.sessions.filter((k) => k.parentId && !k.leadClosed && st.status[k.id] === 'running').map((k) => k.parentId))
+    return st.sessions.filter((s) => st.status[s.id] === 'running' || st.permissions[s.id]?.length || leading.has(s.id)).map((s) => s.id).join()
+  })
   // as the lists: nothing comes or goes under a pointer that is about to press
   const liveIds = useSteady(liveNow, asShown)
   // a shortcut to what the user was last in, whatever its project; they stay in their groups too. Runs nobody typed in (started by a
