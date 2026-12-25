@@ -1,4 +1,5 @@
-import { tr } from './i18n'
+import { agentCall } from './agent-cards'
+import { tr, trn } from './i18n'
 import { toolKind, toolLabel } from './steps'
 import type { ChatItem } from './types'
 
@@ -18,6 +19,8 @@ export interface Activity {
   detail?: string
   /** the item the activity is about, so a step that runs long can show its own time */
   step?: string
+  /** what the agent it runs does right now: shown after the words, not part of them (it changes every second or two) */
+  live?: string
 }
 
 export interface ActivityInput {
@@ -114,7 +117,7 @@ export function toolActivity(t: Tool): Activity {
         ? { kind: 'web', head: tr("Deschide o pagină"), detail: oneLine(str(i.url)) || undefined, step }
         : { kind: 'web', head: tr("Caută pe web"), detail: oneLine(str(i.query) || title) || undefined, step }
     case 'agent':
-      return { kind: 'agent', head: tr("Rulează un subagent"), detail: oneLine(str(i.description)) || undefined, step }
+      return { kind: 'agent', head: tr("Rulează un subagent"), detail: oneLine(str(i.description)) || undefined, step, live: t.agent?.now }
     case 'plan':
       return { kind: 'plan', head: tr("Planifică"), step }
     default: {
@@ -122,6 +125,21 @@ export function toolActivity(t: Tool): Activity {
       return { kind: 'tool', head: tr("Folosește {tool}", { tool: server || toolLabel(t.name) }), detail: server ? oneLine(toolLabel(t.name)) : undefined, step }
     }
   }
+}
+
+/** The agents at work now, in the foreground or the background: how many, and what the one that last did something is doing. */
+function agentsAtWork(items: readonly ChatItem[]): Activity | undefined {
+  let last: Tool | undefined
+  let n = 0
+  for (let i = items.length - 1; i >= 0 && i >= items.length - 400; i--) {
+    const it = items[i]
+    if (it.kind !== 'tool' || it.agent?.state !== 'running') continue
+    n++
+    if (!last || (it.agent.nowAt ?? 0) > (last.agent?.nowAt ?? 0)) last = it
+  }
+  if (!last) return undefined
+  const head = n > 1 ? trn("Rulează {n} subagenți", n, undefined, { many: "Rulează {n} de subagenți" }) : tr("Rulează un subagent")
+  return { kind: 'agent', head, detail: agentCall(last)?.label || undefined, live: last.agent?.now, ...(n === 1 ? { step: last.id } : {}) }
 }
 
 /**
@@ -135,6 +153,8 @@ export function activityOf({ items, ask, compacting, draft, children = 0, quiet 
   if (compacting) return { kind: 'compact', head: tr("Compactează conversația") }
   if (draft) return { kind: draft.name === 'Write' ? 'write' : 'edit', head: draft.name === 'Write' ? tr("Scrie") : tr("Editează"), detail: draft.path ? base(draft.path) : undefined }
   const waiting = (lastTool: number): Activity | undefined => {
+    const agents = agentsAtWork(items)
+    if (agents) return agents
     const bg = lastTool >= 0 ? turnBackground(items, lastTool) : undefined
     if (bg) return { kind: 'background', head: tr("Așteaptă o comandă în fundal"), detail: bg }
     if (children > 0) return { kind: 'sessions', head: tr("Așteaptă sesiunile pornite ({n})", { n: children }) }
@@ -148,7 +168,7 @@ export function activityOf({ items, ask, compacting, draft, children = 0, quiet 
       if (it.status === 'running') {
         if (waitsOnSessions(it)) return { kind: 'sessions', head: tr("Așteaptă sesiunile pornite ({n})", { n: children }), step: it.id }
         if (/(^|__)(BashOutput|Monitor)$/.test(it.name)) return { kind: 'background', head: tr("Așteaptă o comandă în fundal"), step: it.id }
-        return toolActivity(it)
+        return (it.agent && agentsAtWork(items)) || toolActivity(it)
       }
       // a call just ended and nothing came after it yet: the model decides what to do next, or waits on what runs without it
       return (quiet && waiting(i)) || { kind: 'think', head: tr("Se gândește") }

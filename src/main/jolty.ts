@@ -109,6 +109,7 @@ import { childModeFor, withDetectedAgents } from './first-run'
 import { saveTranscriptAsync, transcriptSize } from './transcript-save'
 import { TranscriptCache } from './transcript-cache'
 import { lastIndexWhere } from '@shared/last-index'
+import { agentCall, stampAgent, stopAgent } from '@shared/agent-cards'
 import { lastSnippet as lastSnippetOf } from '@shared/row-subtitle'
 import { Outcomes } from './outcomes'
 import { withParallelInstruction } from '@shared/parallel'
@@ -650,7 +651,8 @@ export class Jolty {
   private transcript(sessionId: string): ChatItem[] {
     let t = this.transcripts.get(sessionId)
     if (!t) {
-      t = store.loadTranscript(sessionId)
+      // an agent of an earlier run of Jolty ended with it, whatever its card said last
+      t = store.loadTranscript(sessionId).map((it) => stopAgent(it))
       this.transcripts.set(sessionId, t)
     }
     return t
@@ -742,6 +744,16 @@ export class Jolty {
     this.send({ type: 'item', sessionId, item: next })
   }
 
+  /** What an agent a chat started did, from the engine that ran it (Codex, OpenCode; Claude Code's are read from its files, agents.ts). */
+  async agentItems(sessionId: string, key: string): Promise<ChatItem[]> {
+    const meta = this.meta(sessionId)
+    // only the agents of this chat: the id comes from the window
+    if (!this.transcript(sessionId).some((x) => x.kind === 'tool' && (x.agent?.key ?? agentCall(x)?.key) === key)) return []
+    const live = this.live.get(sessionId)?.agentItems?.(key)
+    const items = live ?? (meta.engine === 'codex' || meta.engine === 'opencode' ? await this.driver(meta.engine).history(this.profile(meta.profileId), key, engineDir(meta)) : [])
+    return items.slice(-300)
+  }
+
   private noteOutcome(sessionId: string, how: { stopped?: boolean; error?: string }): void {
     const meta = this.findMeta(sessionId)
     if (meta) this.outcomes.ended(meta, this.transcript(sessionId), { ...how, limit: Boolean(meta.limit) })
@@ -821,6 +833,7 @@ export class Jolty {
       const t = this.transcript(e.sessionId)
       const i = lastIndexWhere(t, (x) => x.id === e.item.id)
       const old = t[i]
+      e.item = stampAgent(old, e.item, Date.now())
       // the engine knows nothing of the other models' answers: they stay when it sends its own again
       if (old?.kind === 'assistant' && old.council && e.item.kind === 'assistant') e.item.council ??= old.council
       if (i >= 0) t[i] = { ...e.item }
@@ -842,6 +855,9 @@ export class Jolty {
       this.noteSnippet(e.sessionId)
       if (worked) this.noteOutcome(e.sessionId, { stopped: this.stopping.has(e.sessionId), ...(e.status === 'error' ? { error: e.error ?? '' } : {}) })
     }
+    // the engine is gone with an error: what it ran in the foreground is over too
+    if (e.type === 'status' && e.status === 'error')
+      for (const it of this.transcript(e.sessionId)) if (it.kind === 'tool' && it.status === 'running' && it.agent?.state === 'running') this.onEngineEvent({ type: 'item', sessionId: e.sessionId, item: stopAgent({ ...it, status: 'error' as const }, Date.now()) })
     this.send(e)
   }
 
@@ -1984,7 +2000,7 @@ export class Jolty {
     if (this.announced.delete(sessionId) && !working) this.send({ type: 'status', sessionId, status: 'idle' })
     if (working) {
       for (const it of this.transcript(sessionId)) {
-        if (it.kind === 'tool' && it.status === 'running') this.onEngineEvent({ type: 'item', sessionId, item: { ...it, status: 'error' } })
+        if (it.kind === 'tool' && it.status === 'running') this.onEngineEvent({ type: 'item', sessionId, item: stopAgent({ ...it, status: 'error' as const }, Date.now()) })
       }
       this.stopping.add(sessionId)
       try {

@@ -42,6 +42,7 @@ import { prettyModelName } from '@shared/model-names'
 import { isNanoGptProfile, nanoEfforts, nanoName, nanoSummary } from '@shared/nanogpt'
 import { editDiff, partialJsonString } from './partial-json'
 import { TaskBoard } from '@shared/tasks'
+import { ClaudeAgents, type TaskMessage } from './claude-agents'
 import { cacheTtl, contextOf } from '@shared/resume-cost'
 import { dataDir, getSecret, loadSettings, profileDir } from '../store'
 import { emailIn } from '../signin-watch-core'
@@ -146,6 +147,7 @@ function userMessage(text: string, images: Attachment[], uuid?: string): SDKUser
   return { type: 'user', message: { role: 'user', content }, parent_tool_use_id: null, ...id }
 }
 
+const AGENT_TOOLS = new Set(['Agent', 'Task', 'Workflow'])
 const DRAFT_TOOLS = new Set(['Write', 'Edit', 'MultiEdit', 'NotebookEdit'])
 
 export const DESCRIBE_PROMPT =
@@ -427,6 +429,9 @@ class ClaudeSession implements EngineSession {
   private drafts = new Map<number, { id: string; name: string; json: string; last: number }>()
   private tools = new Map<string, Extract<ChatItem, { kind: 'tool' }>>()
   private board = new TaskBoard()
+  /** the agents this chat started, followed on the call of each */
+  private writing = new Map<number, { item: Extract<ChatItem, { kind: 'tool' }>; json: string }>()
+  private agents = new ClaudeAgents((item) => this.host.emit({ type: 'item', sessionId: this.meta.id, item }))
 
   restorePlan(items: ChatItem[]): void {
     this.board.replay(items)
@@ -519,6 +524,8 @@ class ClaudeSession implements EngineSession {
       allowDangerouslySkipPermissions: this.meta.permissionMode === 'full',
       resume: this.meta.engineSessionId,
       includePartialMessages: true,
+      // the words of the agents it starts, for their cards (without it only their tool calls come)
+      forwardSubagentText: true,
       // a backup before every edit, so any message can be undone with rewind()
       enableFileCheckpointing: true,
       settingSources: ['user', 'project', 'local'],
@@ -564,6 +571,7 @@ class ClaudeSession implements EngineSession {
       if (this.q === q) this.q = undefined
       this.turn = false
       this.tasks.clear()
+      this.agents.end()
       this.waiting.clear()
       // closed under a compaction started ahead (another effort on an endpoint, the chat removed): nothing else would take its card away
       if (this.early && !this.early.joined) this.host.emit({ type: 'compacting', sessionId: this.meta.id, active: false, stopped: true })
@@ -643,12 +651,17 @@ class ClaudeSession implements EngineSession {
           // keep the id the picker offered (an alias like "sonnet"); the resolved name matches no picker row and shows as the first model
           this.meta.model = this.meta.model || m.model
           this.host.emit({ type: 'meta', sessionId: sid, meta: this.meta })
+        } else if (m.subtype === 'task_progress') {
+          this.agents.task(m as unknown as TaskMessage)
         } else if (m.subtype === 'task_started') {
+          this.agents.task(m as unknown as TaskMessage)
           if (!m.ambient && !m.skip_transcript) this.tasks.set(m.task_id, Boolean(m.is_backgrounded))
         } else if (m.subtype === 'task_updated') {
+          this.agents.task(m as unknown as TaskMessage)
           if (m.patch.is_backgrounded !== undefined && this.tasks.has(m.task_id)) this.tasks.set(m.task_id, m.patch.is_backgrounded)
           if (m.patch.status && ['completed', 'failed', 'killed'].includes(m.patch.status)) this.taskEnded(m.task_id)
         } else if (m.subtype === 'task_notification') {
+          this.agents.task(m as unknown as TaskMessage)
           this.taskEnded(m.task_id)
         } else if (m.subtype === 'api_retry') {
           this.notice(tr("Serverul nu răspunde, reîncerc..."), 'warn')
@@ -685,10 +698,15 @@ class ClaudeSession implements EngineSession {
           this.blockN = 0
           this.streamed.clear()
           this.drafts.clear()
+          this.dropWriting()
         } else if (ev.type === 'content_block_start' && ev.content_block?.type === 'tool_use' && ev.index !== undefined) {
           const name = String(ev.content_block.name)
           if (DRAFT_TOOLS.has(name)) this.drafts.set(ev.index, { id: String(ev.content_block.id), name, json: '', last: 0 })
+          // the call of an agent comes whole only once its prompt is written, which takes a while: its card is there from the first byte
+          else if (AGENT_TOOLS.has(name)) this.writeAgent(ev.index, toolItem({ type: 'tool_use', id: ev.content_block.id, name, input: {} }, 'running') as Extract<ChatItem, { kind: 'tool' }>, '')
         } else if (ev.type === 'content_block_delta' && ev.delta?.type === 'input_json_delta' && ev.index !== undefined) {
+          const w = this.writing.get(ev.index)
+          if (w) return this.writeAgent(ev.index, w.item, w.json + String(ev.delta.partial_json ?? ''))
           const d = this.drafts.get(ev.index)
           if (!d) return
           d.json += String(ev.delta.partial_json ?? '')
@@ -714,7 +732,7 @@ class ClaudeSession implements EngineSession {
         return
       }
       case 'assistant': {
-        if (m.parent_tool_use_id) return
+        if (m.parent_tool_use_id) return this.agents.message(m.parent_tool_use_id, m.message)
         {
           // each request's input is the whole conversation so far: that is what fills the context
           const u = m.message.usage
@@ -734,7 +752,9 @@ class ClaudeSession implements EngineSession {
           else if (b.type === 'thinking' && String(b.thinking ?? '').trim()) this.host.emit({ type: 'item', sessionId: sid, item: { kind: 'reasoning', id, text: String(b.thinking) } })
           else if (b.type === 'tool_use') {
             const t = toolItem(b, 'running') as Extract<ChatItem, { kind: 'tool' }>
+            for (const [k, w] of this.writing) if (w.item.id === t.id) this.writing.delete(k)
             this.tools.set(t.id, t)
+            this.agents.call(t)
             this.host.emit({ type: 'item', sessionId: sid, item: t })
             if (/^(CronCreate|ScheduleWakeup|Monitor)$/.test(t.name)) this.keepAlive = true
             const todos = (b.input as { todos?: unknown[] })?.todos
@@ -762,6 +782,7 @@ class ClaudeSession implements EngineSession {
           t.status = b.is_error ? 'error' : 'done'
           t.output = truncate(toolResultText(b.content))
           t.images = toolResultImages(b.content)
+          this.agents.answered(t)
           if (t.name.startsWith(`mcp__${BROWSER_SERVER}__`) && /Page URL:/.test(t.output)) this.browserSite = pageHost(t.output)
           this.host.emit({ type: 'item', sessionId: sid, item: t })
           // the new task list tools: ids only exist once TaskCreate has answered
@@ -775,6 +796,7 @@ class ClaudeSession implements EngineSession {
         return
       }
       case 'result': {
+        this.dropWriting()
         this.currentMsgId = ''
         this.blockN = 0
         {
@@ -845,6 +867,21 @@ class ClaudeSession implements EngineSession {
     }
   }
 
+  /** The call of an agent as it is being written: its name shows as soon as it is known. */
+  private writeAgent(index: number, item: Extract<ChatItem, { kind: 'tool' }>, json: string): void {
+    const description = partialJsonString(json, 'description')
+    const was = (item.input as { description?: string }).description
+    const next = description && description !== was ? { ...item, title: claudeToolTitle(item.name, { description }), input: { description } } : item
+    this.writing.set(index, { item: next, json })
+    if (next !== item || !json) this.host.emit({ type: 'item', sessionId: this.meta.id, item: { ...next, agent: { now: tr("Îi scrie sarcina…") } } })
+  }
+
+  /** A call that was begun and never finished (the answer was cut and asked for again): it started nobody. */
+  private dropWriting(): void {
+    for (const { item } of this.writing.values()) this.host.emit({ type: 'item', sessionId: this.meta.id, item: { ...item, status: 'error', agent: { state: 'stopped', now: undefined } } })
+    this.writing.clear()
+  }
+
   private emitDraft(d: { id: string; name: string; json: string }, done: boolean): void {
     const path = partialJsonString(d.json, 'file_path') || partialJsonString(d.json, 'notebook_path')
     const content =
@@ -900,6 +937,7 @@ class ClaudeSession implements EngineSession {
       sessionId: this.meta.id,
       request: {
         id,
+        ...(opts.agentID ? { agent: opts.agentID } : {}),
         toolName,
         title: opts.title || claudeToolTitle(toolName, input),
         detail,

@@ -2543,5 +2543,21 @@
  "Timpul se măsoară între mesajele unui răspuns. O pauză mai lungă de 10 minute nu se pune, nici când rulează o comandă.": "Waktu diukur di antara pesan-pesan dalam satu jawaban. Jeda lebih dari 10 menit tidak dihitung, juga saat sebuah perintah sedang berjalan.",
  "Istoricul vechi rămâne: unde fișierul conversației nu mai există, se arată ce a notat Jolty atunci. În perioada aleasă: {n} răspunsuri și {tokens} tokeni.": "Riwayat lama tetap ada: bila file percakapan sudah tidak ada, yang tampil adalah catatan Jolty saat itu. Pada periode yang dipilih: {n} jawaban dan {tokens} token.",
  "La {n} acțiuni vechi, ziua este dedusă din datele conversației, la fel și proiectul răspunsurilor notate.": "Untuk {n} tindakan lama, harinya disimpulkan dari tanggal percakapan, begitu juga proyek dari jawaban yang tercatat.",
- "Nu intră: ce modifică o comandă în fișiere, conversațiile temporare (doar tokenii lor) și ce ai lucrat în alte aplicații fără să fie adus în Jolty.": "Tidak termasuk: perubahan file oleh sebuah perintah, percakapan sementara (hanya tokennya), dan pekerjaan di aplikasi lain yang tidak pernah dibawa ke Jolty."
+ "Nu intră: ce modifică o comandă în fișiere, conversațiile temporare (doar tokenii lor) și ce ai lucrat în alte aplicații fără să fie adus în Jolty.": "Tidak termasuk: perubahan file oleh sebuah perintah, percakapan sementara (hanya tokennya), dan pekerjaan di aplikasi lain yang tidak pernah dibawa ke Jolty.",
+ "te așteaptă": "menunggu Anda",
+ "{n} te așteaptă": "{n} menunggu Anda",
+ "{n} agenți": "{n} agen",
+ "Ascunde ce a făcut agentul": "Sembunyikan apa yang dilakukan agen",
+ "Arată ce a făcut agentul": "Tampilkan apa yang dilakukan agen",
+ "Subagent": "Subagen",
+ "{n} opriți": "{n} dihentikan",
+ "{n} gata": "{n} selesai",
+ "Cererea vine de la agentul „{name}”": "Diminta oleh agen \"{name}\"",
+ "Du-te la agenții care lucrează": "Buka agen yang sedang bekerja",
+ "Activitatea agentului": "Aktivitas agen",
+ "Pașii lui apar aici imediat ce îi face.": "Langkah-langkahnya muncul di sini saat dikerjakan.",
+ "Nu a rămas nimic din ce a făcut agentul.": "Tidak ada yang tersisa dari pekerjaan agen.",
+ "Îi scrie sarcina…": "Menulis tugasnya…",
+ "{n} agenți lucrează": "{n} agen bekerja",
+ "Rulează {n} subagenți": "Menjalankan {n} subagen"
 }

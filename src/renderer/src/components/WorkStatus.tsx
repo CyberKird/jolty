@@ -135,6 +135,7 @@ export function WorkStatus({ sessionId, ending, onEnded }: { sessionId: string; 
           <span className="work-head">{act.head}</span>
           {act.detail && <span className="work-detail">{`: ${act.detail}`}</span>}
         </span>
+        {act.live && <span className="work-live">{` · ${act.live}`}</span>}
         {step && <span className="work-step">{` · ${step}`}</span>}
         <span className="work-meta">
           {` · ${time}`}

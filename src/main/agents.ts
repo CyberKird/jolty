@@ -49,6 +49,7 @@ interface MetaInfo {
   model?: string
   agentType?: string
   finished?: boolean
+  toolUseId?: string
 }
 
 interface Reader {
@@ -159,7 +160,7 @@ export class AgentsReader {
     try {
       const o = JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, unknown>
       const str = (v: unknown): string | undefined => (typeof v === 'string' && v.trim() ? v.slice(0, 300) : undefined)
-      const m: MetaInfo = { mtimeMs: st.mtimeMs, label: str(o.description), phase: str(o.workflowPhase), model: str(o.model), agentType: str(o.agentType), finished: o.finished === true }
+      const m: MetaInfo = { mtimeMs: st.mtimeMs, label: str(o.description), phase: str(o.workflowPhase), model: str(o.model), agentType: str(o.agentType), toolUseId: str(o.toolUseId), finished: o.finished === true }
       this.metas.set(file, m)
       return m
     } catch {
@@ -238,6 +239,7 @@ export class AgentsReader {
       phase: extra.journal?.phase || meta?.phase,
       model: meta?.model,
       agentType: meta?.agentType,
+      toolUseId: meta?.toolUseId,
       state,
       startedAt: info?.startedAt,
       endedAt: state === 'running' ? undefined : (info?.lastAt ?? info?.mtimeMs),

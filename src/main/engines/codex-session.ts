@@ -7,6 +7,7 @@ import { joltyToolsPrompt } from '../jolty-tools'
 import { askRule, NOBODY_WATCHING } from '../ask-user'
 import { learnNowRule } from '../learning'
 import { loadSettings } from '../store'
+import { CodexAgents } from './codex-agents'
 import { codexItem, planItemSteps, saveImages } from './codex-items'
 import { JsonRpcProcess, type RpcRequest } from './jsonrpc'
 import { COPY_RULE, IMAGE_RULE, LANGUAGE_RULE, PLAN_RULES, STEER_RULE, WRITING_RULES } from './prompt'
@@ -124,13 +125,24 @@ export class CodexSession implements EngineSession, ThreadListener {
   private overrides: Record<string, unknown> = {}
   private effortSent = false
   private flushTimer?: NodeJS.Timeout
+  /** the agents this chat started: threads of their own on the same server */
+  private agents: CodexAgents
+  /** open requests that an agent asked, not the chat's own turn */
+  private agentAsks = new Set<string>()
 
   constructor(
     readonly meta: SessionMeta,
     private profile: Profile,
     private host: EngineHost,
     private server: CodexConnection
-  ) {}
+  ) {
+    this.agents = new CodexAgents({
+      sessions: server.sessions,
+      emit: (item) => host.emit({ type: 'item', sessionId: meta.id, item }),
+      request: (r, agent) => this.onRequest(r, agent),
+      resolved: (p) => this.requestResolved(p)
+    })
+  }
 
   private notice(text: string, level: 'info' | 'warn' | 'error'): void {
     this.host.emit({ type: 'item', sessionId: this.meta.id, item: { kind: 'notice', id: randomUUID(), text, level } })
@@ -163,6 +175,8 @@ export class CodexSession implements EngineSession, ThreadListener {
     }
     this.running.clear()
     this.liveOutput.clear()
+    // an agent that still asks when the chat's turn is over would wait for ever: its card goes away with the turn
+    for (const requestId of [...this.agentAsks]) this.respond(requestId, 'deny')
     for (const requestId of this.pending.keys()) this.host.emit({ type: 'permissionResolved', sessionId: this.meta.id, requestId })
     this.pending.clear()
     this.elicitations.clear()
@@ -471,7 +485,7 @@ export class CodexSession implements EngineSession, ThreadListener {
         }
         // an empty reasoning summary only clutters the chat
         if (item.kind === 'reasoning' && !item.text && method === 'item/completed') return
-        this.host.emit({ type: 'item', sessionId: sid, item })
+        this.host.emit({ type: 'item', sessionId: sid, item: this.agents.item(item) })
         if (method === 'item/completed' && p.item?.type === 'plan' && p.item.text && !this.hasStructuredPlan) {
           this.host.emit({ type: 'plan', sessionId: sid, steps: planItemSteps(String(p.item.text)) })
         }
@@ -518,21 +532,23 @@ export class CodexSession implements EngineSession, ThreadListener {
         this.host.emit({ type: 'turnOut', sessionId: sid, out: this.turnUsage.outputTokens })
         return
       }
-      case 'serverRequest/resolved': {
-        for (const [id, rpcId] of this.pending) {
-          if (String(rpcId) === String(p.requestId)) {
-            this.pending.delete(id)
-            this.host.emit({ type: 'permissionResolved', sessionId: sid, requestId: id })
-          }
-        }
-        return
-      }
+      case 'serverRequest/resolved':
+        return this.requestResolved(p)
       case 'error':
         if (!p.willRetry) this.checkLimit(p.error)
         this.notice(p.willRetry ? tr("Reîncerc: {v0}", { v0: p.error?.message }) : p.error?.message || tr("Eroare Codex"), p.willRetry ? 'warn' : 'error')
         return
       default:
         return
+    }
+  }
+
+  private requestResolved(p: Any): void {
+    for (const [id, rpcId] of this.pending) {
+      if (String(rpcId) !== String(p.requestId)) continue
+      this.pending.delete(id)
+      this.agentAsks.delete(id)
+      this.host.emit({ type: 'permissionResolved', sessionId: this.meta.id, requestId: id })
     }
   }
 
@@ -545,8 +561,16 @@ export class CodexSession implements EngineSession, ThreadListener {
     }
   }
 
-  onRequest(r: RpcRequest): boolean {
+  /** `agent`: an agent of this chat asks (its thread id), not the chat's own turn */
+  onRequest(r: RpcRequest, agent?: string): boolean {
     const p = r.params as Any
+    const open = (): string => {
+      const id = randomUUID()
+      this.pending.set(id, r.id)
+      if (agent) this.agentAsks.add(id)
+      return id
+    }
+    const from = agent ? { agent } : {}
     // asked while Stop is winding the turn down: no card, the answer is no
     // a side chat is read-only: commands, edits and tool calls that ask are refused without a card
     if ((this.stopRequested || this.meta.sideOf) && /requestApproval$|elicitation\/request$/.test(r.method)) {
@@ -554,22 +578,20 @@ export class CodexSession implements EngineSession, ThreadListener {
       return true
     }
     if (r.method === 'item/commandExecution/requestApproval') {
-      const id = randomUUID()
-      this.pending.set(id, r.id)
+      const id = open()
       this.host.emit({
         type: 'permission',
         sessionId: this.meta.id,
-        request: { id, toolName: 'Shell', title: `$ ${p.command ?? ''}`, detail: p.reason || undefined, canAllowForSession: true }
+        request: { id, ...from, toolName: 'Shell', title: `$ ${p.command ?? ''}`, detail: p.reason || undefined, canAllowForSession: true }
       })
       return true
     }
     if (r.method === 'item/fileChange/requestApproval') {
-      const id = randomUUID()
-      this.pending.set(id, r.id)
+      const id = open()
       this.host.emit({
         type: 'permission',
         sessionId: this.meta.id,
-        request: { id, toolName: 'Edit', title: tr("Modificări de fișiere"), detail: p.reason || undefined, diffs: this.diffs.get(p.itemId), canAllowForSession: true }
+        request: { id, ...from, toolName: 'Edit', title: tr("Modificări de fișiere"), detail: p.reason || undefined, diffs: this.diffs.get(p.itemId), canAllowForSession: true }
       })
       return true
     }
@@ -587,13 +609,12 @@ export class CodexSession implements EngineSession, ThreadListener {
         this.server.rpc?.respond(r.id, { action: 'accept', content: {} })
         return true
       }
-      const id = randomUUID()
-      this.pending.set(id, r.id)
+      const id = open()
       this.elicitations.add(id)
       this.host.emit({
         type: 'permission',
         sessionId: this.meta.id,
-        request: { id, toolName: `mcp__${p.serverName}`, title: String(p.message || p.serverName), canAllowForSession: false }
+        request: { id, ...from, toolName: `mcp__${p.serverName}`, title: String(p.message || p.serverName), canAllowForSession: false }
       })
       return true
     }
@@ -604,6 +625,7 @@ export class CodexSession implements EngineSession, ThreadListener {
     const rpcId = this.pending.get(requestId)
     if (rpcId === undefined) return
     this.pending.delete(requestId)
+    this.agentAsks.delete(requestId)
     if (this.elicitations.delete(requestId)) this.server.rpc?.respond(rpcId, decision === 'deny' ? { action: 'decline' } : { action: 'accept', content: {} })
     else this.server.rpc?.respond(rpcId, { decision: decision === 'allow' ? 'accept' : decision === 'allowSession' ? 'acceptForSession' : 'decline' })
     this.host.emit({ type: 'permissionResolved', sessionId: this.meta.id, requestId })
@@ -647,6 +669,9 @@ export class CodexSession implements EngineSession, ThreadListener {
     this.stopRequested = true
     // a question waiting for the user would hold the turn: answer it no, now
     for (const id of [...this.pending.keys()]) this.respond(id, 'deny')
+    // its agents work for this turn: they stop with it
+    const agents = this.agents.turns()
+    if (agents.length) void this.server.get().then((rpc) => agents.forEach((a) => void rpc.request('turn/interrupt', a).catch(() => undefined)))
     if (!this.threadId || !this.turnId) return
     const turnId = this.turnId
     if (this.interruptSent === turnId) return
@@ -739,6 +764,7 @@ export class CodexSession implements EngineSession, ThreadListener {
   }
 
   async close(): Promise<void> {
+    this.agents.close()
     if (this.flushTimer) clearTimeout(this.flushTimer)
     clearTimeout(this.endTimer)
     for (const [id, rpcId] of this.pending) {

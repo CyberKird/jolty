@@ -2543,5 +2543,21 @@
  "Timpul se măsoară între mesajele unui răspuns. O pauză mai lungă de 10 minute nu se pune, nici când rulează o comandă.": "時間は 1 つの回答のメッセージ間で測ります。10 分を超える間隔は、コマンドの実行中でも数えません。",
  "Istoricul vechi rămâne: unde fișierul conversației nu mai există, se arată ce a notat Jolty atunci. În perioada aleasă: {n} răspunsuri și {tokens} tokeni.": "古い履歴はそのまま残ります。会話のファイルがない場合は、当時 Jolty が記録した内容を表示します。選択した期間: 回答 {n} 件、{tokens} トークン。",
  "La {n} acțiuni vechi, ziua este dedusă din datele conversației, la fel și proiectul răspunsurilor notate.": "古い操作 {n} 件については、日付を会話の日付から割り出しています。記録された回答のプロジェクトも同様です。",
- "Nu intră: ce modifică o comandă în fișiere, conversațiile temporare (doar tokenii lor) și ce ai lucrat în alte aplicații fără să fie adus în Jolty.": "含まれないもの: コマンドによるファイルの変更、一時的な会話(トークンのみ集計)、Jolty に取り込んでいないほかのアプリでの作業。"
+ "Nu intră: ce modifică o comandă în fișiere, conversațiile temporare (doar tokenii lor) și ce ai lucrat în alte aplicații fără să fie adus în Jolty.": "含まれないもの: コマンドによるファイルの変更、一時的な会話(トークンのみ集計)、Jolty に取り込んでいないほかのアプリでの作業。",
+ "te așteaptă": "あなたを待っています",
+ "{n} te așteaptă": "{n} 件があなたを待っています",
+ "{n} agenți": "{n} 件のエージェント",
+ "Ascunde ce a făcut agentul": "エージェントの作業内容を隠す",
+ "Arată ce a făcut agentul": "エージェントの作業内容を表示",
+ "Subagent": "サブエージェント",
+ "{n} opriți": "{n} 件停止",
+ "{n} gata": "{n} 件完了",
+ "Cererea vine de la agentul „{name}”": "エージェント「{name}」からの確認",
+ "Du-te la agenții care lucrează": "作業中のエージェントへ移動",
+ "Activitatea agentului": "エージェントの作業内容",
+ "Pașii lui apar aici imediat ce îi face.": "手順は実行されるとここに表示されます。",
+ "Nu a rămas nimic din ce a făcut agentul.": "エージェントの作業内容は残っていません。",
+ "Îi scrie sarcina…": "作業内容を書いています…",
+ "{n} agenți lucrează": "{n} 件のエージェントが作業中",
+ "Rulează {n} subagenți": "{n} 件のサブエージェントを実行中"
 }

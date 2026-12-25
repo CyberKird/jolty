@@ -49,7 +49,7 @@ import { LiveWords, useLiveText } from '../live-text'
 import { AwaitingStatus, useAwaiting, WorkStatus } from './WorkStatus'
 import { endKindNow, markStopped, type EndKind } from './OrbitDots'
 import { StepsGroup } from './Steps'
-import { AgentsDock } from './AgentsDock'
+import { AgentGroup, AgentStrip, AskingAgent } from './AgentCards'
 import { PlanInline, usePlanSpots } from './PlanInline'
 import { isPlanTool } from '@shared/plan-marks'
 import { cardLive, stepRuns } from '@shared/steps'
@@ -1031,7 +1031,6 @@ export function ChatView({ session }: { session: SessionMeta }) {
           {liveOpen ? <PanelRightClose size={15} /> : <PanelRightOpen size={15} />}
         </button>
       </div>
-      <AgentsDock session={session} />
       <FindBar items={items} scroller={scrollRef} start={start} reveal={reveal} />
       <BranchContext.Provider value={branch}>
       <PicScope.Provider value={session.id}>
@@ -1056,7 +1055,8 @@ export function ChatView({ session }: { session: SessionMeta }) {
                 {/* a message not confirmed yet has nothing to fork or undo to */}
                 <BranchContext.Provider value={i < saved.length ? branch : null}>
                 {runOf[i] ? (
-                  i === Math.max(runOf[i]!.from, start) && <StepsGroup items={items} run={runOf[i]!} first={start} live={cardLive(items, runOf[i]!, running)} />
+                  i === Math.max(runOf[i]!.from, start) &&
+                  (runOf[i]!.agents ? <AgentGroup items={items} run={runOf[i]!} first={start} sessionId={session.id} live={running} /> : <StepsGroup items={items} run={runOf[i]!} first={start} live={cardLive(items, runOf[i]!, running)} />)
                 ) : isPlanTool(it) ? null : (
                   <MessageItem item={it} live={running && it.id === lastReasoning && i === items.length - 1} streaming={running && i === items.length - 1} />
                 )}
@@ -1079,7 +1079,10 @@ export function ChatView({ session }: { session: SessionMeta }) {
             )
           })}
           {perms?.map((r) => (
-            <RequestCard key={r.id} sessionId={session.id} req={r} />
+            <Fragment key={r.id}>
+              {r.agent && <AskingAgent sessionId={session.id} req={r} />}
+              <RequestCard sessionId={session.id} req={r} />
+            </Fragment>
           ))}
         </div>
       </div>
@@ -1094,6 +1097,7 @@ export function ChatView({ session }: { session: SessionMeta }) {
             <LimitStrip session={session} />
             <CompactStrip sessionId={session.id} onStop={() => stopRun()} />
             <TaskStrip sessionId={session.id} />
+            <AgentStrip key={session.id} sessionId={session.id} items={items} scroller={scrollRef} reveal={reveal} />
             <VerificationStrip session={session} />
             <CouncilStrip session={session} items={saved} />
           </>

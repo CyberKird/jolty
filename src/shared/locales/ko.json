@@ -2543,5 +2543,21 @@
  "Timpul se măsoară între mesajele unui răspuns. O pauză mai lungă de 10 minute nu se pune, nici când rulează o comandă.": "시간은 한 답변의 메시지 사이를 측정합니다. 10분이 넘는 공백은 명령이 실행 중일 때도 세지 않습니다.",
  "Istoricul vechi rămâne: unde fișierul conversației nu mai există, se arată ce a notat Jolty atunci. În perioada aleasă: {n} răspunsuri și {tokens} tokeni.": "이전 기록은 그대로 남습니다. 대화 파일이 없으면 당시 Jolty가 기록한 내용을 보여 줍니다. 선택한 기간: 답변 {n}개, 토큰 {tokens}개.",
  "La {n} acțiuni vechi, ziua este dedusă din datele conversației, la fel și proiectul răspunsurilor notate.": "오래된 작업 {n}개는 대화의 날짜로 날을 추정했으며, 기록된 답변의 프로젝트도 마찬가지입니다.",
- "Nu intră: ce modifică o comandă în fișiere, conversațiile temporare (doar tokenii lor) și ce ai lucrat în alte aplicații fără să fie adus în Jolty.": "포함되지 않는 것: 명령이 파일에서 바꾼 내용, 임시 대화(토큰만 포함), Jolty로 가져오지 않은 다른 앱에서의 작업."
+ "Nu intră: ce modifică o comandă în fișiere, conversațiile temporare (doar tokenii lor) și ce ai lucrat în alte aplicații fără să fie adus în Jolty.": "포함되지 않는 것: 명령이 파일에서 바꾼 내용, 임시 대화(토큰만 포함), Jolty로 가져오지 않은 다른 앱에서의 작업.",
+ "te așteaptă": "회원님을 기다리는 중",
+ "{n} te așteaptă": "{n}개가 회원님을 기다리는 중",
+ "{n} agenți": "에이전트 {n}개",
+ "Ascunde ce a făcut agentul": "에이전트가 한 일 숨기기",
+ "Arată ce a făcut agentul": "에이전트가 한 일 보기",
+ "Subagent": "하위 에이전트",
+ "{n} opriți": "{n}개 중지됨",
+ "{n} gata": "{n}개 완료",
+ "Cererea vine de la agentul „{name}”": "에이전트 \"{name}\"의 요청",
+ "Du-te la agenții care lucrează": "작업 중인 에이전트로 이동",
+ "Activitatea agentului": "에이전트 활동",
+ "Pașii lui apar aici imediat ce îi face.": "진행하는 단계가 여기에 바로 표시됩니다.",
+ "Nu a rămas nimic din ce a făcut agentul.": "에이전트가 한 일이 남아 있지 않습니다.",
+ "Îi scrie sarcina…": "작업 내용을 작성하는 중…",
+ "{n} agenți lucrează": "에이전트 {n}개가 작업 중",
+ "Rulează {n} subagenți": "하위 에이전트 {n}개 실행 중"
 }

@@ -1,3 +1,4 @@
+import { agentCall } from './agent-cards'
 import { isPlanTool } from './plan-marks'
 import type { ChatItem } from './types'
 
@@ -12,6 +13,8 @@ export interface StepRun {
   tools: number
   /** nothing but thinking follows it: it is where the model is working now (when a turn runs) */
   last: boolean
+  /** its calls each started an agent: they show as agents (AgentCards), not as folded steps */
+  agents?: boolean
 }
 
 /** More tool calls in a row than this fold into one card: every batch is a card, like the answer it belongs to. */
@@ -19,7 +22,8 @@ export const FOLD_AFTER = 0
 
 /**
  * The runs of consecutive tool calls (with the thinking between them) that have more than FOLD_AFTER calls.
- * An assistant message, a user message or a notice ends a run. `runOf[i]` is the run item i belongs to, if any.
+ * An assistant message, a user message or a notice ends a run. Calls that start an agent make a run of their own (`agents`): the ones
+ * started together are one, a thought between two of them parts them. `runOf[i]` is the run item i belongs to, if any.
  */
 export function stepRuns(items: readonly ChatItem[]): { runs: StepRun[]; runOf: (StepRun | undefined)[] } {
   const runs: StepRun[] = []
@@ -32,19 +36,37 @@ export function stepRuns(items: readonly ChatItem[]): { runs: StepRun[]; runOf: 
     }
     let end = i
     while (end < items.length && (items[end].kind === 'tool' || items[end].kind === 'reasoning')) end++
-    // the block is items[i, end); trim the thinking off both ends
-    let from = i
-    let to = end - 1
-    while (from <= to && items[from].kind !== 'tool') from++
-    while (to >= from && items[to].kind !== 'tool') to--
-    if (from <= to) {
+    // the block is items[i, end), in stretches of agents and of other calls
+    while (i < end) {
+      while (i < end && items[i].kind !== 'tool') i++
+      if (i === end) break
+      const from = i
+      let agents: boolean | undefined
       let tools = 0
-      for (let k = from; k <= to; k++) if (items[k].kind === 'tool' && !isPlanTool(items[k])) tools++
-      if (tools > FOLD_AFTER) {
-        const run: StepRun = { from, to, id: items[from].id, tools, last: end === items.length }
-        runs.push(run)
-        for (let k = from; k <= to; k++) runOf[k] = run
+      let to = i
+      for (; i < end; i++) {
+        const it = items[i]
+        if (it.kind !== 'tool') {
+          if (agents) break
+          continue
+        }
+        // a task list call has no row of its own: it parts nothing
+        if (!isPlanTool(it)) {
+          const starts = agentCall(it) !== undefined
+          if (agents !== undefined && agents !== starts) break
+          agents = starts
+          tools++
+        }
+        to = i
       }
+      if (tools <= FOLD_AFTER) continue
+      let rest = to + 1
+      while (rest < end && items[rest].kind !== 'tool') rest++
+      const run: StepRun = { from, to, id: items[from].id, tools, last: rest === items.length, ...(agents ? { agents } : {}) }
+      runs.push(run)
+      for (let k = from; k <= to; k++) runOf[k] = run
+      // a thought after the last call of a stretch stays outside
+      i = to + 1
     }
     i = end
   }

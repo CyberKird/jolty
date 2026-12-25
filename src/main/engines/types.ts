@@ -63,6 +63,8 @@ export interface EngineSession {
   /** the connectors the running engine has now, with their status; undefined when it does not run */
   connectorStatus?(): Promise<ConnectorInfo[] | undefined>
   respond(requestId: string, decision: PermissionDecision): void
+  /** what an agent of the turn under way has done so far (AgentNote.key), where the engine's session holds it */
+  agentItems?(key: string): ChatItem[] | undefined
   close(): Promise<void>
 }
 

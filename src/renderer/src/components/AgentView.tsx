@@ -1,16 +1,14 @@
-// One agent's own conversation, read-only, drawn with the chat's own rows (MessageItem, StepsGroup). The newest part comes first;
-// "earlier" brings older items a window at a time. While the agent runs, only what changed since the last look crosses over.
-import { ArrowLeft } from 'lucide-react'
+// What one agent did, inside its card: its prompt, its steps and its answer, drawn with the chat's own rows, read-only. The newest part
+// comes first; "earlier" brings older items a window at a time. While the agent runs, only what changed since the last look crosses over.
+// Claude Code's agents are read from its files; Codex and OpenCode give an agent's conversation themselves; where nothing is left (or the
+// engine reports nothing), the prompt and the answer the chat itself keeps.
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
-import type { AgentInfo } from '@shared/agents'
-import { modelBadge } from '@shared/agents'
 import { tr } from '@shared/i18n'
 import { isPlanTool } from '@shared/plan-marks'
 import { stepRuns } from '@shared/steps'
 import type { ChatItem } from '@shared/types'
 import { api } from '../store'
-import { AgentMark, durationText } from './AgentsDock'
-import { Elapsed } from './Elapsed'
+import { AgentGroup } from './AgentCards'
 import { MessageItem } from './Messages'
 import { PicScope } from './PathPics'
 import { StepsGroup } from './Steps'
@@ -18,6 +16,8 @@ import { useStickToBottom } from './useStickToBottom'
 
 const PAGE = 60
 const LIVE_MS = 1000
+/** a whole conversation comes over each time, so it is asked less often */
+const WHOLE_MS = 3000
 
 interface Window {
   from: number
@@ -27,19 +27,17 @@ interface Window {
   epoch: number
 }
 
-export function AgentView({ sessionId, agent, onBack }: { sessionId: string; agent: AgentInfo; onBack: () => void }) {
+/** The agent's conversation; `missing` when its file is gone. */
+function useAgentFile(sessionId: string, agentId: string | undefined, runId: string | undefined, live: boolean): { win?: Window; missing: boolean; older(): void; loading: boolean } {
   const [win, setWin] = useState<Window>()
   const [missing, setMissing] = useState(false)
-  const [loadingOlder, setLoadingOlder] = useState(false)
+  const [loading, setLoading] = useState(false)
   const held = useRef<Window | undefined>(undefined)
-  const live = agent.state === 'running'
   const liveRef = useRef(live)
   liveRef.current = live
-  const items = win?.items ?? EMPTY
-  const { ref: scroller } = useStickToBottom(items)
-
   // the first window, then what changed, for as long as the agent runs (and once more after, for its last lines)
   useEffect(() => {
+    if (!agentId) return
     let stop = false
     let timer = 0
     let quietTicks = 0
@@ -49,24 +47,25 @@ export function AgentView({ sessionId, agent, onBack }: { sessionId: string; age
       if (!document.hidden) {
         try {
           const h = held.current
-          const chunk = await api.sessions.agentView(h ? { sessionId, runId: agent.runId, agentId: agent.id, from: h.from, since: h.rev, epoch: h.epoch } : { sessionId, runId: agent.runId, agentId: agent.id, tail: PAGE })
+          const chunk = await api.sessions.agentView(h ? { sessionId, runId, agentId, from: h.from, since: h.rev, epoch: h.epoch } : { sessionId, runId, agentId, tail: PAGE })
           if (stop) return
           if (chunk.missing) {
-            setMissing(true)
-            return
+            // one just started has no file yet
+            if (!liveRef.current) return setMissing(true)
+          } else {
+            pending = chunk.pending
+            // merged into what is held now (earlier items may have come in while this answer was on its way)
+            const cur = held.current
+            const base = cur && cur.epoch === chunk.epoch ? cur : undefined
+            if (!base || chunk.items.length || chunk.total !== base.total) {
+              const from = base ? base.from : chunk.from
+              const next = base ? base.items.slice() : []
+              for (const { i, item } of chunk.items) if (i >= from) next[i - from] = item
+              const w = { from, items: next.filter(Boolean), total: chunk.total, rev: chunk.rev, epoch: chunk.epoch }
+              held.current = w
+              setWin(w)
+            } else held.current = { ...base, rev: chunk.rev }
           }
-          pending = chunk.pending
-          // merged into what is held now (earlier items may have come in while this answer was on its way)
-          const cur = held.current
-          const base = cur && cur.epoch === chunk.epoch ? cur : undefined
-          if (!base || chunk.items.length || chunk.total !== base.total) {
-            const from = base ? base.from : chunk.from
-            const next = base ? base.items.slice() : []
-            for (const { i, item } of chunk.items) if (i >= from) next[i - from] = item
-            const w = { from, items: next.filter(Boolean), total: chunk.total, rev: chunk.rev, epoch: chunk.epoch }
-            held.current = w
-            setWin(w)
-          } else held.current = { ...base, rev: chunk.rev }
         } catch {
           // the next look tries again
         }
@@ -80,78 +79,101 @@ export function AgentView({ sessionId, agent, onBack }: { sessionId: string; age
       stop = true
       clearTimeout(timer)
     }
-  }, [sessionId, agent.runId, agent.id, live])
-
+  }, [sessionId, runId, agentId, live])
   const older = async (): Promise<void> => {
     const h = held.current
-    if (!h || h.from === 0 || loadingOlder) return
-    setLoadingOlder(true)
+    if (!agentId || !h || h.from === 0 || loading) return
+    setLoading(true)
     try {
       const from = Math.max(0, h.from - PAGE)
-      const chunk = await api.sessions.agentView({ sessionId, runId: agent.runId, agentId: agent.id, from, to: h.from, epoch: h.epoch })
+      const chunk = await api.sessions.agentView({ sessionId, runId, agentId, from, to: h.from, epoch: h.epoch })
       const cur = held.current
       if (!cur || chunk.epoch !== cur.epoch) return
       const before = chunk.items.filter((c) => c.i < cur.from).map((c) => c.item)
       const w = { ...cur, from: cur.from - before.length, items: [...before, ...cur.items] }
       held.current = w
       setWin(w)
+    } catch {
+      // the button is still there
     } finally {
-      setLoadingOlder(false)
+      setLoading(false)
     }
   }
+  return { win, missing, older: () => void older(), loading }
+}
 
+/** The conversation of an agent whose engine gives it whole; undefined while it is asked for, empty when there is none. */
+function useAgentThread(sessionId: string, key: string | undefined, live: boolean): ChatItem[] | undefined {
+  const [items, setItems] = useState<ChatItem[]>()
+  useEffect(() => {
+    if (!key) return
+    let stop = false
+    let timer = 0
+    const tick = async (): Promise<void> => {
+      const next = document.hidden ? undefined : await api.sessions.agentItems(sessionId, key).catch((): ChatItem[] => [])
+      if (stop) return
+      if (next) setItems((was) => (next.length || !was ? next : was))
+      if (live) timer = window.setTimeout(() => void tick(), WHOLE_MS)
+    }
+    void tick()
+    return () => {
+      stop = true
+      clearTimeout(timer)
+    }
+  }, [sessionId, key, live])
+  return items
+}
+
+export interface AgentSource {
+  sessionId: string
+  /** the engine's id of the agent */
+  id?: string
+  runId?: string
+  /** Claude Code writes a file per agent; the others are asked */
+  files: boolean
+}
+
+export function AgentView({ from, live, prompt, answer, failed }: { from: AgentSource; live: boolean; prompt?: string; answer?: string; failed?: boolean }) {
+  const file = useAgentFile(from.sessionId, from.files ? from.id : undefined, from.runId, live)
+  const thread = useAgentThread(from.sessionId, from.files ? undefined : from.id, live)
+  const kept = useMemo<ChatItem[]>(
+    () => [
+      ...(prompt ? [{ kind: 'user' as const, id: 'prompt', text: prompt }] : []),
+      ...(answer ? [failed ? { kind: 'notice' as const, id: 'answer', text: answer, level: 'error' as const } : { kind: 'assistant' as const, id: 'answer', text: answer }] : [])
+    ],
+    [prompt, answer, failed]
+  )
+  const asked = from.files ? file.win?.items : thread
+  const waiting = Boolean(from.id) && !asked && !(from.files && file.missing)
+  const items = asked?.length ? asked : kept
+  const { ref: scroller } = useStickToBottom(items)
   const { runOf } = useMemo(() => stepRuns(items), [items])
-  const badge = modelBadge(agent.model)
-  const stateText = { running: tr("rulează"), done: tr("gata"), failed: tr("eșuat"), stopped: tr("oprit") }[agent.state]
+  const older = from.files && asked?.length ? (file.win?.from ?? 0) : 0
   return (
-    <div className="agent-view" data-state={agent.state}>
-      <div className="agent-view-head">
-        <button type="button" className="btn ghost small icon agent-view-back" autoFocus onClick={onBack} title={tr("Înapoi la agenți (Esc)")} aria-label={tr("Înapoi la agenți (Esc)")}>
-          <ArrowLeft size={15} />
-        </button>
-        <AgentMark state={agent.state} />
-        <span className="agent-view-title" title={agent.label}>
-          {agent.label}
-        </span>
-        {agent.phase && <span className="agent-view-chip">{agent.phase}</span>}
-        {badge && <span className="agent-model">{badge}</span>}
-        <span className="agent-view-state">
-          {stateText}
-          {' · '}
-          {live ? <Elapsed since={agent.startedAt} /> : agent.startedAt && agent.endedAt ? durationText(agent.endedAt - agent.startedAt) : ''}
-        </span>
-        <span className="agent-view-ro">{tr("doar citire")}</span>
-      </div>
-      <div className="messages agent-messages" ref={scroller}>
-        <div className="messages-inner">
-          {missing ? (
-            <div className="msg-notice warn">{tr("Fișierul acestui agent nu mai e pe disc.")}</div>
-          ) : !win ? (
-            <div className="agent-view-wait">{tr("Se încarcă…")}</div>
-          ) : (
-            <>
-              {win.from > 0 && (
-                <button type="button" className="agent-older" onClick={() => void older()} disabled={loadingOlder} title={tr("Încarcă mesajele mai vechi ale agentului")}>
-                  {tr("Mai vechi ({n})", { n: win.from })}
-                </button>
-              )}
-              <PicScope.Provider value={sessionId}>
-                {items.map((it, i) => (
-                  <Fragment key={it.id}>
-                    {runOf[i] ? (
-                      i === runOf[i]!.from && <StepsGroup items={items} run={runOf[i]!} first={0} live={live && runOf[i]!.last} />
-                    ) : isPlanTool(it) ? null : (
-                      <MessageItem item={it} live={false} streaming={false} />
-                    )}
-                  </Fragment>
-                ))}
-              </PicScope.Provider>
-            </>
-          )}
-        </div>
+    <div className="agent-view" ref={scroller} tabIndex={0} role="region" aria-label={tr("Activitatea agentului")}>
+      <div className="agent-view-in">
+        {older > 0 && (
+          <button type="button" className="agent-older" onClick={file.older} disabled={file.loading} title={tr("Încarcă mesajele mai vechi ale agentului")}>
+            {tr("Mai vechi ({n})", { n: older })}
+          </button>
+        )}
+        <PicScope.Provider value={from.sessionId}>
+          {items.map((it, i) => {
+            const run = runOf[i]
+            return (
+              <Fragment key={it.id}>
+                {run ? (
+                  i === run.from && (run.agents ? <AgentGroup items={items} run={run} first={0} sessionId={from.sessionId} live={live} nested /> : <StepsGroup items={items} run={run} first={0} live={live && run.last} />)
+                ) : isPlanTool(it) ? null : (
+                  <MessageItem item={it} live={false} streaming={false} />
+                )}
+              </Fragment>
+            )
+          })}
+        </PicScope.Provider>
+        {!asked?.length && (waiting || live) && <div className="agent-view-wait">{live ? tr("Pașii lui apar aici imediat ce îi face.") : tr("Se încarcă…")}</div>}
+        {!asked?.length && !waiting && !live && !answer && <div className="agent-view-wait">{tr("Nu a rămas nimic din ce a făcut agentul.")}</div>}
       </div>
     </div>
   )
 }
-
-const EMPTY: ChatItem[] = []
