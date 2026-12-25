@@ -31,7 +31,9 @@ try {
   await win.fill('.composer textarea', 'Hello')
   await win.keyboard.press('Enter')
   await win.waitForSelector('.msg-assistant')
-  await win.waitForTimeout(1500)
+  // Claude Code itself takes a while to close the turn on a busy PC; what the window says right after is what matters
+  await win.waitForFunction(() => window.__idle > 0, undefined, { timeout: 30000 }).catch(() => undefined)
+  await win.waitForTimeout(600)
   check((await win.evaluate(() => window.__idle)) > 0, 'the turn ended')
   check((await win.locator('.composer .send-btn.has-kbd').count()) === 0, 'the message box does not offer to stop a turn that is over')
   check((await win.locator('.work-status').count()) === 0, 'nothing says it still works')

@@ -8,7 +8,7 @@
   font-size: 17px;
   font-weight: 600;
 }
-.work-head,
+.work-filters,
 .work-row {
   display: flex;
   flex-wrap: wrap;
@@ -109,7 +109,7 @@
   background: var(--line-3);
 }
 .work-split i.many.many {
-  background: var(--volt);
+  background: var(--bar, var(--volt));
 }
 
 .work-facts {
@@ -135,6 +135,9 @@
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
+.work-nb {
+  white-space: nowrap;
+}
 .work-plus {
   color: var(--add-ink);
 }
@@ -143,7 +146,7 @@
 }
 
 .work-bar {
-  fill: var(--volt);
+  fill: var(--bar, var(--volt));
   opacity: 0.72;
 }
 .work-bar.on {
@@ -187,16 +190,16 @@
   background: var(--line);
 }
 .work-cal i[data-level='1'] {
-  background: color-mix(in srgb, var(--volt) 26%, transparent);
+  background: color-mix(in srgb, var(--bar, var(--volt)) 26%, transparent);
 }
 .work-cal i[data-level='2'] {
-  background: color-mix(in srgb, var(--volt) 48%, transparent);
+  background: color-mix(in srgb, var(--bar, var(--volt)) 48%, transparent);
 }
 .work-cal i[data-level='3'] {
-  background: color-mix(in srgb, var(--volt) 72%, transparent);
+  background: color-mix(in srgb, var(--bar, var(--volt)) 72%, transparent);
 }
 .work-cal i[data-level='4'] {
-  background: var(--volt);
+  background: var(--bar, var(--volt));
 }
 .work-cal-days i:hover {
   outline: 1px solid var(--white);
@@ -212,6 +215,11 @@
   width: 11px;
 }
 
+/* they cut what does not fit: a round corner (Glass, Frost) would bite into the first square or word */
+.work .work-cal-scroll,
+.work .work-table {
+  border-radius: 0;
+}
 .work-table {
   overflow-x: auto;
 }
@@ -241,7 +249,7 @@
   display: block;
   height: 100%;
   border-radius: 2px;
-  background: var(--volt);
+  background: var(--bar, var(--volt));
   opacity: 0.72;
 }
 .work-kinds {
@@ -283,6 +291,47 @@
   font-size: 22px;
   font-weight: 600;
 }
+.work-title {
+  flex-wrap: wrap;
+}
+.work-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+.work-name .ai-logo {
+  color: var(--white);
+}
+
+/* every theme but Legacy: figures are read, so they are in the text face (theme-new.css says why) */
+html[data-ui='new'] .work-hero .v {
+  font-family: var(--label);
+  font-size: clamp(38px, 13cqw, 64px);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+}
+html[data-ui='new'] .work-fact .v {
+  font-family: var(--label);
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* on the phone everything pressed is a finger wide */
+html.remote .work .segmented button,
+html.remote .work-table .btn,
+html.remote .work-outside,
+html.remote .work-how summary {
+  min-width: 44px;
+  min-height: 44px;
+}
+html.remote .work-how summary {
+  line-height: 44px;
+}
 
 @media (max-width: 900px) {
   .work-top {
@@ -296,6 +345,21 @@
   }
   .work-fact .v {
     font-size: 32px;
+  }
+  html[data-ui='new'] .work-fact .v {
+    font-size: 22px;
+  }
+  /* three figures of an account side by side */
+  .work-accounts ~ .grid .stat {
+    min-width: 0;
+    padding-inline: 10px;
+  }
+  .work-accounts ~ .grid .stat .v {
+    font-size: 30px;
+    white-space: nowrap;
+  }
+  html[data-ui='new'] .work-accounts ~ .grid .stat .v {
+    font-size: 20px;
   }
   .work-kinds > div {
     grid-template-columns: minmax(0, 1fr) 64px;

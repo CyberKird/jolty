@@ -37,7 +37,7 @@ export function UsagePage() {
   return (
     <div className="page">
       <div className="page-inner">
-        <div className="row">
+        <div className="row work-title">
           <h1 className="page-title">{tr("Consum")}</h1>
           <div className="spacer" />
           <button className="btn small" onClick={() => void refreshAll()}>

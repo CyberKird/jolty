@@ -131,7 +131,7 @@ html:is([data-theme='glass'], [data-theme='frost']) .mascot-bubble {
 }
 
 /* strips told apart by one line: with the pane's corners the ends of that line curled up. The scrim behind a dialog fills the window. */
-html:is([data-theme='glass'], [data-theme='frost']) :is(.ln-model, .ln-fails, .live-now, .nav, .side-head, .live-list, .live-head, .live-next, .meter, .meter-head, .account-row, .dev-build, .live-section, .live-status, .live-label, .live-tabs, .live-pane, .page-tabs, .check-row, .picker-group, .picker-foot, .picker-legend, .picker-list, .reset-row, .resets, .theme-clear, .composer-bar, .tasks-list, .question-block, .effort-ask, .cb-head, .tool-bar, .code-live-head, .preview-live-bar, .review-bar, .filemap-row, .keys-row, .agents-dock, .agents-run, .modal-back, .wn-hero, .wn-rail, .wn-release, .plan-step, .counter, .counters, .use-metric, .steps-body) {
+html:is([data-theme='glass'], [data-theme='frost']) :is(.ln-model, .ln-fails, .live-now, .nav, .side-head, .live-list, .live-head, .live-next, .meter, .meter-head, .account-row, .dev-build, .live-section, .live-status, .live-label, .live-tabs, .live-pane, .page-tabs, .check-row, .picker-group, .picker-foot, .picker-legend, .picker-list, .reset-row, .resets, .theme-clear, .composer-bar, .tasks-list, .question-block, .effort-ask, .cb-head, .tool-bar, .code-live-head, .preview-live-bar, .review-bar, .filemap-row, .lib-row, .keys-row, .agents-dock, .agents-run, .modal-back, .wn-hero, .wn-rail, .wn-release, .plan-step, .counter, .counters, .use-metric, .steps-body) {
   border-radius: 0;
 }
 /* a box with a border on one side only stays straight (a rounded corner would bend the line into an arc), and so does text that

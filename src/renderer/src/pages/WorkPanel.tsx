@@ -3,7 +3,9 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { dateLocale, tr } from '@shared/i18n'
 import { prettyModelName } from '@shared/model-names'
 import { addDays, dayOf, dayStart, sumTokens, TOOL_KINDS, WORK_RANGES, type ToolKind, type WorkCount, type WorkDay, type WorkRange, type WorkStats } from '@shared/work-stats'
+import { AiLogo } from '../components/EngineMark'
 import { useSavedTab } from '../components/PageTabs'
+import { useLegacy } from '../components/theme-watch'
 import { api, basename, ENGINE_LABEL, errMsg, fmtTokens, fmtUsd } from '../store'
 import './work.css'
 
@@ -66,7 +68,7 @@ function Bars({ days, from, to, metric }: { days: WorkDay[]; from: number; to: n
   const [hover, setHover] = useState<number>()
   useEffect(() => {
     if (!ref.current) return
-    const ro = new ResizeObserver(([e]) => setW(Math.max(260, Math.floor(e.contentRect.width))))
+    const ro = new ResizeObserver(([e]) => setW(Math.max(180, Math.floor(e.contentRect.width))))
     ro.observe(ref.current)
     return () => ro.disconnect()
   }, [])
@@ -261,6 +263,7 @@ export function WorkPanel() {
   const [outside, setOutside] = useState(false)
   const [s, setS] = useState<WorkStats>()
   const [failed, setFailed] = useState('')
+  const legacy = useLegacy()
   useEffect(() => {
     let off = false
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -289,7 +292,7 @@ export function WorkPanel() {
   }, [range, outside])
 
   const head = (
-    <div className="work-head">
+    <div className="work-filters">
       <div className="segmented" role="group" aria-label={tr("Perioada")}>
         {WORK_RANGES.map((r) => (
           <button key={r} className={range === r ? 'on' : ''} aria-pressed={range === r} title={tr("Arată munca din această perioadă")} onClick={() => setRange(r)}>{RANGE_NAME[r]()}</button>
@@ -347,7 +350,7 @@ export function WorkPanel() {
             <span className="work-plus">+{count(t.added)}</span> <span className="work-minus">-{count(t.removed)}</span> {tr("linii")}
           </Fact>
           <Fact k={tr("Tokeni")} v={fmtTokens(sumTokens(t.tokens))} title={`${tr("Citiți din cache")}: ${count(t.tokens.cacheRead)}\n${tr("Scriși în cache")}: ${count(t.tokens.cacheWrite)}\n${tr("Trimiși")}: ${count(t.tokens.input)}\n${tr("Generați")}: ${count(t.tokens.output)}`}>
-            {tr("Generați")}: {fmtTokens(t.tokens.output)} · {tr("Citiți din cache")}: {fmtTokens(t.tokens.cacheRead)}
+            <span className="work-nb">{tr("Generați")}: {fmtTokens(t.tokens.output)} ·</span>{' '}<span className="work-nb">{tr("Citiți din cache")}: {fmtTokens(t.tokens.cacheRead)}</span>
           </Fact>
           <Fact k={tr("Echivalent la prețuri API")} v={fmtUsd(t.costUsd)} title={tr("Estimare: la abonamente nu e o plată în plus, iar modelele fără preț cunoscut nu intră aici")}>{tr("Zile active")}: {count(t.activeDays)}</Fact>
         </div>
@@ -375,7 +378,12 @@ export function WorkPanel() {
       <Rows
         rows={s.models}
         first={tr("Model")}
-        name={(m) => <span title={m.model}>{modelName(m.model)} <span className="faint small">{ENGINE_LABEL[m.engine] ?? m.engine}</span></span>}
+        name={(m) => (
+          <span className="work-name" title={m.model}>
+            {!legacy && <AiLogo engine={m.engine} model={m.model} size={16} />}
+            <span>{modelName(m.model)} <span className="faint small">{ENGINE_LABEL[m.engine] ?? m.engine}</span></span>
+          </span>
+        )}
         extra={{ head: tr("≈ la prețuri API"), cell: (m) => (m.costUsd > 0 ? fmtUsd(m.costUsd) : '-') }}
       />
       {kinds.length > 0 && (

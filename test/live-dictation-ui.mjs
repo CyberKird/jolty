@@ -168,7 +168,7 @@ try {
   await app.evaluate(({ BrowserWindow }, preload) => {
     const main = BrowserWindow.getAllWindows()[0]
     const url = main.webContents.getURL().split(/[?#]/)[0]
-    const w = new BrowserWindow({ width: 640, height: 220, webPreferences: { preload, contextIsolation: true, nodeIntegration: false, sandbox: true } })
+    const w = new BrowserWindow({ x: -6000, y: 100, width: 640, height: 220, webPreferences: { preload, contextIsolation: true, nodeIntegration: false, sandbox: true } })
     void w.loadURL(url + '#quick')
   }, path.resolve('out/preload/index.js'))
   const quick = await opened

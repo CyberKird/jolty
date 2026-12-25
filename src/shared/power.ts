@@ -10,7 +10,7 @@ export const DESTRUCTIVE: PowerAction[] = ['shutdown', 'restart', 'logoff']
 export const DEFAULT_PLAN: PowerPlan = { action: 'shutdown', when: { kind: 'done' }, force: true }
 
 export const ACTION_LABEL: Record<PowerAction, () => string> = {
-  shutdown: () => tr("Oprește"),
+  shutdown: () => tr("Oprește PC-ul"),
   restart: () => tr("Repornește"),
   sleep: () => tr("Sleep"),
   hibernate: () => tr("Hibernare"),

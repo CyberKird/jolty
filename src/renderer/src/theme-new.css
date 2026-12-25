@@ -392,7 +392,29 @@ html[data-ui='new'] :is(.page-tab-bar, .live-tab-bar) {
   box-shadow: none;
 }
 html[data-ui='new'] .lib-chip {
+  border-color: transparent;
   border-radius: var(--r-ctl);
+  background: var(--s2);
+}
+html[data-ui='new'] .lib-chip:hover:not(:disabled):not(.on) {
+  border-color: transparent;
+  background: var(--s3);
+}
+html[data-ui='new'] .lib-chip:disabled {
+  opacity: 0.55;
+}
+html[data-ui='new'] .lib-search {
+  border-color: transparent;
+  border-radius: var(--r-ctl);
+  background: var(--s2);
+}
+html[data-ui='new'] .lib-search:focus-within {
+  border-color: var(--line-3);
+}
+html[data-ui='new'] .lib-row-icon {
+  border-color: transparent;
+  border-radius: var(--r-ctl);
+  background: var(--s2);
 }
 
 /* ------------------------------------------------------------------ title bar and sidebar */
@@ -487,6 +509,10 @@ html[data-ui='new'] :is(.session-item.active, .live-item.active) {
 }
 html[data-ui='new'] :is(.session-item .when, .session-item .row-sub, .live-time, .live-sub) {
   font-size: 12px;
+}
+/* 46 px with this type too: the pieces of a long list that are not drawn are counted so (LazyRows) */
+html[data-ui='new'] .session-item.has-sub {
+  padding-block: 4px;
 }
 html[data-ui='new'] .session-item .pin-mark {
   color: var(--grey-2);
@@ -995,6 +1021,8 @@ html[data-ui='new'] .wn-version {
 html[data-ui='new'] .wn-close {
   border-color: transparent;
   border-radius: var(--r-ctl);
+  background: var(--s3);
+  color: var(--white);
 }
 html[data-ui='new'] .wn-close:hover {
   background: var(--s4);

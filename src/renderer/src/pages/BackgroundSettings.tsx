@@ -42,10 +42,10 @@ export function BackgroundSettings() {
           </span>
         </span>
       </label>
-      <label className="row" style={{ marginBottom: 12, cursor: st.canStartWithWindows ? 'pointer' : 'default', gap: 8, opacity: st.canStartWithWindows ? 1 : 0.5 }}>
+      <label className="row" style={{ marginBottom: 12, cursor: st.canStartWithWindows ? 'pointer' : 'default', gap: 8 }}>
         <input type="checkbox" disabled={!st.canStartWithWindows} checked={st.startWithWindows} onChange={(e) => void save({ startWithWindows: e.target.checked })} />
         <span>
-          <b>{tr("Pornește odată cu Windows")}</b>
+          <b style={st.canStartWithWindows ? undefined : { color: 'var(--grey-2)' }}>{tr("Pornește odată cu Windows")}</b>
           <span className="muted small" style={{ display: 'block' }}>
             {st.canStartWithWindows ? tr("Jolty pornește ascuns în bara de sistem, gata pentru sarcinile programate și intrarea rapidă.") : tr("Doar în aplicația instalată.")}
           </span>

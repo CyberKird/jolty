@@ -45,7 +45,7 @@ async function phoneWindow(part, home) {
     const ses = session.fromPartition(part)
     ses.webRequest.onBeforeSendHeaders((d, cb) => cb({ requestHeaders: { ...d.requestHeaders, 'X-Forwarded-For': '100.64.0.7' } }))
     ses.setUserAgent('Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1')
-    const w = new BrowserWindow({ width: 390, height: 844, useContentSize: true, show: true, webPreferences: { sandbox: true, session: ses } })
+    const w = new BrowserWindow({ x: -6000, y: 100, width: 390, height: 844, useContentSize: true, show: true, webPreferences: { sandbox: true, session: ses } })
     ;(globalThis.__phones ??= {})[part] = w
     void w.loadURL('about:blank')
   }, [part])

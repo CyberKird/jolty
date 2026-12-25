@@ -1,10 +1,12 @@
 // The work section of the Usage page on a made-up history: numbers, ranges, the calendar, outside work, a narrow window, and that asking
-// for it never holds the main process. SHOTS=folder saves pictures. Nothing here is anyone's data.
+// for it never holds the main process. SHOTS=folder saves pictures
+// (with THEMES=1 the whole page in every theme and at four widths too). Nothing here is anyone's data.
 import assert from 'node:assert/strict'
 import { _electron as electron } from 'playwright-core'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { setTimeout as sleep } from 'node:timers/promises'
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'jolty-work-stats-ui-'))
 const data = path.join(root, 'data')
@@ -180,6 +182,29 @@ try {
   assert.ok(wide <= 1, `the page scrolls sideways by ${wide} px in a narrow window`)
   await shot('09-narrow')
   await shot('10-narrow-lower', 900)
+  // every theme, the whole page: nothing cut or outside, and every word can be read on what is behind it
+  for (const theme of ['volt', 'volt-light', 'volt-oled', 'glass', 'frost', 'legacy']) {
+    await win.evaluate((t) => window.jolty.app.saveSettings({ theme: t }), theme)
+    await win.waitForFunction((t) => document.documentElement.dataset.theme === t, theme)
+    for (const w of [1920, 1280, 900, 390]) {
+      // a phone's width: the list of conversations is a drawer there, closed
+      if ((w < 500) !== (await win.locator('.app.no-sidebar').count()) > 0) await win.locator('.titlebar-btn').first().evaluate((e) => e.click())
+      await win.setViewportSize({ width: w, height: w < 500 ? 5200 : 3300 })
+      await win.evaluate(() => { document.querySelector('.page').scrollTop = 0 })
+      await sleep(500)
+      const bad = await win.evaluate(() => {
+        const page = document.querySelector('.page')
+        const out = []
+        if (page.scrollWidth - page.clientWidth > 1) { const right = page.getBoundingClientRect().right; const el = [...page.querySelectorAll('*')].find((e) => !e.closest('.work-cal-scroll, .work-table') && e.getBoundingClientRect().right > right + 1); out.push(`sideways ${page.scrollWidth - page.clientWidth} by ${el?.className || el?.tagName}`) }
+        for (const el of document.querySelectorAll('.work :is(.k, .v, .sub, h2, p, button, label)')) if (el.scrollWidth - el.clientWidth > 1 && getComputedStyle(el).display !== 'inline') out.push(`cut: ${el.className || el.tagName} "${el.textContent.slice(0, 40)}"`)
+        return out
+      })
+      if (process.env.SHOTS && process.env.THEMES) await win.screenshot({ path: path.join(process.env.SHOTS, `usage-${theme}-${w}.png`) })
+      assert.deepEqual(bad, [], `${theme} at ${w} px`)
+    }
+    const logos = await win.locator('.work-name .ai-logo').count()
+    assert.equal(logos > 0, theme !== 'legacy', `${theme}: the maker's logo beside a model`)
+  }
   assert.deepEqual(errors, [])
   console.log('ok page: ranges, tooltips, calendar, themes, narrow window')
 } finally {

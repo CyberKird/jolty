@@ -19,6 +19,11 @@
   transition: border-color var(--t-base) var(--e-move);
   animation: limit-in 0.32s var(--ease) both;
 }
+@media (min-width: 1700px) {
+  .limit-strip {
+    max-width: 1020px;
+  }
+}
 .limit-strip.planned {
   border-color: var(--volt-line);
 }

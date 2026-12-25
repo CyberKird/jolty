@@ -71,7 +71,7 @@ try {
   const welcome = win.waitForSelector('.ph-done', { timeout: 60000 })
   const opened = app.waitForEvent('window')
   await app.evaluate(({ BrowserWindow }, url) => {
-    const w = new BrowserWindow({ width: 390, height: 844, useContentSize: true, show: true, webPreferences: { sandbox: true } })
+    const w = new BrowserWindow({ x: -6000, y: 100, width: 390, height: 844, useContentSize: true, show: true, webPreferences: { sandbox: true } })
     void w.loadURL(url)
   }, `http://127.0.0.1:${PORT}/#pair=${link.code}`)
   const phone = await opened

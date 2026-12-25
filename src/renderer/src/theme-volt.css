@@ -103,6 +103,18 @@ html[data-look='volt'] ::selection {
   color: var(--on-volt);
 }
 
+/* the bar over the screen and the quick entry box: the corners of everything else in this look */
+html[data-look='volt'] :is(.sky-bar, .quick-box) {
+  --round: var(--r-ctl);
+}
+html[data-look='volt'] .sky-back,
+html[data-look='volt'] #root .quick-box {
+  border-radius: var(--r-dialog);
+}
+html[data-look='volt']:not([data-theme='volt-light']) :is(.sky-back, .quick-box) {
+  background: #11110f;
+}
+
 /* code: the volt hue, turned down to a reading colour */
 html[data-look='volt'] :is(.hljs-keyword, .hljs-selector-tag, .hljs-built_in) {
   color: #c3dc62;
@@ -249,6 +261,20 @@ html[data-theme='volt-light'] .context-ring {
 html[data-theme='volt-light'] ::highlight(find-current) {
   background: var(--volt-fill);
   color: var(--on-volt);
+}
+/* on it the mark is the pointer's own colour, and what lies on the ink of Stop is paper */
+html[data-theme='volt-light'] :is(.sky-mark, .quick-mark) {
+  background: var(--volt-fill);
+}
+html[data-theme='volt-light'] .sky-bar:is(.paused, .ask) .sky-mark {
+  background: #fab219;
+}
+html[data-theme='volt-light'] .sky-stop {
+  color: var(--s2);
+}
+html[data-theme='volt-light'] .pace-pointer path {
+  fill: var(--volt-fill);
+  stroke: var(--on-volt);
 }
 html[data-theme='volt-light'] :is(.quick-box, .sky-back, .sky-bar) {
   --ink-on: var(--on-volt);

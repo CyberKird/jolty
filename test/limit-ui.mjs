@@ -113,7 +113,7 @@ try {
 
   const opened = app.waitForEvent('window')
   const { code } = await win.evaluate(() => window.jolty.remote.pair())
-  await app.evaluate(({ BrowserWindow }, u) => void new BrowserWindow({ width: 390, height: 844, useContentSize: true, webPreferences: { sandbox: true } }).loadURL(u), `http://127.0.0.1:${PORT}/#pair=${code}`)
+  await app.evaluate(({ BrowserWindow }, u) => void new BrowserWindow({ x: -6000, y: 100, width: 390, height: 844, useContentSize: true, webPreferences: { sandbox: true } }).loadURL(u), `http://127.0.0.1:${PORT}/#pair=${code}`)
   const phone = await opened
   phone.setDefaultTimeout(30000)
   await phone.waitForSelector('.brand-name', { timeout: 60000 })

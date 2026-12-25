@@ -137,7 +137,7 @@ try {
   await app.evaluate(({ BrowserWindow, session }) => {
     const ses = session.fromPartition('phone')
     ses.setUserAgent('Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1')
-    const w = new BrowserWindow({ width: 390, height: 844, useContentSize: true, show: true, webPreferences: { sandbox: true, session: ses } })
+    const w = new BrowserWindow({ x: -6000, y: 100, width: 390, height: 844, useContentSize: true, show: true, webPreferences: { sandbox: true, session: ses } })
     globalThis.__phone = w
     void w.loadURL('about:blank')
   })

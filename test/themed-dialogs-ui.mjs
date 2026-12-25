@@ -58,8 +58,9 @@ for (const theme of ['volt', 'glass', 'frost']) {
     check(contrast > 7, `${theme}: quick entry text contrast ${contrast}`)
     if (theme === 'volt') {
       await win.evaluate(() => localStorage.setItem('jolty.settingsTab', 'general'))
-      await win.locator('.nav-item').last().click()
-      await win.locator('.theme-opt').nth(1).click()
+      await win.locator('.nav-item', { hasText: 'Settings' }).click()
+      await win.locator('.theme-sel').click()
+      await win.locator('.sel-pop [role=option]', { has: win.getByText('Glass', { exact: true }) }).click()
       await pause(300)
       await win.getByRole('tab', { name: 'Models and sessions' }).or(win.locator('[role=tab]').nth(2)).first().click()
       await win.locator('.settings-pane ~ * .btn.primary, .page .btn.primary').last().click()

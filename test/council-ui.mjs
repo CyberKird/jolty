@@ -289,7 +289,7 @@ try {
   const { code } = await win.evaluate(() => window.jolty.remote.pair())
   const opened = app.waitForEvent('window')
   await app.evaluate(({ BrowserWindow }, url) => {
-    const bw = new BrowserWindow({ width: 390, height: 780, useContentSize: true, webPreferences: { sandbox: true } })
+    const bw = new BrowserWindow({ x: -6000, y: 100, width: 390, height: 780, useContentSize: true, webPreferences: { sandbox: true } })
     void bw.loadURL(url)
   }, `http://127.0.0.1:${phonePort}/#pair=${code}`)
   const phone = await opened

@@ -30,7 +30,7 @@ try {
   // a phone window whose entry script is gone
   const opened = app.waitForEvent('window')
   await app.evaluate(({ BrowserWindow }, port) => {
-    const w = new BrowserWindow({ width: 390, height: 844, useContentSize: true, show: true, webPreferences: { sandbox: true, partition: 'boot-guard-test' } })
+    const w = new BrowserWindow({ x: -6000, y: 100, width: 390, height: 844, useContentSize: true, show: true, webPreferences: { sandbox: true, partition: 'boot-guard-test' } })
     globalThis.__block = true
     w.webContents.session.webRequest.onBeforeRequest({ urls: [`http://127.0.0.1:${port}/assets/index-*.js`] }, (_d, cb) => cb({ cancel: globalThis.__block === true }))
     globalThis.__phone = w
