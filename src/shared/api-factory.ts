@@ -49,6 +49,7 @@ export function createApi(call: Call, listen: Listen, filePath: (file: File) => 
       githubAutoMerge: (id, on) => call('sessions:githubAutoMerge', id, on),
       compact: (id) => call('sessions:compact', id),
       compactAhead: (id) => call('sessions:compactAhead', id),
+      autoCompact: (id) => call('sessions:autoCompact', id),
       prepare: (id) => call('sessions:prepare', id),
       compactAndWait: (id) => call('sessions:compactAndWait', id),
       rewind: (id, itemId, dryRun) => call('sessions:rewind', id, itemId, dryRun),

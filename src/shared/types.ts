@@ -1,6 +1,7 @@
 // Types shared by the main process, the preload bridge and the renderer.
 import type { ThemeId } from './themes'
 import type { SkydiveAct, SkydiveState } from './skydive'
+import type { AutoCompactState } from './autocompact'
 import type { CompactEvent } from './compaction'
 import type { TurnOutcome } from './inbox'
 import type { LimitStop, LimitTarget } from './limit-stop'
@@ -660,6 +661,10 @@ export interface AppSettings {
   limitAutoProfiles?: string[]
   /** a full chat is compacted while the user reads or writes, not after the next message is sent (Claude Code); on unless false */
   compactAhead?: boolean
+  /** the engines may summarize a full chat by themselves (Claude Code; Codex cannot be told not to); unset: the engine's own default, which is on */
+  autoCompact?: boolean
+  /** how full the context gets before that, in tokens; unset: the engine's own value for the model, the recommended one (shared/autocompact.ts) */
+  autoCompactWindow?: number
   /** closing the window hides Jolty to the tray and chats, tasks and sessions keep running; unset: on in the installed app, off in dev and test runs */
   keepInBackground?: boolean
   /** once a day Jolty removes its own finished leftovers from the disk (main/housekeeping-core.ts says which); on unless false */
@@ -870,6 +875,8 @@ export interface JoltyApi {
     compact(sessionId: string): Promise<void>
     /** the compaction the engine would do at the next message, done now while the chat is idle; false when it would not do one */
     compactAhead(sessionId: string): Promise<boolean>
+    /** when the engine of this chat compacts by itself, asked of the engine if it runs */
+    autoCompact(sessionId: string): Promise<AutoCompactState>
     /** the user started to write: what the first message would wait for is opened now (Gemini: its page); false when there is nothing to do */
     prepare(sessionId: string): Promise<boolean>
     /** compacts and resolves when the engine is done; undefined when the context is too small to be worth it */

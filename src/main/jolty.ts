@@ -30,6 +30,7 @@ import type {
   TurnUsage,
   UsageSummary
 } from '@shared/types'
+import { autoCompactControl, type AutoCompactState } from '@shared/autocompact'
 import { awaitsProject, engineDir, hasEffort, hasJoltyBrowser, hasJoltyComputer, hasJoltyTools, isAcp } from '@shared/types'
 import { autoProjectOn, ensureProjectsRoot, listProjects, oldHelperDir, pickProject, projectInstruction, projectOfEdits, projectReply } from './projects'
 import { activeBrowser, BROWSER_EXTENSION_URL, BROWSER_TOKEN_KEY, browserMode, browsers } from './browser'
@@ -1467,6 +1468,24 @@ export class Jolty {
     if (!s?.compactAhead || !meta || meta.temporary || meta.sideOf || meta.parentId || meta.scheduled || meta.archived) return false
     if (this.busy.has(sessionId) || this.handing.has(sessionId) || this.announced.has(sessionId) || store.loadSettings().compactAhead === false) return false
     return s.compactAhead()
+  }
+
+  /** When this chat's engine compacts by itself: its own answer while it runs, what the settings say otherwise. */
+  async autoCompact(sessionId: string): Promise<AutoCompactState> {
+    const engine = this.findMeta(sessionId)?.engine
+    const control = engine ? autoCompactControl(engine) : 'none'
+    const s = store.loadSettings()
+    const said = { control, live: false, enabled: control === 'size' || (control === 'all' && s.autoCompact !== false) }
+    if (control !== 'all') return said
+    const asked = this.live.get(sessionId)?.autoCompactState?.().catch(() => undefined)
+    // a process busy with something else must not leave the card empty
+    const now = await Promise.race([asked, new Promise<undefined>((r) => setTimeout(r, 3000))])
+    return now ? { control, live: true, ...now } : said
+  }
+
+  /** The user changed the autocompact settings: every chat that is open takes them, none is interrupted. */
+  async autoCompactChanged(): Promise<void> {
+    await Promise.all([...this.live.values()].map((s) => s.autoCompactChanged?.().catch((err) => console.warn('[autocompact]', err instanceof Error ? err.message : err))))
   }
 
   /** The user writes in a chat: its engine opens what the message would wait for (Gemini: the page). Never more than a head start: nothing is told or sent. */
