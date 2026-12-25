@@ -5,6 +5,7 @@
 import { ChevronDown, ChevronUp, Columns2, ImageOff, Moon, Sun, ZoomIn } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { tr } from '@shared/i18n'
+import { explainWish, othersWish, withNote } from '@shared/ask'
 import type { AskOption, AskQuestion, PermissionRequest } from '@shared/types'
 import { exitMs } from '../usePresence'
 import { ImageViewer } from './ImageViewer'
@@ -141,6 +142,9 @@ export function QuestionCard({ req, onAnswer, ownKeys }: { req: PermissionReques
   const questions = req.questions || []
   const [picked, setPicked] = useState<string[][]>(() => questions.map(() => []))
   const [typed, setTyped] = useState<string[]>(() => questions.map(() => ''))
+  const [notes, setNotes] = useState<string[]>(() => questions.map(() => ''))
+  /** the line that asks why none of these will do is open */
+  const [others, setOthers] = useState<string>()
   const [leaving, setLeaving] = useState(false)
   const [folded, setFolded] = useState(false)
   /** the option that is open large */
@@ -157,7 +161,12 @@ export function QuestionCard({ req, onAnswer, ownKeys }: { req: PermissionReques
     window.setTimeout(() => onAnswer(answers), exitMs() + 20)
   }
   const send = (): void => {
-    if (complete) finish(Object.fromEntries(questions.map((q, i) => [q.question, answerOf(i)])))
+    if (complete) finish(Object.fromEntries(questions.map((q, i) => [q.question, picked[i].length ? withNote(answerOf(i), notes[i]) : answerOf(i)])))
+  }
+  /** Not a choice: the questions still open (or all of them) go back with a wish, the others with their answer. */
+  const wish = (text: string): void => {
+    const open = questions.filter((_, i) => !answerOf(i))
+    finish(Object.fromEntries(questions.map((q, i) => [q.question, open.length && !open.includes(q) ? withNote(answerOf(i), notes[i]) : text])))
   }
   const choose = (i: number, label: string): void => {
     const q = questions[i]
@@ -182,7 +191,7 @@ export function QuestionCard({ req, onAnswer, ownKeys }: { req: PermissionReques
       if (el?.isContentEditable) return
       if (e.key === 'Enter' && (inCard || !el || el === document.body)) {
         // the magnifier and the other small buttons keep their own Enter
-        if (!complete || (inCard && el?.matches('button:not(.question-option)'))) return
+        if (!complete || (inCard && el?.matches('button:not(.question-option), .question-why *'))) return
         e.preventDefault()
         send()
         return
@@ -222,12 +231,30 @@ export function QuestionCard({ req, onAnswer, ownKeys }: { req: PermissionReques
         <>
           <div className="question-scroll">
             {questions.map((q, i) => (
-              <QuestionBlock key={q.question} q={q} at={i} picked={picked[i]} typed={typed[i]} onPick={(label) => choose(i, label)} onSend={only ? (label) => finish({ [q.question]: label }) : undefined} onLarge={(k) => setLarge({ q: i, k })} onType={(t) => type(i, t)} />
+              <QuestionBlock key={q.question} q={q} at={i} picked={picked[i]} typed={typed[i]} onPick={(label) => choose(i, label)} onSend={only ? (label) => finish({ [q.question]: label }) : undefined} onLarge={(k) => setLarge({ q: i, k })} onType={(t) => type(i, t)} note={notes[i]} onNote={(t) => setNotes((all) => all.map((x, k) => (k === i ? t : x)))} />
             ))}
           </div>
+          {others !== undefined && (
+            <form
+              className="question-why"
+              onSubmit={(e) => {
+                e.preventDefault()
+                wish(othersWish(others))
+              }}
+            >
+              <input className="input" autoFocus maxLength={1000} value={others} placeholder={tr("Ce nu merge la ele? (opțional)")} aria-label={tr("Ce nu merge la ele? (opțional)")} onChange={(e) => setOthers(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && (e.stopPropagation(), setOthers(undefined))} />
+              <button type="submit" className="btn" title={tr("Modelul face alte variante și întreabă din nou")}>{tr("Cere altele")}</button>
+            </form>
+          )}
           <div className="row question-actions">
             <button className="btn ghost" title={tr("Modelul alege singur și merge mai departe")} onClick={() => finish(undefined)}>
               {tr("Decide tu")}
+            </button>
+            <button className="btn ghost" title={tr("Modelul explică variantele mai simplu, apoi întreabă din nou")} onClick={() => wish(explainWish())}>
+              {tr("Explică")}
+            </button>
+            <button className="btn ghost" aria-expanded={others !== undefined} title={tr("Niciuna nu e bună: modelul face alte variante și întreabă din nou")} onClick={() => setOthers(others === undefined ? '' : undefined)}>
+              {tr("Alte variante")}
             </button>
             <div className="spacer" />
             <button className="btn primary" disabled={!complete} title={tr("Trimite răspunsul (Enter)")} onClick={send}>
@@ -251,9 +278,11 @@ interface BlockProps {
   onSend?: (label: string) => void
   onLarge: (k: number) => void
   onType: (text: string) => void
+  note: string
+  onNote: (text: string) => void
 }
 
-function QuestionBlock({ q, at, picked, typed, onPick, onSend, onLarge, onType }: BlockProps) {
+function QuestionBlock({ q, at, picked, typed, onPick, onSend, onLarge, onType, note, onNote }: BlockProps) {
   // what is read beside the list: the option under the pointer or with the focus, else the chosen one, else the first
   const [over, setOver] = useState<number>()
   const pics = q.options.some((o) => o.image)
@@ -311,6 +340,9 @@ function QuestionBlock({ q, at, picked, typed, onPick, onSend, onLarge, onType }
           </div>
         )}
       </div>
+      {picked.length > 0 && (
+        <input className="input question-note" maxLength={1000} value={note} placeholder={tr("Adaugă ceva la alegere, de exemplu „dar mai mic” (opțional)")} aria-label={tr("Adaugă ceva la alegere, de exemplu „dar mai mic” (opțional)")} onChange={(e) => onNote(e.target.value)} />
+      )}
     </div>
   )
 }

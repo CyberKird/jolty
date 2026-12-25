@@ -74,6 +74,37 @@ html .question-tile {
   max-height: 320px;
 }
 
+/* a word on what was chosen, and why none will do: lines that come only when there is something to say */
+.question-note {
+  width: 100%;
+  margin-top: 10px;
+}
+.question-why {
+  display: flex;
+  gap: 8px;
+  padding-top: 12px;
+}
+.question-why .input {
+  flex: 1;
+  min-width: 0;
+}
+.question-actions {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+@container question (max-width: 460px) {
+  .question-actions .btn.ghost {
+    padding-inline: 8px;
+  }
+  .question-why {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .question-why .input {
+    flex-basis: 100%;
+  }
+}
+
 /* one option: its button, and over it the magnifier, which is a button of its own */
 .question-tile {
   position: relative;

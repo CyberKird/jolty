@@ -158,6 +158,33 @@ try {
     await win.waitForSelector('.permission.question', { state: 'detached' })
     a = await answers()
     assert.deepEqual(a[0][3], { 'How should the page be laid out?': 'Two columns', 'Tell the printer today?': 'No' }, `${tag}: number keys and Enter`)
+    // a word on the choice goes with it
+    id = await ask([PICS])
+    await win.waitForSelector('.question-thumb img')
+    assert.equal(await win.locator('.question-note').count(), 0, `${tag}: nothing extra before a choice`)
+    await win.locator('.question-option').first().click()
+    await win.locator('.question-note').fill('but smaller')
+    await shot(`question-note-${tag}`)
+    await win.keyboard.press('Enter')
+    await win.waitForSelector('.permission.question', { state: 'detached' })
+    assert.match((await answers())[0][3]['Which poster goes to print?'], /^Sunrise \(recommended\)\nNote from the user about this choice: but smaller$/)
+    // no choice yet: explain, and other ones with the reason; an answered question keeps its answer
+    const YES = { question: 'Tell the printer today?', options: [{ label: 'Yes' }, { label: 'No' }] }
+    await ask([YES, PICS])
+    await win.locator('.question-option', { hasText: 'Yes' }).click()
+    await win.locator('.question-actions .btn', { hasText: 'Explain' }).click()
+    await win.waitForSelector('.permission.question', { state: 'detached' })
+    a = (await answers())[0]
+    assert.equal(a[2], 'allow')
+    assert.equal(a[3]['Tell the printer today?'], 'Yes')
+    assert.match(a[3]['Which poster goes to print?'], /explain the options more simply/)
+    await ask([PICS])
+    await win.locator('.question-actions .btn', { hasText: 'Other options' }).click()
+    await win.locator('.question-why input').fill('too bright')
+    await shot(`question-others-${tag}`)
+    await win.keyboard.press('Enter')
+    await win.waitForSelector('.permission.question', { state: 'detached' })
+    assert.match((await answers())[0][3]['Which poster goes to print?'], /wants other options.*too bright$/)
     console.log('ok', tag)
   }
 } finally {
