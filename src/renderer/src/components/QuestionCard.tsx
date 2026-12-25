@@ -2,10 +2,10 @@
 // picture is a tile with it, one with something to read shows it beside or under the list. One click chooses; the magnifier (or V) opens an
 // option large without choosing it, where the others are a step away. The card never covers the conversation: it scrolls inside, and folds
 // to one line.
-import { ChevronDown, ChevronUp, Columns2, ImageOff, Moon, Sun, ZoomIn } from 'lucide-react'
+import { ChevronDown, ChevronUp, Clock, Columns2, ImageOff, Minus, Moon, Plus, Sun, ZoomIn } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { tr } from '@shared/i18n'
-import { explainWish, othersWish, withNote } from '@shared/ask'
+import { explainWish, isRecommended, othersWish, plainLabel, withNote } from '@shared/ask'
 import type { AskOption, AskQuestion, PermissionRequest } from '@shared/types'
 import { exitMs } from '../usePresence'
 import { ImageViewer } from './ImageViewer'
@@ -95,7 +95,7 @@ function Large({ q, at, picked, onAt, onChoose, onClose }: { q: AskQuestion; at:
     <ImageViewer
       open={at !== undefined}
       src=""
-      name={shown.map((n) => q.options[n].label).join(' · ')}
+      name={shown.map((n) => plainLabel(q.options[n].label)).join(' · ')}
       onClose={onClose}
       body={
         <OptionStage
@@ -105,7 +105,7 @@ function Large({ q, at, picked, onAt, onChoose, onClose }: { q: AskQuestion; at:
           read={(o) => <Preview text={o.preview || o.description || o.label} />}
           caption={side && ((o) => (
             <>
-              <span className="ellipsis">{o.label}</span>
+              <span className="ellipsis">{plainLabel(o.label)}</span>
               <button type="button" className="lightbox-btn question-choose" title={tr("Alege varianta asta")} onClick={() => choose(q.options.indexOf(o))}>{tr("Alege")}</button>
             </>
           ))}
@@ -138,7 +138,7 @@ function Large({ q, at, picked, onAt, onChoose, onClose }: { q: AskQuestion; at:
   )
 }
 
-export function QuestionCard({ req, onAnswer, ownKeys }: { req: PermissionRequest; /** the number keys and Enter work only with the focus in this card (several cards on one page) */ ownKeys?: boolean; onAnswer: (answers: Record<string, string> | undefined) => void }) {
+export function QuestionCard({ req, onAnswer, ownKeys, again }: { req: PermissionRequest; /** a question answered before: only another choice, or none */ again?: boolean; /** the number keys and Enter work only with the focus in this card (several cards on one page) */ ownKeys?: boolean; onAnswer: (answers: Record<string, string> | undefined) => void }) {
   const questions = req.questions || []
   const [picked, setPicked] = useState<string[][]>(() => questions.map(() => []))
   const [typed, setTyped] = useState<string[]>(() => questions.map(() => ''))
@@ -247,15 +247,17 @@ export function QuestionCard({ req, onAnswer, ownKeys }: { req: PermissionReques
             </form>
           )}
           <div className="row question-actions">
-            <button className="btn ghost" title={tr("Modelul alege singur și merge mai departe")} onClick={() => finish(undefined)}>
-              {tr("Decide tu")}
+            <button className="btn ghost" title={again ? tr("Renunță") : tr("Modelul alege singur și merge mai departe")} onClick={() => finish(undefined)}>
+              {again ? tr("Renunță") : tr("Decide tu")}
             </button>
+            {!again && <>
             <button className="btn ghost" title={tr("Modelul explică variantele mai simplu, apoi întreabă din nou")} onClick={() => wish(explainWish())}>
               {tr("Explică")}
             </button>
             <button className="btn ghost" aria-expanded={others !== undefined} title={tr("Niciuna nu e bună: modelul face alte variante și întreabă din nou")} onClick={() => setOthers(others === undefined ? '' : undefined)}>
               {tr("Alte variante")}
             </button>
+            </>}
             <div className="spacer" />
             <button className="btn primary" disabled={!complete} title={tr("Trimite răspunsul (Enter)")} onClick={send}>
               {tr("Trimite")}
@@ -265,6 +267,19 @@ export function QuestionCard({ req, onAnswer, ownKeys }: { req: PermissionReques
       )}
       {questions.map((q, i) => q.options.some(seen) && <Large key={q.question} q={q} at={large?.q === i ? large.k : undefined} picked={picked[i]} onAt={(k) => setLarge({ q: i, k })} onChoose={(label) => choose(i, label)} onClose={() => setLarge(undefined)} />)}
     </div>
+  )
+}
+
+/** What speaks for and against it, and what it costs: a few words each, nothing when the model gave none. */
+function Facts({ option: o }: { option: AskOption }) {
+  if (!o.pros && !o.cons && !o.cost && !o.why) return null
+  return (
+    <span className="question-facts">
+      {o.why && <span className="question-because">{o.why}</span>}
+      {o.pros?.map((x) => <span key={`+${x}`} className="pro"><Plus size={12} strokeWidth={2.4} aria-label={tr("Pentru")} />{x}</span>)}
+      {o.cons?.map((x) => <span key={`-${x}`} className="con"><Minus size={12} strokeWidth={2.4} aria-label={tr("Împotrivă")} />{x}</span>)}
+      {o.cost && <span className="cost"><Clock size={12} strokeWidth={2} aria-label={tr("Cost")} />{o.cost}</span>}
+    </span>
   )
 }
 
@@ -307,8 +322,12 @@ function QuestionBlock({ q, at, picked, typed, onPick, onSend, onLarge, onType, 
                   <span className="question-line">
                     <span className="question-mark" aria-hidden />
                     <span className="question-body">
-                      <span className="question-label">{o.label}</span>
+                      <span className="question-label">
+                        {plainLabel(o.label)}{' '}
+                        {(o.why || isRecommended(o.label)) && <span className="question-rec">{tr("Recomandat")}</span>}
+                      </span>
                       {o.description && <span className="question-desc">{o.description}</span>}
+                      <Facts option={o} />
                     </span>
                     <kbd>{k + 1}</kbd>
                   </span>
@@ -335,7 +354,7 @@ function QuestionBlock({ q, at, picked, typed, onPick, onSend, onLarge, onType, 
         </div>
         {texts && near >= 0 && (
           <div className="question-side" aria-live="polite">
-            <div className="question-side-of">{q.options[near].label}</div>
+            <div className="question-side-of">{plainLabel(q.options[near].label)}</div>
             <Preview text={q.options[near].preview!} />
           </div>
         )}

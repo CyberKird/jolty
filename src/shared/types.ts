@@ -309,7 +309,7 @@ export type ChatItem =
       /** the call started an agent (shared/agent-cards.ts): what is known about it, written while it works */
       agent?: import('./agent-cards').AgentNote
     }
-  | { kind: 'notice'; id: string; text: string; level: 'info' | 'warn' | 'error'; /** drawn as a card: the way to open Jolty on a phone. The code is made by the card itself and is never in here */ card?: 'phone' | 'change'; /** card 'change': the entry in the list of what models changed (shared/model-access.ts) */ change?: string }
+  | { kind: 'notice'; id: string; text: string; level: 'info' | 'warn' | 'error'; /** drawn as a card: the way to open Jolty on a phone. The code is made by the card itself and is never in here */ card?: 'phone' | 'change' | 'asked'; /** card 'change': the entry in the list of what models changed (shared/model-access.ts) */ change?: string; /** card 'asked': a question the user answered, with the answers as the model got them */ asked?: { questions: AskQuestion[]; answers: Record<string, string> } }
 
 export interface PermissionRequest {
   id: string
@@ -337,6 +337,13 @@ export interface AskOption {
   preview?: string
   /** a picture of it: an absolute path on this PC or an https address */
   image?: string
+  /** a few words each */
+  pros?: string[]
+  cons?: string[]
+  /** what it costs in money, time or effort, in one short line */
+  cost?: string
+  /** the recommended one: why */
+  why?: string
 }
 
 export interface AskQuestion {

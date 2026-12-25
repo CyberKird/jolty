@@ -1,6 +1,7 @@
 import { ChevronRight, Paperclip } from 'lucide-react'
 import { lazy, memo, Suspense, useEffect, useMemo, useRef, useState, useLayoutEffect } from 'react'
 import { lockPhase } from './phase'
+import { AskedCard } from './AskedCard'
 import type { ChatItem, PermissionDecision, PermissionRequest } from '@shared/types'
 import { splitQuote } from '@shared/quote'
 import { splitRefs } from '@shared/msg-ref'
@@ -296,6 +297,7 @@ export const MessageItem = memo(function MessageItem({ item, live, streaming = f
             <PhoneLinkCard id={item.id} />
           </Suspense>
         )
+      if (item.card === 'asked' && item.asked) return <AskedCard id={item.id} asked={item.asked} />
       if (item.card === 'change' && item.change)
         return (
           <Suspense fallback={<div className="msg-notice info">{item.text}</div>}>

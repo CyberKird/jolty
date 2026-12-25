@@ -19,6 +19,9 @@
 - The sidebar is yours to divide: drag the lines between the menu, Live, the conversations and the usage, or move them with the arrow keys. The sizes are kept, a double click brings back the first ones. Live and the usage fold to one line with a click on their title.
 - The conversations get more room: rows in Live are lower and the usage is one line for each account. In a busy sidebar on a 1440 pixel high window, 15 conversations are in sight, where there were 2.
 - When a model asks you to choose, you see what you choose from. Options have pictures and previews in the card, one click picks one, and the magnifier opens it large, next to the others, without picking it. The card scrolls on its own and folds to one line, so the conversation stays in reach.
+- Compare the options of a question side by side: they zoom and move together, at the size of the window or at their real size, on a light or a dark ground. Short points for and against, the cost and the reason for a recommendation stand under each option when the model gives them.
+- Say more with your answer: add a note to your choice, ask the model to explain the options more simply, or ask for other ones and say why these will not do.
+- What you chose stays in the conversation, with its picture. "Change my mind" lets you choose again and tells the model.
 - The menu on the left is short: Scheduled, Skills and Settings, with the rest under More. An order you set yourself is kept.
 - Sessions a conversation started fold under it in the Live list, with a count of what works, waits for you and is done.
 - Click a project's name to fold its conversations. A folded project still shows when one of them works or waits for you.

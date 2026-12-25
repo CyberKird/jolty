@@ -83,6 +83,7 @@ import { acpConnectors, allKnownConnectors, claudeConnectors, rememberSeen, shar
 import { alwaysFor, JOLTY_OWN_SERVERS, offFor } from './connector-off'
 import { hermesHome } from './engines/hermes-runtime'
 import { cleanAnswers } from './ask-user'
+import { isWish } from '@shared/ask'
 import { CouncilDesk, type CouncilTarget } from './council'
 import { accepts, fileKindsOf, readAskFiles, type AskInput, type AskProfile } from './ask-model'
 import { resolveChildPick, wantsOwnModel, type ChildPickInput } from './child-pick'
@@ -2379,7 +2380,14 @@ export class Jolty {
     if (!q) return false
     this.questionAsks.delete(requestId)
     this.send({ type: 'permissionResolved', sessionId: q.sessionId, requestId })
-    q.resolve(cleanAnswers(q.questions, answers))
+    const clean = cleanAnswers(q.questions, answers)
+    // what was chosen stays in the conversation; a question that comes back (explain, other options) leaves nothing
+    const kept = q.questions.filter((x) => clean?.[x.question] && !isWish(clean[x.question]))
+    if (clean && kept.length) {
+      const text = kept.map((x) => `${x.question}\n${clean[x.question]}`).join('\n\n')
+      this.onEngineEvent({ type: 'item', sessionId: q.sessionId, item: { kind: 'notice', id: `asked-${requestId}`, text, level: 'info', card: 'asked', asked: { questions: kept, answers: Object.fromEntries(kept.map((x) => [x.question, clean[x.question]])) } } })
+    }
+    q.resolve(clean)
     return true
   }
 

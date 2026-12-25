@@ -55,7 +55,7 @@ try {
   await win.waitForSelector('.brand-name', { timeout: 60000 })
   await win.keyboard.press('Escape')
   // what the card answers, without an engine
-  await app.evaluate(({ ipcMain, BrowserWindow }) => { globalThis.answers = []; ipcMain.removeHandler('sessions:respond'); ipcMain.handle('sessions:respond', (_e, ...a) => { globalThis.answers.push(a); BrowserWindow.getAllWindows()[0].webContents.send('jolty:event', { type: 'permissionResolved', sessionId: a[0], requestId: a[1] }) }) })
+  await app.evaluate(({ ipcMain, BrowserWindow }) => { globalThis.answers = []; globalThis.sent = []; ipcMain.removeHandler('sessions:send'); ipcMain.handle('sessions:send', (_e, ...a) => { globalThis.sent.push(a) }); ipcMain.removeHandler('sessions:respond'); ipcMain.handle('sessions:respond', (_e, ...a) => { globalThis.answers.push(a); BrowserWindow.getAllWindows()[0].webContents.send('jolty:event', { type: 'permissionResolved', sessionId: a[0], requestId: a[1] }) }) })
   const answers = () => app.evaluate(() => globalThis.answers.splice(0))
   const shot = async (name) => { if (shots) { await pause(450); await win.screenshot({ path: path.join(shots, `${name}.png`) }) } }
   for (const theme of THEMES) for (const w of WIDTHS) {
@@ -118,19 +118,19 @@ try {
     assert.deepEqual(await on(), ['Harbor'], `${tag}: chosen from the large view`)
     // one click on the picture chooses; V opens, Escape closes and nothing is answered
     await win.locator('.question-thumb').first().click()
-    assert.deepEqual(await on(), ['Sunrise (recommended)'])
+    assert.deepEqual((await on()).map((x) => x.replace(/\s+/g, ' ')), ['Sunrise Recommended'])
     await win.keyboard.press('v')
     await win.waitForSelector('.lightbox img')
     await win.keyboard.press('Escape')
     await win.waitForSelector('.lightbox', { state: 'detached' })
-    assert.deepEqual(await on(), ['Sunrise (recommended)'], `${tag}: keys of the large view stay in it`)
+    assert.deepEqual((await on()).map((x) => x.replace(/\s+/g, ' ')), ['Sunrise Recommended'], `${tag}: keys of the large view stay in it`)
     assert.deepEqual(await answers(), [])
     // folded to a line, and back with the choice kept
     await win.locator('.question-head').click()
     assert.ok((await win.locator('.permission.question').boundingBox()).height < 70, `${tag}: folded`)
     await shot(`question-folded-${tag}`)
     await win.locator('.question-head').click()
-    assert.deepEqual(await on(), ['Sunrise (recommended)'])
+    assert.deepEqual((await on()).map((x) => x.replace(/\s+/g, ' ')), ['Sunrise Recommended'])
     await win.evaluate(() => document.activeElement?.blur())
     await win.keyboard.press('3')
     // with an answer the numbers begin with the first question again
@@ -168,6 +168,33 @@ try {
     await win.keyboard.press('Enter')
     await win.waitForSelector('.permission.question', { state: 'detached' })
     assert.match((await answers())[0][3]['Which poster goes to print?'], /^Sunrise \(recommended\)\nNote from the user about this choice: but smaller$/)
+    // the short facts, and what stays in the conversation
+    const FACTS = { ...PICS, options: [{ ...PICS.options[0], pros: ['reads from far', 'two inks'], cons: ['no room for a sponsor'], cost: '40 EUR, one day', why: 'The fair is outdoors.' }, { ...PICS.options[1], pros: ['calm'], cost: '55 EUR, two days' }, PICS.options[2]] }
+    id = await ask([FACTS])
+    await win.waitForSelector('.question-facts')
+    assert.match(await win.locator('.question-tile').first().innerText(), /Sunrise\s*Recommended[\s\S]*outdoors[\s\S]*two inks[\s\S]*sponsor[\s\S]*40 EUR/, tag)
+    await win.locator('.messages').evaluate((el) => (el.scrollTop = el.scrollHeight))
+    const cut = await win.locator('.question-tile').evaluateAll((l) => l.filter((t) => [...t.querySelectorAll('.question-facts > span')].some((e) => e.getBoundingClientRect().right > t.getBoundingClientRect().right + 1)).length)
+    assert.equal(cut, 0, `${tag}: no point runs out of its tile`)
+    await shot(`question-facts-${tag}`)
+    await win.locator('.question-actions .btn', { hasText: 'You decide' }).click()
+    await win.waitForSelector('.permission.question', { state: 'detached' })
+    await answers()
+    await send({ type: 'item', sessionId: 's1', item: { kind: 'notice', id: `asked-${tag}`, text: 'x', level: 'info', card: 'asked', asked: { questions: [PICS], answers: { [PICS.question]: 'Harbor\nNote from the user about this choice: a little darker' } } } })
+    const asked = win.locator('.asked').last()
+    await asked.locator('img').waitFor()
+    await asked.scrollIntoViewIfNeeded()
+    await pause(250)
+    assert.match(await asked.innerText(), /Which poster goes to print\?\s*You chose:\s*Harbor\s+a little darker/, tag)
+    await win.locator('.messages').evaluate((el) => (el.scrollTop = el.scrollHeight))
+    await shot(`question-asked-${tag}`)
+    await asked.locator('.btn').click()
+    await win.locator('.permission.question .question-option').nth(2).click()
+    assert.equal(await win.locator('.question-actions .btn', { hasText: 'Explain' }).count(), 0, 'only another choice')
+    await win.locator('.question-actions .btn.primary').click()
+    await win.waitForSelector('.permission.question', { state: 'detached' })
+    const sent = await app.evaluate(() => globalThis.sent.splice(0))
+    assert.deepEqual(sent.map((x) => x.slice(0, 2)), [['s1', 'I changed my mind. For the question "Which poster goes to print?" I now choose: Orchard']], tag)
     // no choice yet: explain, and other ones with the reason; an answered question keeps its answer
     const YES = { question: 'Tell the printer today?', options: [{ label: 'Yes' }, { label: 'No' }] }
     await ask([YES, PICS])
