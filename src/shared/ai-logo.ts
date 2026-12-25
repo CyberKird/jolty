@@ -92,8 +92,8 @@ export function logoFor(engine: EngineKind, p?: Who, model?: string): string {
   return PROVIDERS.find(([re]) => re.test(at))?.[1] ?? (p.local ? 'ollama' : '')
 }
 
-/** Whether the model a conversation runs on answers without refusals: its logo wears an eye patch then. */
-export const wearsPatch = (p: Who | undefined, model: string | undefined): boolean => isUncensored(modelOf(p, model))
+/** Whether the model a conversation runs on answers without refusals: its logo has two horns then. */
+export const hasHorns = (p: Who | undefined, model: string | undefined): boolean => isUncensored(modelOf(p, model))
 
 /** For the hover: model, provider, account, each once, and that the model is uncensored. */
 export function whoHint(engine: EngineKind, p?: Who, model?: string): string {

@@ -78,7 +78,7 @@ try {
     const at = Date.now()
     const L1 = (note, status = 'running', output) => agent('l1', 'Read the order code for races', 'Explore', { key: 'x1', state: 'running', model: 'claude-haiku-5-5', startedAt: at - 42_000, ...note }, output, status)
     const L2 = (note, status = 'running', output) => agent('l2', 'Run the checkout tests and explain failures', 'general-purpose', { key: 'x2', state: 'running', model: 'claude-opus-5-5', startedAt: at - 40_000, ...note }, output, status)
-    const L3 = (note, status = 'running', output) => agent('l3', 'Read the payment page like a customer', 'general-purpose', { key: 'x3', state: 'running', model: 'claude-sonnet-5-5', startedAt: at - 39_000, ...note }, output, status)
+    const L3 = (note, status = 'running', output) => agent('l3', 'Read the payment page like a customer', 'general-purpose', { key: 'x3', state: 'running', model: 'z-ai/glm-5.3-uncensored', startedAt: at - 39_000, ...note }, output, status)
     await open('Check the checkout from three sides')
     await event({ type: 'status', sessionId: 'live', status: 'running' }, item(L1({ now: 'Read src/checkout/order.ts', tools: 12, tokens: 34_100 })), item(L2({ now: '$ npm test -- checkout', tools: 5, tokens: 28_700 })), item(L3({ now: 'Open https://localhost:3000/pay', tools: 7, tokens: 19_300 })))
     await pause(400)
@@ -95,6 +95,7 @@ try {
     const first = await row('l1').innerText()
     if (lang === 'en') check(/Read the order code for races/.test(first) && /Explore/.test(first) && /Read src\/checkout\/order\.ts/.test(first) && /Haiku 5\.5/.test(first) && /12 steps/.test(first) && /34\.1k tokens/.test(first) && /0:4\d/.test(first), `${tag}: a row says what, who, what now, with how much (${first.replace(/\n/g, ' | ')})`)
     check((await row('l1').locator('.engine-mark.running').count()) === 1, `${tag}: the mark of a running agent is the one that works`)
+    check(/uncensored/.test(await row('l3').locator('.engine-mark').getAttribute('title')) && !/uncensored/.test(await row('l1').locator('.engine-mark').getAttribute('title')), `${tag}: the mark is that of the agent's own model, with its horns`)
     check((await win.locator('.agc-strip').count()) === 0, `${tag}: with the card in sight there is no line above the composer`)
     await shot('running')
     if (process.env.GIF) {
