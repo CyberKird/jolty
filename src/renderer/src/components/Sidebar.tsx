@@ -394,6 +394,8 @@ function useOrder(storeKey: string, natural: string[], first?: string): [string[
 const GROUP_CAP = 30
 /** conversations the phone's list shows until "show more" */
 const PHONE_RECENT = 15
+/** the latest conversations, listed again above the project groups */
+const LATEST = 8
 
 /** from this many conversations on, only the rows near the visible part of the list are in the page */
 const LAZY_FROM = 120
@@ -491,7 +493,14 @@ export function Sidebar() {
   const byCwd = new Map(groups)
   const orderedGroups = groupIds.map((cwd): [string, SessionMeta[]] => [cwd, byCwd.get(cwd)!])
   const lazy = !phone && saved.length - archived.length > LAZY_FROM
-  let above = pinned.length
+  // a shortcut to what the user was last in, whatever its project; they stay in their groups too. Runs nobody typed in (started by a
+  // lead or by a schedule) are left out, and so is the whole section while the list is short enough to be seen at once.
+  const latest = useMemo(() => {
+    const own = groups.flatMap(([, l]) => l)
+    if (q || phone || own.length <= LATEST) return []
+    return own.filter((s) => !s.parentId && !s.scheduled).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, LATEST)
+  }, [groups, q, phone])
+  let above = pinned.length + latest.length
   // on a phone the list is the latest 15 conversations, with a button for the rest: a long list pushes the usage meter and the account out of reach
   const [recentOnly, setRecentOnly] = useState(true)
   const everyone = useMemo(() => [...pinned, ...groups.flatMap(([, l]) => l)].sort((a, b) => b.updatedAt - a.updatedAt), [pinned, groups])
@@ -606,6 +615,14 @@ export function Sidebar() {
       </div>
       <div className="session-list">
         {groups.length === 0 && pinned.length === 0 && archived.length === 0 && <div className="faint small" style={{ padding: '6px 12px' }}>{tr("Nicio conversație încă.")}</div>}
+        {latest.length > 0 && (
+          <div className="session-group recent">
+            <div className="session-group-title">{tr("Recente")}</div>
+            {latest.map((s) => (
+              <SessionRow key={s.id} s={s} onRemove={(id) => void removeSession(id)} />
+            ))}
+          </div>
+        )}
         {seen(pinned).length > 0 && (
           <div className="session-group pinned">
             <div className="session-group-title">{tr("Fixate")}</div>
