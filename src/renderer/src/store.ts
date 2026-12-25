@@ -523,8 +523,8 @@ export const useStore = create<State>((set, get) => ({
           const cur = s.spend[u.profileId] || { tokens: 0, costUsd: 0, turns: 0 }
           const week = s.spend7d[u.profileId] || { tokens: 0, costUsd: 0, turns: 0 }
           return {
-            spend: { ...s.spend, [u.profileId]: { tokens: cur.tokens + tokens, costUsd: cur.costUsd + (u.costUsd || 0), turns: cur.turns + 1 } },
-            spend7d: { ...s.spend7d, [u.profileId]: { tokens: week.tokens + tokens, costUsd: week.costUsd + (u.costUsd || 0), turns: week.turns + 1 } }
+            spend: { ...s.spend, [u.profileId]: { tokens: cur.tokens + tokens, costUsd: cur.costUsd + (u.costUsd || 0), turns: cur.turns + (u.helper ? 0 : 1) } },
+            spend7d: { ...s.spend7d, [u.profileId]: { tokens: week.tokens + tokens, costUsd: week.costUsd + (u.costUsd || 0), turns: week.turns + (u.helper ? 0 : 1) } }
           }
         })
         return

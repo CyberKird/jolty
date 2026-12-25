@@ -15,6 +15,7 @@ Jolty is an Electron desktop app for Windows (electron-vite, React, TypeScript) 
 | `src/main/mcp-share.ts`, `browser-mcp.ts`, `connectors.ts` | which MCP servers a chat sees and how each engine gets them |
 | `src/main/remote*.ts`, `src/renderer/src/remote` | the phone. `remote-policy.ts` lists what a phone may call |
 | `src/main/store.ts` | everything on disk; `dataDir()` is where |
+| `src/main/work-stats` | the numbers of the Usage page, counted on a thread into `<data>/work-stats/work.db` from the engines' files, the transcripts and `usage.jsonl`. It only reads those; its rows outlive them, so the database is never thrown away. The backup takes its daily copy, and a restore merges it (`merge.ts`) |
 | `src/renderer/src` | the interface: `pages/`, `components/`, `mascot/`, `styles.css`, `themes.css` |
 | `src/shared` | types, `settings-registry.ts`, `i18n.ts` and `locales/`, helpers both sides use |
 | `test` | unit tests (`*-test.ts`), UI tests (`*-ui.mjs` and other `.mjs`), mock servers in `test/mocks` |

@@ -121,6 +121,7 @@ export function createApi(call: Call, listen: Listen, filePath: (file: File) => 
     usage: {
       time: () => call('usage:time'),
       summary: () => call('usage:summary'),
+      work: (range, outside) => call('usage:work', range, outside),
       balance: (id) => call('usage:balance', id),
       refreshLimits: (id) => call('usage:refreshLimits', id)
     },

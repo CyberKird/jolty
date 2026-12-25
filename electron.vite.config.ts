@@ -10,7 +10,7 @@ const alias = { '@shared': resolve(__dirname, 'src/shared') }
 const version = JSON.parse(readFileSync(resolve(__dirname, 'package.json'), 'utf8')).version
 
 export default defineConfig({
-  main: { resolve: { alias }, define: { __JOLTY_VERSION__: JSON.stringify(version) }, build: { rollupOptions: { input: { index: resolve(__dirname, 'src/main/index.ts'), 'transcript-worker': resolve(__dirname, 'src/main/transcript-worker.ts'), 'housekeeping-worker': resolve(__dirname, 'src/main/housekeeping-worker.ts') } } } },
+  main: { resolve: { alias }, define: { __JOLTY_VERSION__: JSON.stringify(version) }, build: { rollupOptions: { input: { index: resolve(__dirname, 'src/main/index.ts'), 'transcript-worker': resolve(__dirname, 'src/main/transcript-worker.ts'), 'housekeeping-worker': resolve(__dirname, 'src/main/housekeeping-worker.ts'), 'work-stats-worker': resolve(__dirname, 'src/main/work-stats/worker.ts') } } } },
   preload: { resolve: { alias } },
   // minified: a third of the size to parse on every launch
   // .glb: the mascot's model (imported ?inline)

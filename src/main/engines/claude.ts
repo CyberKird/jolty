@@ -795,7 +795,8 @@ class ClaudeSession implements EngineSession {
           cacheReadTokens: u?.cache_read_input_tokens ?? 0,
           cacheWriteTokens: u?.cache_creation_input_tokens ?? 0,
           costUsd: cost,
-          ts: Date.now()
+          ts: Date.now(),
+          sessionId: sid
         })
         if (m.subtype !== 'success' && !this.stopRequested) this.notice(`Claude s-a oprit: ${m.subtype}`, 'warn')
         this.turnOut = this.msgOut = 0

@@ -353,6 +353,10 @@ export interface TurnUsage {
   /** Codex since 0.5.1: inputTokens excludes the cached part; older Codex lines counted it twice */
   netInput?: boolean
   ts: number
+  /** the conversation it belongs to (absent in older lines and for temporary chats) */
+  sessionId?: string
+  /** a question Jolty or a model asked another model on the side (a title, ask_model): no answer in a chat */
+  helper?: boolean
 }
 
 export interface LimitWindow {
@@ -478,20 +482,11 @@ export interface PlanStep {
   status: 'pending' | 'active' | 'done'
 }
 
-export interface UsageDay {
-  day: string
-  inputTokens: number
-  outputTokens: number
-  costUsd: number
-}
-
 export interface UsageSummary {
   profileId: string
   last24h: { tokens: number; costUsd: number; turns: number }
   last7d: { tokens: number; costUsd: number; turns: number }
   last30d: { tokens: number; costUsd: number; turns: number }
-  byDay: UsageDay[]
-  byModel: { model: string; tokens: number; costUsd: number }[]
   limits?: RateLimitSnapshot
 }
 
@@ -993,6 +988,8 @@ export interface JoltyApi {
     /** how long Jolty was used, and a few counts */
     time(): Promise<UseStats>
     summary(): Promise<UsageSummary[]>
+    /** the work done through Jolty; `outside`: also what imported conversations did elsewhere */
+    work(range: import('./work-stats').WorkRange, outside: boolean): Promise<import('./work-stats').WorkStats>
     refreshLimits(profileId: string): Promise<RateLimitSnapshot | undefined>
     /** undefined when the provider has no documented balance endpoint */
     balance(profileId: string): Promise<ProviderBalance | undefined>
