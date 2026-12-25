@@ -17,7 +17,7 @@ import { whoHint } from '@shared/ai-logo'
 import './row-sub.css'
 
 /** One conversation in the sidebar list: open, rename (double click), pin, archive, remove. */
-export function SessionRow({ s, onRemove, kidsBelow }: { s: SessionMeta; /** the line under the row says what its sessions do */ kidsBelow?: boolean; onRemove: (id: string) => void }) {
+export function SessionRow({ s, onRemove }: { s: SessionMeta; onRemove: (id: string) => void }) {
   const active = useStore((st) => st.page === 'chat' && st.activeId === s.id)
   const running = useStore((st) => st.status[s.id] === 'running')
   const failed = useStore((st) => st.status[s.id] === 'error')
@@ -31,7 +31,7 @@ export function SessionRow({ s, onRemove, kidsBelow }: { s: SessionMeta; /** the
   // ended its turn while the sessions it started still work: not idle, Jolty wakes it when one ends
   const awaiting = useAwaiting(s.id)
   const waitsKids = !running && awaiting > 0 && state !== 'waiting'
-  const line = subtitles ? (waitsKids ? (kidsBelow ? '' : awaitingText(awaiting)) : sub.subtitle) : ''
+  const line = subtitles ? (waitsKids ? awaitingText(awaiting) : sub.subtitle) : ''
 
   const rename = async (title: string): Promise<void> => {
     setRenaming(false)

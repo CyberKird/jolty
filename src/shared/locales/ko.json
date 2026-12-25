@@ -2562,7 +2562,6 @@
  "Rulează {n} subagenți": "하위 에이전트 {n}개 실행 중",
  "Clic: strânge sesiunile pornite": "클릭: 시작한 세션 접기",
  "Clic: arată sesiunile pornite": "클릭: 시작한 세션 보기",
- "{n} sesiuni": "세션 {n}개",
  "{n} așteaptă": "{n}개 대기 중",
  "Muți sesiunea „{title}” sub această conversație?": "세션 \"{title}\"을(를) 이 대화로 옮길까요?",
  "Lași această conversație să scrie sesiunii „{title}”?": "이 대화가 세션 \"{title}\"에 메시지를 보내도록 허용할까요?",

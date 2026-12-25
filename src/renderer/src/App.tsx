@@ -197,7 +197,7 @@ export function App() {
       const s = useStore.getState()
       // Alt+1..9: the Nth conversation of the Live list
       if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && /^[1-9]$/.test(e.key)) {
-        const row = liveShown(liveGroups(liveRows(s), s.sessions), (id) => kidsOpen('live', id))[Number(e.key) - 1]
+        const row = liveShown(liveGroups(liveRows(s), s.sessions), kidsOpen)[Number(e.key) - 1]
         if (row) {
           e.preventDefault()
           void s.openSession(row.id)

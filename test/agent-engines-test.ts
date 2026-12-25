@@ -98,10 +98,11 @@ app.whenReady().then(async () => {
     say(String((e as Error).stack))
     failures++
   }
-  await Promise.race([jolty.shutdown?.(), pause(8000)])
+  await Promise.race([jolty.shutdown(), pause(8000)])
+  await nativeBrowser.stop?.()
   for (const m of mocks) m.kill()
-  await pause(500)
-  try { fs.rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 }) } catch { say(`left behind: ${root}`) }
+  await pause(1500)
+  try { fs.rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 }) } catch { say(`left behind: ${root}`) }
   say(failures ? `${failures} FAILED` : 'all passed')
   app.exit(failures ? 1 : 0)
 })

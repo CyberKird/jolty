@@ -1,4 +1,4 @@
-/* the folded sessions of a chat, in the Live list and in the conversation list (KidsToggle.tsx) */
+/* the folded sessions of a chat in the Live list (KidsToggle.tsx) */
 .kids-toggle {
   display: flex;
   align-items: center;
@@ -46,9 +46,6 @@
 .kids-wait {
   color: var(--warning);
   font-weight: 600;
-}
-.kid-rows {
-  padding-inline-start: 14px;
 }
 html.remote .kids-toggle {
   min-height: 44px;

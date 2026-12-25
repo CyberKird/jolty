@@ -2582,8 +2582,6 @@
  "Rulează {n} subagenți": "{n} Subagenten laufen",
  "Clic: strânge sesiunile pornite": "Klick: gestartete Sitzungen einklappen",
  "Clic: arată sesiunile pornite": "Klick: gestartete Sitzungen zeigen",
- "{n} sesiuni": "{n} Sitzungen",
- "{n} sesiuni#one": "1 Sitzung",
  "{n} așteaptă": "{n} warten",
  "Muți sesiunea „{title}” sub această conversație?": "Sitzung „{title}“ unter diese Unterhaltung verschieben?",
  "Lași această conversație să scrie sesiunii „{title}”?": "Darf diese Unterhaltung der Sitzung „{title}“ schreiben?",

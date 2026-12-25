@@ -2,7 +2,6 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { ChatItem } from '../src/shared/types'
 import { Aim } from '../src/renderer/src/steady'
-import { underLeads } from '../src/shared/organize'
 import { attentionCount, liveGroups, liveRows, liveShown, nextAttention, stillListed, stillLive } from '../src/shared/live'
 import { lastSnippet, rowSubtitle, runningTool, snippetOf } from '../src/shared/row-subtitle'
 import { SHORTCUTS } from '../src/shared/shortcuts'
@@ -59,13 +58,6 @@ test('started sessions stand folded under their chat, also a quiet one; one that
   // the chat itself is quiet: it stands there for its session that ended
   const news = liveGroups(liveRows({ sessions, status: {}, permissions: {}, unseen: { k1: true } }), sessions)
   assert.deepEqual(news.map((g) => [g.session.id, g.state, g.kids.length]), [['lead', 'parent', 1]])
-})
-
-test('the conversation list keeps started sessions under their chat, except pinned ones and ones whose chat is gone or archived', () => {
-  const l = [{ id: 'a' }, { id: 'b', parentId: 'a' }, { id: 'c', parentId: 'a', pinned: true }, { id: 'd', parentId: 'x' }, { id: 'e', archived: true }, { id: 'f', parentId: 'e' }]
-  const { rest, kids } = underLeads(l)
-  assert.deepEqual(rest.map((s) => s.id), ['a', 'c', 'd', 'e', 'f'])
-  assert.deepEqual(kids.get('a')?.map((s) => s.id), ['b'])
 })
 
 test('attention count is waiting plus finished-unseen', () => {

@@ -2583,8 +2583,6 @@
  "Rulează {n} subagenți": "Exécution de {n} sous-agents",
  "Clic: strânge sesiunile pornite": "Clic : replier les sessions lancées",
  "Clic: arată sesiunile pornite": "Clic : afficher les sessions lancées",
- "{n} sesiuni": "{n} sessions",
- "{n} sesiuni#one": "1 session",
  "{n} așteaptă": "{n} en attente",
  "Muți sesiunea „{title}” sub această conversație?": "Déplacer la session « {title} » sous cette conversation ?",
  "Lași această conversație să scrie sesiunii „{title}”?": "Autoriser cette conversation à écrire à la session « {title} » ?",

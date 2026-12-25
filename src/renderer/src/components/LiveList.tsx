@@ -117,12 +117,12 @@ export function LiveList() {
         {need > 0 && <button type="button" className="label live-need" onClick={() => setPage('inbox')} title={`${tr("Conversații care așteaptă un răspuns sau au terminat și nu le-ai văzut")}\n${tr("Deschide pagina „Te așteaptă”")}`}>{need === 1 ? tr("1 așteaptă după tine") : tr("{n} așteaptă după tine", { n: need })}</button>}
       </div>
       {groups.map((g) => {
-        const open = opened.has(`live:${g.session.id}`)
+        const open = opened.has(g.session.id)
         const n = (st: LiveState): number => g.kids.filter((k) => k.state === st).length
         return (
           <Fragment key={g.session.id}>
             {row(g.session, g.state, g.lead, 0, g.kids.length)}
-            {g.kids.length > 0 && <KidsToggle place="live" lead={g.session.id} counts={{ running: n('running') + n('leading'), waiting: n('waiting'), done: n('done') }} active={page === 'chat' && g.kids.some((k) => k.session.id === activeId)} />}
+            {g.kids.length > 0 && <KidsToggle lead={g.session.id} counts={{ running: n('running') + n('leading'), waiting: n('waiting'), done: n('done') }} active={page === 'chat' && g.kids.some((k) => k.session.id === activeId)} />}
             {open && g.kids.map((k) => row(k.session, k.state, false, 1, 0))}
           </Fragment>
         )

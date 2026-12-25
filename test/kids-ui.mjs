@@ -1,4 +1,4 @@
-// The sessions a chat started, folded under it in the Live list and in the conversation list: closed at first, a count of what works, waits
+// The sessions a chat started, folded under it in the Live list (and only there: the conversation list stays as it was): closed at first, a count of what works, waits
 // and is done, the waiting one in sight through its chat, the choice kept after a restart, nothing moving under the pointer.
 //   THEMES=volt,glass WIDTHS=1280,390 SHOTS_DIR=<folder> node test/kids-ui.mjs      (needs a build; one window off every screen)
 import fs from 'node:fs'
@@ -35,6 +35,8 @@ try {
   const win = await app.firstWindow()
   win.setDefaultTimeout(15000)
   await (await win.context().newCDPSession(win)).send('Emulation.setFocusEmulationEnabled', { enabled: true })
+  // PHONE=1: the layout of the phone link (its class on the page), for the pictures
+  if (process.env.PHONE) await win.addInitScript(() => new MutationObserver((_, o) => { if (document.documentElement) { document.documentElement.classList.add('remote'); if (document.body) o.disconnect() } }).observe(document, { childList: true, subtree: true }))
   await win.waitForSelector('.brand-name', { timeout: 60000 })
   for (const theme of THEMES) for (const width of WIDTHS) {
     const tag = `${theme} ${width}`
@@ -47,9 +49,8 @@ try {
     const shot = async (name) => { if (shots) { await pause(400); fs.writeFileSync(path.join(shots, `${name}-${theme}-${width}.png`), Buffer.from(await app.evaluate(async ({ BrowserWindow }) => (await BrowserWindow.getAllWindows()[0].capturePage()).toPNG().toString('base64')), 'base64')) } }
     const live = win.locator('.live-list')
     const list = win.locator('.session-list')
-    const titles = await list.locator('.session-group-title').allInnerTexts()
-    check(!titles.some((t) => /worktrees|harbor-shop-|field-notes-/.test(t)), `${tag}: a session's own folder is no project group (${titles.join(', ')})`)
-    check((await list.locator('.session-item', { hasText: 'Checkout tests' }).count()) === 0 && (await list.locator('.kids-toggle').count()) === 2, `${tag}: started sessions are folded under their chat`)
+    const found = async (t) => (await list.locator('.session-item', { hasText: t }).count()) > 0
+    check((await list.locator('.kids-toggle').count()) === 0 && (await found('Checkout tests')) && (await found('Stock rules')), `${tag}: the conversation list shows started sessions as before, unfolded`)
     await event(...['lead', 'k1', 'k2', 'k3'].map((id) => ({ type: 'status', sessionId: id, status: 'running' })), { type: 'status', sessionId: 'lead', status: 'idle' }, { type: 'permission', sessionId: 'k2', request: { id: 'q', toolName: 'Shell', title: '$ git push', canAllowForSession: true } }, { type: 'status', sessionId: 'k3', status: 'idle' })
     await live.locator('.kids-toggle').waitFor()
     const text = (await live.locator('.kids-toggle').innerText()).replace(/\s+/g, ' ')
@@ -67,22 +68,14 @@ try {
     await win.mouse.click(box.x + 60, box.y + box.height / 2)
     await live.locator('.live-item', { hasText: 'Payment page' }).waitFor()
     check((await live.locator('.live-item').count()) === 5, `${tag}: a click opens them`)
-    await list.locator('.kids-toggle').last().scrollIntoViewIfNeeded()
-    await list.locator('.session-item:has-text("Ship the new checkout"), .session-item:has-text("Lead agent")').last().scrollIntoViewIfNeeded()
-    await list.locator('.kids-toggle').first().click()
-    await list.locator('.kid-rows .session-item').first().waitFor()
-    check((await list.locator('.kid-rows .session-item').count()) === 4, `${tag}: the conversation list opens its own, all four`)
     await shot('sessions-open')
     await live.locator('.live-item', { hasText: 'Payment page' }).click()
     await win.waitForFunction(() => document.querySelector('.chat-title')?.textContent === 'Payment page')
     await win.evaluate(() => location.reload()).catch(() => undefined)
     await win.waitForSelector('.session-item')
     await pause(500)
-    check((await list.locator('.kid-rows .session-item').count()) === 4, `${tag}: what was opened stays open after a restart`)
-    const input = win.locator('.search input')
-    await input.fill('stock')
-    check((await list.locator('.session-item', { hasText: 'Stock rules' }).count()) === 1, `${tag}: a search finds a folded session`)
-    await input.fill('')
+    await event({ type: 'status', sessionId: 'k1', status: 'running' })
+    await live.locator('.live-item', { hasText: 'Checkout tests' }).waitFor({ timeout: 5000 }).then(() => check(true, `${tag}: what was opened stays open after a restart`), () => check(false, `${tag}: what was opened stays open after a restart`))
     await event({ type: 'permissionResolved', sessionId: 'k2', requestId: 'q' }, ...['k1', 'k2', 'solo'].map((id) => ({ type: 'status', sessionId: id, status: 'idle' })))
   }
 } catch (e) {
