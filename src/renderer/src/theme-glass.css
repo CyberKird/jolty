@@ -565,6 +565,12 @@ html[data-theme='frost'] :is(.md a, .tag.volt, .hljs-keyword, .hljs-selector-tag
 html[data-theme='frost'] .picker-badge.privacy.keeps {
   color: #7a4700;
 }
+html[data-theme='frost'] .md blockquote {
+  color: #3d4157;
+}
+html[data-theme='glass'] .tag.warn {
+  color: #ffc84a;
+}
 html[data-theme='frost'] .lib-chip.on {
   background: var(--volt-ink);
   border-color: var(--volt-ink);

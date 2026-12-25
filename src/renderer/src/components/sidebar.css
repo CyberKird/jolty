@@ -54,7 +54,15 @@
   margin-inline-start: 4px;
 }
 
-/* usage: the account, a thin bar of what is left, the figure */
+/* usage: the account, a thin bar of what is left, the figure; in a narrow column the bar goes before the name does */
+.meter-list {
+  container-type: inline-size;
+}
+@container (max-width: 205px) {
+  .meter-row .track {
+    display: none;
+  }
+}
 .meter-row {
   flex-direction: row;
   align-items: center;
@@ -107,6 +115,10 @@
 }
 .meter-page:hover {
   color: var(--white);
+}
+html.remote :is(.nav-more, .session-group-title[role='button']) {
+  height: auto;
+  min-height: 44px;
 }
 html.remote .meter-page {
   min-height: 44px;

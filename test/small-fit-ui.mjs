@@ -217,7 +217,7 @@ try {
     await send({ type: 'status', sessionId: 's1', status: 'idle' })
 
     // the strips and cards on the box lie over the chat in Glass and Frost: each has a fill that hides the lines under it
-    if (t !== 'volt') {
+    if (t === 'glass' || t === 'frost') {
       const thin = await win.evaluate(() => {
         const wrap = document.querySelector('.composer-wrap')
         return ['tasks', 'compact-strip', 'costly', 'composer-notice', 'verification-strip', 'council-strip'].filter((c) => {

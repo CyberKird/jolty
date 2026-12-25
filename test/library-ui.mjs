@@ -108,7 +108,20 @@ try {
 
   // the conversation: the activity map with the running tool lit and the failed command counted, and the liquid sphere at the context level
   await win.locator('.session-item').first().click()
+  await win.waitForTimeout(300)
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.send('jolty:event', { type: 'context', sessionId: 's1', used: 170000, window: 200000 }))
+  // the head of the Live panel: what runs now, the context, and the failure behind a click; nothing of the old board
+  await win.waitForSelector('.ln-sum .ln-wrong')
+  assert.match(await win.locator('.ln-sum').innerText(), /85% of context[\s\S]*1 failed/)
+  assert.equal(await win.locator('.actgraph').count(), 0, 'the board belongs to Legacy')
+  await win.locator('.ln-sum').click()
+  assert.match(await win.locator('.ln-row', { hasText: 'Shell' }).innerText(), /1 failed/)
+  await win.locator('.ln-row', { hasText: 'Shell' }).click()
+  assert.equal(await win.locator('.live-tab.on').innerText().then((x) => /Terminal/.test(x)), true, 'a kind of call opens its tab')
+  await win.locator('.live-tab').first().click()
+  await win.screenshot({ path: path.join(shots, 'live-head.png') })
+  // Legacy keeps the board and the sphere
+  await win.evaluate(() => window.jolty.app.saveSettings({ theme: 'legacy' }))
   await win.waitForSelector('.actgraph')
   // the light runs down the route to the running place (a few frames of it)
   for (const name of ['pulse-a', 'pulse-b', 'pulse-c']) await win.locator('.actgraph').screenshot({ path: path.join(shots, `${name}.png`) })
