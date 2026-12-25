@@ -1,12 +1,12 @@
-// The orbs of the activity board and of the context sphere: real spheres shaded once per theme, state and light, never per frame.
+// The orbs of the activity board: real spheres shaded once per theme, state and light, never per frame.
 // Each orb is two small bitmaps (orb-shader.ts): the BACK (contact shadow, body, inner glow) and the FRONT (the window reflection along
-// the rim, a faint sheen, the bounce rim, the edge; transparent in the middle). The icon or the liquid goes over the back and the front
+// the rim, a faint sheen, the bounce rim, the edge; transparent in the middle). The icon goes over the back and the front
 // stays clear of it, so it is always crisp HTML. One light for the whole board: each orb gets the reflection angle of where it sits
 // relative to that light, plus a small fixed variation of its own, so no two look stamped. A sphere costs about a millisecond; the
 // results are cached (angles rounded to 4 degrees), and switching theme renders the new set once. No WebGL, nothing to fall back from.
 import { material, paint, type Light, type RGB } from './orb-shader'
 
-export type OrbState = 'idle' | 'used' | 'on' | 'wait' | 'core' | 'core-on' | 'core-wait' | 'liquid'
+export type OrbState = 'idle' | 'used' | 'on' | 'wait' | 'core' | 'core-on' | 'core-wait'
 export type { Light }
 
 const hex = (c: string): RGB => {
@@ -16,7 +16,7 @@ const hex = (c: string): RGB => {
   return n && n.length >= 3 ? [Number(n[0]) / 255, Number(n[1]) / 255, Number(n[2]) / 255] : [1, 1, 1]
 }
 
-/** Up and to the left, the light of a sphere on its own (the context sphere in the header). */
+/** Up and to the left, the light of a sphere on its own. */
 export const DEFAULT_LIGHT: Light = { angle: (-128 * Math.PI) / 180, gain: 1, spread: 1 }
 
 /** The light an orb at (x, y) on the board sees from a light at `from`, with a small variation fixed by `seed`. */

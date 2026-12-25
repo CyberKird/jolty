@@ -112,7 +112,7 @@ const ownMenu = (el: Element): boolean => ownImageMenu(el) || Boolean(el.closest
 /** The handlers a message row needs for its menu. */
 export function msgMenuProps(kind: Kind, id: string, text: string) {
   const open = (row: HTMLElement, target: Element, at: { clientX: number; clientY: number }, kbd = false): void =>
-    showMenu({ ...at, preventDefault: () => undefined }, messageEntries(row, target, kind, id, text), kbd)
+    void showMenu({ ...at, preventDefault: () => undefined }, messageEntries(row, target, kind, id, text), kbd)
   return {
     tabIndex: 0,
     'aria-keyshortcuts': 'Shift+F10',

@@ -1,6 +1,6 @@
 // The right-click menu, drawn in Jolty's theme (not the Windows one). Every place that wants a menu builds a list of
 // entries; whatever nobody claimed falls to the document-level listener, which reads links, paths, code and selections.
-import { ClipboardPaste, Copy, Download, ExternalLink, FileCode, FolderOpen, Image as ImageIcon, Link, Redo2, Scissors, Table2, TextSelect, Undo2, type LucideIcon } from 'lucide-react'
+import { Circle, CircleDot, ClipboardPaste, Copy, Download, ExternalLink, FileCode, FolderOpen, Image as ImageIcon, Link, Redo2, Scissors, Square, SquareCheck, Table2, TextSelect, Undo2, type LucideIcon } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { create } from 'zustand'
@@ -21,9 +21,16 @@ export interface MenuItem {
   disabled?: boolean
   /** hover hint (also on a disabled item: why it is off) */
   title?: string
+  /** a row that is on or off, and one of several of which one is on */
+  check?: boolean
+  radio?: boolean
+  /** the menu stays open after a click (its builder brings the new state with refreshMenu) */
+  keep?: boolean
   run: () => void
 }
 export type Entry = MenuItem | 'sep'
+/** Space ticks a box, as it does everywhere; the other rows leave it to the text field behind the menu. */
+const ticks = (it: Entry | undefined): boolean => it !== undefined && it !== 'sep' && (it.check !== undefined || it.radio !== undefined)
 
 interface MenuState {
   at?: { x: number; y: number }
@@ -32,12 +39,15 @@ interface MenuState {
   kbd?: boolean
   show: (at: { x: number; y: number }, items: Entry[], kbd?: boolean) => void
   hide: () => void
+  refresh: (token: object | undefined, items: Entry[]) => void
 }
 
 const useMenu = create<MenuState>((set) => ({
   items: [],
   show: (at, items, kbd) => set({ at, items, kbd }),
-  hide: () => set({ at: undefined, items: [], kbd: false })
+  hide: () => set({ at: undefined, items: [], kbd: false }),
+  // only the menu it was built for, and only while that is still open
+  refresh: (token, items) => set((s) => (token && s.at === token ? { items } : s))
 }))
 
 /** No separator first, last or twice in a row. */
@@ -48,11 +58,18 @@ function tidy(entries: Entry[]): Entry[] {
   return out
 }
 
-export function showMenu(e: { clientX: number; clientY: number; preventDefault(): void }, entries: Entry[], kbd = false): void {
+/** Opens it; what it returns names this menu for refreshMenu. */
+export function showMenu(e: { clientX: number; clientY: number; preventDefault(): void }, entries: Entry[], kbd = false): object | undefined {
   e.preventDefault()
   const items = tidy(entries)
-  if (items.length) useMenu.getState().show({ x: e.clientX, y: e.clientY }, items, kbd)
+  if (!items.length) return undefined
+  const at = { x: e.clientX, y: e.clientY }
+  useMenu.getState().show(at, items, kbd)
+  return at
 }
+
+/** New rows for a menu that is open (`token`: what showMenu gave for it); nothing when it was closed meanwhile. */
+export const refreshMenu = (token: object | undefined, entries: Entry[]): void => useMenu.getState().refresh(token, tidy(entries))
 
 export const copyItem = (label: string, text: string, icon: LucideIcon = Copy): MenuItem => ({ label, icon, run: () => void api.app.copyText(text) })
 
@@ -181,6 +198,7 @@ export function ContextMenu() {
   const ref = useRef<HTMLDivElement>(null)
   const [pos, setPos] = useState<{ x: number; y: number }>()
   const [active, setActive] = useState(-1)
+  const placedAt = useRef<object>(undefined)
 
   // anything nobody built a menu for: what the click landed on decides
   useEffect(() => {
@@ -194,7 +212,9 @@ export function ContextMenu() {
 
   // placed after it is measured, so it never hangs off the window
   useLayoutEffect(() => {
-    setActive(kbd ? items.findIndex((it) => it !== 'sep' && !it.disabled) : -1)
+    // new rows for the same menu: the marked one stays marked
+    if (at !== placedAt.current) setActive(kbd ? items.findIndex((it) => it !== 'sep' && !it.disabled) : -1)
+    placedAt.current = at
     if (!at) return
     if (!ref.current) return setPos(undefined)
     // the layout size: the opening animation scales the menu (to 20% of its height on Glass), and a scaled rect let it hang off the window
@@ -215,9 +235,9 @@ export function ContextMenu() {
       else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         const from = list.indexOf(active)
         setActive(list[(from + (e.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length] ?? -1)
-      } else if (e.key === 'Enter' && active >= 0) {
+      } else if (active >= 0 && (e.key === 'Enter' || (e.key === ' ' && ticks(items[active])))) {
         const it = items[active]
-        hide()
+        if (it === 'sep' || !it.keep) hide()
         if (it !== 'sep' && !it.disabled) it.run()
       } else return
       e.preventDefault()
@@ -257,7 +277,8 @@ export function ContextMenu() {
         ) : (
           <button
             key={i}
-            role="menuitem"
+            role={it.check !== undefined ? 'menuitemcheckbox' : it.radio !== undefined ? 'menuitemradio' : 'menuitem'}
+            aria-checked={it.check ?? it.radio}
             className={`ctx-item ${active === i ? 'on' : ''}`}
             // aria-disabled, not disabled: a disabled button shows no hover hint, and the hint says why it is off
             aria-disabled={it.disabled || undefined}
@@ -265,11 +286,13 @@ export function ContextMenu() {
             onMouseEnter={() => setActive(it.disabled ? -1 : i)}
             onClick={() => {
               if (it.disabled) return
-              hide()
+              if (!it.keep) hide()
               it.run()
             }}
           >
             {it.icon && <it.icon size={14} strokeWidth={1.6} />}
+            {it.check !== undefined && (it.check ? <SquareCheck size={14} strokeWidth={1.8} /> : <Square size={14} strokeWidth={1.6} />)}
+            {it.radio !== undefined && (it.radio ? <CircleDot size={14} strokeWidth={1.8} /> : <Circle size={14} strokeWidth={1.6} />)}
             <span className="ctx-label">{it.label}</span>
             {it.hint && <kbd>{it.hint}</kbd>}
           </button>

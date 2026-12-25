@@ -255,9 +255,6 @@ html[data-theme='volt-light'] .btn.voice.rec {
   background: var(--volt-fill);
   color: var(--on-volt);
 }
-html[data-theme='volt-light'] .context-ring {
-  background: conic-gradient(var(--on-volt) calc(var(--p) * 1%), var(--line-2) 0);
-}
 html[data-theme='volt-light'] ::highlight(find-current) {
   background: var(--volt-fill);
   color: var(--on-volt);

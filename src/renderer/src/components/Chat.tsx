@@ -1,6 +1,6 @@
 import { ArrowRight, ArrowUp, ClipboardList, FolderOpen, FolderSync, GitFork, Globe, MessageSquareDashed, Monitor, RotateCcw, Paperclip, PanelRightClose, PanelRightOpen, Power, Sparkles, Square, X, ArrowRightLeft, ScanSearch } from 'lucide-react'
 import { Spin } from './Spin'
-import { Fragment, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, lazy, Suspense, type CSSProperties } from 'react'
+import { Fragment, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import type { ReactNode, RefObject } from 'react'
 import { assess, recommend } from '@shared/complexity'
 import { secretHint } from '@shared/secrets'
@@ -17,6 +17,7 @@ import { MessageItem } from './Messages'
 import { RequestCard } from './RequestCard'
 import { DeliveryLine, MessageDelivery } from './DeliveryLine'
 import { useCompactAhead } from './useCompactAhead'
+import { ContextOrb } from './ContextOrb'
 import { usePrepare } from './usePrepare'
 import { PicScope } from './PathPics'
 import { useWindowedItems } from './useWindowedItems'
@@ -25,8 +26,8 @@ import { FindBar } from './FindBar'
 import { BrowserMenu, DEFAULT_MODE, modesFor, ModelPicker, ModePicker, OPEN_MODES, useAllModels, type ModelGroup } from './ModelPicker'
 import { MentionMenu, useMentions } from './Mentions'
 import { EffortAsk } from './EffortAsk'
-import { CostlyCard, costTip, EarlierChatLine } from './CostlyChat'
-import { useCostlyChat, useResumeCost } from './useCostlyChat'
+import { CostlyCard, EarlierChatLine } from './CostlyChat'
+import { useCostlyChat } from './useCostlyChat'
 import { rememberEffort, useEffortChoices } from './effort-choice'
 import { ToolsMenu } from './ToolsMenu'
 import { ConnectorsMenu } from './ConnectorsMenu'
@@ -787,47 +788,6 @@ function useTight(below: number): RefObject<HTMLDivElement | null> {
   return ref
 }
 
-/** The sphere with liquid in it: Legacy only, and loaded only there. */
-const Liquid = lazy(() => import('./Liquid').then((m) => ({ default: m.Liquid })))
-
-/** How full the context is, with one click to compact it, like the Claude app's context indicator. */
-function ContextMeter({ session, running }: { session: SessionMeta; running: boolean }) {
-  const sessionId = session.id
-  const now = useStore((s) => s.contexts[sessionId])
-  // a chat from before this start of Jolty: the size it was left with
-  const ctx = now ?? session.ctx
-  const cold = useResumeCost(session)
-  const toast = useStore((s) => s.toast)
-  const legacy = useLegacy()
-  if (!ctx?.used) return null
-  const pct = ctx.window ? Math.min(100, (ctx.used / ctx.window) * 100) : undefined
-  const k = (n: number): string => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : `${Math.round(n / 1000)}k`)
-  const size = tr("{k}{v1} tokeni în context. Clic ca să compactezi: modelul rezumă conversația și eliberează loc.", { k: k(ctx.used), v1: ctx.window ? tr(" din {k}", { k: k(ctx.window) }) : '' })
-  const tip = cold && !running ? `${size} ${costTip(cold)}` : size
-  // not `disabled` while a turn runs: a disabled button gets no hover at all, and the person should still see what it is
-  return (
-    <button
-      className={`context-meter ${pct !== undefined && pct >= 80 ? 'high' : ''} ${cold && !running ? 'cold' : ''}`}
-      aria-disabled={running || undefined}
-      aria-label={tip}
-      data-tip={running ? `${tip} ${tr("Se poate compacta după ce se termină tura.")}` : tip}
-      onClick={() => {
-        if (running) return
-        void api.sessions.compact(sessionId).then(() => toast(tr("Compactez conversația…"))).catch((e) => toast(errMsg(e), true))
-      }}
-    >
-      {legacy ? (
-        <Suspense fallback={<span style={{ width: 21, height: 21 }} />}>
-          <Liquid pct={pct ?? 0} size={21} high={pct !== undefined && pct >= 80} calm={!running} />
-        </Suspense>
-      ) : (
-        <span className="context-ring" style={{ '--p': pct ?? 0 } as CSSProperties} aria-hidden />
-      )}
-      {pct !== undefined ? `${Math.round(pct)}%` : k(ctx.used)}
-    </button>
-  )
-}
-
 function MiniLimits({ profileId }: { profileId: string }) {
   const snap = useStore((s) => s.limits[profileId])
   if (!snap?.windows.length) return null
@@ -1022,7 +982,7 @@ export function ChatView({ session }: { session: SessionMeta }) {
           <span className="meta-chip" title={profile?.name}>{profile?.name || tr("profil șters")}</span>
         </div>
         <div className="spacer" />
-        <ContextMeter session={session} running={running} />
+        <ContextOrb session={session} running={running} />
         <MiniLimits profileId={session.profileId} />
         <ReviewButton session={session} running={running} items={items} />
         <HandoffMenu session={session} profiles={profiles} />

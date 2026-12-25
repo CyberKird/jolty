@@ -9,6 +9,7 @@ import fs from 'fs'
 import os from 'os'
 import path from 'path'
 import { fileURLToPath } from 'url'
+import { cleanAutoCompactWindow } from '@shared/autocompact'
 import { engineDir, opensAuto, type AppSettings, type ChatEvent } from '@shared/types'
 import { DEFAULT_QUICK_KEY } from '@shared/background'
 import { effortKey } from '@shared/effort-choice'
@@ -338,7 +339,11 @@ async function applySettings(patch: unknown): Promise<AppSettings> {
   // undefined stays undefined: the default again, not an empty list
   for (const k of lists) if ((patch as Record<string, unknown>)[k] !== undefined) (patch as Record<string, unknown>)[k] = cleanNames((patch as Record<string, unknown>)[k])
   if (patch && typeof patch === 'object' && 'globalInstructions' in patch) patch.globalInstructions = cleanInstructions(patch.globalInstructions)
+  const compact = patch && typeof patch === 'object' ? (patch as Partial<AppSettings>) : {}
+  if ('autoCompactWindow' in compact) compact.autoCompactWindow = cleanAutoCompactWindow(compact.autoCompactWindow)
+  if ('autoCompact' in compact && typeof compact.autoCompact !== 'boolean') compact.autoCompact = undefined
   const saved = store.saveSettings(patch as never)
+  if ('autoCompact' in compact || 'autoCompactWindow' in compact) void jolty.autoCompactChanged()
   if (lists.length) void jolty.connectorDefaultsChanged()
   if (patch && typeof patch === 'object' && 'language' in patch) setLang(saved.language)
   if (patch && typeof patch === 'object' && 'remoteScreen' in patch && saved.remoteScreen !== true) remote.stopScreen()
@@ -481,6 +486,7 @@ function registerIpc(): void {
   handle('sessions:setPermissionMode', (id: string, mode) => jolty.setPermissionMode(id, mode as never))
   handle('sessions:compact', (id: string) => jolty.compact(id))
   handle('sessions:compactAhead', (id: string) => jolty.compactAhead(String(id)))
+  handle('sessions:autoCompact', (id: string) => jolty.autoCompact(String(id)))
   handle('sessions:prepare', (id: string) => jolty.prepare(String(id)))
   handle('sessions:compactAndWait', (id: string) => jolty.compactAndWait(String(id)))
   handle('sessions:rewind', (id: string, itemId: string, dryRun?: boolean) => jolty.rewind(id, String(itemId), dryRun === true))

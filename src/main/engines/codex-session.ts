@@ -7,6 +7,7 @@ import { joltyToolsPrompt } from '../jolty-tools'
 import { askRule, NOBODY_WATCHING } from '../ask-user'
 import { learnNowRule } from '../learning'
 import { loadSettings } from '../store'
+import { codexAutoCompact } from '@shared/autocompact'
 import { CodexAgents } from './codex-agents'
 import { codexItem, planItemSteps, saveImages } from './codex-items'
 import { JsonRpcProcess, type RpcRequest } from './jsonrpc'
@@ -299,6 +300,7 @@ export class CodexSession implements EngineSession, ThreadListener {
       // one dotted key per server: the user's own MCP servers from config.toml stay next to them
       config: {
         ...codexConnectorConfig(own, off),
+        ...this.compactLimit(),
         ...Object.fromEntries(Object.entries({
           ...codexJoltyServer(this.meta.id, this.meta.permissionMode === 'ask'),
           ...(this.meta.browser ? { [BROWSER_SERVER]: this.browserConfig() } : {}),
@@ -315,6 +317,15 @@ export class CodexSession implements EngineSession, ThreadListener {
     this.meta.model = resp.model
     this.host.emit({ type: 'meta', sessionId: this.meta.id, meta: this.meta })
     return rpc
+  }
+
+  /** The autocompact size the user chose; Codex's own when none is, or when the settings cannot be read. */
+  private compactLimit(): ReturnType<typeof codexAutoCompact> {
+    try {
+      return codexAutoCompact(loadSettings())
+    } catch {
+      return {}
+    }
   }
 
   /** The learning rule for this chat's prompt; none for a temporary chat, when the loop is off, or when the settings cannot be read. */
@@ -633,6 +644,11 @@ export class CodexSession implements EngineSession, ThreadListener {
 
   async rewind(_id: string, _dryRun?: boolean): Promise<{ files: string[]; insertions: number; deletions: number }> {
     throw new Error(tr("Codex nu păstrează copii ale fișierelor pe mesaj. Folosește git pentru a reveni."))
+  }
+
+  /** A thread takes its config when it starts: it is loaded again before the next message. */
+  async autoCompactChanged(): Promise<void> {
+    this.reload = true
   }
 
   async compact(): Promise<void> {

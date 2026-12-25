@@ -1,6 +1,7 @@
 // Every key of AppSettings, once: what it is, which values it takes and how freely a model may change it (the jolty_settings tool).
 // A new key does not compile without a line here, and test/model-access-test.ts checks the list against types.ts.
 import { DEFAULT_THEME, THEME_IDS } from './themes'
+import { AUTOCOMPACT_MAX, AUTOCOMPACT_MIN } from './autocompact'
 import { parseHotkey } from './background'
 import { GEMINI_BROWSER } from './gemini'
 import { LANGUAGES, tr } from './i18n'
@@ -91,6 +92,8 @@ export const SETTINGS: Record<keyof AppSettings, SettingDef> = {
   costlyChats: { group: 'chats', risk: 1, type: 'bool', def: true, label: () => tr("Întreabă înainte de mesajele scumpe") },
   costlyChatTokens: { group: 'chats', risk: 1, type: { min: 20_000, max: 10_000_000 }, def: COSTLY_TOKENS, label: () => tr("De la câți tokeni"), what: 'for costlyChats' },
   compactAhead: { group: 'chats', risk: 1, type: 'bool', def: true, label: () => tr("Compactează din timp conversațiile pline") },
+  autoCompact: { group: 'chats', risk: 1, type: 'bool', def: true, label: () => tr("Compactare automată"), what: 'Claude Code only; Codex always compacts by itself' },
+  autoCompactWindow: { group: 'chats', risk: 1, type: { min: AUTOCOMPACT_MIN, max: AUTOCOMPACT_MAX }, label: () => tr("Pragul de compactare automată"), what: 'tokens in the context, Claude Code and Codex; unset is the engine\'s own value for the model, the recommended one' },
   // what every conversation is told, on every engine: words from a page must never end up here without the user reading them
   globalInstructions: { group: 'chats', risk: 2, type: 'prose', label: () => tr("Instrucțiuni pentru toate conversațiile"), what: 'given to every engine in every conversation; the whole text' },
   learningLoop: { group: 'chats', risk: 1, type: 'bool', def: true, label: () => tr("Învață din conversații") },

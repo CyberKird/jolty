@@ -144,7 +144,7 @@
     padding: 0 max(12px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left));
     gap: 10px;
   }
-  html.remote .chat-header > :not(:first-child):not(.chat-title):not(.spacer):not(.context-ring):not(.hdr-keep) {
+  html.remote .chat-header > :not(:first-child):not(.chat-title):not(.spacer):not(.context-meter):not(.hdr-keep) {
     display: none;
   }
 
@@ -575,7 +575,7 @@ html.remote .link-pill i {
     min-width: 0;
     overflow-wrap: anywhere;
   }
-  html.remote :is(img, video, canvas, svg):not(.icon) {
+  html.remote :is(img, video, canvas, svg):not(.icon, .liquid > canvas) {
     max-width: 100%;
   }
 

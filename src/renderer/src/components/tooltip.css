@@ -1,0 +1,66 @@
+/* The hover explanations of the whole page (Tooltip.tsx). Colours, corners and material come from the theme's own tokens. */
+.hover-tip {
+  position: fixed;
+  z-index: 100000;
+  width: max-content;
+  max-width: min(320px, calc(100vw - 16px));
+  padding: 7px 10px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius, 0);
+  background: var(--s2);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  color: var(--white);
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 1.45;
+  text-align: start;
+  /* a title may hold line breaks and long paths */
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+  pointer-events: none;
+  user-select: none;
+  animation: hover-tip-in 0.14s var(--e-out, ease-out) both;
+}
+.hover-tip.card {
+  max-width: min(360px, calc(100vw - 16px));
+  padding: 14px 18px 14px 14px;
+  white-space: normal;
+}
+/* it comes from what it explains */
+.hover-tip[data-from='top'] {
+  --tip-y: -4px;
+}
+.hover-tip[data-from='bottom'] {
+  --tip-y: 4px;
+}
+.hover-tip[data-from='left'] {
+  --tip-x: -4px;
+}
+.hover-tip[data-from='right'] {
+  --tip-x: 4px;
+}
+@keyframes hover-tip-in {
+  from {
+    opacity: 0;
+    transform: translate(var(--tip-x, 0), var(--tip-y, 0));
+  }
+}
+html[data-ui='new'] .hover-tip {
+  border-radius: var(--r-ctl);
+  background: var(--pop);
+  box-shadow: var(--pop-shadow);
+}
+html[data-ui='new'] .hover-tip.card {
+  border-radius: var(--r-pop);
+}
+/* the glass themes: the same pane as their menus */
+html:is([data-theme='glass'], [data-theme='frost']) .hover-tip {
+  border-color: transparent;
+  background: var(--glass-sheen), var(--glass-pop);
+  backdrop-filter: blur(22px) saturate(1.4);
+  box-shadow: var(--glass-rim-hi), 0 14px 40px -12px rgba(0, 0, 0, 0.6);
+}
+html:is(.low-power, .reduce-motion) .hover-tip {
+  animation: none;
+}

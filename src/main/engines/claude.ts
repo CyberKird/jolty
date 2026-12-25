@@ -67,6 +67,7 @@ import { startsOwnTurn } from './auto-turn'
 import { cutPoint } from '@shared/branch'
 import { dropMarks, isSummary, loadMarks, mergeMarks, saveMarks, type Mark } from './claude-marks'
 import { hooksTellAutoFromManual } from './compact-hooks'
+import { claudeAutoCompact } from '@shared/autocompact'
 
 type SdkModule = typeof import('@anthropic-ai/claude-agent-sdk')
 
@@ -471,6 +472,8 @@ class ClaudeSession implements EngineSession {
   private mcpRestart = false
   /** the user's instructions the process started with: after a change it starts again, like for the connectors */
   private instructions = ''
+  /** the autocompact size the process started with: Claude Code reads it only then */
+  private compactWindow?: number
   /** closed only to start again for the message being sent */
   private replaced?: Query
   private lastStatus?: ConnectorInfo[]
@@ -508,6 +511,7 @@ class ClaudeSession implements EngineSession {
     this.denied = offFor(this.meta)
     this.mcpRestart = false
     this.instructions = userInstructions()
+    this.compactWindow = claudeAutoCompact(loadSettings()).autoCompactWindow
     this.given = this.mcpServers()
     this.named = {}
     const options: Options = {
@@ -536,6 +540,7 @@ class ClaudeSession implements EngineSession {
       settings: {
         // a denied server of any scope (user, project, plugin, account) is never started: no process, no tools
         ...(this.denied.length ? { deniedMcpServers: this.denied.map((serverName) => ({ serverName })) } : {}),
+        ...claudeAutoCompact(loadSettings()),
         permissions: {
           ask: [...(loadSettings().protectSecretFiles !== false ? SECRET_FILE_RULES : []), ...ownFileRules(dataDir())],
           ...(this.meta.permissionMode === 'full' ? { deny: NEVER_RUN } : {})
@@ -1050,6 +1055,27 @@ class ClaudeSession implements EngineSession {
     return true
   }
 
+  /**
+   * On and off reach a running process at once, also in the middle of a turn (null gives the key back to the user's own files). The size
+   * does not (checked on 2.1.353: accepted and ignored), so a process with another one starts again as soon as nothing runs in it.
+   */
+  async autoCompactChanged(): Promise<void> {
+    // one that is only starting read the settings already, maybe the old ones
+    await this.starting
+    await this.q?.applyFlagSettings({ autoCompactEnabled: claudeAutoCompact(loadSettings()).autoCompactEnabled ?? null })
+    this.restartForConnectors()
+  }
+
+  async autoCompactState(): Promise<{ enabled: boolean; at?: number } | undefined> {
+    if (!this.q || this.starting) return undefined
+    const u = await this.q.getContextUsage({ detail: 'summary' }).catch(() => undefined)
+    return u && {
+      enabled: u.isAutoCompactEnabled,
+      // a size chosen since is not this process's yet
+      at: u.isAutoCompactEnabled && this.compactWindow === claudeAutoCompact(loadSettings()).autoCompactWindow ? u.autoCompactThreshold : undefined
+    }
+  }
+
   ahead(): Promise<void> | undefined {
     return this.early?.done
   }
@@ -1166,7 +1192,7 @@ class ClaudeSession implements EngineSession {
 
   /** Closes the process for a changed connector list when nothing runs in it; true when it will. */
   private restartForConnectors(): boolean {
-    const free = (): boolean => (this.mcpRestart || this.instructions !== userInstructions()) && Boolean(this.q) && !this.turn && !this.starting && !this.early && !this.waiting.size && !this.backgroundRunning() && !this.pending.size && !this.keepAlive
+    const free = (): boolean => (this.mcpRestart || this.instructions !== userInstructions() || this.compactWindow !== claudeAutoCompact(loadSettings()).autoCompactWindow) && Boolean(this.q) && !this.turn && !this.starting && !this.early && !this.waiting.size && !this.backgroundRunning() && !this.pending.size && !this.keepAlive
     if (!free()) return false
     // a moment for the process to finish writing the conversation; a message sent meanwhile restarts it itself (send)
     clearTimeout(this.closeTimer)

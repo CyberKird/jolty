@@ -46,6 +46,10 @@ export interface EngineSession {
   compact(): Promise<void>
   /** the compaction the engine would do at the next message, while nothing runs; false when it would not do one. Tells no status: the chat stays idle */
   compactAhead?(): Promise<boolean>
+  /** the user chose another autocompact setting: the running engine takes it, now or with the next message */
+  autoCompactChanged?(): Promise<void>
+  /** what the running engine says about its own compaction; undefined when it does not run or does not tell */
+  autoCompactState?(): Promise<{ enabled: boolean; at?: number } | undefined>
   /** opens what the first message would wait for (Gemini: its page) while the user still writes it; false when there is nothing to do ahead */
   prepare?(): Promise<boolean>
   /** a compaction started by compactAhead is under way: settles when it is over */
