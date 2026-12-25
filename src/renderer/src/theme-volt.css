@@ -126,14 +126,17 @@ html[data-theme='volt-light'] :is(.nav-item.active, .nav-item.active svg) {
   color: var(--on-volt);
 }
 /* a conversation at work: its mark in ink on a dab of volt */
-html[data-theme='volt-light'] .engine-mark.running {
+html[data-theme='volt-light'] .dot.engine-mark.running {
   color: var(--on-volt);
+}
+html[data-theme='volt-light'] .dot.engine-mark.waiting {
+  color: #b96a00;
 }
 html[data-theme='volt-light'] .engine-mark.running::before {
   content: '';
   position: absolute;
   width: calc(var(--ls) + 7px);
-  height: calc(var(--ls) + 7px);
+  height: calc(var(--ls) * 1.62);
   border-radius: 5px;
   background: var(--volt-fill);
 }

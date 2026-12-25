@@ -40,6 +40,8 @@ try {
   })
   await page.goto(`http://127.0.0.1:${server.address().port}/index.html?theme=${theme}`)
   await page.evaluate(() => document.fonts.ready)
+  // nothing moves by itself: every animation waits for the steps below
+  await page.addStyleTag({ content: '*,*::before,*::after{animation-play-state:paused !important}' })
   let n = 0
   for (const [state, text, seconds] of SCRIPT) {
     await page.evaluate(([s, t]) => window.put(s, t), [state, text])
@@ -49,6 +51,7 @@ try {
     for (let i = 0; i < seconds * FPS; i++, n++) {
       await page.evaluate((step) => {
         for (const a of document.getAnimations()) {
+          if (a.playState === 'finished') continue
           if (!a.effect?.target?.classList?.contains('em-film')) { a.finish?.(); continue }
           const { iterations, activeDuration, duration } = a.effect.getComputedTiming()
           a.pause()
