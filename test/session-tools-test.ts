@@ -168,6 +168,33 @@ test('the tools: any, stop and cwd reach the app, and only what was shown counts
   assert.equal((await call('pc_status')).text, 'RAM for lead')
 })
 
+test('the sessions of other chats: listed only when asked for, never by a started session; a chat that lost one hears it once', async () => {
+  const chats = [{ ...kid('lead'), parentId: undefined, title: 'Mine' }, { ...kid('other'), parentId: undefined, title: 'Theirs' }]
+  const kids = [kid('run'), kid('far', { parentId: 'other' }), kid('lost', { parentId: 'nobody' })]
+  let news = 'lost it'
+  const took: string[][] = []
+  bindJoltyTools({
+    ...view(),
+    sessions: () => [...chats, ...kids],
+    meta: (id) => [...chats, ...kids].find((k) => k.id === id),
+    children: (id) => kids.filter((k) => k.parentId === id),
+    takeOver: async (...a) => (took.push(a), 'yours now'),
+    news: () => { const n = news; news = ''; return n }
+  } as Partial<ToolHost> as ToolHost)
+  const call = async (sid: string, name: string, args: object = {}): Promise<string> => ((await handleJoltyTools(sid, { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } })) as { result: { content: { text: string }[] } }).result.content.map((c) => c.text).join('\n')
+  const own = await call('lead', 'list_sessions')
+  assert.ok(own.startsWith('lost it\n') && own.includes('(id: run)') && !own.includes('(id: far)'))
+  const theirs = await call('lead', 'list_sessions', { others: true })
+  assert.ok(!theirs.includes('lost it') && !theirs.includes('(id: run)'), theirs)
+  assert.match(theirs, /\(id: far\)[^\n]*started by the chat "Theirs"/)
+  assert.match(theirs, /\(id: lost\)[^\n]*a removed chat/)
+  assert.match(await call('run', 'list_sessions', { others: true }), /Only a chat the user talks to/)
+  await call('lead', 'take_over_session', { id: 'far' })
+  assert.deepEqual(took, [['lead', 'far']])
+  const tools = ((await handleJoltyTools('run', { jsonrpc: '2.0', id: 1, method: 'tools/list' })) as { result: { tools: { name: string }[] } }).result.tools
+  assert.ok(!tools.some((t) => t.name === 'take_over_session'))
+})
+
 // ---------------------------------------------------------------------------------------------------------------- pc_status
 
 const GB = 1024 ** 3

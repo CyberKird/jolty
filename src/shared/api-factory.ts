@@ -79,6 +79,7 @@ export function createApi(call: Call, listen: Listen, filePath: (file: File) => 
       councilPick: (id, itemId, answerId) => call('sessions:councilPick', id, itemId, answerId),
       agents: (id) => call('sessions:agents', id),
       agentView: (req) => call('sessions:agentView', req),
+      agentItems: (id, key) => call('sessions:agentItems', id, key),
       promoteSide: (id) => call('sessions:promoteSide', id),
       review: (id) => call('sessions:review', id),
       improvePrompt: (text, profileId, model, cwd, sessionId) => call('sessions:improvePrompt', text, profileId, model, cwd, sessionId),

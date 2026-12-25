@@ -1,5 +1,5 @@
 import { randomUUID } from 'crypto'
-import { engineDir, noQuestions, type Attachment, type PermissionDecision, type PermissionMode, type Profile, type SessionMeta } from '@shared/types'
+import { engineDir, noQuestions, type Attachment, type ChatItem, type PermissionDecision, type PermissionMode, type Profile, type SessionMeta } from '@shared/types'
 import { loadSettings } from '../store'
 import { touchesSecretFile } from './secret-files'
 import type { EngineHost, EngineSession } from './types'
@@ -259,8 +259,9 @@ export class AcpSession implements EngineSession {
     }
     const timer = setTimeout(() => this.respond(id, 'deny'), 55000)
     this.pending.set(id, { rpcId: request.id, options, timer })
+    const agent = this.events.agentOf(str(tool.toolCallId))
     this.host.emit({ type: 'permission', sessionId: this.meta.id, request: {
-      id, toolName: str(tool.kind) || this.agent.name, title: str(tool.title) || tr("Aprobare {agent}", { agent: this.agent.name }),
+      id, ...(agent ? { agent } : {}), toolName: str(tool.kind) || this.agent.name, title: str(tool.title) || tr("Aprobare {agent}", { agent: this.agent.name }),
       detail: typeof tool.rawInput === 'object' ? JSON.stringify(tool.rawInput, null, 2) : undefined,
       diffs: toolDiffs(tool.content), canAllowForSession: options.some(this.agent.sessionAllow)
     } })
@@ -286,6 +287,10 @@ export class AcpSession implements EngineSession {
       this.host.emit({ type: 'permissionResolved', sessionId: this.meta.id, requestId: id })
     }
     this.pending.clear()
+  }
+
+  agentItems(key: string): ChatItem[] | undefined {
+    return this.events.agentItems(key)
   }
 
   takeBack(): void {

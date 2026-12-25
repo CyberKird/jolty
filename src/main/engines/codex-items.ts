@@ -3,6 +3,7 @@ import fs from 'fs'
 import os from 'os'
 import path from 'path'
 import type { Attachment, ChatItem, FileDiff, PlanStep } from '@shared/types'
+import { firstLine } from '@shared/agent-cards'
 import { truncate } from './format'
 import { tr } from '@shared/i18n'
 
@@ -17,6 +18,19 @@ function toolStatus(s: string | undefined): 'running' | 'done' | 'error' {
   if (s === 'completed') return 'done'
   if (s === 'failed' || s === 'declined') return 'error'
   return 'running'
+}
+
+function agentItem(item: Any, label: string, input: { prompt?: string }, key: string | undefined, status: 'running' | 'done' | 'error'): ChatItem {
+  return {
+    kind: 'tool',
+    id: item.id,
+    name: 'Agent',
+    title: `Subagent: ${label}`,
+    status,
+    input: { description: label, ...input },
+    // it works on after the call that started it
+    ...(status === 'error' ? {} : { agent: { background: true, ...(key ? { key } : {}), ...(item.model ? { model: item.model } : {}) } })
+  }
 }
 
 /** Converts one app-server thread item into a Jolty chat item (undefined = not shown). */
@@ -59,6 +73,16 @@ export function codexItem(item: Any, liveOutput?: string): ChatItem | undefined 
       }
     case 'webSearch':
       return { kind: 'tool', id: item.id, name: 'WebSearch', title: tr("Caută pe web: {v0}", { v0: item.query ?? '' }), status: 'done' }
+    // an agent the model starts, in the two ways Codex reports it (multi_agent, multi_agent_v2); the other calls about agents
+    // (wait, send, close) show on the agent's own card
+    case 'collabAgentToolCall': {
+      if (item.tool !== 'spawnAgent') return undefined
+      const prompt = String(item.prompt ?? '')
+      const key = item.receiverThreadIds?.[0]
+      return agentItem(item, firstLine(prompt), { prompt }, key, item.status === 'failed' ? 'error' : item.status === 'inProgress' ? 'running' : 'done')
+    }
+    case 'subAgentActivity':
+      return item.kind === 'started' ? agentItem(item, String(item.agentPath ?? '').split('/').pop()!.replace(/_/g, ' '), {}, item.agentThreadId, 'done') : undefined
     case 'contextCompaction':
       return { kind: 'notice', id: item.id, text: tr("Conversația a fost compactată ca să încapă în context."), level: 'info' }
     default:

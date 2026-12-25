@@ -24,8 +24,8 @@ export const JOLTY_SERVER = 'jolty'
 /** Tools that only read, or only touch Jolty's own notes and folder (project_folder makes one empty folder there): they run without asking, except in Manual mode. */
 export const JOLTY_READ_TOOLS = ['search_conversations', 'read_conversation', 'list_scheduled_tasks', 'list_sessions', 'wait_for_sessions', 'ledger_read', 'ledger_write', 'list_models', 'find_skills', 'project_folder', 'show_phone_link', 'pc_status']
 
-/** Tools no engine asks about, in any mode: they are the question (ask_user) or put their own card in the chat (model-changes.ts). */
-export const JOLTY_SELF_TOOLS = [ASK_USER_TOOL, ...SELF_TOOLS]
+/** Tools no engine asks about, in any mode: they are the question (ask_user) or put their own card in the chat (model-changes.ts, taking over a session). */
+export const JOLTY_SELF_TOOLS = [ASK_USER_TOOL, 'take_over_session', ...SELF_TOOLS]
 
 /** Offered only to a chat that started without a project (main/projects.ts). */
 const PROJECT_TOOL = 'project_folder'
@@ -41,7 +41,7 @@ const PROMPT: [AccessGroup | undefined, string][] = [
   ['sessions', 'Several jobs at once: start_session gives each job its own session (own git worktree and branch when the project is a repository) with a short brief that stands on its own; wait_for_sessions returns when they end (any: true: when the first one ends), list_sessions shows their state and the end of their last answer, send_to_session talks to one, close_session puts away one whose result you have taken in. A session WAITING FOR THE USER stands still until the user answers in it: tell them what it asks. You stay in charge while they run: work on your own part meanwhile; when only waiting is left, tell the user in a line what runs and end your turn (do not loop on wait_for_sessions or sleep to wait: each return costs a model call). Jolty wakes you with the result each time one of them ends, and the chat shows that you are waiting. Then check it, merge their branches and tell the user what came in.'],
   ['ledger', 'ledger_read and ledger_write keep one shared notes file for the project: read it first when you start, and write decisions, state and open work there instead of re-exploring the codebase.'],
   ['models', 'list_models shows the other profiles and models you can ask or start sessions on, with their intelligence and speed (start_session takes a profile, model and effort from it); ask_model sends one question (and files) to the profile and model you or the user chose and returns its answer, with no tools: use it for a second opinion or when the user names a model, and never pick a model for them.'],
-  ['sessions', 'Start sessions only when the user asked for parallel work or the task clearly splits into independent jobs.'],
+  ['sessions', 'Start sessions only when the user asked for parallel work or the task clearly splits into independent jobs. Sessions other chats started are not yours: only when the user asks you to deal with one, list_sessions with others: true finds it, send_to_session talks to it where it is, take_over_session makes it yours.'],
   ['pc', 'pc_status shows how loaded this PC is (memory, CPU, disks, GPU, programs): look before heavy builds, renders or several sessions at once.'],
   ['app', 'When the user wants to open Jolty on their phone (the link, the QR code), call show_phone_link: it shows a card, and the code stays out of this conversation.']
 ]
@@ -77,6 +77,10 @@ export interface ToolHost {
   /** a new session for one job of a lead session */
   startChild(leadId: string, input: { title: string; brief: string; isolate: boolean; complexity?: string; pick?: ChildPickInput; computer?: boolean; cwd?: string }): Promise<{ meta: SessionMeta; note: string }>
   children(leadId: string): SessionMeta[]
+  /** moves a session of another chat under this one, after the user's click */
+  takeOver?(leadId: string, id: string): Promise<string>
+  /** what the chat has to hear about its sessions before it goes on; said once */
+  news?(leadId: string): string
   busy(sessionId: string): boolean
   /** the end of the last answer of a session, at most `max` characters */
   lastAnswer(sessionId: string, max?: number): string
@@ -205,7 +209,7 @@ const TOOLS = [
   ...SESSION_TOOLS,
   {
     name: 'send_to_session',
-    description: 'Sends a follow-up message to a session you started (a correction, the next step). A session that is still working takes it in at its next step.',
+    description: 'Sends a follow-up message to a session you started (a correction, the next step). A session that is still working takes it in at its next step. It also reaches a session another chat started, only when the user asked you to: the user confirms the first time, the session stays with the chat that leads it, and what it answers goes there (read it with list_sessions, others: true).',
     inputSchema: { type: 'object', properties: { id: { type: 'string' }, message: { type: 'string' }, computer: { type: 'boolean', description: 'optional: true gives it computer control, under the same rules as in start_session; false takes back what you gave' } }, required: ['id', 'message'] }
   },
   {
@@ -420,6 +424,12 @@ async function run(h: ToolHost, sid: string, name: string, a: Record<string, unk
     const opts: ListOptions = waits ? { state: 'all', full: false } : parseListArgs(a)
     const any = waits && flag(a.any, 'any') === true
     const ids = Array.isArray(a.ids) ? a.ids.map(String) : []
+    if (opts.others) {
+      if (unattended(sid)) return fail(NOT_YOURS_TO_LEAD)
+      const titles = new Map(h.sessions().map((s) => [s.id, s.title]))
+      const theirs = h.sessions().filter((s) => s.parentId && s.parentId !== sid && !s.archived && (!ids.length || ids.includes(s.id)))
+      return ok(theirs.length ? formatSessions({ ...h, busy: h.busy, leadOf: (k) => titles.get(k.parentId!) ?? 'a removed chat' }, theirs, { ...opts, limit: opts.limit ?? 20 }) : 'No other chat has started a session.')
+    }
     const mine = (): SessionMeta[] => h.children(sid).filter((k) => !ids.length || ids.includes(k.id))
     if (!mine().length) return ok(`You have not started any session${ids.length ? ' with these ids' : ''}.`)
     if (waits) await h.waitIdle(mine().filter((k) => !k.leadClosed).map((k) => k.id), 100000, sid, any)
@@ -429,6 +439,7 @@ async function run(h: ToolHost, sid: string, name: string, a: Record<string, unk
     h.seen?.(sid, kids.map((k) => k.id).filter((id) => text.includes(`(id: ${id})`)))
     return ok(text)
   }
+  if (name === 'take_over_session') return h.takeOver ? ok(await h.takeOver(sid, String(a.id || ''))) : fail('Not available.')
   if (name === 'close_session') return ok(await h.closeChild(sid, String(a.id || ''), flag(a.stop, 'stop') === true))
   if (name === 'pc_status') return ok(await h.pcStatus(sid))
   if (name === 'send_to_session') {
@@ -493,6 +504,8 @@ async function run(h: ToolHost, sid: string, name: string, a: Record<string, unk
   return fail(`Unknown tool ${name}`)
 }
 
+export const NOT_YOURS_TO_LEAD = 'Only a chat the user talks to may look after the sessions of other chats, not a started session or a scheduled run.'
+
 function unattended(sid: string): boolean {
   const m = host?.meta(sid)
   return Boolean(m?.parentId || m?.scheduled)
@@ -514,14 +527,18 @@ export async function handleJoltyTools(sid: string, msg: Record<string, unknown>
     const child = Boolean(host?.meta(sid)?.parentId)
     // Claude Code asks with its own AskUserQuestion; nobody answers a scheduled run or a job of a lead
     const noAsk = unattended(sid) || host?.meta(sid)?.engine === 'claude'
-    const tools = TOOLS.filter((t) => !toolOff(t.name) && !(child && ['start_session', 'send_to_session', 'close_session'].includes(t.name)) && !(noAsk && t.name === ASK_USER_TOOL) && !(t.name === PHONE_TOOL && unattended(sid)) && !(t.name === PROJECT_TOOL && !(host?.meta(sid)?.engineCwd && host.meta(sid)?.engine !== 'gemini')))
+    const tools = TOOLS.filter((t) => !toolOff(t.name) && !(child && ['start_session', 'send_to_session', 'close_session', 'take_over_session'].includes(t.name)) && !(noAsk && t.name === ASK_USER_TOOL) && !(t.name === PHONE_TOOL && unattended(sid)) && !(t.name === PROJECT_TOOL && !(host?.meta(sid)?.engineCwd && host.meta(sid)?.engine !== 'gemini')))
     return reply({ tools })
   }
   if (method === 'tools/call') {
     const params = (msg.params || {}) as { name?: string; arguments?: Record<string, unknown> }
     if (!host) return reply(fail('Jolty is still starting.'))
     try {
-      return reply(await run(host, sid, String(params.name || ''), params.arguments || {}))
+      const name = String(params.name || '')
+      const done = await run(host, sid, name, params.arguments || {})
+      // a chat that lost a session hears it with the next thing it asks about its sessions
+      const news = groupOf(name) === 'sessions' ? host.news?.(sid) : ''
+      return reply(news ? { ...done, content: [{ type: 'text' as const, text: news }, ...done.content] } : done)
     } catch (e) {
       return reply(fail(e instanceof Error ? e.message : String(e)))
     }

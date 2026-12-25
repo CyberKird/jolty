@@ -125,6 +125,53 @@ app.whenReady().then(async () => {
       said = await call('pc_status')
       check(/RAM: [\d.]+ GB free/.test(said) && /Jolty conversations working: \d/.test(said) && (process.platform !== 'win32' || /Committed memory: [\s\S]*C: /.test(said)), `${name}: pc_status answers`)
     }
+
+    // ---- a chat and the session of another chat: the user's click, a message without moving it, taking it over
+    const chat = async (title: string): Promise<string> => (await jolty.startSession({ profileId: claude.id, cwd: project, model: 'mock-model', permissionMode: 'full', title })).id
+    const [a, b] = [await chat('Chat A'), await chat('Chat B')]
+    const use = async (sid: string, tool: string, args: object, answer?: 'allow' | 'deny'): Promise<string> => {
+      await pause(300)
+      const from = events.length
+      const had = new Set(jolty.history(sid).map((i) => i.id))
+      const sent = jolty.sendMessage(sid, `Go on. RUN_MCP=mcp__jolty__${tool} MCP_ARGS=${JSON.stringify(args)}`)
+      const card = (): Extract<ChatEvent, { type: 'permission' }> | undefined => events.slice(from).find((e): e is Extract<ChatEvent, { type: 'permission' }> => e.type === 'permission' && e.sessionId === sid)
+      if (answer) {
+        await until(() => Boolean(card()), `the card for ${tool}`)
+        jolty.respond(sid, card()!.request.id, answer)
+      }
+      await sent
+      await until(() => idle(sid, from), tool)
+      await pause(300)
+      if (!answer) check(!card(), `${tool}: no question this time`)
+      return jolty.history(sid).filter((i) => i.kind === 'tool' && !had.has(i.id)).map((i) => (i.kind === 'tool' ? String(i.output ?? '') : '')).join('\n')
+    }
+    await use(a, 'start_session', { title: 'Shared job', brief: 'Say hello.' })
+    const job = kids(a)[0]
+    await until(() => idle(job.id), 'the job')
+    // its lead was woken by it: that turn has to be over
+    await until(() => jolty.history(a).some((i) => i.kind === 'user' && i.auto) && !jolty.isBusy(a), 'the wake-up of A')
+    check((await use(b, 'list_sessions', { others: true })).includes(job.id), 'B finds the session of A when asked')
+    check(/did not allow/.test(await use(b, 'send_to_session', { id: job.id, message: 'Hi' }, 'deny')), 'no means no')
+    const sayings = (): number => jolty.history(job.id).filter((i) => i.kind === 'user').length
+    const before = sayings()
+    const wakes = (): number => jolty.history(a).filter((i) => i.kind === 'user' && i.auto).length
+    const woken = wakes()
+    check(/stays with the chat "Chat A"/.test(await use(b, 'send_to_session', { id: job.id, message: 'Hi from B' }, 'allow')) && sayings() === before + 1, 'asked in the no-permissions mode too, and the message arrives')
+    await until(() => wakes() > woken, 'A is woken')
+    check(kids(a).length === 1 && kids(b).length === 0 && !jolty.history(b).some((i) => i.kind === 'user' && i.auto), 'the session stays with A, and A is the one that is woken')
+    await until(() => !jolty.isBusy(a), 'A is quiet')
+    await use(b, 'send_to_session', { id: job.id, message: 'Once more' })
+    await until(() => !jolty.isBusy(job.id) && !jolty.isBusy(a) && wakes() > woken + 1, 'A is woken again')
+    check(/another chat, and only its own lead/.test(await use(b, 'close_session', { id: job.id })), 'B does not put it away')
+    check(/is yours now/.test(await use(b, 'take_over_session', { id: job.id })) && kids(b).length === 1 && kids(a).length === 0, 'B takes it over')
+    check(jolty.history(a).some((i) => i.kind === 'notice' && i.text.includes('Chat B')), 'A shows where it went')
+    await use(a, 'list_sessions', {})
+    check(fs.readFileSync(path.join(root, 'mock_anthropic.py.log'), 'utf8').split('The user moved your session').length > 1, 'the model of A hears it with the next message')
+    const last = wakes()
+    await use(b, 'send_to_session', { id: job.id, message: 'Now for B' })
+    await until(() => jolty.history(b).some((i) => i.kind === 'user' && i.auto), 'B is woken')
+    check(wakes() === last, 'A is not woken any more')
+    check(/No session of yours|did not allow|Only a chat/.test(await use(job.id, 'send_to_session', { id: a, message: 'x' })) || !kids(job.id).length, 'a started session controls nobody')
   } catch (e) {
     check(false, e instanceof Error ? e.stack || e.message : String(e))
   }

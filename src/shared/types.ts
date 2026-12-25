@@ -218,6 +218,10 @@ export interface SessionMeta {
   parentId?: string
   /** its lead put it away (close_session): out of the lead's lists and wake-ups, everything else as it was */
   leadClosed?: boolean
+  /** other chats the user let control this started session (one click each, for good): send_to_session and take_over_session */
+  allowed?: string[]
+  /** what this chat's model has to hear before it goes on: sessions of its own that another chat took over */
+  leadNews?: string[]
   /** a git worktree of the project made for this session: `root` is the repository, `base` the commit it was cut from */
   worktree?: { path: string; branch: string; base: string; root: string }
   /** pinned: listed in a section at the top of the sidebar */
@@ -302,11 +306,15 @@ export type ChatItem =
       /** data: URLs of images the tool returned, e.g. a Read of a screenshot */
       images?: string[]
       diffs?: FileDiff[]
+      /** the call started an agent (shared/agent-cards.ts): what is known about it, written while it works */
+      agent?: import('./agent-cards').AgentNote
     }
   | { kind: 'notice'; id: string; text: string; level: 'info' | 'warn' | 'error'; /** drawn as a card: the way to open Jolty on a phone. The code is made by the card itself and is never in here */ card?: 'phone' | 'change'; /** card 'change': the entry in the list of what models changed (shared/model-access.ts) */ change?: string }
 
 export interface PermissionRequest {
   id: string
+  /** a subagent asks, not the chat's own model: the engine's id of it (AgentNote.key) */
+  agent?: string
   toolName: string
   title: string
   detail?: string
@@ -923,6 +931,8 @@ export interface JoltyApi {
     agents(sessionId: string): Promise<import('./agents').AgentsSnapshot>
     /** a window of one agent's conversation, only what changed since the caller last looked */
     agentView(req: import('./agents').AgentViewRequest): Promise<import('./agents').AgentViewChunk>
+    /** what an agent of a Codex or OpenCode chat did, by its id (AgentNote.key); empty when its engine does not keep it */
+    agentItems(sessionId: string, key: string): Promise<ChatItem[]>
     /** the side chat becomes a normal saved conversation */
     promoteSide(sideId: string): Promise<SessionMeta>
     onEvent(cb: (e: ChatEvent) => void): () => void

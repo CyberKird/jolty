@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { ChatItem } from '../src/shared/types'
 import { Aim } from '../src/renderer/src/steady'
-import { attentionCount, liveRows, nextAttention, stillListed, stillLive } from '../src/shared/live'
+import { attentionCount, liveGroups, liveRows, liveShown, nextAttention, stillListed, stillLive } from '../src/shared/live'
 import { lastSnippet, rowSubtitle, runningTool, snippetOf } from '../src/shared/row-subtitle'
 import { SHORTCUTS } from '../src/shared/shortcuts'
 
@@ -46,6 +46,18 @@ test('a lead that waits for its running sessions stays in Live, above the sessio
   // an answer the lead needs from the user still comes first
   const ask = liveRows({ sessions: [sess('lead', 1), sess('kid', 2, 'lead'), sess('solo', 3)], status: { kid: 'running', solo: 'running' }, permissions: { lead: [{ id: 'p', title: 'x' } as never] }, unseen: {} })
   assert.equal(ask[0].state, 'waiting')
+})
+
+test('started sessions stand folded under their chat, also a quiet one; one that waits lifts the whole group', () => {
+  const sessions = [sess('solo', 1), sess('lead', 2), sess('k1', 3, 'lead'), sess('k2', 4, 'lead'), sess('gone', 5, 'removed')]
+  const rows = liveRows({ sessions, status: { solo: 'running', k1: 'running', k2: 'running', gone: 'running' }, permissions: { k2: [{ id: 'p', title: 'x' } as never] }, unseen: {} })
+  const groups = liveGroups(rows, sessions)
+  assert.deepEqual(groups.map((g) => [g.session.id, g.state, g.kids.map((k) => k.session.id)]), [['lead', 'leading', ['k2', 'k1']], ['solo', 'running', []], ['gone', 'running', []]])
+  assert.deepEqual(liveShown(groups, () => false).map((x) => x.id), ['lead', 'solo', 'gone'])
+  assert.deepEqual(liveShown(groups, (id) => id === 'lead').map((x) => x.id), ['lead', 'k2', 'k1', 'solo', 'gone'])
+  // the chat itself is quiet: it stands there for its session that ended
+  const news = liveGroups(liveRows({ sessions, status: {}, permissions: {}, unseen: { k1: true } }), sessions)
+  assert.deepEqual(news.map((g) => [g.session.id, g.state, g.kids.length]), [['lead', 'parent', 1]])
 })
 
 test('attention count is waiting plus finished-unseen', () => {

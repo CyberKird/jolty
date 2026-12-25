@@ -25,6 +25,8 @@ export interface AgentInfo {
   nowKind?: 'tool' | 'text' | 'thinking'
   /** order of start inside its run */
   order: number
+  /** the tool call of the chat (or of another agent) that started it */
+  toolUseId?: string
 }
 
 export interface AgentRun {

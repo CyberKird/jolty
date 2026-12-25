@@ -49,6 +49,42 @@ export function liveRows<S extends LiveInput['sessions'][number]>(s: Omit<LiveIn
   return roots.flatMap((r) => [r, ...rows.filter((k) => k.session.parentId === r.session.id).sort(byStart).map((k) => ({ ...k, depth: 1 }))])
 }
 
+/** A Live row with the sessions it started folded under it. `parent`: the chat itself does nothing now, it stands there for its sessions. */
+export interface LiveGroup<S> {
+  session: S
+  state: LiveState | 'parent'
+  lead: boolean
+  kids: { session: S; state: LiveState }[]
+}
+
+/**
+ * The Live rows as the list draws them: every started session under the chat that started it, also when that chat is quiet. A group
+ * stands as high as the most urgent thing in it, so a session that waits for the user is not down the list because its lead only works.
+ */
+export function liveGroups<S extends LiveInput['sessions'][number]>(rows: { session: S; state: LiveState; lead: boolean }[], sessions: S[]): LiveGroup<S>[] {
+  const known = new Map(sessions.map((s) => [s.id, s]))
+  const groups = new Map<string, LiveGroup<S>>()
+  for (const r of rows) {
+    const lead = r.session.parentId ? known.get(r.session.parentId) : undefined
+    if (!lead) {
+      const had = groups.get(r.session.id)
+      groups.set(r.session.id, { session: r.session, state: r.state, lead: r.lead, kids: had?.kids ?? [] })
+    } else {
+      const g = groups.get(lead.id) ?? { session: lead, state: 'parent' as const, lead: false, kids: [] }
+      g.kids.push({ session: r.session, state: r.state })
+      groups.set(lead.id, g)
+    }
+  }
+  const rank = { waiting: 0, leading: 1, running: 2, done: 3, parent: 4 }
+  const of = (g: LiveGroup<S>): number => Math.min(rank[g.state], ...(g.kids.some((k) => k.state === 'waiting') ? [0] : g.state === 'parent' ? g.kids.map((k) => rank[k.state]) : []))
+  return [...groups.values()].sort((a, b) => of(a) - of(b) || a.session.createdAt - b.session.createdAt)
+}
+
+/** The rows in sight, top to bottom: the sessions of a group only where it is open. */
+export function liveShown<S extends { id: string }>(groups: LiveGroup<S>[], open: (lead: string) => boolean): S[] {
+  return groups.flatMap((g) => [g.session, ...(g.kids.length && open(g.session.id) ? g.kids.map((k) => k.session) : [])])
+}
+
 /** How many Live rows need the user: waiting for an answer or finished and not looked at yet (a lead waiting for its sessions does not). */
 export function attentionCount(rows: { state: LiveState }[]): number {
   return rows.filter((r) => r.state === 'waiting' || r.state === 'done').length

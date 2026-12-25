@@ -8,8 +8,10 @@ export const QUIET_MS = 3000
 
 /** Whether the transcript has been still for QUIET_MS. Called on every render (the Live panel) or clock tick (the working line). */
 export function useQuiet(items: readonly ChatItem[]): boolean {
-  const seen = useRef({ items, at: Date.now() })
-  if (seen.current.items !== items) seen.current = { items, at: Date.now() }
+  // only what comes at the end counts: an agent that works in the background changes its own call further up every second
+  const last = items[items.length - 1]
+  const seen = useRef({ last, n: items.length, at: Date.now() })
+  if (seen.current.last !== last || seen.current.n !== items.length) seen.current = { last, n: items.length, at: Date.now() }
   return Date.now() - seen.current.at > QUIET_MS
 }
 

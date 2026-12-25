@@ -72,7 +72,7 @@ import { referencePath, writeReference } from './reference'
 import { removeProfileFiles } from './profile-files'
 import { turnFooterIndex } from '@shared/work-status'
 import { LeadWake, wakeDisplay, wakePrompt, type KidReport, type TurnEnd } from '@shared/lead-wake'
-import { bindJoltyTools, toolOff } from './jolty-tools'
+import { NOT_YOURS_TO_LEAD, bindJoltyTools, toolOff } from './jolty-tools'
 import { checkCwd, NEWS_ANSWER, PendingAsks, tail } from './session-tools'
 import { pcStatus } from './pc-status'
 import type { ChangeAsk } from '@shared/model-access'
@@ -109,6 +109,7 @@ import { childModeFor, withDetectedAgents } from './first-run'
 import { saveTranscriptAsync, transcriptSize } from './transcript-save'
 import { TranscriptCache } from './transcript-cache'
 import { lastIndexWhere } from '@shared/last-index'
+import { agentCall, stampAgent, stopAgent } from '@shared/agent-cards'
 import { lastSnippet as lastSnippetOf } from '@shared/row-subtitle'
 import { Outcomes } from './outcomes'
 import { withParallelInstruction } from '@shared/parallel'
@@ -354,6 +355,8 @@ export class Jolty {
         const yours = [...this.busy].filter((id) => this.findMeta(id)?.parentId === sid).length
         return `${text}\nJolty conversations working: ${this.busy.size}${yours ? ` (${yours} started by you)` : ''}`
       },
+      takeOver: (lead, id) => this.takeOver(lead, id),
+      news: (lead) => this.leadNews(lead),
       seen: (lead, ids) => this.readByLead(lead, ids),
       sendTo: (lead, id, text, computer) => this.sendToChild(lead, id, text, computer),
       askable: () => this.askable(),
@@ -650,7 +653,8 @@ export class Jolty {
   private transcript(sessionId: string): ChatItem[] {
     let t = this.transcripts.get(sessionId)
     if (!t) {
-      t = store.loadTranscript(sessionId)
+      // an agent of an earlier run of Jolty ended with it, whatever its card said last
+      t = store.loadTranscript(sessionId).map((it) => stopAgent(it))
       this.transcripts.set(sessionId, t)
     }
     return t
@@ -742,6 +746,16 @@ export class Jolty {
     this.send({ type: 'item', sessionId, item: next })
   }
 
+  /** What an agent a chat started did, from the engine that ran it (Codex, OpenCode; Claude Code's are read from its files, agents.ts). */
+  async agentItems(sessionId: string, key: string): Promise<ChatItem[]> {
+    const meta = this.meta(sessionId)
+    // only the agents of this chat: the id comes from the window
+    if (!this.transcript(sessionId).some((x) => x.kind === 'tool' && (x.agent?.key ?? agentCall(x)?.key) === key)) return []
+    const live = this.live.get(sessionId)?.agentItems?.(key)
+    const items = live ?? (meta.engine === 'codex' || meta.engine === 'opencode' ? await this.driver(meta.engine).history(this.profile(meta.profileId), key, engineDir(meta)) : [])
+    return items.slice(-300)
+  }
+
   private noteOutcome(sessionId: string, how: { stopped?: boolean; error?: string }): void {
     const meta = this.findMeta(sessionId)
     if (meta) this.outcomes.ended(meta, this.transcript(sessionId), { ...how, limit: Boolean(meta.limit) })
@@ -821,6 +835,7 @@ export class Jolty {
       const t = this.transcript(e.sessionId)
       const i = lastIndexWhere(t, (x) => x.id === e.item.id)
       const old = t[i]
+      e.item = stampAgent(old, e.item, Date.now())
       // the engine knows nothing of the other models' answers: they stay when it sends its own again
       if (old?.kind === 'assistant' && old.council && e.item.kind === 'assistant') e.item.council ??= old.council
       if (i >= 0) t[i] = { ...e.item }
@@ -842,6 +857,9 @@ export class Jolty {
       this.noteSnippet(e.sessionId)
       if (worked) this.noteOutcome(e.sessionId, { stopped: this.stopping.has(e.sessionId), ...(e.status === 'error' ? { error: e.error ?? '' } : {}) })
     }
+    // the engine is gone with an error: what it ran in the foreground is over too
+    if (e.type === 'status' && e.status === 'error')
+      for (const it of this.transcript(e.sessionId)) if (it.kind === 'tool' && it.status === 'running' && it.agent?.state === 'running') this.onEngineEvent({ type: 'item', sessionId: e.sessionId, item: stopAgent({ ...it, status: 'error' as const }, Date.now()) })
     this.send(e)
   }
 
@@ -1217,6 +1235,7 @@ export class Jolty {
     // the user writes again after a Stop: their started sessions may wake this chat again
     if (!auto) {
       this.leadWake.resume(sessionId)
+      this.refusedReach.delete(sessionId)
       this.wroteSinceKill?.add(sessionId)
     }
     nativeComputer.newTurn(sessionId)
@@ -1281,6 +1300,9 @@ export class Jolty {
     if (this.stopCount.get(sessionId) !== stops) return void this.briefed.delete(sessionId)
     if (chosen?.note) chosen.sent(userId)
     prompt = carryInstructions(s.meta, prompt)
+    // a slash command must stay the first thing in its message: the news waits for the next one
+    const news = /^\/\w/.test(prompt) ? '' : this.leadNews(sessionId)
+    if (news) prompt = `${news}\n\n${prompt}`
     const sent = s.send(prompt || 'Look at the attached image.', images, userId)
     handedOver()
     await sent
@@ -1911,10 +1933,86 @@ export class Jolty {
     )
   }
 
+  /** chats the user said no to about a session, until they write there again: the same question does not come back by itself */
+  private refusedReach = new Map<string, Set<string>>()
+
+  /**
+   * The started session `id`, for a chat that wants to do something with it. Its own lead just gets it. Another chat may reach it only when
+   * the user asked for that: they confirm it with a click, once for each chat and session, whatever the permission mode of the chat.
+   */
+  private async reach(leadId: string, id: string, why: 'write' | 'take'): Promise<SessionMeta> {
+    const find = (): SessionMeta | undefined => store.loadSessions().find((s) => s.id === id && s.parentId)
+    const kid = find()
+    if (kid?.parentId === leadId) return kid
+    const me = this.meta(leadId)
+    if (!kid || me.parentId) throw new Error(`No session of yours with id ${id}.`)
+    if (me.scheduled || me.sideOf || me.temporary) throw new Error(NOT_YOURS_TO_LEAD)
+    if (kid.allowed?.includes(leadId)) return kid
+    const no = 'The user did not allow it: leave that session alone and do not ask again.'
+    if (this.refusedReach.get(leadId)?.has(id)) throw new Error(no)
+    const from = this.findMeta(kid.parentId!)?.title ?? '?'
+    const said = await this.askComputer(leadId, {
+      title: why === 'take' ? tr("Muți sesiunea „{title}” sub această conversație?", { title: kid.title }) : tr("Lași această conversație să scrie sesiunii „{title}”?", { title: kid.title }),
+      detail: `${tr("Sesiunea a fost pornită de conversația „{lead}”.", { lead: from })}\n${why === 'take' ? tr("De acum răspunde aici: grupul din Live, trezirile și notificările vin cu ea, iar conversația veche află că nu mai e a ei.") : tr("Rămâne la conversația ei. Nu mai întreb a doua oară pentru aceste două conversații.")}`
+    }, undefined, 'mcp__jolty__sessions')
+    if (said === 'deny') {
+      this.refusedReach.set(leadId, (this.refusedReach.get(leadId) ?? new Set()).add(id))
+      throw new Error(no)
+    }
+    // the card may have waited: the session is looked at again
+    const now = find()
+    if (!now) throw new Error('That session is gone.')
+    const meta = this.live.get(id)?.meta ?? now
+    meta.allowed = [...new Set([...(meta.allowed ?? []), leadId])]
+    this.saveMeta(meta)
+    return find() ?? now
+  }
+
+  /** A session of another chat moves under this one: one lead at a time, so the group in Live, the wake-ups and the notifications go with it. */
+  private async takeOver(leadId: string, id: string): Promise<string> {
+    let kid = await this.reach(leadId, id, 'take')
+    if (kid.parentId === leadId) return `"${kid.title}" is yours already.`
+    if (store.loadSessions().filter((s) => s.parentId === leadId && !s.leadClosed).length >= MAX_CHILDREN) throw new Error(`This chat already has ${MAX_CHILDREN} open sessions: put the finished ones away with close_session first.`)
+    const old = kid.parentId!
+    const meta = this.live.get(id)?.meta ?? this.meta(id)
+    meta.parentId = leadId
+    meta.leadClosed = undefined
+    this.saveMeta(meta)
+    // what its old lead had not heard yet is no news for it any more; the new one reads it now
+    this.leadWake.forget(id)
+    // the PC was lent by the old lead: the new one may not have it to give
+    if (meta.computerFromLead && !this.pcToGive(leadId)) await this.setComputer(id, false, true)
+    this.send({ type: 'meta', sessionId: id, meta: { ...(this.live.get(id)?.meta ?? this.meta(id)) } })
+    const me = this.meta(leadId)
+    const lost = this.live.get(old)?.meta ?? this.findMeta(old)
+    if (lost) {
+      lost.leadNews = [...(lost.leadNews ?? []), `The user moved your session "${kid.title}" (id: ${id}) to the chat "${me.title}". It is not yours any more: do not wait for it, write to it or count on its result.`]
+      this.saveMeta(lost)
+      this.onEngineEvent({ type: 'item', sessionId: old, item: { kind: 'notice', id: randomUUID(), level: 'info', text: tr("Sesiunea „{title}” a trecut la conversația „{lead}”.", { title: kid.title, lead: me.title }) } })
+    }
+    kid = this.meta(id)
+    return `"${kid.title}" (id: ${id}) is yours now${this.working(id) ? ' and it is working: Jolty wakes you when it ends a turn' : ''}${kid.worktree ? `. Branch ${kid.worktree.branch}, folder ${kid.worktree.path}` : ''}. Its last answer:\n${this.lastAnswer(id) || '(none yet)'}`
+  }
+
+  /** Said once: with the next message to the chat, or with the next answer about its sessions. */
+  private leadNews(id: string): string {
+    const meta = this.live.get(id)?.meta ?? this.findMeta(id)
+    if (!meta?.leadNews?.length) return ''
+    const text = `[Jolty: ${meta.leadNews.join(' ')}]`
+    meta.leadNews = undefined
+    this.saveMeta(meta)
+    return text
+  }
+
   private async sendToChild(leadId: string, id: string, text: string, computer?: boolean): Promise<string> {
-    const kid = store.loadSessions().find((s) => s.id === id)
-    if (!kid || kid.parentId !== leadId) throw new Error(`No session of yours with id ${id}.`)
     if (!text.trim()) throw new Error('message is empty')
+    const kid = await this.reach(leadId, id, 'write')
+    if (kid.parentId !== leadId) {
+      if (computer !== undefined) throw new Error('Only the chat that leads a session gives it the PC or takes it back: call take_over_session first, if the user wants that.')
+      const me = this.meta(leadId)
+      await this.sendMessage(id, `[Sent on the user's request by another chat, "${me.title}". Your lead stays the one you had.]\n\n${text.trim()}`, [], text.trim())
+      return `The session stays with the chat "${this.findMeta(kid.parentId!)?.title ?? '?'}", which is told when it ends; list_sessions with others: true shows you its answer.`
+    }
     const note = computer === undefined ? '' : await this.givePc(leadId, id, computer)
     if (kid.leadClosed) this.putAway(id, false)
     await this.sendMessage(id, text.trim())
@@ -1931,7 +2029,7 @@ export class Jolty {
   /** The lead is done with a session it started. Its engine is let go (the next message starts it again); its chat, worktree and branch stay. */
   private async closeChild(leadId: string, id: string, stop: boolean): Promise<string> {
     const kid = store.loadSessions().find((s) => s.id === id)
-    if (!kid || kid.parentId !== leadId) throw new Error(`No session of yours with id ${id}.`)
+    if (!kid || kid.parentId !== leadId) throw new Error(`No session of yours with id ${id}.${kid?.parentId && !this.meta(leadId).parentId ? ' It belongs to another chat, and only its own lead puts it away: take_over_session first, if the user asked for that.' : ''}`)
     if (kid.leadClosed) return `"${kid.title}" is closed already.`
     const open = this.asks.has(id) ? `waits for the user, for ${this.asks.of(id)}` : this.working(id) ? 'is still working' : this.limits.goesOn(id) ? 'stopped at a usage limit and goes on by itself when it resets' : ''
     if (open && !stop) throw new Error(`"${kid.title}" ${open}, so it was not closed. Wait for it, or call close_session with stop: true to stop it now.`)
@@ -1984,7 +2082,7 @@ export class Jolty {
     if (this.announced.delete(sessionId) && !working) this.send({ type: 'status', sessionId, status: 'idle' })
     if (working) {
       for (const it of this.transcript(sessionId)) {
-        if (it.kind === 'tool' && it.status === 'running') this.onEngineEvent({ type: 'item', sessionId, item: { ...it, status: 'error' } })
+        if (it.kind === 'tool' && it.status === 'running') this.onEngineEvent({ type: 'item', sessionId, item: stopAgent({ ...it, status: 'error' as const }, Date.now()) })
       }
       this.stopping.add(sessionId)
       try {
@@ -2244,14 +2342,14 @@ export class Jolty {
   }
 
   /** A question of the computer server to the user, shown like any permission request of the chat. */
-  private askComputer(sessionId: string, q: { title: string; detail?: string; app?: string }, also?: (answer: (d: PermissionDecision) => void) => void): Promise<PermissionDecision> {
+  private askComputer(sessionId: string, q: { title: string; detail?: string; app?: string }, also?: (answer: (d: PermissionDecision) => void) => void, toolName = 'mcp__jolty-computer'): Promise<PermissionDecision> {
     const id = randomUUID()
     this.send({
       type: 'permission',
       sessionId,
       request: {
         id,
-        toolName: 'mcp__jolty-computer',
+        toolName,
         title: q.title,
         detail: q.detail,
         canAllowForSession: Boolean(q.app),

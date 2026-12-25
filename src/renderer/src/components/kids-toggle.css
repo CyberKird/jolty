@@ -1,0 +1,55 @@
+/* the folded sessions of a chat in the Live list (KidsToggle.tsx) */
+.kids-toggle {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  width: 100%;
+  min-height: 26px;
+  padding: 3px 10px 3px 24px;
+  border: 0;
+  border-radius: var(--r-ctl, 0);
+  background: transparent;
+  box-shadow: none;
+  color: var(--grey-2);
+  font: inherit;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: start;
+  cursor: pointer;
+}
+.kids-toggle:hover {
+  background: var(--hover, var(--volt-dim));
+  color: var(--white);
+}
+.kids-toggle:focus-visible {
+  outline: 2px solid var(--volt);
+  outline-offset: -2px;
+}
+.kids-toggle.has-active {
+  color: var(--white);
+}
+.kids-chev {
+  flex: none;
+  margin-inline-end: -3px;
+  transition: transform 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+}
+[dir='rtl'] .kids-chev {
+  transform: scaleX(-1);
+}
+.kids-toggle.is-open .kids-chev {
+  transform: rotate(90deg);
+}
+.kids-run {
+  color: var(--volt);
+}
+.kids-wait {
+  color: var(--warning);
+  font-weight: 600;
+}
+html.remote .kids-toggle {
+  min-height: 44px;
+}
+:is(html.reduce-motion, html.low-power) .kids-chev {
+  transition: none;
+}

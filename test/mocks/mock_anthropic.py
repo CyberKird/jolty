@@ -134,10 +134,26 @@ class H(BaseHTTPRequestHandler):
         sse(self, "message_start", {"type": "message_start", "message": {"id": mid, "type": "message", "role": "assistant", "model": model, "content": [],
             "stop_reason": None, "stop_sequence": None, "usage": {"input_tokens": size, "output_tokens": 1, "cache_read_input_tokens": 0, "cache_creation_input_tokens": cached,
                       **({"cache_creation": {"ephemeral_1h_input_tokens": cached, "ephemeral_5m_input_tokens": 0}} if cached else {})}}})
-        if want_mcp:
+        # BUSY=["cmd", ...] in the first message (an agent's prompt): one Bash call after another, then an answer
+        busy = re.search(r"^BUSY=(\[.*\])$", flatten(msgs[0]["content"]), re.M) if msgs and "RUN_MCP=" not in all_text and req.get("tools") else None
+        busy = json.loads(busy.group(1)) if busy else []
+        nth = all_text.count("TOOL_RESULT:")
+        if nth < len(busy):
+            time.sleep(0.6)
+            sse(self, "content_block_start", {"type": "content_block_start", "index": 0, "content_block": {"type": "tool_use", "id": "toolu_b%d%s" % (nth, mid), "name": "Bash", "input": {}}})
+            sse(self, "content_block_delta", {"type": "content_block_delta", "index": 0, "delta": {"type": "input_json_delta", "partial_json": json.dumps({"command": busy[nth], "description": "step %d" % (nth + 1)})}})
+            sse(self, "content_block_stop", {"type": "content_block_stop", "index": 0})
+            sse(self, "message_delta", {"type": "message_delta", "delta": {"stop_reason": "tool_use", "stop_sequence": None}, "usage": {"output_tokens": 30}})
+        elif want_mcp:
             args = re.search(r"MCP_ARGS=(\{.*\})", tail)
             sse(self, "content_block_start", {"type": "content_block_start", "index": 0, "content_block": {"type": "tool_use", "id": "toolu_m" + mid, "name": want_mcp.group(1), "input": {}}})
-            sse(self, "content_block_delta", {"type": "content_block_delta", "index": 0, "delta": {"type": "input_json_delta", "partial_json": args.group(1) if args else "{}"}})
+            whole = args.group(1) if args else "{}"
+            # SLOW_ARGS=n: the call is written over n seconds, like a long prompt for an agent
+            slow = re.search(r"SLOW_ARGS=(\d+)", tail)
+            for k in range(0, len(whole), max(1, len(whole) // 20) if slow else len(whole)):
+                sse(self, "content_block_delta", {"type": "content_block_delta", "index": 0, "delta": {"type": "input_json_delta", "partial_json": whole[k:k + (max(1, len(whole) // 20) if slow else len(whole))]}})
+                if slow:
+                    time.sleep(int(slow.group(1)) / 20)
             sse(self, "content_block_stop", {"type": "content_block_stop", "index": 0})
             sse(self, "message_delta", {"type": "message_delta", "delta": {"stop_reason": "tool_use", "stop_sequence": None}, "usage": {"output_tokens": 30}})
         elif want_stream:

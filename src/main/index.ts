@@ -472,6 +472,7 @@ function registerIpc(): void {
   // the agents a chat started (read-only, from Claude Code's own files; see main/agents.ts for the checks)
   handle('sessions:agents', (id: string) => agentsReader().list(String(id)))
   handle('sessions:agentView', (req) => agentsReader().view(agentViewRequest(req)))
+  handle('sessions:agentItems', (id: string, key: string) => jolty.agentItems(String(id), String(key)))
   handle('sessions:importAll', () => jolty.importAll())
   handle('sessions:send', (id: string, text: string, attachments, parallel, itemId) => (userWrote(id), jolty.sendMessage(id, text, (attachments as never) || [], undefined, parallel === true, false, itemId)))
   handle('sessions:interrupt', (id: string, takeBack?: boolean) => jolty.interrupt(id, takeBack === true))
