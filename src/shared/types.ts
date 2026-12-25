@@ -330,11 +330,20 @@ export interface PermissionRequest {
   questions?: AskQuestion[]
 }
 
+export interface AskOption {
+  label: string
+  description?: string
+  /** what choosing it looks like, to read: Markdown, a sketch, a piece of code */
+  preview?: string
+  /** a picture of it: an absolute path on this PC or an https address */
+  image?: string
+}
+
 export interface AskQuestion {
   question: string
   /** short tag shown above the question */
   header?: string
-  options: { label: string; description?: string }[]
+  options: AskOption[]
   multiSelect?: boolean
 }
 

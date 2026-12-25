@@ -18,6 +18,17 @@ test('questions are cleaned: too few options, empty text and duplicates are drop
   assert.equal(parseQuestions({ questions: Array.from({ length: 9 }, (_, i) => ({ question: `q${i}`, options: ['a', 'b'] })) })?.length, 4)
 })
 
+test('a picture of an option is found in its own field, the preview or the description, and only what a reply may show', () => {
+  const of = (o: object) => parseQuestions({ questions: [{ question: 'Which?', options: [o, { label: 'B' }] }] })![0].options[0]
+  assert.deepEqual(of({ label: 'A', image: 'C:\\Users\\me\\a b.png' }), { label: 'A', description: undefined, image: 'C:\\Users\\me\\a b.png' })
+  assert.deepEqual(of({ label: 'A', preview: '![one](<C:/pics/a (1).png>)' }), { label: 'A', description: undefined, image: 'C:/pics/a (1).png' })
+  assert.deepEqual(of({ label: 'A', preview: 'before\n![one](https://example.com/a.png "t")\nafter' }), { label: 'A', description: undefined, preview: 'before\n\nafter', image: 'https://example.com/a.png' })
+  assert.deepEqual(of({ label: 'A', description: 'warm ![x](C:/pics/a.png)' }), { label: 'A', description: 'warm', image: 'C:/pics/a.png' })
+  for (const image of ['http://example.com/a.png', 'file.png', 'javascript:alert(1)', 'C:/notes.txt', 7]) assert.equal(of({ label: 'A', image }).image, undefined, String(image))
+  assert.match(askRule('ask_user'), /image field/)
+  assert.match(askRule('AskUserQuestion'), /Markdown image/)
+})
+
 test('answers keep only the questions that were asked, and the tool result reads well', () => {
   const qs = parseQuestions({ questions: [color] }) as AskQuestion[]
   assert.deepEqual(cleanAnswers(qs, { 'Which color?': ' Blue ', 'Injected?': 'x' }), { 'Which color?': 'Blue' })

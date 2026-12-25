@@ -200,8 +200,9 @@ function useBackCloses(open: boolean, close: () => void): void {
   }, [open])
 }
 
-/** `src` empty: still being read (the Library fetches the full picture when it opens). `extra`: more buttons for the bar. */
-export function ImageViewer({ open, src, name, onClose, extra }: { open: boolean; src: string; name: string; onClose: () => void; extra?: ReactNode }) {
+/** `src` empty: still being read (the Library fetches the full picture when it opens). `extra`: more buttons for the bar. `body`: something
+ *  else to look at in place of a picture. `foot`: controls under it. */
+export function ImageViewer({ open, src, name, onClose, extra, body, foot }: { open: boolean; src: string; name: string; onClose: () => void; extra?: ReactNode; body?: ReactNode; foot?: ReactNode }) {
   const { shown, state } = usePresence(open)
   const [hint, setHint] = useState('')
   const phone = onPhone()
@@ -251,9 +252,10 @@ export function ImageViewer({ open, src, name, onClose, extra }: { open: boolean
     void saveOnPhone(file.current).then((r) => setHint(r === 'hold' ? tr("Ține apăsat pe imagine, apoi alege salvarea în Poze.") : r === 'downloaded' ? tr("Imaginea s-a descărcat pe telefon.") : ''))
   }
   return createPortal(
-    <div className="lightbox" data-state={state} data-bar={phone || extra ? '' : undefined} role="dialog" aria-label={tr("Previzualizare imagine")} onClick={(e) => (e.stopPropagation(), onClose())} onContextMenu={noMenu}>
-      {src ? <ZoomImage key={src} src={full || src} name={name} /> : <div className="lightbox-wait">{tr("Se încarcă…")}</div>}
-      {(phone || extra) && (
+    <div className="lightbox" data-state={state} data-bar={phone || extra || foot ? '' : undefined} data-foot={foot ? '' : undefined} role="dialog" aria-label={tr("Previzualizare imagine")} onClick={(e) => (e.stopPropagation(), onClose())} onContextMenu={noMenu}>
+      {body ?? (src ? <ZoomImage key={src} src={full || src} name={name} /> : <div className="lightbox-wait">{tr("Se încarcă…")}</div>)}
+      {foot && <div className="lightbox-foot" onClick={(e) => e.stopPropagation()}>{foot}</div>}
+      {(phone || extra || foot) && (
         <div className="lightbox-bar" onClick={(e) => e.stopPropagation()}>
           <span className="ellipsis">{name}</span>
           {extra}
