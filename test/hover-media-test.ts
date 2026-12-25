@@ -21,6 +21,12 @@ test('a mixed selector list is split: focus and plain selectors stay for touch',
   assert.equal(run('.row:hover .del, .del:focus-visible { opacity: 1 }'), flat('.del:focus-visible { opacity: 1 } @media (hover: hover) { .row:hover .del { opacity: 1 } }'))
 })
 
+test('a list inside :is() is split the same way, and what stays weighs as much as before', () => {
+  assert.equal(run('html :is(.chip.on, .x button:hover) { c: 1 }'), flat('html :is(.chip.on, .x button._) { c: 1 } @media (hover: hover) { html :is(.x button:hover) { c: 1 } }'))
+  assert.equal(run('.head:is(:hover, [aria-expanded]) .t { c: 1 }'), flat('.head:is([aria-expanded], ._) .t { c: 1 } @media (hover: hover) { .head:is(:hover) .t { c: 1 } }'))
+  assert.equal(run('.x :is(.a, .b):hover { c: 1 }'), flat('@media (hover: hover) { .x :is(.a, .b):hover { c: 1 } }'))
+})
+
 test('rules inside other at-rules are wrapped where they are', () => {
   assert.equal(run('@media (max-width: 760px) { html.remote .x:hover .t { p: 1 } }'), flat('@media (max-width: 760px) { @media (hover: hover) { html.remote .x:hover .t { p: 1 } } }'))
   assert.equal(run('@supports (display: grid) { .x:hover { p: 1 } }'), flat('@supports (display: grid) { @media (hover: hover) { .x:hover { p: 1 } } }'))
