@@ -1,27 +1,34 @@
-import type { CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import './liquid.css'
-import { orb, useOrbTheme } from './activity-orbs'
+import { GlassOrb, PAD, type Look } from './glass-orb'
 
 /**
- * A sphere with liquid in it (shaded like the activity board's orbs, activity-orbs.ts): the level is the percentage, the surface
- * ripples slowly. Used where a number says how full
- * something is (the context of a conversation). Everything that moves is a transform on a layer of its own, so it runs on the GPU
- * and costs the main thread nothing; weak PCs (low-power mode) and reduced motion get the same sphere holding still.
+ * A glass sphere with liquid in it: the level is the percentage. Used where a number says how full something is (the context of a
+ * conversation). glass-orb.ts draws it, and only while it moves. `calm`: nothing is working, the surface comes to rest.
  */
-/** `calm`: the surface holds still (nothing is working), so the sphere costs nothing at all. */
-export function Liquid({ pct, size = 20, high = false, calm = false }: { pct: number; size?: number; high?: boolean; calm?: boolean }) {
+export function Liquid({ pct, size = 26, high = false, calm = false, nudge = 0, look }: { pct: number; size?: number; high?: boolean; calm?: boolean; /** another number is a tap on the glass */ nudge?: number; look?: Look }) {
   const p = Math.max(0, Math.min(100, pct))
-  // the same sphere as the activity board's orbs: its body behind the liquid, its highlights over it
-  useOrbTheme()
-  const o = orb('liquid', Math.max(32, size * 2))
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const orb = useRef<GlassOrb>(undefined)
+  const [plain, setPlain] = useState(false)
+  useEffect(() => {
+    const o = new GlassOrb(canvas.current!, size, p)
+    orb.current = o
+    if (!o.ok) setPlain(true)
+    return () => o.close()
+    // the level goes in below: a new one moves this sphere, it does not make another
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [size])
+  useEffect(() => orb.current?.set(p, high, !calm), [p, high, calm, size])
+  useEffect(() => {
+    if (look) orb.current?.setLook(look)
+  }, [look, size])
+  useEffect(() => {
+    if (nudge) orb.current?.nudge()
+  }, [nudge])
   return (
-    <span className={`liquid ${high ? 'high' : ''} ${calm ? 'calm' : ''}`} data-empty={p < 1 ? '' : undefined} style={{ '--lvl': p, '--ls': `${size}px`, '--orb-back': `url(${o.back})`, '--orb-front': `url(${o.front})` } as CSSProperties} aria-hidden>
-      <span className="liquid-fill">
-        <i className="liquid-wave b" />
-        <i className="liquid-wave a" />
-        <i className="liquid-body" />
-      </span>
-      <span className="liquid-shine" />
+    <span className={`liquid ${high ? 'high' : ''} ${plain ? 'plain' : ''}`} style={{ '--lvl': p, '--ls': `${size}px`, '--lp': PAD } as CSSProperties} aria-hidden>
+      <canvas ref={canvas} />
     </span>
   )
 }

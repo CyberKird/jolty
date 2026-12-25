@@ -1,17 +1,22 @@
 // Dev gallery for the activity board: the real ActivityGraph and Liquid with fixed data, in the theme and width given in the URL
 // (?theme=volt|glass|frost&w=372&lp=1&rm=1). Used by test/activity-shots.mjs for screenshots and frame timing; not part of the app.
+import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import '../../src/renderer/src/styles.css'
 import '../../src/renderer/src/transitions.css'
 import '../../src/renderer/src/themes.css'
+import '../../src/renderer/src/theme-new.css'
+import '../../src/renderer/src/theme-volt.css'
 import '../../src/renderer/src/theme-glass.css'
 import '../../src/renderer/src/lowpower.css'
 import '../../src/renderer/src/components/activity-graph.css'
 import type { ChatItem } from '@shared/types'
 import { addLocales, setLang } from '@shared/i18n'
+import { themeOf } from '@shared/themes'
 
 const q = new URLSearchParams(location.search)
-document.documentElement.dataset.theme = q.get('theme') || 'volt'
+const def = themeOf(q.get('theme'))
+Object.assign(document.documentElement.dataset, { theme: def.id, ui: def.look === 'legacy' ? 'legacy' : 'new', look: def.look, kind: def.kind, scheme: def.scheme })
 if (q.get('lp')) document.documentElement.classList.add('low-power')
 if (q.get('rm')) document.documentElement.classList.add('reduce-motion')
 const w = Number(q.get('w') || 372)
@@ -26,6 +31,7 @@ if (lang && lang !== 'ro') {
 
 const { ActivityGraph } = await import('../../src/renderer/src/components/ActivityGraph')
 const { Liquid } = await import('../../src/renderer/src/components/Liquid')
+const { LOOKS } = await import('../../src/renderer/src/components/glass-orb')
 
 let n = 0
 const tool = (name: string, status: 'done' | 'error' | 'running' = 'done'): ChatItem => ({ kind: 'tool', id: `t${n++}`, name, title: name, status, input: {} }) as unknown as ChatItem
@@ -78,4 +84,27 @@ function Gallery() {
     </div>
   )
 }
-createRoot(document.getElementById('root')!).render(<Gallery />)
+/** state=orbs: the glass sphere at its real size and close up; look=thin|crystal|heavy; one=PCT&size=N is a single one */
+function Orbs() {
+  const look = LOOKS[(q.get('look') || 'crystal') as keyof typeof LOOKS]
+  const at = [4, 23, 55, 77, 92]
+  const row = (size: number) => at.map((p) => <Liquid key={`${size}-${p}`} pct={p} size={size} high={p >= 80} calm={!q.has('work')} look={look} />)
+  const [one, setOne] = useState(Number(q.get('one')))
+  useEffect(() => {
+    // for the film: the level jumps while the page is recorded
+    ;(window as unknown as { level: (p: number) => void }).level = setOne
+  }, [])
+  if (q.has('one'))
+    return (
+      <div style={{ height: '100vh', display: 'grid', placeItems: 'center', background: def.preview.page }}>
+        <Liquid pct={one} size={Number(q.get('size') || 160)} high={one >= 80} calm={!q.has('work')} look={look} />
+      </div>
+    )
+  return (
+    <div style={{ minHeight: '100vh', padding: 12, boxSizing: 'border-box', background: def.preview.page }}>
+      <div style={{ display: 'flex', gap: 14, alignItems: 'center', height: 40 }}>{row(26)}</div>
+      <div style={{ display: 'flex', gap: 26, alignItems: 'center', height: 130, paddingInline: 10 }}>{row(92)}</div>
+    </div>
+  )
+}
+createRoot(document.getElementById('root')!).render(mode === 'orbs' ? <Orbs /> : <Gallery />)

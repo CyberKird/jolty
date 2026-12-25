@@ -1,90 +1,30 @@
-/* The liquid sphere (Liquid.tsx). The level moves with one transform, the surface with two sliding masks: no repaint per frame. */
+/* The glass sphere (Liquid.tsx). The picture is wider than the sphere: its shadow falls past the edge and takes no room. */
 .liquid {
-  --lc: var(--volt);
-  --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 20' preserveAspectRatio='none'%3E%3Cpath d='M0 10Q25 1 50 10T100 10V20H0Z'/%3E%3C/svg%3E");
   position: relative;
   display: inline-block;
   flex: none;
   width: var(--ls);
   height: var(--ls);
-  border-radius: 50%;
-  overflow: hidden;
-  isolation: isolate;
-  contain: layout paint size;
-  /* the sphere fills 80% of its bitmap, its centre at 46% of the height (activity-orbs.ts) */
-  background: var(--orb-back) 50% 30% / 125% 125% no-repeat;
+  pointer-events: none;
 }
-.liquid.high {
+.liquid canvas {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(var(--ls) * var(--lp));
+  height: calc(var(--ls) * var(--lp));
+  transform: translate(-50%, -50%);
+}
+/* no WebGL on this PC: a sphere of two gradients that still tells the level */
+.liquid.plain {
+  --lc: var(--volt);
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.55), transparent 34%), radial-gradient(circle at 50% 50%, transparent 58%, rgba(0, 0, 0, 0.35) 100%),
+    linear-gradient(0deg, var(--lc) calc(var(--lvl) * 1%), rgba(128, 128, 128, 0.22) 0);
+}
+.liquid.plain.high {
   --lc: var(--serious);
 }
-.liquid-fill {
-  position: absolute;
-  inset: 0;
-  transform: translateY(calc((100 - var(--lvl)) * 1%));
-  transition: transform 1.4s var(--e-out);
-  will-change: transform;
-}
-.liquid[data-empty] .liquid-fill {
-  opacity: 0;
-}
-.liquid-body {
-  position: absolute;
-  inset: 0 0 -2px;
-  /* lit from above, deeper at the bottom */
-  background: linear-gradient(180deg, color-mix(in srgb, var(--lc) 82%, #fff) 0%, var(--lc) 26%, color-mix(in srgb, var(--lc) 68%, #000) 100%);
-}
-.liquid-wave {
-  position: absolute;
-  left: 0;
-  width: 200%;
-  height: calc(var(--ls) * 0.17);
-  top: calc(var(--ls) * -0.16);
-  background: color-mix(in srgb, var(--lc) 82%, #fff);
-  -webkit-mask: var(--wave) repeat-x 0 100% / 50% 100%;
-  mask: var(--wave) repeat-x 0 100% / 50% 100%;
-  /* 20 steps a second (a quarter of a pixel each): a smooth slide would have the whole window put together at the screen's full rate */
-  animation: liquid-slide 5.5s steps(110) infinite;
-  will-change: transform;
-}
-.liquid-wave.b {
-  opacity: 0.4;
-  top: calc(var(--ls) * -0.22);
-  animation-duration: 8s;
-  animation-timing-function: steps(160);
-  animation-direction: reverse;
-}
-@keyframes liquid-slide {
-  to {
-    transform: translateX(-50%);
-  }
-}
-/* the sphere's highlights and rim over the liquid */
-.liquid-shine {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  pointer-events: none;
-  background: var(--orb-front) 50% 30% / 125% 125% no-repeat;
-}
-
-/* nothing working: the surface rests where it is (paused, not removed, so it does not jump) */
-.liquid.calm .liquid-wave {
-  animation-play-state: paused;
-  will-change: auto;
-}
-/* pearl on a pale page needs an edge to sit on */
-html[data-theme='frost'] .liquid {
-  box-shadow: 0 0 0 1px rgba(30, 36, 70, 0.1), 0 1px 2px rgba(30, 36, 70, 0.12);
-}
-
-/* a weak PC, or motion switched off: the same sphere, still */
-html.low-power .liquid-wave,
-html.reduce-motion .liquid-wave {
-  animation: none;
-  will-change: auto;
-}
-html.low-power .liquid-fill,
-html.reduce-motion .liquid-fill {
-  transition: none;
-  will-change: auto;
+.liquid.plain canvas {
+  display: none;
 }

@@ -1,0 +1,42 @@
+/* The card of the context sphere (ContextOrb.tsx), inside the tip (tooltip.css). */
+.orb-card {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.orb-card .liquid {
+  margin: 4px;
+}
+.orb-card-text {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  color: var(--grey);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+.orb-card-text b {
+  color: var(--white);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.orb-card-auto {
+  color: var(--white);
+}
+.orb-card-keys {
+  color: var(--grey-2);
+  font-size: 12px;
+}
+.context-meter {
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+/* rows of a menu that are on or off */
+.ctx-item[aria-checked='true'] svg {
+  color: var(--volt);
+}

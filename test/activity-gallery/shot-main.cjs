@@ -28,7 +28,8 @@ function gpu3d(pids, samples) {
 app.whenReady().then(async () => {
   const jobs = JSON.parse(process.env.JOBS || '[]')
   const perf = process.env.PERF ? JSON.parse(process.env.PERF) : null
-  const win = new BrowserWindow({ show: false, x: 40, y: 40, width: 600, height: 900, paintWhenInitiallyHidden: true, webPreferences: { backgroundThrottling: false } })
+  const film = process.env.FILM ? JSON.parse(process.env.FILM) : null
+  const win = new BrowserWindow({ show: false, x: -6000, y: 100, width: 600, height: 900, paintWhenInitiallyHidden: true, webPreferences: { backgroundThrottling: false } })
   win.webContents.on('render-process-gone', (_e, d) => {
     console.error('RENDERER GONE', d)
     app.exit(1)
@@ -40,7 +41,26 @@ app.whenReady().then(async () => {
     await sleep(j.wait || 1600)
     const img = await win.webContents.capturePage()
     fs.writeFileSync(j.out, img.toPNG())
+    if (j.js) console.log('JS', JSON.stringify(await win.webContents.executeJavaScript(j.js)))
     console.log('shot', j.out)
+  }
+  if (film) {
+    // the window's own pictures as they come, about 30 a second; steps: [second, level]
+    win.setContentSize(film.w, film.h)
+    win.showInactive()
+    await win.loadURL(film.url)
+    await sleep(1500)
+    const steps = [...film.steps]
+    const shots = []
+    const t0 = Date.now()
+    while (Date.now() - t0 < film.seconds * 1000) {
+      const at = Date.now() - t0
+      if (steps[0] && at >= steps[0][0] * 1000) await win.webContents.executeJavaScript(`window.level(${steps.shift()[1]})`)
+      shots.push([at, await win.webContents.capturePage()])
+      await sleep(Math.max(1, 33 - (Date.now() - t0 - at)))
+    }
+    shots.forEach(([at, img], i) => fs.writeFileSync(path.join(film.out, `${String(i).padStart(4, '0')}-${at}.png`), img.toPNG()))
+    console.log('film', shots.length)
   }
   if (perf) {
     win.setContentSize(perf.w, perf.h)

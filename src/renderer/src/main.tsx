@@ -51,6 +51,11 @@ const recover = (e: unknown): void => {
 const opts = { onUncaughtError: recover }
 // the same page is the quick entry box (main/quick.ts loads it with #quick)
 try {
+  // the hover explanations of a window, in a root of their own: they need nothing from the page
+  if (location.hash !== '#skydive') {
+    const { TooltipHost } = await import('./components/Tooltip')
+    createRoot(document.createElement('div')).render(<TooltipHost />)
+  }
   if (location.hash === '#quick') {
     const { QuickEntry } = await import('./components/QuickEntry')
     createRoot(document.getElementById('root')!, opts).render(<QuickEntry />)
