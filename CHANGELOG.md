@@ -1,11 +1,34 @@
 # Changelog
 
-## 0.44.1
+## 0.45.0
+
+### New
+
+- Volt is redrawn: black ink on calm surfaces, new typefaces, and the bright volt only where something needs you or runs right now. It comes in three versions: Volt, Volt Light on paper, and Volt OLED with true black. If you used Volt, you get the new one by itself.
+- The look from before stays, as the theme Legacy. You pick a theme from a list with small previews, in Settings, General.
+- Every conversation shows the logo of the AI it runs on, whoever serves the model: Claude, OpenAI, Gemini, DeepSeek, Kimi, GLM, Qwen, Meta, Hunyuan and over forty more. While the AI works the logo turns into the Jolty bolt. It turns amber when it waits for you.
+- Abliterated and uncensored models wear an eye patch on their logo, in the conversation list, the Live panel, the model menu and the Usage page.
+- The Usage page shows what your agents did: how long they worked, alone and several at once, their actions, the files and lines they changed, the projects and the models, for today, 7 days, 30 days or all of it, with a calendar of the last year.
+- Your history is counted again from the conversations on your PC, so older work shows up too. Nothing recorded before is lost, also when Claude Code deletes its old conversation files. The count is part of the backup, and a restore adds it to what the PC already has.
+- Recent: your latest conversations stand at the top of the list, whatever their project.
+
+### Improvements
+
+- The menu on the left is short: Scheduled, Skills and Settings, with the rest under More. An order you set yourself is kept.
+- Click a project's name to fold its conversations. A folded project still shows when one of them works or waits for you.
+- Live usage takes one line for each account. Click it for the details.
+- The head of the Live panel is two lines: what runs now, and how full the context is. Click the second line for the files, commands and tools used.
+- The plan of an answer is one folded line in the chat.
+- The bar and pointer of computer control follow the new themes.
 
 ### Fixed
 
 - With the taskbar set to hide itself, moving the mouse to the bottom of the screen did not bring it up after computer control had been used, only Alt+Tab or the Windows key did. Windows took Jolty's see-through window for a full screen program. It now knows it is not one.
 - When the model went from one display to another, the window Jolty had on the first one stayed open. It closes now.
+- Clicks no longer get lost right after you change the page or the conversation, or while the lists sort themselves again. The lists wait until your mouse is done.
+- A conversation that ran in the background opened with its whole history at once and was slow. It opens with the latest part, like the others.
+- Image preview: a zoomed picture can no longer slide out of the window, with the wheel, the keys, a drag or when the window changes size. Its buttons no longer sit under the window's own minimize, maximize and close.
+- Buttons that stop a recording, a shortcut or a side chat said "Shut down" in English, and the like in other languages. They say "Stop".
 
 ## 0.44.0
 
