@@ -9,6 +9,8 @@ import { Elapsed } from './Elapsed'
 import { awaitingText } from '@shared/lead-wake'
 import { EngineMark } from './EngineMark'
 import { whoHint } from '@shared/ai-logo'
+import { useSteady } from '../steady'
+import { stillLive } from '@shared/live'
 import './live-list.css'
 import { tr } from '@shared/i18n'
 import { useShallow } from 'zustand/shallow'
@@ -21,7 +23,8 @@ const MAC = /Mac/i.test(navigator.platform)
  */
 export function LiveList() {
   const { sessions, status, permissions, unseen, plans, clocks, activeId, page, openSession, dismissUnseen, profiles } = useStore(useShallow(({ sessions, status, permissions, unseen, plans, clocks, activeId, page, openSession, dismissUnseen, profiles }) => ({ sessions, status, permissions, unseen, plans, clocks, activeId, page, openSession, dismissUnseen, profiles })))
-  const rows = useMemo(() => liveRows({ sessions, status, permissions, unseen }), [sessions, status, permissions, unseen])
+  const now = useMemo(() => liveRows({ sessions, status, permissions, unseen }), [sessions, status, permissions, unseen])
+  const rows = useSteady(now, stillLive)
   const hide = (id: string): void => {
     dismissUnseen(id)
     void api.sessions.seen(id).catch(() => undefined)

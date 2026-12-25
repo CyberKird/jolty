@@ -40,16 +40,8 @@
   }
 }
 /* a page switch is a plain short fade: no blur, no scale */
-.low-power ::view-transition-old(main) {
-  animation: lp-out 0.1s linear both;
-}
-.low-power ::view-transition-new(main) {
-  animation: lp-in 0.12s linear both;
-}
-@keyframes lp-out {
-  to {
-    opacity: 0;
-  }
+.low-power :is(.chat-header, .messages) {
+  animation: lp-in 0.12s linear;
 }
 @keyframes lp-in {
   from {

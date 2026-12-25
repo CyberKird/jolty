@@ -28,6 +28,8 @@ import { useShallow } from 'zustand/shallow'
 import { DevBuild } from './DevBuild'
 import { dropDraft } from '../drafts'
 import { Trans } from './Trans'
+import { stillListed } from '@shared/live'
+import { useSteady } from '../steady'
 
 function money(n: number, currency = 'USD'): string {
   const v = n.toFixed(2)
@@ -390,6 +392,8 @@ const NAV: { id: Page; label: string; icon: typeof Plus }[] = [
   { id: 'settings', label: tr("Setări"), icon: Settings }
 ]
 
+const asShown = <T,>(shown: T): T => shown
+
 /** the entries that are always in sight; the others are behind "More" */
 const DAILY = new Set<string>(['inbox', 'schedules', 'skills', 'settings'])
 
@@ -513,7 +517,8 @@ export function Sidebar() {
     return () => clearTimeout(t)
   }, [])
   // temporary chats are listed too (marked); they live in memory only and are wiped when deleted or when Jolty closes
-  const saved = sessions
+  // a chat that ends or starts sorts the list again: not while the user is about to click in it (steady.ts)
+  const saved = useSteady(sessions, stillListed)
   const { groups, pinned, archived } = useMemo(() => {
     const parts = splitSessions(saved.filter((s) => !q || s.title.toLowerCase().includes(q.toLowerCase()) || s.cwd.toLowerCase().includes(q.toLowerCase())))
     const map = new Map<string, typeof parts.rest>()
@@ -553,8 +558,9 @@ export function Sidebar() {
   const phone = document.documentElement.classList.contains('remote')
   // four entries for every day; the rest stand behind "More", which stays as the user left it. "Waiting for you" is there while something is
   const box = useInbox()
+  const waits = useSteady(needsYou(box) > 0 || box.finished.length > 0, asShown)
   const [more, setMore] = useState(() => localStorage.getItem('jolty.navMore') === '1')
-  const offered = navIds.filter((id) => (id !== 'local' || localOn) && (id !== 'inbox' || page === 'inbox' || needsYou(box) > 0 || box.finished.length > 0))
+  const offered = navIds.filter((id) => (id !== 'local' || localOn) && (id !== 'inbox' || page === 'inbox' || waits))
   const extra = offered.filter((id) => !DAILY.has(id))
   // in the order they are seen, so Alt+Up and Down move an entry one place and not past a hidden one
   const navDrag = useProfileDrag([...offered.filter((id) => DAILY.has(id)), ...extra], moveNav)
@@ -569,7 +575,9 @@ export function Sidebar() {
   const orderedGroups = groupIds.map((cwd): [string, SessionMeta[]] => [cwd, byCwd.get(cwd)!])
   const lazy = !phone && saved.length - archived.length > LAZY_FROM
   // a list of names, so the sidebar draws again when a chat starts or stops, not at every word of one
-  const liveIds = useStore((st) => st.sessions.filter((s) => st.status[s.id] === 'running' || st.permissions[s.id]?.length).map((s) => s.id).join())
+  const liveNow = useStore((st) => st.sessions.filter((s) => st.status[s.id] === 'running' || st.permissions[s.id]?.length).map((s) => s.id).join())
+  // as the lists: nothing comes or goes under a pointer that is about to press
+  const liveIds = useSteady(liveNow, asShown)
   // a shortcut to what the user was last in, whatever its project; they stay in their groups too. Runs nobody typed in (started by a
   // lead or by a schedule) are left out, and so is the whole section while the list is short enough to be seen at once.
   const latest = useMemo(() => {

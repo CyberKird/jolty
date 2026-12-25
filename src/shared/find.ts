@@ -40,6 +40,14 @@ export function stepMatch(current: number, total: number, dir: 1 | -1): number {
   return total ? (current + dir + total) % total : 0
 }
 
+/**
+ * Where the window of messages ends: the length when the conversation first had some, and the new length when a whole history came in
+ * at once (a running chat is known first by the few pieces its events brought; counted from those, all of its past was in the page).
+ */
+export function windowEnd(end: number, last: number, count: number, chunk: number): number {
+  return !end || count - last > chunk ? count : end
+}
+
 /** How many chunks of older messages the window needs so that `index` is in it (see useWindowedItems). */
 export function chunksToReach(index: number, base: number, chunk: number): number {
   return Math.max(1, Math.ceil((base - index) / chunk))

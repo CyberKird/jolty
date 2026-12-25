@@ -308,7 +308,20 @@ function createWindow(): void {
   win.webContents.on('render-process-gone', (_e, d) => revive(`gone: ${d.reason}`))
   // errors the page itself reports (a part of the window that stopped, a failed call): the message only
   win.webContents.on('console-message', (e) => e.level === 'error' && diag.log('page', e.message))
-  win.webContents.on('unresponsive', () => revive('unresponsive'))
+  // a page that is only slow (a game or a build takes the processor) answers again by itself; reloading it threw away the click it was
+  // about to handle and what was open. Only one that stays silent is brought back.
+  let silent: NodeJS.Timeout | undefined
+  const answers = (): void => {
+    clearTimeout(silent)
+    silent = undefined
+  }
+  win.webContents.on('unresponsive', () => {
+    diag.log('window', 'page slow to answer')
+    silent ??= setTimeout(() => (answers(), revive('unresponsive')), 20_000)
+  })
+  win.webContents.on('responsive', answers)
+  win.webContents.on('render-process-gone', answers)
+  win.on('closed', answers)
   win.webContents.on('did-fail-load', (_e, code, desc, _url, isMain) => isMain && code !== -3 && revive(`failed to load: ${desc}`))
   background.attach(win)
   // the hidden quick entry window would otherwise keep the app alive once the main window closed for good

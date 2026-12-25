@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { ChatItem } from '../src/shared/types'
-import { chunksToReach, findMatches, itemText, offsetsOf, stepMatch } from '../src/shared/find'
+import { chunksToReach, findMatches, itemText, offsetsOf, stepMatch, windowEnd } from '../src/shared/find'
 import { SHORTCUTS, SHORTCUT_GROUPS, keyLabels, shortcutsIn } from '../src/shared/shortcuts'
 
 const items: ChatItem[] = [
@@ -65,4 +65,13 @@ test('the shortcuts sheet: every shortcut is complete, in a known group, and lis
 test('Mod is Ctrl, or Cmd on a Mac', () => {
   assert.deepEqual(keyLabels(['Mod', 'K'], false), ['Ctrl', 'K'])
   assert.deepEqual(keyLabels(['Mod', 'K'], true), ['⌘', 'K'])
+})
+
+test('the window of messages ends where the history does, also when it comes in after the first pieces', () => {
+  assert.equal(windowEnd(0, 0, 900, 120), 900)
+  // messages of the running turn only add at the end
+  assert.equal(windowEnd(900, 900, 901, 120), 900)
+  // known by 3 pieces of its turn, then read in full
+  assert.equal(windowEnd(3, 3, 900, 120), 900)
+  assert.equal(windowEnd(3, 3, 40, 120), 3)
 })

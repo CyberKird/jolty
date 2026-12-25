@@ -1,5 +1,4 @@
 import { create } from 'zustand'
-import { flushSync } from 'react-dom'
 import type { Clock } from '@shared/eta'
 import { TaskBoard } from '@shared/tasks'
 import { planAnchor } from '@shared/plan-marks'
@@ -146,6 +145,8 @@ interface State {
 }
 
 let toastId = 0
+/** counts the switches to a page or a conversation: one that was waiting for its content gives way to a later click */
+let switches = 0
 
 export { liveRows } from '@shared/live'
 export type { LiveRow, LiveState } from '@shared/live'
@@ -161,21 +162,6 @@ function upsert(list: ChatItem[], item: ChatItem): ChatItem[] {
   const next = list.slice()
   next[i] = item
   return next
-}
-
-/** Page and conversation switches cross-fade the main column (View Transitions); instant with Reduce motion and in the glass themes. */
-function swapPage(update: () => void): void {
-  const doc = document as Document & { startViewTransition?: (cb: () => void) => { finished: Promise<void> } }
-  const root = document.documentElement
-  // the glass themes are translucent: a cross-fade snapshots the whole window twice, and measured at 1440p a page switch then
-  // stalled the frame for 120 to 190 ms (volt: 70 to 90). They swap at once and the page's own entrance does the easing.
-  const glass = root.dataset.kind === 'glass'
-  if (!doc.startViewTransition || glass || root.classList.contains('reduce-motion')) return update()
-  root.classList.add('vt-page')
-  void doc
-    .startViewTransition(() => flushSync(update))
-    .finished.catch(() => undefined)
-    .finally(() => root.classList.remove('vt-page'))
 }
 
 const HIDDEN_SKILLS = 'jolty:hiddenSkillAlerts'
@@ -241,8 +227,12 @@ export const useStore = create<State>((set, get) => ({
   liveOpen: !window.matchMedia('(max-width: 1180px)').matches,
   sidebarOpen: true,
 
+  // The new page or conversation is there at once and comes in with its own entrance (transitions.css). A View Transition used to
+  // cross-fade them: it lays a picture of the window over the window, and for 0.3 to 0.5 s after every switch (longer on a busy PC)
+  // each click landed on that picture and was lost.
   setPage: (page) => {
-    if (get().page !== page) void preloadPage(page).then(() => swapPage(() => set({ page })))
+    const mine = ++switches
+    if (get().page !== page) void preloadPage(page).then(() => mine === switches && set({ page }))
   },
   setLiveOpen: (liveOpen) => set({ liveOpen }),
   setSidebarOpen: (sidebarOpen) => set({ sidebarOpen }),
@@ -311,45 +301,52 @@ export const useStore = create<State>((set, get) => ({
   },
 
   openSession: async (id) => {
+    const mine = ++switches
     // the history comes first (briefly), so the conversation fades in with its messages instead of filling in afterwards
     // (a conversation known only from the events of a turn it ran in the background is read in full too)
     const history = id && !(get().transcripts[id] && isWhole(id)) ? api.sessions.history(id) : undefined
-    if (history) await Promise.race([history.then(() => undefined, () => undefined), new Promise((r) => setTimeout(r, 150))])
-    if (get().activeId !== id || get().page !== 'chat') swapPage(() => set({ activeId: id, page: 'chat' }))
+    let items: ChatItem[] | undefined
+    if (history) await Promise.race([history.then((h) => void (items = h), () => undefined), new Promise((r) => setTimeout(r, 150))])
+    // something else was clicked while this one was being read
+    if (mine !== switches) return
+    const withHistory = (s: State, h: ChatItem[]): Partial<State> => {
+      markWhole(id!)
+      // the task list of a conversation opened again (after a restart) comes from what it saved
+      const steps = s.plans[id!] ? undefined : new TaskBoard().replay(h).steps()
+      return { transcripts: { ...s.transcripts, [id!]: h }, plans: steps?.length ? { ...s.plans, [id!]: steps } : s.plans }
+    }
+    // in one step with the switch: a chat that runs would first be drawn with only the pieces its events brought
+    const ready = items
+    if (ready) set((s) => ({ ...withHistory(s, ready), activeId: id, page: 'chat' }))
+    else if (get().activeId !== id || get().page !== 'chat') set({ activeId: id, page: 'chat' })
     if (id && (get().unseen[id] || seenWith(id, get().sessions, get().outcomes).length)) void api.sessions.seen(id).catch(() => undefined)
     if (id) get().dismissUnseen(id)
     if (id) noteOpened(id)
-    if (id && history) {
-      const items = await history
-      markWhole(id)
-      // the task list of a conversation opened again (after a restart) comes from what it saved
-      const steps = get().plans[id] ? undefined : new TaskBoard().replay(items).steps()
-      set((s) => ({ transcripts: { ...s.transcripts, [id]: items }, plans: steps?.length ? { ...s.plans, [id]: steps } : s.plans }))
+    if (id && history && !ready) {
+      const late = await history
+      set((s) => withHistory(s, late))
     }
     dropOldTranscripts()
   },
 
   activateSession: (meta) => {
+    switches++
     noteOpened(meta.id)
     // a conversation just made has nothing older to read
     if (Date.now() - meta.createdAt < 10_000) markWhole(meta.id)
-    // the cross-fade calls this late: a short turn may have changed the conversation, or ended, by then, and what its events said stays
-    const apply = (): void => {
-      set((s) => ({
-        sessions: [{ ...meta, ...s.sessions.find((session) => session.id === meta.id) }, ...s.sessions.filter((session) => session.id !== meta.id)],
-        activeId: meta.id,
-        page: 'chat',
-        status: { ...s.status, [meta.id]: s.status[meta.id] ?? 'running' },
-        clocks: { ...s.clocks, [meta.id]: s.clocks[meta.id] ?? { turn: Date.now() } },
-        transcripts: { ...s.transcripts, [meta.id]: s.transcripts[meta.id] || [] }
-      }))
-      // it ended before it was on screen: it is on screen now
-      if (!get().unseen[meta.id]) return
-      void api.sessions.seen(meta.id).catch(() => undefined)
-      get().dismissUnseen(meta.id)
-    }
-    if (get().activeId === meta.id && get().page === 'chat') apply()
-    else swapPage(apply)
+    // a short turn may have changed the conversation, or ended, by the time this is called: what its events said stays
+    set((s) => ({
+      sessions: [{ ...meta, ...s.sessions.find((session) => session.id === meta.id) }, ...s.sessions.filter((session) => session.id !== meta.id)],
+      activeId: meta.id,
+      page: 'chat',
+      status: { ...s.status, [meta.id]: s.status[meta.id] ?? 'running' },
+      clocks: { ...s.clocks, [meta.id]: s.clocks[meta.id] ?? { turn: Date.now() } },
+      transcripts: { ...s.transcripts, [meta.id]: s.transcripts[meta.id] || [] }
+    }))
+    // it ended before it was on screen: it is on screen now
+    if (!get().unseen[meta.id]) return
+    void api.sessions.seen(meta.id).catch(() => undefined)
+    get().dismissUnseen(meta.id)
   },
 
   onEvent: (e) => {

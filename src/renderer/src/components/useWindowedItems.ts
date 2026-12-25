@@ -1,5 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from 'react'
-import { chunksToReach } from '@shared/find'
+import { chunksToReach, windowEnd } from '@shared/find'
 import { lowPower } from '../lowpower'
 
 const chunk = (): number => (lowPower() ? 60 : 120)
@@ -13,7 +13,9 @@ export function useWindowedItems(count: number, scroller: RefObject<HTMLElement 
   // the length when the conversation first had messages: the window ends there and grows upwards
   const base = useRef(0)
   const [chunks, setChunks] = useState(1)
-  if (!base.current && count) base.current = count
+  const last = useRef(0)
+  base.current = windowEnd(base.current, last.current, count, chunk())
+  last.current = count
   const start = Math.max(0, base.current - chunks * chunk())
   const keep = useRef<{ height: number; top: number } | undefined>(undefined)
   const watcher = useRef<IntersectionObserver | undefined>(undefined)

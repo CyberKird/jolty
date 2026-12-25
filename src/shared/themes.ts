@@ -12,7 +12,7 @@ export interface ThemeDef {
   about: () => string
   /** the sheet it is drawn with; themes that only differ in colours share one */
   look: string
-  /** glass: see-through panes, no cross-fade between pages, the desktop may show through */
+  /** glass: see-through panes, the desktop may show through */
   kind: 'solid' | 'glass'
   scheme: 'dark' | 'light'
   /** the small picture in the picker: its real colours (`page` may be any CSS background) */
