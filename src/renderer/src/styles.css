@@ -3674,13 +3674,6 @@ html:is([data-theme='glass'], [data-theme='frost']) .question-option kbd {
 .live.resizing {
   user-select: none;
 }
-/* the page and conversation switch (View Transitions) lives in transitions.css. Named only while it runs:
-   a permanent name would make the column its own stacking context and the composer's menus would open
-   under the Live panel */
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation: none;
-}
 
 /* long conversations: only what is on screen is laid out and painted */
 .messages-inner > * {

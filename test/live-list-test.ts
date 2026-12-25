@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { ChatItem } from '../src/shared/types'
-import { attentionCount, liveRows, nextAttention } from '../src/shared/live'
+import { Aim } from '../src/renderer/src/steady'
+import { attentionCount, liveRows, nextAttention, stillListed, stillLive } from '../src/shared/live'
 import { lastSnippet, rowSubtitle, runningTool, snippetOf } from '../src/shared/row-subtitle'
 import { SHORTCUTS } from '../src/shared/shortcuts'
 
@@ -92,4 +93,45 @@ test('row subtitle by state', () => {
 
 test('the shortcut list has Ctrl+J and Ctrl+D once each', () => {
   for (const k of ['J', 'D']) assert.equal(SHORTCUTS.filter((s) => s.keys.join('+') === `Mod+${k}`).length, 1)
+})
+
+test('the lists keep their order while the user aims at one of their rows', (t) => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'] })
+  const aim = new Aim()
+  let told = 0
+  const off = aim.onRelease(() => told++)
+  assert.equal(aim.held(), false)
+  aim.moved()
+  t.mock.timers.tick(2000)
+  aim.moved()
+  t.mock.timers.tick(2000)
+  assert.equal(aim.held(), true, 'counted from the last move')
+  assert.equal(told, 0)
+  t.mock.timers.tick(600)
+  assert.equal(aim.held(), false)
+  assert.equal(told, 1, 'the lists are told once, so they show what waited')
+  aim.press()
+  t.mock.timers.tick(60_000)
+  assert.equal(aim.held(), true, 'a button that is down holds for as long as it is')
+  aim.lift()
+  assert.equal(aim.held(), true, 'the click comes after the button is up')
+  aim.release()
+  assert.equal(aim.held(), false)
+  assert.equal(told, 2)
+  off()
+  aim.release()
+  assert.equal(told, 2)
+})
+
+test('what is held back: new rows and a new order, not what the user removed', () => {
+  const row = (id: string, state: 'running' | 'done') => ({ session: { id }, state })
+  const shown = [row('a', 'running'), row('b', 'done')]
+  // a ended and left, c started: both wait
+  assert.equal(stillLive(shown, [row('c', 'running'), row('b', 'done')]), shown)
+  // b was opened or hidden: it goes at once
+  assert.deepEqual(stillLive(shown, [row('c', 'running')]), [shown[0]])
+  const list = [{ id: '1' }, { id: '2' }, { id: '3' }]
+  assert.equal(stillListed(list, [{ id: '3' }, { id: '1' }, { id: '2' }, { id: '4' }]), list)
+  assert.deepEqual(stillListed(list, [{ id: '3' }, { id: '1' }]), [{ id: '1' }, { id: '3' }])
+  assert.deepEqual(stillListed(list, [{ id: '3', archived: true }, { id: '2' }, { id: '1' }]), [{ id: '1' }, { id: '2' }, { id: '3', archived: true }])
 })

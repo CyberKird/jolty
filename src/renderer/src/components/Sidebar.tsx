@@ -23,6 +23,8 @@ import { needsAttention } from '@shared/skills'
 import { useShallow } from 'zustand/shallow'
 import { DevBuild } from './DevBuild'
 import { dropDraft } from '../drafts'
+import { stillListed } from '@shared/live'
+import { useSteady } from '../steady'
 
 function money(n: number, currency = 'USD'): string {
   const v = n.toFixed(2)
@@ -448,7 +450,8 @@ export function Sidebar() {
     return () => clearTimeout(t)
   }, [])
   // temporary chats are listed too (marked); they live in memory only and are wiped when deleted or when Jolty closes
-  const saved = sessions
+  // a chat that ends or starts sorts the list again: not while the user is about to click in it (steady.ts)
+  const saved = useSteady(sessions, stillListed)
   const { groups, pinned, archived } = useMemo(() => {
     const parts = splitSessions(saved.filter((s) => !q || s.title.toLowerCase().includes(q.toLowerCase()) || s.cwd.toLowerCase().includes(q.toLowerCase())))
     const map = new Map<string, typeof parts.rest>()

@@ -62,3 +62,21 @@ export function nextAttention<R extends { session: { id: string }; state: LiveSt
   const others = rows.filter((r) => r.session.id !== activeId)
   return others.find((r) => r.state === 'waiting') ?? others.find((r) => r.state === 'done')
 }
+
+/** The Live rows shown before, for a moment more: only what the user has just looked at or hidden goes. */
+export function stillLive<R extends { session: { id: string }; state: LiveState }>(shown: R[], now: R[]): R[] {
+  if (shown.every((r) => r.state !== 'done')) return shown
+  const ids = new Set(now.map((r) => r.session.id))
+  const rest = shown.filter((r) => r.state !== 'done' || ids.has(r.session.id))
+  return rest.length === shown.length ? shown : rest
+}
+
+/** The conversations in the order shown before, without the ones that were removed or archived since. */
+export function stillListed<S extends { id: string; archived?: unknown; pinned?: unknown }>(shown: S[], now: S[]): S[] {
+  const by = new Map(now.map((s) => [s.id, s]))
+  const moved = (s: S): boolean => {
+    const n = by.get(s.id)
+    return !n || Boolean(n.archived) !== Boolean(s.archived) || Boolean(n.pinned) !== Boolean(s.pinned)
+  }
+  return shown.some(moved) ? shown.filter((s) => by.has(s.id)).map((s) => (moved(s) ? by.get(s.id)! : s)) : shown
+}

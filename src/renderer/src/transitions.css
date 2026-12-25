@@ -289,40 +289,14 @@ html.low-power :is(.picker-pop, .ctx, .mentions)[data-state='closed'] {
   transition: opacity var(--t-base) var(--e-out), transform var(--t-base) var(--e-out), background-color var(--t-fast) var(--e-move), color var(--t-fast) var(--e-move);
 }
 
-/* ------------------------------------------------------------------ pages and conversations (View Transitions, see store.ts) */
+/* ------------------------------------------------------------------ pages and conversations (switched at once, see setPage in store.ts) */
 .page {
   animation: rise var(--t-slow) var(--e-out);
 }
-/* the glass themes skip the cross-fade (see swapPage): a conversation then comes in with the same rise as a settings page,
-   on the header and the message column only (the window behind them stays still, so it costs almost nothing) */
-html[data-theme]:not([data-theme='volt']) :is(.chat-header, .messages) {
+/* a conversation comes in with the same rise as a settings page, on the header and the message column only: the window around them
+   stays still and takes clicks all the time */
+:is(.chat-header, .messages) {
   animation: rise var(--t-slow) var(--e-out);
-}
-.vt-page .main {
-  view-transition-name: main;
-}
-.vt-page .live {
-  view-transition-name: live;
-}
-::view-transition-old(main),
-::view-transition-old(live) {
-  animation: vt-out var(--t-exit) var(--e-in) both;
-}
-::view-transition-new(main),
-::view-transition-new(live) {
-  animation: vt-in var(--t-slow) var(--e-out) both;
-}
-@keyframes vt-out {
-  to {
-    opacity: 0;
-    transform: translateY(-2px);
-  }
-}
-@keyframes vt-in {
-  from {
-    opacity: 0;
-    transform: translateY(var(--rise));
-  }
 }
 /* a conversation or page appears with its content in step, not all at once */
 .welcome :is(.headline, .context, .starts, .row, .hint, .swap) {

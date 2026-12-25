@@ -1,4 +1,4 @@
-// The first message of a new chat whose turn is over before the page change is (Volt cross-fades it, and on a busy PC the browser is
+// The first message of a new chat whose turn is over almost as soon as it began (on a busy PC the window is
 // late): the chat must not go on showing "running", nor lose its model and title. Real Claude Code on the mock API, a window off screen.
 // Needs: python test/mocks/mock_anthropic.py <port>, MOCK_ANTHROPIC=http://127.0.0.1:<port>.
 import fs from 'node:fs'
@@ -27,16 +27,6 @@ try {
   await win.evaluate(() => {
     window.__idle = 0
     window.jolty.sessions.onEvent((e) => { if (e.type === 'status' && e.status === 'idle') window.__idle++ })
-    // the page changes only once the turn is over
-    document.startViewTransition = (update) => ({
-      finished: new Promise((done) => {
-        const t = setInterval(() => {
-          if (!window.__idle) return
-          clearInterval(t)
-          setTimeout(() => (update(), done()), 300)
-        }, 50)
-      })
-    })
   })
   await win.fill('.composer textarea', 'Hello')
   await win.keyboard.press('Enter')
