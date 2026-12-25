@@ -78,6 +78,7 @@ try {
 
   // the Library: kinds as chips with counts, pictures as tiles that load small, rows for the rest
   win.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
+  await win.evaluate(() => document.querySelector('.nav-more[aria-expanded="false"]')?.click())
   await win.locator('.nav-item', { hasText: 'Library' }).click()
   await win.waitForSelector('.lib-chip', { timeout: 8000 }).catch(async (e) => {
     await win.screenshot({ path: path.join(shots, 'library-fail.png') })

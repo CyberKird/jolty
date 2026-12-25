@@ -126,6 +126,7 @@ try {
     if (run) await shoot(`${name}-${labels[1]}`, close, opts.half)
   }
 
+  await win.evaluate(() => document.querySelector('.nav-more[aria-expanded="false"]')?.click())
   const nav = (i) => win.locator('.nav-item').nth(i)
   // page switch: chat -> a page -> chat
   await step('page', () => nav(7).click(), () => win.locator('.session-item').first().click(), { half: 100 })

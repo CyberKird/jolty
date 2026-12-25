@@ -26,6 +26,7 @@ if (mock) {
   await win.waitForSelector('.msg-assistant', { timeout: 90000 })
   answer = (await win.textContent('.msg-assistant')) || ''
 }
+await win.evaluate(() => document.querySelector('.nav-more[aria-expanded="false"]')?.click())
 await win.click('.nav-item:has-text("Verificare sistem")')
 await win.waitForSelector('.check-row', { timeout: 60000 })
 const rows = await win.$$eval('.check-row', (els) => els.map((e) => e.textContent || ''))

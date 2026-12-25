@@ -76,6 +76,7 @@ export async function openPhone({ port, prefix = 'jolty-remote-phone-', lang = '
     }
     const nav = async (label) => {
       await drawer(true)
+      await phone.evaluate(() => document.querySelector('.nav-more[aria-expanded="false"]')?.click())
       await phone.locator('.nav-item', { hasText: label }).first().click()
       await phone.waitForSelector('.page', { timeout: 15000 })
       // the page loads its list and its buttons settle (a button is disabled until then)

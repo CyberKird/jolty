@@ -1,0 +1,113 @@
+/* The short menu, the folding project groups and the one line per account of the sidebar (Sidebar.tsx), in every theme. */
+.nav-more .lucide {
+  transition: transform var(--t-base) var(--e-move);
+}
+.nav-more[aria-expanded='true'] .lucide {
+  transform: rotate(180deg);
+}
+.session-group-title[role='button'] {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.session-group-title[role='button']:hover {
+  color: var(--white);
+}
+.session-group-title[role='button'] > .ellipsis {
+  min-width: 0;
+}
+/* the chevron shows where a click folds; on a folded group it stays */
+.group-chev {
+  flex: none;
+  opacity: 0;
+  transform: rotate(90deg);
+  transition: transform var(--t-base) var(--e-move), opacity var(--t-fast) var(--e-move);
+}
+.session-group-title:is(:hover, :focus-visible) .group-chev,
+.folded > .group-chev {
+  opacity: 1;
+}
+.folded > .group-chev {
+  transform: none;
+}
+[dir='rtl'] .folded > .group-chev {
+  transform: rotate(180deg);
+}
+@media (hover: none) {
+  .group-chev {
+    opacity: 1;
+  }
+}
+.session-group:has(> .folded) {
+  margin-bottom: 4px;
+}
+.session-group-title > .engine-mark {
+  margin-inline-start: auto;
+}
+.group-count {
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+.engine-mark + .group-count {
+  margin-inline-start: 4px;
+}
+
+/* usage: the account, a thin bar of what is left, the figure */
+.meter-row {
+  flex-direction: row;
+  align-items: center;
+  gap: 9px;
+  min-height: 28px;
+  padding-block: 4px;
+  font-size: 12.5px;
+}
+.meter-who {
+  flex: 1;
+  min-width: 0;
+}
+.meter-row .track {
+  flex: none;
+  width: 34px;
+  height: 3px;
+  overflow: hidden;
+  background: var(--line-2);
+}
+.meter-row .fill {
+  display: block;
+  height: 100%;
+  background: var(--grey);
+  transition: width 0.7s var(--ease), background-color 0.7s var(--ease);
+}
+.meter-left {
+  flex: none;
+  min-width: 32px;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  color: var(--grey);
+}
+.meter-more {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 2px 12px 8px 34px;
+}
+.meter-page {
+  align-self: flex-start;
+  margin-top: 2px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--grey);
+  font-size: 12.5px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.meter-page:hover {
+  color: var(--white);
+}
+html.remote .meter-page {
+  min-height: 44px;
+}

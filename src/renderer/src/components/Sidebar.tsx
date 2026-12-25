@@ -1,14 +1,17 @@
-import { BarChart3, CalendarClock, Cpu, Download, Images, Inbox, KeyRound, Monitor, Plus, Puzzle, RefreshCw, Search, Settings, ShieldCheck } from 'lucide-react'
+import { BarChart3, CalendarClock, ChevronDown, ChevronRight, Cpu, Download, Images, Inbox, KeyRound, Monitor, Plus, Puzzle, RefreshCw, Search, Settings, ShieldCheck } from 'lucide-react'
 import { BugReportButton } from './BugReport'
 import { MergeHost } from './MergePanel'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useScreenUi } from '../remote/screen-bus'
 import { audioContext } from '../remote/screen-video'
 import { api, basename, fmtTokens, fmtUsd, levelColor, refreshLimitsSoon, resetIn, timeAgo, useStore, type Page } from '../store'
 import { dragShield } from '../dragShield'
 import { pathItems, showMenu } from './ContextMenu'
 import { MOVE_HINT, useProfileDrag } from '../pages/Accounts'
-import { InboxBadge } from './InboxBadge'
+import { InboxBadge, useInbox } from './InboxBadge'
+import { AiLogo, EngineMark } from './EngineMark'
+import { useLegacy } from './theme-watch'
+import './sidebar.css'
 import { LiveList } from './LiveList'
 import { SessionRow } from './SessionRow'
 import { CHUNK, LazyRows } from './LazyRows'
@@ -20,9 +23,11 @@ import { splitSessions } from '@shared/organize'
 import { tr, trn } from '@shared/i18n'
 import type { SessionMeta } from '@shared/types'
 import { needsAttention } from '@shared/skills'
+import { needsYou } from '@shared/inbox'
 import { useShallow } from 'zustand/shallow'
 import { DevBuild } from './DevBuild'
 import { dropDraft } from '../drafts'
+import { Trans } from './Trans'
 
 function money(n: number, currency = 'USD'): string {
   const v = n.toFixed(2)
@@ -191,6 +196,8 @@ function UsageMeter() {
   const working = new Set(sessions.filter((x) => status[x.id] === 'running').map((x) => x.profileId))
   const rows = profiles.filter((p) => isMiMoProfile(p) || p.engine === 'gemini' || p.engine === 'opencode' || limits[p.id]?.windows.length || limits[p.id]?.note || spend[p.id]?.tokens || balances[p.id] || working.has(p.id))
   const dragProps = useProfileDrag(rows.map((p) => p.id))
+  const legacy = useLegacy()
+  const [opened, setOpened] = useState<string>()
   return (
     <section className="meter" aria-label={tr("Consum live")}>
       <Resizer
@@ -238,19 +245,38 @@ function UsageMeter() {
           const isGemini = p.engine === 'gemini'
           const isOpencode = p.engine === 'opencode'
           const balance = balances[p.id]
+          // the limit that runs out first says how much is left
+          const tight = limits[p.id]?.windows.length ? limits[p.id]!.windows.reduce((a, w) => (w.usedPercent > a.usedPercent ? w : a)) : undefined
+          const left = tight ? Math.max(0, Math.round(100 - tight.usedPercent)) : 0
           return (
-            <button key={p.id} className="meter-row" onClick={() => setPage('usage')} title={`${tr("Deschide Consum")}\n${MOVE_HINT}`} {...dragProps(p.id)}>
-            <span className="meter-name">
-              <span className={`dot ${working.has(p.id) ? 'running' : ''}`} style={{ width: 6, height: 6, background: p.color }} />
-              <span className="ellipsis">{p.name}</span>
-              {working.has(p.id) && !s?.tokens && !limits[p.id]?.windows.length && <span className="meter-24h">{tr("lucrează")}</span>}
-              {!isMiMo && !isGemini && !isOpencode && s?.tokens ? (
-                <span className="meter-24h" title={tr("Ultimele 24 de ore")}>
+            <div key={p.id} className={`meter-account ${opened === p.id ? 'open' : ''}`}>
+            <button className="meter-row" aria-expanded={opened === p.id} onClick={() => setOpened(opened === p.id ? undefined : p.id)} title={`${tight ? tr("{label}: {pct}% folosit, {reset}", { label: tr(tight.label), pct: Math.round(tight.usedPercent), reset: resetIn(tight.resetsAt) }) : p.name}\n${tr("Clic pentru detalii")}\n${MOVE_HINT}`} {...dragProps(p.id)}>
+              {legacy ? <span className={`dot ${working.has(p.id) ? 'running' : ''}`} style={{ width: 6, height: 6, background: p.color }} /> : <AiLogo engine={p.engine} profile={p} size={13} tint />}
+              <span className="ellipsis meter-who">{p.name}</span>
+              {tight ? (
+                <>
+                  <span className="track">
+                    <span className="fill" style={{ width: `${left}%`, background: tight.usedPercent >= 70 ? levelColor(tight.usedPercent) : undefined }} />
+                  </span>
+                  <span className="meter-left">
+                    <Trans text={tr("{pct}% rămas")} values={{ pct: <Rolling value={left} /> }} />
+                  </span>
+                </>
+              ) : (
+                <span className="meter-left">{balance?.amount !== undefined ? money(balance.amount, balance.currency) : isGemini ? `${s?.turns || 0} ${(s?.turns || 0) === 1 ? tr("mesaj") : tr("mesaje")}` : s?.tokens ? fmtTokens(s.tokens) : working.has(p.id) ? tr("lucrează") : '0'}</span>
+              )}
+            </button>
+            {opened === p.id && (
+            <div className="meter-more">
+            {!isMiMo && !isGemini && !isOpencode && s?.tokens ? (
+              <span className="meter-balance" title={tr("Ultimele 24 de ore")}>
+                <span className="meter-limit-label">24h</span>
+                <b>
                   {fmtTokens(s.tokens)}
                   {s.costUsd ? ` · ${fmtUsd(s.costUsd)}` : ''}
-                </span>
-              ) : null}
-            </span>
+                </b>
+              </span>
+            ) : null}
             {(isMiMo || isOpencode) && (
               <>
                 <span className="meter-balance" title={tr("Ultimele 24 de ore")}>
@@ -286,7 +312,7 @@ function UsageMeter() {
                 {balance.note && <span className="faint">{balance.note}</span>}
               </span>
             )}
-            {limits[p.id]?.windows.slice(0, 2).map((w) => (
+            {limits[p.id]?.windows.map((w) => (
               <span className="meter-limit" key={w.label} title={tr("{label}: {pct}% folosit, {reset}", { label: tr(w.label), pct: Math.round(w.usedPercent), reset: resetIn(w.resetsAt) })}>
                 <span className="meter-limit-label">{tr(w.label)}</span>
                 <span className="track">
@@ -299,7 +325,12 @@ function UsageMeter() {
             ))}
             {!limits[p.id]?.windows.length && limits[p.id]?.note && <span className="faint small">{limits[p.id]!.note}</span>}
             {isGemini && !limits[p.id]?.windows.length && !limits[p.id]?.note && <span className="faint small">{tr("Google nu publică limitele Gemini.")}</span>}
-            </button>
+              <button type="button" className="meter-page" onClick={() => setPage('usage')}>
+                {tr("Deschide Consum")}
+              </button>
+            </div>
+            )}
+            </div>
           )
         })}
       </div>
@@ -358,6 +389,9 @@ const NAV: { id: Page; label: string; icon: typeof Plus }[] = [
   { id: 'system', label: tr("Verificare sistem"), icon: ShieldCheck },
   { id: 'settings', label: tr("Setări"), icon: Settings }
 ]
+
+/** the entries that are always in sight; the others are behind "More" */
+const DAILY = new Set<string>(['inbox', 'schedules', 'skills', 'settings'])
 
 /** A list the user reorders by dragging (or Alt+Up/Down), remembered under `storeKey`; ids not seen before go last, in their natural order (`first`: that one goes first). */
 function useOrder(storeKey: string, natural: string[], first?: string): [string[], (from: string, to: string) => void] {
@@ -430,6 +464,37 @@ function GroupRows({ list, activeId, searching, lazy, above, onRemove }: { list:
   )
 }
 
+/** A project's name over its conversations: a click folds them. Folded, it says how many there are and whether one works or waits. */
+function GroupTitle({ cwd, list, folded, onFold, drag }: { cwd: string; list: SessionMeta[]; folded: boolean; onFold: () => void; drag: ReturnType<ReturnType<typeof useProfileDrag>> }) {
+  const live = useStore((st) => (folded ? (list.find((s) => st.permissions[s.id]?.length) ?? list.find((s) => st.status[s.id] === 'running'))?.id : undefined))
+  const waits = useStore((st) => Boolean(live && st.permissions[live]?.length))
+  const s = live ? list.find((x) => x.id === live) : undefined
+  const profile = useStore((st) => st.profiles.find((p) => p.id === s?.profileId))
+  return (
+    <div
+      className={`session-group-title ${folded ? 'folded' : ''}`}
+      title={`${cwd}\n${folded ? tr("Clic: arată conversațiile") : tr("Clic: strânge conversațiile")}\n${MOVE_HINT}`}
+      role="button"
+      aria-expanded={!folded}
+      tabIndex={0}
+      onClick={onFold}
+      onContextMenu={(e) => showMenu(e, pathItems(cwd))}
+      {...drag}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          onFold()
+        } else drag.onKeyDown(e)
+      }}
+    >
+      <span className="ellipsis">{basename(cwd)}</span>
+      <ChevronRight size={12} className="group-chev" aria-hidden />
+      {folded && s && <EngineMark engine={s.engine} profile={profile} model={s.model} state={waits ? 'waiting' : 'running'} size={12} />}
+      {folded && <span className="group-count">{list.length}</span>}
+    </div>
+  )
+}
+
 export function Sidebar() {
   const { page, setPage, sessions, profiles, activeId, openSession, status, loadSessions, toast } = useStore(useShallow(({ page, setPage, sessions, profiles, activeId, openSession, status, loadSessions, toast }) => ({ page, setPage, sessions, profiles, activeId, openSession, status, loadSessions, toast })))
   const compactions = useStore((s) => s.compactions)
@@ -486,20 +551,34 @@ export function Sidebar() {
     return () => window.removeEventListener('jolty-local-models', look)
   }, [])
   const phone = document.documentElement.classList.contains('remote')
-  const nav = navIds.filter((id) => id !== 'local' || localOn).map((id) => NAV.find((n) => n.id === id)!)
-  const navDrag = useProfileDrag(navIds, moveNav)
+  // four entries for every day; the rest stand behind "More", which stays as the user left it. "Waiting for you" is there while something is
+  const box = useInbox()
+  const [more, setMore] = useState(() => localStorage.getItem('jolty.navMore') === '1')
+  const offered = navIds.filter((id) => (id !== 'local' || localOn) && (id !== 'inbox' || page === 'inbox' || needsYou(box) > 0 || box.finished.length > 0))
+  const extra = offered.filter((id) => !DAILY.has(id))
+  // in the order they are seen, so Alt+Up and Down move an entry one place and not past a hidden one
+  const navDrag = useProfileDrag([...offered.filter((id) => DAILY.has(id)), ...extra], moveNav)
+  // a page opened from elsewhere shows where it is
+  useEffect(() => {
+    if (page !== 'chat' && !DAILY.has(page)) setMore(true)
+  }, [page])
+  const nav = [...offered.filter((id) => DAILY.has(id)), ...(more ? extra : [])].map((id) => NAV.find((n) => n.id === id)!)
   const [groupIds, moveGroup] = useOrder('jolty.groupOrder', groups.map(([cwd]) => cwd))
   const groupDrag = useProfileDrag(groupIds, moveGroup)
   const byCwd = new Map(groups)
   const orderedGroups = groupIds.map((cwd): [string, SessionMeta[]] => [cwd, byCwd.get(cwd)!])
   const lazy = !phone && saved.length - archived.length > LAZY_FROM
+  // a list of names, so the sidebar draws again when a chat starts or stops, not at every word of one
+  const liveIds = useStore((st) => st.sessions.filter((s) => st.status[s.id] === 'running' || st.permissions[s.id]?.length).map((s) => s.id).join())
   // a shortcut to what the user was last in, whatever its project; they stay in their groups too. Runs nobody typed in (started by a
   // lead or by a schedule) are left out, and so is the whole section while the list is short enough to be seen at once.
   const latest = useMemo(() => {
     const own = groups.flatMap(([, l]) => l)
     if (q || phone || own.length <= LATEST) return []
-    return own.filter((s) => !s.parentId && !s.scheduled).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, LATEST)
-  }, [groups, q, phone])
+    // what works or waits for the user already stands under Live
+    const live = new Set(liveIds.split(','))
+    return own.filter((s) => !s.parentId && !s.scheduled && !live.has(s.id)).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, LATEST)
+  }, [groups, q, phone, liveIds])
   let above = pinned.length + latest.length
   // on a phone the list is the latest 15 conversations, with a button for the rest: a long list pushes the usage meter and the account out of reach
   const [recentOnly, setRecentOnly] = useState(true)
@@ -531,6 +610,34 @@ export function Sidebar() {
     box.querySelectorAll('.nav-item').forEach((r) => watch.observe(r))
     return () => watch.disconnect()
   }, [at, navKey])
+  const moreButton = (
+    <button
+      type="button"
+      className="nav-more"
+      aria-expanded={more}
+      onClick={() => {
+        localStorage.setItem('jolty.navMore', more ? '0' : '1')
+        setMore(!more)
+      }}
+    >
+      <ChevronDown size={15} strokeWidth={1.6} /> {more ? tr("Mai puțin") : tr("Mai mult")}
+    </button>
+  )
+  // the project groups the user folded
+  const [folded, setFolded] = useState<Set<string>>(() => {
+    try {
+      const v: unknown = JSON.parse(localStorage.getItem('jolty.foldedGroups') || '[]')
+      return new Set(Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])
+    } catch {
+      return new Set()
+    }
+  })
+  const fold = (cwd: string): void => {
+    const next = new Set(folded)
+    if (!next.delete(cwd)) next.add(cwd)
+    setFolded(next)
+    localStorage.setItem('jolty.foldedGroups', JSON.stringify([...next]))
+  }
   return (
     <nav className="sidebar" aria-label={tr("Navigare")}>
       <Resizer
@@ -579,7 +686,9 @@ export function Sidebar() {
         {/* one highlight that slides to the page in use */}
         <span className={`nav-glow ${at < 0 ? 'off' : ''}`} style={{ '--i': Math.max(at, 0), ...(glow ? { '--y': `${glow.y}px`, '--h': `${glow.h}px` } : {}) } as React.CSSProperties} aria-hidden />
         {nav.map((n) => (
-          <button key={n.id} className={`nav-item ${page === n.id ? 'active' : ''}`} onClick={() => setPage(n.id)} title={MOVE_HINT} {...navDrag(n.id)}>
+          <Fragment key={n.id}>
+          {n.id === extra[0] && moreButton}
+          <button className={`nav-item ${page === n.id ? 'active' : ''}`} onClick={() => setPage(n.id)} title={MOVE_HINT} {...navDrag(n.id)}>
             <n.icon size={15} strokeWidth={1.6} /> {n.label}
             {n.id === 'inbox' && <InboxBadge />}
             {n.id === 'skills' && skillsAttention ? (
@@ -593,7 +702,9 @@ export function Sidebar() {
               </span>
             ) : null}
           </button>
+          </Fragment>
         ))}
+        {!more && moreButton}
       </div>
       <LiveList />
       <div className="side-head">
@@ -634,13 +745,11 @@ export function Sidebar() {
         {orderedGroups.filter(([, list]) => seen(list).length > 0).map(([cwd, listAll]) => {
           const list = seen(listAll)
           const before = above
-          above += Math.min(list.length, GROUP_CAP)
+          if (!folded.has(cwd) || q) above += Math.min(list.length, GROUP_CAP)
           return (
           <div className="session-group" key={cwd}>
-            <div className="session-group-title" title={`${cwd}\n${MOVE_HINT}`} tabIndex={0} onContextMenu={(e) => showMenu(e, pathItems(cwd))} {...groupDrag(cwd)}>
-              {basename(cwd)}
-            </div>
-            <GroupRows list={list} activeId={activeId} searching={Boolean(q)} lazy={lazy} above={before} onRemove={(id) => void removeSession(id)} />
+            <GroupTitle cwd={cwd} list={listAll} folded={folded.has(cwd) && !q} onFold={() => fold(cwd)} drag={groupDrag(cwd)} />
+            {(!folded.has(cwd) || Boolean(q)) && <GroupRows list={list} activeId={activeId} searching={Boolean(q)} lazy={lazy} above={before} onRemove={(id) => void removeSession(id)} />}
           </div>
           )
         })}

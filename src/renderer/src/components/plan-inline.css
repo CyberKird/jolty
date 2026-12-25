@@ -1,4 +1,4 @@
-/* The agent's task list inside the conversation (PlanInline.tsx): no card, a bold lead line, one quiet row per step. */
+/* The agent's task list inside the conversation (PlanInline.tsx): one folded line; open, one quiet row per step. */
 /* square in every theme: Glass rounds every box, and the flow clips each row to its box (content-visibility), which cut the corners off */
 :root .plan-inline,
 :root .pi-lead {
@@ -10,14 +10,39 @@
   line-height: 1.45;
 }
 .pi-lead {
-  margin-bottom: 6px;
-  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  padding: 3px 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: start;
+  color: var(--grey);
+  cursor: pointer;
+}
+.pi-lead:hover,
+.pi-lead[aria-expanded='true'] {
   color: var(--white);
+}
+html.remote .pi-lead {
+  min-height: 44px;
+}
+.pi-chev {
+  flex: none;
+  transition: transform var(--t-base, 0.2s) var(--e-move, ease);
+}
+.pi-lead[aria-expanded='true'] .pi-chev {
+  transform: rotate(90deg);
+}
+[dir='rtl'] .pi-lead:not([aria-expanded='true']) .pi-chev {
+  transform: rotate(180deg);
 }
 .pi-list {
   display: grid;
   gap: 3px;
-  margin: 0;
+  margin: 5px 0 0;
   padding: 0;
   list-style: none;
 }

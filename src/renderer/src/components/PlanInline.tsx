@@ -1,9 +1,9 @@
-// The agent's task list inside the conversation, like the Codex app: under the reply that
-// published it, a bold line with the progress and one quiet row per step. The newest one follows
+// The agent's task list inside the conversation: under the reply that published it, one folded line with the
+// progress (the list itself stands in the strip above the composer and in the Plan tab); a click opens it here. The newest one follows
 // the store (the strip above the composer reads the same list); older turns keep how they ended.
-import { Check } from 'lucide-react'
+import { Check, ChevronRight } from 'lucide-react'
 import { Spin } from './Spin'
-import { memo, useMemo, useRef } from 'react'
+import { memo, useMemo, useRef, useState } from 'react'
 import { tr } from '@shared/i18n'
 import { keepSameMarks, planMarks, type PlanMark } from '@shared/plan-marks'
 import type { StepRun } from '@shared/steps'
@@ -59,14 +59,18 @@ export function StepIcon({ status, running }: { status: PlanStep['status']; runn
 export const PlanInline = memo(function PlanInline({ sessionId, steps: ended, live }: { sessionId: string; steps: PlanStep[]; live: boolean }) {
   const current = useStore((s) => (live ? s.plans[sessionId] : undefined))
   const running = useStore((s) => live && s.status[sessionId] === 'running')
+  const [open, setOpen] = useState(false)
   const steps = live && current?.length ? current : ended
   if (!steps.length) return null
   const done = steps.filter((s) => s.status === 'done').length
   const lead = done === steps.length ? tr("Toate cele {n} sarcini sunt gata", { n: steps.length }) : tr("{done} din {n} sarcini gata", { done, n: steps.length })
   return (
     <section className={`plan-inline ${running ? 'pi-running' : ''}`} aria-label={tr("Sarcinile modelului")}>
-      <div className="pi-lead">{lead}</div>
-      <ol className="pi-list">
+      <button type="button" className="pi-lead" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <ChevronRight size={13} className="pi-chev" aria-hidden />
+        {lead}
+      </button>
+      {open && <ol className="pi-list">
         {steps.map((s, i) => (
           <li key={i} className={`pi-step ${s.status}`}>
             <StepIcon status={s.status} running={running} />
@@ -74,7 +78,7 @@ export const PlanInline = memo(function PlanInline({ sessionId, steps: ended, li
             <span className="sr-only">{s.status === 'done' ? tr(" (gata)") : s.status === 'active' ? tr(" (în lucru)") : ''}</span>
           </li>
         ))}
-      </ol>
+      </ol>}
     </section>
   )
 })

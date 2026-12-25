@@ -157,6 +157,7 @@ try {
     check(c2.clock !== c1.clock, `the clock ticks (${c1.clock} -> ${c2.clock})`)
 
     // inline list and strip agree while running
+    await win.evaluate(() => document.querySelectorAll('.pi-lead[aria-expanded="false"]').forEach((b) => b.click()))
     const inline = await win.evaluate(() => {
       const lists = [...document.querySelectorAll('.plan-inline')]
       const last = lists[lists.length - 1]

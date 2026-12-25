@@ -439,13 +439,13 @@ html[data-ui='new'] .btn.new-chat svg {
 html[data-ui='new'] .nav {
   padding-top: 0;
 }
-html[data-ui='new'] :is(.nav-item, .nav-glow, .session-item, .live-item, .meter-row, .session-more, .archived-head, .account-chip, .bug-btn) {
+html[data-ui='new'] :is(.nav-item, .nav-more, .nav-glow, .session-item, .live-item, .meter-row, .session-more, .archived-head, .account-chip, .bug-btn) {
   border-radius: var(--r-ctl);
 }
 html[data-ui='new'] .nav-glow {
   background: var(--press);
 }
-html[data-ui='new'] :is(.nav-item, .session-item, .live-item, .meter-row, .account-chip, .bug-btn, .session-more, .live-next):hover {
+html[data-ui='new'] :is(.nav-item, .nav-more, .session-item, .live-item, .meter-row, .account-chip, .bug-btn, .session-more, .live-next):hover {
   background: var(--hover);
 }
 html[data-ui='new'] .nav-item.active:hover {
@@ -798,6 +798,18 @@ html[data-ui='new'] .composer-bar {
 }
 html[data-ui='new'] .composer .btn.icon:not(.primary) {
   background: transparent;
+}
+/* the text face runs wider than the old one: the bar packs closer, so it stays on one row where it did before */
+html[data-ui='new'] .composer-tools {
+  column-gap: 3px;
+}
+html[data-ui='new'] .composer .picker-btn {
+  gap: 6px;
+  padding-inline: 8px 6px;
+  font-size: 12.5px;
+}
+html[data-ui='new'] .composer .chrome-toggle {
+  padding-inline: 7px;
 }
 html[data-ui='new'] .composer .btn.icon:not(.primary):hover {
   background: var(--press);

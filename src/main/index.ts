@@ -236,6 +236,8 @@ function createWindow(): void {
   win = new BrowserWindow({
     width: 1320,
     height: 860,
+    // a test run may keep its window off every screen (JOLTY_TEST_AT=x,y)
+    ...(process.env.JOLTY_TEST && /^-?\d+,-?\d+$/.test(process.env.JOLTY_TEST_AT || '') ? { x: Number(process.env.JOLTY_TEST_AT!.split(',')[0]), y: Number(process.env.JOLTY_TEST_AT!.split(',')[1]) } : {}),
     minWidth: 960,
     minHeight: 600,
     title: 'Jolty',

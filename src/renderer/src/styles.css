@@ -256,7 +256,7 @@ html:not(.remote) .app {
 .nav-glow.off {
   opacity: 0;
 }
-.nav-item {
+:is(.nav-item, .nav-more) {
   position: relative;
   display: flex;
   align-items: center;
@@ -271,7 +271,7 @@ html:not(.remote) .app {
   font-size: 14px;
   transition: color 0.15s, background 0.15s;
 }
-.nav-item:hover {
+:is(.nav-item, .nav-more):hover {
   color: var(--white);
   background: rgba(255, 255, 255, 0.03);
 }
@@ -281,7 +281,7 @@ html:not(.remote) .app {
 .nav-item.active:hover {
   background: transparent;
 }
-.nav-item svg {
+:is(.nav-item, .nav-more) svg {
   transition: color 0.2s, transform 0.32s var(--ease);
 }
 .nav-item.active svg {
@@ -3807,7 +3807,7 @@ html:is([data-theme='glass'], [data-theme='frost']) .question-option kbd {
     min-height: 116px;
     overflow-y: auto;
   }
-  html:not(.remote) .nav-item {
+  html:not(.remote) :is(.nav-item, .nav-more) {
     flex: none;
     height: 28px;
   }

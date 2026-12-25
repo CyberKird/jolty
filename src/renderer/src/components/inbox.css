@@ -31,7 +31,7 @@
 
 /* one more entry in the sidebar: on a window up to 1000 px high the rows close up, so the conversation list keeps its room */
 @media (min-height: 781px) and (max-height: 1000px) and (min-width: 761px) {
-  html:not(.remote) .nav-item {
+  html:not(.remote) :is(.nav-item, .nav-more) {
     height: 31px;
   }
 }

@@ -79,6 +79,7 @@ try {
   assert.equal(await phone.locator('.session-item').count(), 20, 'show more lists them all')
   await phone.locator('.phone-more').click()
   assert.equal(await phone.locator('.session-item').count(), 15, 'show less goes back')
+  await phone.evaluate(() => document.querySelector('.nav-more[aria-expanded="false"]')?.click())
   const pages = (await phone.locator('.nav-item').allInnerTexts()).map((t) => t.trim())
   for (const want of ['Settings', 'Skills', 'Usage', 'Scheduled']) assert.ok(pages.some((t) => t.includes(want)), `${want} page is offered`)
   // every page opens on the phone without asking the PC for anything it refuses, and fits the screen
@@ -285,6 +286,7 @@ try {
   await touch.detach()
 
   // the phone works on its own: a page the PC opens does not move the phone (the data is the same, what is open is each one's own)
+  await win.evaluate(() => document.querySelector('.nav-more[aria-expanded="false"]')?.click())
   await win.locator('.nav-item', { hasText: 'Usage' }).click()
   await win.waitForSelector('.page')
   await phone.waitForTimeout(800)

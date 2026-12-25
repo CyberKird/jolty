@@ -102,13 +102,13 @@
   html.remote button,
   html.remote .session-item,
   html.remote .start,
-  html.remote .nav-item {
+  html.remote :is(.nav-item, .nav-more) {
     transition: transform 0.16s var(--ease), background 0.2s, color 0.2s, border-color 0.2s, opacity 0.2s;
   }
   html.remote button:active:not(:disabled),
   html.remote .session-item:active,
   html.remote .start:active,
-  html.remote .nav-item:active {
+  html.remote :is(.nav-item, .nav-more):active {
     transform: scale(0.97);
   }
   html.remote .resizer {

@@ -63,7 +63,7 @@ export function LiveNow(p: {
           <X size={14} />
         </button>
       </div>
-      <div className="ln-pop-anchor" ref={ref}>
+      <div className="ln-pop-anchor" ref={ref} hidden={!p.session}>
         <button type="button" className="ln-sum picker-btn" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(!open)} title={tr("Ce a folosit conversația")}>
           <span className={`ln-bar ${pct !== undefined && pct >= 80 ? 'high' : ''}`} aria-hidden>
             <i style={{ transform: `scaleX(${(pct ?? 0) / 100})` }} />

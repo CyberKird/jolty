@@ -41,6 +41,7 @@ try {
   })
   win.setDefaultTimeout(20000)
   await win.waitForSelector('.brand-name', { timeout: 60000 })
+  await win.evaluate(() => document.querySelector('.nav-more[aria-expanded="false"]')?.click())
   const open = async (name) => {
     await win.locator('.nav-item', { hasText: name }).first().click()
     await new Promise((r) => setTimeout(r, 700))

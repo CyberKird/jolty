@@ -1,3 +1,4 @@
+import { ProfileDot } from '../components/Chat'
 import { ArrowUp, Check, CheckCheck, ChevronRight, CircleAlert, CircleHelp, Inbox as InboxIcon, Power, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { newsIds, type Inbox, type InboxEntry } from '@shared/inbox'
@@ -141,7 +142,7 @@ function Title({ s, at }: { s: SessionMeta; at?: number }) {
   const openSession = useStore((st) => st.openSession)
   return (
     <div className="inbox-title-row">
-      <span className="dot" style={{ background: profile?.color || 'var(--grey-2)' }} />
+      <ProfileDot profile={profile} model={s.model} />
       <div className="inbox-names">
         <span className="inbox-title-line">
           <BranchButton s={s} />

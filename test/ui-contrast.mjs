@@ -49,6 +49,7 @@ try {
   const settle = () =>
     win.evaluate(() => Promise.race([Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => undefined))), new Promise((r) => setTimeout(r, 2000))]))
   const nav = (label) => async () => {
+    await win.evaluate(() => document.querySelector('.nav-more[aria-expanded="false"]')?.click())
     await win.locator('.nav-item', { hasText: label }).first().click()
     await win.waitForSelector('.page')
     await win.waitForTimeout(1000)
