@@ -1,7 +1,7 @@
 // What an incremental backup takes, so a new PC opens where the old one stopped. An allow list, not a deny list:
 // a new kind of file stays out until it is added here on purpose.
 //   data folder: settings, profiles (without keys), chats and their transcripts, schedules, ledgers, references,
-//     use time and usage, recently deleted chats, skill sources, backup fields that are not secret; and each
+//     use time and usage, the index of the work done (its daily copy, not the live database), recently deleted chats, skill sources, backup fields that are not secret; and each
 //     profile's own engine folder (Claude/Codex history, its CLAUDE.md, settings, memory, plugins, plans)
 //   home folder: the engine files of chats that run in the default ~/.claude or ~/.codex (only those of chats Jolty
 //     knows, not the whole history of the CLI)
@@ -10,7 +10,11 @@
 //     paired phones, this PC's backup accounts.
 import fs from 'fs/promises'
 import path from 'path'
+import { snapshotFile } from '../work-stats/db'
 import type { Source } from './vault-write'
+
+/** the name of the work index in the vault; the restore merges it instead of putting it in place (vault-apply.ts) */
+export const WORK_INDEX = 'data/work-stats/snapshot.db'
 
 const TOP_FILES = new Set([
   'settings.json',
@@ -105,6 +109,10 @@ export async function listScope(input: ScopeInput): Promise<Source[]> {
       await walk(abs, `data/${e.name}`, out)
     }
   }
+  // no size limit here: it is the only place past days are kept, and it grows with the years
+  const index = snapshotFile(input.data)
+  const st = await fs.stat(index).catch(() => null)
+  if (st?.isFile()) out.push({ p: WORK_INDEX, abs: index, size: st.size, mtime: Math.round(st.mtimeMs) })
   await homeFiles(input, out)
   return out.sort((a, b) => (a.p < b.p ? -1 : a.p > b.p ? 1 : 0))
 }

@@ -157,7 +157,7 @@
     "test:live-lines": "esbuild test/live-lines-test.ts --bundle --platform=node --format=cjs --outfile=out-test/live-lines-test.cjs --log-level=warning && node --test out-test/live-lines-test.cjs",
     "test:hover-media": "esbuild test/hover-media-test.ts --bundle --platform=node --format=cjs --outfile=out-test/hover-media-test.cjs --log-level=warning && node --test out-test/hover-media-test.cjs",
     "test:transcript-query": "esbuild transcript-query-test=test/transcript-query-test.ts transcript-worker=src/main/transcript-worker.ts --bundle --platform=node --format=cjs --alias:@shared=./src/shared --alias:electron=./test/electron-stub.ts --outdir=out-test --log-level=warning && node --test out-test/transcript-query-test.js",
-    "test:work-stats": "esbuild test/work-stats-test.ts --bundle --platform=node --format=cjs --alias:@shared=./src/shared --outfile=out-test/work-stats-test.cjs --log-level=warning && node --test out-test/work-stats-test.cjs",
+    "test:work-stats": "esbuild test/work-stats-test.ts --bundle --platform=node --format=cjs --alias:electron=./test/electron-stub.ts --alias:@shared=./src/shared --outfile=out-test/work-stats-test.cjs --log-level=warning && node --test out-test/work-stats-test.cjs",
     "test:work-stats-ui": "electron-vite build && node test/work-stats-ui.mjs",
     "test:housekeeping": "esbuild housekeeping-test=test/housekeeping-test.ts housekeeping-worker=src/main/housekeeping-worker.ts --bundle --platform=node --format=cjs --alias:@shared=./src/shared --alias:electron=./test/electron-stub.ts --outdir=out-test --log-level=warning && node --test out-test/housekeeping-test.js",
     "test:disk-care-ui": "electron-vite build && node test/disk-care-ui.mjs",

@@ -81,6 +81,11 @@ write(path.join(A.data, 'secrets.json'), JSON.stringify({ p1: { enc: false, valu
 write(path.join(A.data, 'models', 'ggml.bin'), randomBytes(2 * 1024 * 1024))
 write(path.join(A.data, 'mcp-share-cache.json'), '{}')
 write(path.join(A.data, 'ledgers', 'site.md'), '# ledger\n')
+// the index of the work done: only its closed daily copy travels
+const index = randomBytes(300 * 1024)
+write(path.join(A.data, 'work-stats', 'work.db.bak'), index)
+write(path.join(A.data, 'work-stats', 'work.db'), 'live')
+write(path.join(A.data, 'work-stats', 'work.db-wal'), 'half written')
 // chats: many small ones and two big ones (random = incompressible, so sizes are honest)
 for (let i = 0; i < 40; i++) write(path.join(A.data, 'transcripts', `t${i}.json`), JSON.stringify([{ role: 'user', text: `hello ${i} `.repeat(200) }]))
 write(path.join(A.data, 'transcripts', 'big.json'), randomBytes(6 * 1024 * 1024))
@@ -108,6 +113,7 @@ test('first backup uploads everything once, secrets and caches stay home', async
   assert.ok(paths.includes('data/settings.json') && paths.includes('data/transcripts/big.json') && paths.includes('pack/personal'))
   assert.ok(paths.includes(`data/profiles/p2/claude/projects/${claudeDirName(project)}/${sid2}.jsonl`))
   assert.ok(paths.includes(`home/.claude/projects/${claudeDirName(project)}/${sid}.jsonl`))
+  assert.deepEqual(paths.filter((p) => p.includes('work-stats')), ['data/work-stats/snapshot.db'])
   for (const bad of ['secrets.json', 'models/', '.credentials.json', 'shell-snapshots', 'mcp-share-cache', 'someone-else']) assert.ok(!paths.some((p) => p.includes(bad)), bad)
   // nothing readable in the storage
   for (const f of files) assert.ok(!fs.readFileSync(path.join(vaultDir, f)).includes('hello 1'), f)
@@ -194,7 +200,7 @@ test('a new PC restores exactly, resumes, refuses tampering and keeps what it re
     walk(root, '')
     return out
   }
-  const oldData = snapshotOf(A.data, /^(secrets\.json|models|mcp-share-cache\.json|backup-state|profiles\/p2\/claude\/(\.credentials\.json|shell-snapshots))/)
+  const oldData = snapshotOf(A.data, /^(secrets\.json|work-stats|models|mcp-share-cache\.json|backup-state|profiles\/p2\/claude\/(\.credentials\.json|shell-snapshots))/)
   const oldHomeChat = fs.readFileSync(path.join(A.home, '.claude', 'projects', claudeDirName(project), `${sid}.jsonl`))
 
   const B = pc('bob')

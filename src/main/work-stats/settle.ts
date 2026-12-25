@@ -56,7 +56,7 @@ export function matchThread(db: Db, thread: number): void {
   const calls = db.prepare('SELECT key, turn, e, model, tin, tout, cr, cw, thread FROM call WHERE thread=? AND rec IS NULL ORDER BY e').all(thread) as unknown as Free[]
   if (!calls.length) return
   const recs = db
-    .prepare('SELECT id, ts, day, profile, engine, model, tin, tout, cr, cw, chat FROM rec WHERE turn IS NULL AND helper=0 AND engine=? AND ts BETWEEN ? AND ? ORDER BY ts')
+    .prepare('SELECT id, ts, day, profile, engine, model, tin, tout, cr, cw, chat FROM rec WHERE claimed=0 AND helper=0 AND engine=? AND ts BETWEEN ? AND ? ORDER BY ts')
     .all(t.engine, calls[0].e - LATE, calls[calls.length - 1].e + EARLY) as unknown as Rec[]
   let from = 0
   for (const r of recs) {

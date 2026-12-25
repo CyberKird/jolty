@@ -8,6 +8,9 @@ import { addDays, dayOf, dayStart, sumTokens, type WorkStats } from '@shared/wor
 import { overlap } from '../src/main/work-stats/query'
 import { toolKind } from '../src/main/work-stats/read'
 import { WorkIndex, type ChatIn, type Roots } from '../src/main/work-stats/run'
+import { applyPendingRestore, STAGING } from '../src/main/backup/vault-apply'
+import { COMPLETE } from '../src/main/backup/vault-read'
+import { listScope, WORK_INDEX } from '../src/main/backup/vault-scope'
 
 const MIN = 60_000
 /** ten in the morning, two days ago: never near midnight */
@@ -37,6 +40,8 @@ function pc(): Pc {
   }
 }
 const chat = (id: string, engineId: string, more: Partial<ChatIn> = {}): ChatIn => ({ id, engineIds: [engineId], project: 'C:\\work\\shop', engine: 'claude', profile: 'main', created: T0, updated: T0 + 60 * MIN, child: false, ...more })
+
+const addLine = (p: Pc, row: object): void => fs.appendFileSync(path.join(p.roots.data, 'usage.jsonl'), JSON.stringify(row) + '\n')
 
 let ids = 0
 const uid = (): string => `00000000-0000-4000-8000-${String(++ids).padStart(12, '0')}`
@@ -253,6 +258,24 @@ test('a growing conversation is read on, not again', async () => {
   assert.deepEqual([t.turns, t.tokens.output, t.agentMs], [2, 15, 4 * MIN])
 })
 
+test('an answer that ended a moment ago is not counted from the transcript as well', async () => {
+  const p = pc()
+  const s1 = uid()
+  const t = Date.now() - 5 * MIN
+  const rows = [prompt(t - 60 * MIN), says(t - 59 * MIN, 'a', 1), prompt(t), says(t + MIN, 'b', 1), says(t + 4 * MIN, 'c', 1)]
+  // the engine's file was read before the last answer was in it
+  p.lines(`home/.claude/projects/p/${s1}.jsonl`, rows.slice(0, 2))
+  p.put('data/transcripts/c1.json', [{ kind: 'user', id: 'u1', text: 'x', at: t }, { kind: 'assistant', id: 'msg_0123456789_c:0', text: 'y', turn: { ms: 4 * MIN } }])
+  const ix = new WorkIndex(p.roots)
+  await ix.refresh([chat('c1', s1)])
+  assert.equal(ix.stats('all', false).total.agentMs, MIN)
+  p.lines(`home/.claude/projects/p/${s1}.jsonl`, rows)
+  await ix.refresh([chat('c1', s1)])
+  const s = ix.stats('all', false).total
+  ix.close()
+  assert.deepEqual([s.agentMs, s.turns], [5 * MIN, 2])
+})
+
 test('Codex: a count sent twice is one, the cached part is not input, a helper thread belongs to its chat', async () => {
   const p = pc()
   const [t1, t2] = [uid(), uid()]
@@ -317,6 +340,136 @@ test('a damaged index is put aside and the last good copy takes its place', asyn
   const s = await counted(p, [])
   assert.equal(s.total.tokens.output, 100)
   assert.ok(fs.readdirSync(path.dirname(db)).some((f) => f.includes('damaged')))
+})
+
+/** What the download leaves on `to`: every file a backup of `from` takes, then the restart that applies it. The vault itself is in backup-vault-test.ts. */
+async function restore(from: Pc, to: Pc, change?: (files: string) => void): Promise<void> {
+  const list = await listScope({ data: from.roots.data, home: path.join(from.root, 'home'), chats: [] })
+  const staging = path.join(to.roots.data, STAGING)
+  for (const f of list) {
+    const at = path.join(staging, ...f.p.split('/'))
+    fs.mkdirSync(path.dirname(at), { recursive: true })
+    fs.copyFileSync(f.abs!, at)
+  }
+  change?.(path.join(staging, ...WORK_INDEX.split('/')))
+  fs.writeFileSync(path.join(staging, COMPLETE), JSON.stringify({ v: 2, snapshot: 'x', at: Date.now(), origin: { host: 'old', platform: process.platform, home: path.join(from.root, 'home'), data: from.roots.data, app: '1' }, files: list.map((f) => ({ p: f.p, s: f.size })) }))
+  assert.ok(applyPendingRestore(to.roots.data, path.join(to.root, 'home')))
+}
+const withHome = (p: Pc): Pc => ({ ...p, roots: { ...p.roots, home: path.join(p.root, 'home') } })
+const plain = ({ updatedAt: _u, ...s }: WorkStats): object => ({ ...s, projects: [...s.projects].sort((a, b) => a.path.localeCompare(b.path)) })
+const line4 = (at: number, out = 100): object => recorded(at + 4 * MIN + 900, { inputTokens: 4, outputTokens: out, cacheReadTokens: 2000, cacheWriteTokens: 20 })
+
+test('backup and restore: a new PC has the same numbers, also of conversations whose files are gone', async () => {
+  const [a, b] = [withHome(pc()), withHome(pc())]
+  const s1 = uid()
+  const { chats } = oldHistory(a)
+  oneAnswer(a, s1)
+  addLine(a, line4(T0))
+  const project = path.join(a.root, 'home', 'shop')
+  const was = await counted(a, [...chats, chat('c1', s1, { project })])
+  // the engine's file is cleaned up; the backup takes the closed copy, never the live database
+  fs.rmSync(path.join(a.root, 'home'), { recursive: true })
+  const list = await listScope({ data: a.roots.data, home: path.join(a.root, 'home'), chats: [] })
+  assert.deepEqual(list.filter((f) => f.p.includes('work-stats')).map((f) => [f.p, path.basename(f.abs!)]), [[WORK_INDEX, 'work.db.bak']])
+  await restore(a, b)
+  const now = await counted(b, [])
+  assert.deepEqual(now.total, was.total)
+  assert.deepEqual(now.days, was.days)
+  // the folder of the old PC is the same place on this one
+  assert.deepEqual(now.projects.map((x) => x.path).sort(), ['', 'C:\\work\\shop', path.join(b.root, 'home', 'shop')].sort())
+  assert.deepEqual(fs.readdirSync(path.join(b.roots.data, 'work-stats')).filter((f) => f.startsWith('incoming')), [])
+})
+
+test('restoring into a PC that worked meanwhile adds up both; again and again changes nothing', async () => {
+  const [a, b] = [withHome(pc()), withHome(pc())]
+  const [shared, onlyA, onlyB] = [uid(), uid(), uid()]
+  const rows = oneAnswer(a, shared)
+  oneAnswer(a, onlyA)
+  // both conversations of A ended at the same moment with the same numbers: two lines, not one
+  addLine(a, line4(T0))
+  addLine(a, line4(T0))
+  const chatsA = [chat('s', shared), chat('a', onlyA)]
+  await counted(a, chatsA)
+  // B has the shared one too, further along, and work of its own that its index has not seen yet
+  b.lines(`home/.claude/projects/C--work-shop/${shared}.jsonl`, rows)
+  oneAnswer(b, onlyB)
+  addLine(b, line4(T0))
+  const chatsB = [chat('s', shared), chat('b', onlyB)]
+  await counted(b, chatsB)
+  b.lines(`home/.claude/projects/C--work-shop/${shared}.jsonl`, [...rows, prompt(T0 + 60 * MIN), says(T0 + 62 * MIN, 'later', 7)])
+  addLine(b, recorded(T0 + 62 * MIN + 500, { inputTokens: 2, outputTokens: 7, cacheReadTokens: 1000, cacheWriteTokens: 10 }))
+  await restore(a, b)
+  const both = await counted(b, [...chatsA, ...chatsB])
+  // three answers of 4 minutes and one of 2; every action and line once
+  assert.deepEqual([both.total.turns, both.total.actions, both.total.tokens.output, both.total.agentMs, both.total.added], [4, 6, 307, 14 * MIN, 6])
+  // the shared conversation's line is in both files and counts once
+  assert.equal(both.total.costUsd, 1.5)
+  assert.equal(fs.readFileSync(path.join(b.roots.data, 'usage.jsonl'), 'utf8').trim().split('\n').length, 3)
+  await restore(a, b)
+  assert.deepEqual(plain(await counted(b, [...chatsA, ...chatsB])), plain(both))
+  await restore(b, b)
+  assert.deepEqual(plain(await counted(b, [...chatsA, ...chatsB])), plain(both))
+})
+
+test('an older backup never takes away: what this PC counted since stays', async () => {
+  const [a, b] = [withHome(pc()), withHome(pc())]
+  const s1 = uid()
+  const rows = oneAnswer(a, s1)
+  // A was backed up in the middle of the answer
+  a.lines(`home/.claude/projects/C--work-shop/${s1}.jsonl`, rows.slice(0, 3))
+  await counted(a, [chat('c1', s1)])
+  b.lines(`home/.claude/projects/C--work-shop/${s1}.jsonl`, rows)
+  b.lines('data/usage.jsonl', [line4(T0)])
+  const was = await counted(b, [chat('c1', s1)])
+  a.put('data/use-time.json', { since: 5, appMs: 10, aiMs: 900, estimatedMs: 0 })
+  b.put('data/use-time.json', { since: 7, appMs: 20, aiMs: 30, estimatedMs: 4 })
+  await restore(a, b)
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(b.roots.data, 'use-time.json'), 'utf8')), { since: 5, appMs: 20, aiMs: 900, estimatedMs: 4 })
+  // the restored file is the short one
+  b.lines(`home/.claude/projects/C--work-shop/${s1}.jsonl`, rows.slice(0, 3))
+  assert.deepEqual(plain(await counted(b, [chat('c1', s1)])), plain(was))
+})
+
+test('a line known only as recorded here finds its answer in the backup', async () => {
+  const [a, b] = [withHome(pc()), withHome(pc())]
+  const s1 = uid()
+  oneAnswer(a, s1)
+  addLine(a, line4(T0))
+  const full = await counted(a, [chat('c1', s1)])
+  // B got the usage lines and Jolty's transcript, not the engine's file
+  addLine(b, line4(T0))
+  b.put('data/transcripts/c1.json', [{ kind: 'user', id: 'u1', text: 'x', at: T0 }, { kind: 'tool', id: 'toolu_0123456789_' + s1 + '1', name: 'Bash', status: 'done', command: 'ls' }, { kind: 'assistant', id: `msg_0123456789_${s1}b:0`, text: 'y', turn: { ms: 4 * MIN } }])
+  assert.equal((await counted(b, [chat('c1', s1)])).total.recordedTurns, 1)
+  await restore(a, b)
+  const now = await counted(b, [chat('c1', s1)])
+  assert.deepEqual([now.total, now.kinds], [full.total, full.kinds])
+})
+
+test('a damaged index in a backup is put aside, and one from a newer Jolty waits', async () => {
+  const [a, b] = [withHome(pc()), withHome(pc())]
+  const s1 = uid()
+  oneAnswer(a, s1)
+  await counted(a, [chat('c1', s1)])
+  addLine(b, recorded(T0, { outputTokens: 5 }))
+  const names = (): string[] => fs.readdirSync(path.join(b.roots.data, 'work-stats')).filter((f) => f.startsWith('incoming'))
+  const reads = async (why: RegExp): Promise<number> => {
+    const ix = new WorkIndex(b.roots)
+    await ix.refresh([])
+    assert.match(ix.troubles.join(), why)
+    const out = ix.stats('all', false).total.tokens.output
+    ix.close()
+    return out
+  }
+  await restore(a, b, (f) => fs.writeFileSync(f, 'not a database'.repeat(500)))
+  assert.equal(await reads(/damaged/), 5)
+  assert.ok(names().every((n) => n.endsWith('.damaged')) && names().length === 1)
+  await restore(a, b, (f) => {
+    const db = new (process.getBuiltinModule('node:sqlite').DatabaseSync)(f)
+    db.exec("UPDATE meta SET v='99' WHERE k='schema'")
+    db.close()
+  })
+  assert.equal(await reads(/newer Jolty/), 5)
+  assert.ok(names().some((n) => /^incoming-\d+\.db$/.test(n)), 'kept for the version that can read it')
 })
 
 test('work across midnight belongs to both days', async () => {

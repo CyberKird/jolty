@@ -36,6 +36,7 @@ function roots(): Roots {
   }
   return {
     data: store.dataDir(),
+    home,
     claude: dirs('claude', '.claude').map((d) => ({ ...d, dir: path.join(d.dir, 'projects') })),
     codex: dirs('codex', '.codex'),
     opencode: path.join(home, '.local', 'share', 'opencode', 'opencode.db')

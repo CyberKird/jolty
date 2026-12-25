@@ -33,8 +33,11 @@ CREATE INDEX IF NOT EXISTS rec_free ON rec(ts) WHERE turn IS NULL;
 // est: 0 from the engine's own file, 2 from Jolty's transcript with its time, 1 its day is worked out from the conversation's dates
 // turn.covered: the same answer is already counted from the engine's own file; turn.n: its place in Jolty's transcript
 // thread.chat: '?' for a conversation Jolty ran and does not list any more, NULL for one it never had (not counted)
-// rec: one line of usage.jsonl, its position there as id. `turn` is the answer it belongs to; with `claimed` its tokens are counted in the
+// rec: one line of usage.jsonl, numbered as they came in. `turn` is the answer it belongs to; with `claimed` its tokens are counted in the
 // `call` rows that point back to it, and x.. is what it had above them
+
+/** raised when an older Jolty could not read the tables any more */
+export const SCHEMA_VERSION = 1
 
 export const folder = (data: string): string => path.join(data, 'work-stats')
 
@@ -63,6 +66,7 @@ function open(file: string): Db {
     if ((db.prepare('PRAGMA quick_check(1)').get() as { quick_check: string }).quick_check !== 'ok') throw new Error('damaged')
     db.exec('PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA cache_size=-32000; PRAGMA wal_autocheckpoint=8000;')
     db.exec(SCHEMA)
+    db.prepare("INSERT OR IGNORE INTO meta VALUES('schema',?)").run(String(SCHEMA_VERSION))
     return db
   } catch (err) {
     db.close()
@@ -104,9 +108,15 @@ export function openIndex(data: string): Db {
   }
 }
 
-/** A second copy, at most once a day: past days whose engine files are gone exist only in here. */
+/** The second copy of the index: whole and closed, never the live file with half of its news in the -wal beside it. */
+export const snapshotFile = (data: string): string => path.join(folder(data), 'work.db.bak')
+
+/**
+ * Made at most once a day: past days whose engine files are gone exist only in the index. This copy is also what the backup takes
+ * (backup/vault-scope.ts); what happened since is still in the conversation files and usage.jsonl of the same backup.
+ */
 export function backupIndex(db: Db, data: string, now = Date.now()): void {
-  const bak = path.join(folder(data), 'work.db.bak')
+  const bak = snapshotFile(data)
   if (fs.existsSync(bak) && now - fs.statSync(bak).mtimeMs < 24 * 3600_000) return
   const part = `${bak}.part`
   fs.rmSync(part, { force: true })

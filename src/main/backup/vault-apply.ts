@@ -7,6 +7,7 @@ import path from 'path'
 import { COMPLETE, stagedPath, type Staged } from './vault-read'
 import type { RestoreReport } from '@shared/backup'
 import type { Origin } from './vault-format'
+import { WORK_INDEX } from './vault-scope'
 
 export const STAGING = 'restore-pending'
 export const PACK_FILE = 'restore-pack.joltypack'
@@ -68,6 +69,43 @@ function removeTree(dir: string): void {
   fs.rmdirSync(dir)
 }
 
+/** The usage lines only this PC has go into the restored file too, by time: what was spent here since the backup stays counted. */
+function keepLines(mine: string, restored: string): void {
+  if (!fs.lstatSync(mine, { throwIfNoEntry: false })?.isFile()) return
+  const read = (f: string): string[] => fs.readFileSync(f, 'utf8').split('\n').filter((l) => l.trim())
+  const theirs = read(restored)
+  const left = new Map<string, number>()
+  for (const l of theirs) left.set(l, (left.get(l) ?? 0) + 1)
+  const more = read(mine).filter((l) => {
+    const n = left.get(l) ?? 0
+    if (n) left.set(l, n - 1)
+    return !n
+  })
+  if (!more.length) return
+  const at = (l: string): number => {
+    try {
+      return Number((JSON.parse(l) as { ts?: number }).ts) || 0
+    } catch {
+      return 0
+    }
+  }
+  const all = [...theirs, ...more].map((l) => [at(l), l] as const).sort((a, b) => a[0] - b[0])
+  fs.writeFileSync(restored, all.map(([, l]) => l).join('\n') + '\n')
+}
+
+/** The clocks keep the larger count of the two, as mergeTime does for the older kind of backup (use-time.ts). */
+function keepTime(mine: string, restored: string): void {
+  try {
+    const a = JSON.parse(fs.readFileSync(mine, 'utf8')) as Record<string, number>
+    const b = JSON.parse(fs.readFileSync(restored, 'utf8')) as Record<string, number>
+    for (const k of ['aiMs', 'appMs', 'estimatedMs']) b[k] = Math.max(Number(a[k]) || 0, Number(b[k]) || 0)
+    if (Number(a.since)) b.since = Math.min(Number(a.since), Number(b.since) || Infinity)
+    fs.writeFileSync(restored, JSON.stringify(b))
+  } catch {
+    // none here, or one of them cannot be read: the restored one is used as it is
+  }
+}
+
 /** Where a file of the vault goes on this PC. */
 function targetOf(p: string, staged: Staged, home: string, data: string): string {
   const parts = p.split('/')
@@ -95,10 +133,20 @@ export function applyPendingRestore(data: string, home: string): RestoreReport |
   }
   const previous = path.join(data, `restore-previous-${new Date().toISOString().replace(/[:.]/g, '-')}`)
   let kept = false
+  // the work done is counted from both PCs: the note says where the backup comes from and that there is something to take in (work-stats/merge.ts)
+  const arrival = path.join(data, 'work-stats', `incoming-${staged.at}`)
+  fs.mkdirSync(path.dirname(arrival), { recursive: true })
+  fs.writeFileSync(`${arrival}.json`, JSON.stringify({ origin: staged.origin }))
   for (const f of staged.files) {
     const src = stagedPath(staging, f.p)
     if (!fs.existsSync(src)) continue
+    if (f.p === WORK_INDEX) {
+      move(src, `${arrival}.db`)
+      continue
+    }
     const to = targetOf(f.p, staged, home, data)
+    if (f.p === 'data/usage.jsonl') keepLines(to, src)
+    if (f.p === 'data/use-time.json') keepTime(to, src)
     const st = fs.lstatSync(to, { throwIfNoEntry: false })
     if (st) {
       if (!st.isFile()) continue

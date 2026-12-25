@@ -7,6 +7,7 @@ import { dayOf, type WorkRange, type WorkStats } from '@shared/work-stats'
 import { backupIndex, flush, getMeta, inOne, openIndex, setMeta, type Db } from './db'
 import { query } from './query'
 import { claudeFiles, claudeLine, codexFiles, codexHead, codexLine, openCode, readLines, Rows, transcript, unpackLines, type LineState } from './read'
+import { mergeIncoming } from './merge'
 import { matchThread, settle } from './settle'
 
 /** A conversation as Jolty lists it, without its title. */
@@ -25,6 +26,8 @@ export interface ChatIn {
 
 export interface Roots {
   data: string
+  /** the user's folder on this PC: a restored index names the folders of another one */
+  home?: string
   /** Claude Code's `projects` folders, with the profile that owns each */
   claude: { dir: string; profile: string }[]
   /** Codex's home folders */
@@ -82,6 +85,7 @@ export class WorkIndex {
   }
 
   private async run(chats: ChatIn[]): Promise<void> {
+    this.troubles.push(...mergeIncoming(this.db, this.roots.data, this.roots.home ?? ''))
     this.recorded()
     const byEngineId = new Map<string, ChatIn>()
     for (const c of chats) for (const id of c.engineIds) byEngineId.set(id, c)
@@ -171,8 +175,8 @@ export class WorkIndex {
         inOne(this.db, () => {
           const read = Boolean(this.db.prepare("SELECT 1 FROM thread t JOIN turn u ON u.thread=t.id WHERE t.chat=? AND t.sub=0 AND t.key NOT LIKE 'j:%' LIMIT 1").get(c.id))
           const acted = read && Boolean(this.db.prepare("SELECT 1 FROM thread t JOIN tool x ON x.thread=t.id WHERE t.chat=? AND t.key NOT LIKE 'j:%' AND x.est=0 LIMIT 1").get(c.id))
-          if (Array.isArray(items)) transcript(this.rows, c, items, read, acted)
-          save.run(file, stamp, 0, '')
+          const whole = !Array.isArray(items) || transcript(this.rows, c, items, read, acted)
+          save.run(file, whole ? stamp : '', 0, '')
         })
       } catch (err) {
         this.trouble(file, err)
@@ -185,7 +189,12 @@ export class WorkIndex {
     flush(this.db)
     this.progress = undefined
     this.version++
-    backupIndex(this.db, this.roots.data)
+    try {
+      backupIndex(this.db, this.roots.data)
+    } catch (err) {
+      // no room, or the backup is reading the last copy: that one stays, the next time makes a new one
+      this.trouble('work.db.bak', err)
+    }
   }
 
   /** what could not be read, for the log; the page says nothing wrong because of it, only less */
@@ -194,24 +203,22 @@ export class WorkIndex {
     if (this.troubles.length < 50) this.troubles.push(`${path.basename(file)}: ${err instanceof Error ? err.message : String(err)}`)
   }
 
-  /** The new lines of usage.jsonl. A line is known by its place in the file, which only ever grows. */
+  /** The new lines of usage.jsonl. The file only ever grows; how far it was read is kept. */
   private recorded(): void {
     const file = path.join(this.roots.data, 'usage.jsonl')
     if (!fs.existsSync(file)) return
     const from = Number(getMeta(this.db, 'usagePos')) || 0
     const size = fs.statSync(file).size
-    // a restored backup can bring a shorter or another file: its lines are told apart by what they say
-    const base = Number(getMeta(this.db, 'usageBase')) || 0
+    // a restored backup can bring a shorter or another file: all of it is read again
     const head = getMeta(this.db, 'usageHead')
     const first = this.head(file)
-    const replaced = size < from || (head !== undefined && head !== first)
+    const start = size < from || (head !== undefined && head !== first) ? 0 : from
     inOne(this.db, () => {
-      const start = replaced ? 0 : from
-      const shift = replaced ? (Number((this.db.prepare('SELECT MAX(id) n FROM rec').get() as { n: number | null }).n) || 0) + 1 : base
-      const put = this.db.prepare('INSERT OR IGNORE INTO rec VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,NULL,0,0,0,0,0)')
-      const twin = this.db.prepare('SELECT 1 FROM rec WHERE ts=? AND profile=? AND tout=? AND cr=?')
-      let n = 0
-      const count = Number((this.db.prepare('SELECT COUNT(*) n FROM rec WHERE id>=?').get(shift) as { n: number }).n)
+      const put = this.db.prepare('INSERT INTO rec VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,NULL,0,0,0,0,0)')
+      // read from the start again, or lines that came with a restored index: a line that is here already is told by what it says
+      const twin = this.db.prepare('SELECT 1 FROM rec WHERE ts=? AND profile=? AND tout=? AND cr=? AND id<?')
+      const begin = Number((this.db.prepare('SELECT COALESCE(MAX(id),-1) n FROM rec').get() as { n: number }).n) + 1
+      let n = begin
       const pos = readLines(file, start, Infinity, () => true, (line) => {
         let u: TurnUsage
         try {
@@ -225,11 +232,10 @@ export class WorkIndex {
         const cw = v(u.cacheWriteTokens)
         // the first Codex lines had the cached tokens inside the input as well: the one proven double count there is
         const tin = u.engine === 'codex' && !u.netInput ? Math.max(0, v(u.inputTokens) - cr - cw) : v(u.inputTokens)
-        if (replaced && twin.get(u.ts, u.profileId, v(u.outputTokens), cr)) return
-        put.run(shift + count + n++, u.ts, dayOf(u.ts), u.profileId, u.engine, u.model || '', tin, v(u.outputTokens), cr, cw, typeof u.costUsd === 'number' && u.costUsd > 0 ? u.costUsd : 0, u.helper ? 1 : 0, u.sessionId ?? null)
+        if (!start && begin && twin.get(u.ts, u.profileId, v(u.outputTokens), cr, begin)) return
+        put.run(n++, u.ts, dayOf(u.ts), u.profileId, u.engine, u.model || '', tin, v(u.outputTokens), cr, cw, typeof u.costUsd === 'number' && u.costUsd > 0 ? u.costUsd : 0, u.helper ? 1 : 0, u.sessionId ?? null)
       })
       setMeta(this.db, 'usagePos', String(pos))
-      setMeta(this.db, 'usageBase', String(shift))
       setMeta(this.db, 'usageHead', first)
     })
   }

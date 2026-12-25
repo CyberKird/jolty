@@ -115,6 +115,9 @@ export class Rows {
   turn(thread: number, o: Open | undefined): void {
     if (!o?.said || !o.segs.length) return
     const e = o.segs[o.segs.length - 1][1]
+    // an older copy of the file (a restored backup) has less of it
+    const was = this.q('SELECT e FROM turn WHERE key=?').get(o.key) as { e: number | null } | undefined
+    if (was?.e && was.e > e) return
     this.q('INSERT INTO turn VALUES(?,?,?,?,?,?,0,0,0,NULL) ON CONFLICT(key) DO UPDATE SET e=excluded.e, own=MAX(own,excluded.own)').run(o.key, thread, o.segs[0][0], e, dayOf(e), o.own)
     this.q('DELETE FROM span WHERE turn=?').run(o.key)
     for (const [a, b] of o.segs) if (b > a) this.q('INSERT INTO span VALUES(?,?,?,?,?)').run(o.key, thread, a, b, o.own)
@@ -400,8 +403,11 @@ export function openCode(rows: Rows, file: string, chats: OpenCodeChat[], stamps
  * `answers`: the engine's own file of this conversation has been read. For Claude Code each answer is looked up there by its ids (its
  * files go after a month, and only the part that is left counts from them); the other engines keep all of theirs.
  * `actions`: that file gave the tool actions too.
+ * Returns false when an answer ended just now and that file, read a moment before, does not have it yet: it is left for the next time
+ * instead of being counted from both.
  */
-export function transcript(rows: Rows, chat: { id: string; engine: string; profile: string }, items: Any[], answers: boolean, actions: boolean): void {
+export function transcript(rows: Rows, chat: { id: string; engine: string; profile: string }, items: Any[], answers: boolean, actions: boolean, now = Date.now()): boolean {
+  let whole = true
   const thread = rows.thread(`j:${chat.id}`, chat.id, false, chat.engine, chat.profile)
   const claude = chat.engine === 'claude'
   let n = 0
@@ -417,6 +423,10 @@ export function transcript(rows: Rows, chat: { id: string; engine: string; profi
         if (day) break
       }
     const covered = claude ? day !== undefined : answers
+    if (!covered && answers && t.at && now - (t.at + t.ms) < SILENCE) {
+      whole = false
+      return
+    }
     day ??= t.at ? dayOf(t.at + t.ms) : undefined
     rows.heard(thread, { key: t.key, at: t.at, ms: t.ms, day, covered, n: n++ })
     if (actions && !claude) return
@@ -444,6 +454,7 @@ export function transcript(rows: Rows, chat: { id: string; engine: string; profi
     }
   }
   flush()
+  return whole
 }
 
 // ------------------------------------------------------------------ where the files are
