@@ -111,8 +111,11 @@ try {
   await send({ type: 'status', sessionId: 'lead', status: 'running' })
   await send({ type: 'status', sessionId: 'kid', status: 'running' })
   const own = 'Split the release into parts that run in parallel'
-  for (const row of ['.live-item', '.session-item']) {
-    const lead = win.locator(row, { hasText: own })
+  // in Live its title is enough: the line under it says what its sessions do
+  assert.equal((await win.locator('.live-item', { hasText: own }).locator('.live-title').innerText()).trim(), own)
+  await win.locator('.kids-toggle').waitFor()
+  for (const row of ['.session-item']) {
+    const lead = win.locator(row, { hasText: own }).first()
     await lead.locator('.lead-own').waitFor()
     assert.equal((await lead.locator(row === '.live-item' ? '.live-title' : '.title').innerText()).trim(), 'Lead agent', row)
     assert.equal((await lead.locator('.lead-own').innerText()).trim(), own, row)
@@ -128,7 +131,7 @@ try {
   // the lead ended its turn and waits for them: still the lead
   await send({ type: 'status', sessionId: 'lead', status: 'idle' })
   await pause(300)
-  assert.equal(await win.locator('.lead-own').count(), 2)
+  assert.equal(await win.locator('.lead-own').count(), 1)
   await send({ type: 'status', sessionId: 'kid', status: 'idle' })
   await win.waitForFunction(() => !document.querySelector('.lead-own'))
   assert.equal((await rowOf(own).locator('.title').innerText()).trim(), own)

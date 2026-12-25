@@ -4,7 +4,7 @@ import { MergeHost } from './MergePanel'
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useScreenUi } from '../remote/screen-bus'
 import { audioContext } from '../remote/screen-video'
-import { api, basename, fmtTokens, fmtUsd, levelColor, refreshLimitsSoon, resetIn, timeAgo, useStore, type Page } from '../store'
+import { api, basename, fmtTokens, fmtUsd, levelColor, liveRows, refreshLimitsSoon, resetIn, timeAgo, useStore, type Page } from '../store'
 import { dragShield } from '../dragShield'
 import { pathItems, showMenu } from './ContextMenu'
 import { MOVE_HINT, useProfileDrag } from '../pages/Accounts'
@@ -30,65 +30,46 @@ import { dropDraft } from '../drafts'
 import { Trans } from './Trans'
 import { stillListed } from '@shared/live'
 import { useSteady } from '../steady'
+import { useSavedFold } from './saved-fold'
+import { applySizes, dragSection, resetSizes } from './side-sizes'
 
 function money(n: number, currency = 'USD'): string {
   const v = n.toFixed(2)
   return currency === 'USD' ? `$${v}` : `${v} ${currency}`
 }
 
+/** What a handle holds: the size when it is taken, how far it may go, what a move does and what is kept. */
+interface Hold {
+  from: number
+  max: number
+  to: (v: number) => void
+  save: () => void
+}
+
 /**
- * Drag handle for the sidebar's width and for the split between conversations and live usage.
- * While dragging the size goes straight to a CSS variable (no React render per move); it is remembered,
- * and a double click returns to the default.
+ * Drag handle for the sidebar's width and for the lines between its sections (side-sizes.ts). The arrow keys do the same, a double click
+ * or Home goes back to the default. While dragging the size goes straight to the page, without a React render per move.
  */
-function Resizer({ axis, label, storeKey, cssVar, host, size, min, max, preview }: {
-  axis: 'x' | 'y'
-  label: string
-  storeKey: string
-  cssVar: string
-  host: () => HTMLElement | null
-  size: () => number
-  min: number
-  max: () => number
-  /** Moves the layout directly while dragging (null = clear). A variable on a high element makes the browser
-   *  restyle everything under it on every move; the variable is then set once, on release. */
-  preview?: (v: number | null) => void
-}) {
-  useEffect(() => {
-    try {
-      const v = Number(localStorage.getItem(storeKey))
-      if (v) host()?.style.setProperty(cssVar, `${v}px`)
-    } catch {
-      // remembering the size is a convenience only
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-  const save = (v: number | null): void => {
-    try {
-      if (v) localStorage.setItem(storeKey, String(v))
-      else localStorage.removeItem(storeKey)
-    } catch {
-      // remembering the size is a convenience only
-    }
-  }
+function Resizer({ axis, label, min, hold, reset, down }: { axis: 'x' | 'y'; label: string; min: number; hold: () => Hold; reset: () => void; /** the handle is under its section: down makes it taller */ down?: boolean }) {
+  const side = down ? 1 : -1
   const start = (e: React.PointerEvent): void => {
     if (e.button !== 0) return
     e.preventDefault()
-    const from = size()
-    const top = max()
+    const h = hold()
     const x0 = e.clientX
     const y0 = e.clientY
     const flip = document.documentElement.dir === 'rtl' ? -1 : 1
-    let v = from
+    // a click that moved nothing chooses nothing
+    let moved = false
     const root = document.documentElement
     root.classList.add('resizing')
     const unshield = dragShield(axis === 'x' ? 'col-resize' : 'row-resize')
     const move = (ev: PointerEvent): void => {
-      // the width grows toward the chat; the usage list grows upward
-      const d = axis === 'x' ? (ev.clientX - x0) * flip : y0 - ev.clientY
-      v = Math.round(Math.max(min, Math.min(top, from + d)))
-      if (preview) preview(v)
-      else host()?.style.setProperty(cssVar, `${v}px`)
+      // the width grows toward the chat
+      const d = axis === 'x' ? (ev.clientX - x0) * flip : (ev.clientY - y0) * side
+      if (!moved && Math.abs(d) < 2) return
+      moved = true
+      h.to(Math.round(Math.max(min, Math.min(h.max, h.from + d))))
     }
     const up = (): void => {
       root.classList.remove('resizing')
@@ -96,30 +77,60 @@ function Resizer({ axis, label, storeKey, cssVar, host, size, min, max, preview 
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', up)
       window.removeEventListener('pointercancel', up)
-      if (preview) {
-        host()?.style.setProperty(cssVar, `${v}px`)
-        preview(null)
-      }
-      save(v)
+      if (moved) h.save()
     }
     window.addEventListener('pointermove', move)
     window.addEventListener('pointerup', up)
     window.addEventListener('pointercancel', up)
   }
-  return (
-    <div
-      className={`resizer resizer-${axis}`}
-      role="separator"
-      aria-orientation={axis === 'x' ? 'vertical' : 'horizontal'}
-      aria-label={label}
-      title={tr("Trage ca să schimbi mărimea; dublu clic revine la mărimea inițială")}
-      onPointerDown={start}
-      onDoubleClick={() => {
-        host()?.style.removeProperty(cssVar)
-        save(null)
-      }}
-    />
-  )
+  const onKey = (e: React.KeyboardEvent): void => {
+    const [more, less] = axis === 'y' ? (down ? ['ArrowDown', 'ArrowUp'] : ['ArrowUp', 'ArrowDown']) : document.documentElement.dir === 'rtl' ? ['ArrowLeft', 'ArrowRight'] : ['ArrowRight', 'ArrowLeft']
+    if (![more, less, 'Home'].includes(e.key) || e.ctrlKey || e.altKey || e.metaKey) return
+    e.preventDefault()
+    e.stopPropagation()
+    if (e.key === 'Home') return reset()
+    const h = hold()
+    h.to(Math.round(Math.max(min, Math.min(h.max, h.from + (e.key === more ? 16 : -16)))))
+    h.save()
+  }
+  return <div className={`resizer resizer-${axis}`} role="separator" aria-orientation={axis === 'x' ? 'vertical' : 'horizontal'} aria-label={label} tabIndex={0} title={tr("Trage sau folosește săgețile ca să schimbi mărimea; dublu clic sau Home revine la mărimea inițială")} onPointerDown={start} onKeyDown={onKey} onDoubleClick={reset} />
+}
+
+const WIDTH = 'jolty.sideWidth'
+/** The width while it is dragged goes to the columns themselves: a variable on a high element makes the browser restyle everything under it
+ *  on every move; it is set once, on release. */
+function previewWidth(v: number | null): void {
+  const app = document.querySelector<HTMLElement>('.app')
+  const bar = document.querySelector<HTMLElement>('.sidebar')
+  const live = document.querySelector<HTMLElement>('.live')
+  if (!app || !bar) return
+  app.style.gridTemplateColumns = v == null ? '' : `${v}px minmax(0, 1fr) auto`
+  bar.style.width = v == null ? '' : `${v}px`
+  // keeps the Live panel's cap (transitions.css) in step with the column
+  if (live && window.innerWidth > 1180) live.style.maxWidth = v == null ? '' : `max(300px, calc(100vw - ${v}px - 480px))`
+}
+const setWidth = (v: number | undefined): void => {
+  const app = document.querySelector<HTMLElement>('.app')
+  if (v) app?.style.setProperty('--side-w', `${v}px`)
+  else app?.style.removeProperty('--side-w')
+}
+function holdWidth(): Hold {
+  const from = document.querySelector('.sidebar')?.getBoundingClientRect().width || 248
+  let v = from
+  return {
+    from,
+    max: Math.min(440, window.innerWidth * 0.3),
+    to: (n) => previewWidth((v = n)),
+    save: () => {
+      setWidth(v)
+      previewWidth(null)
+      try { localStorage.setItem(WIDTH, String(v)) } catch { /* remembering the size is a convenience only */ }
+    }
+  }
+}
+function resetWidth(): void {
+  setWidth(undefined)
+  try { localStorage.removeItem(WIDTH) } catch { /* see above */ }
 }
 
 /** Gemini reports no limits and no real token counts: the row shows only what was recorded locally (a rough estimate per turn). */
@@ -200,22 +211,21 @@ function UsageMeter() {
   const dragProps = useProfileDrag(rows.map((p) => p.id))
   const legacy = useLegacy()
   const [opened, setOpened] = useState<string>()
+  const [folded, setFolded] = useSavedFold('jolty.meterFolded')
+  // folded, the line says what runs out first
+  const lefts = rows.flatMap((p) => limits[p.id]?.windows.map((w) => ({ name: p.name, left: Math.max(0, Math.round(100 - w.usedPercent)) })) ?? [])
+  const least = lefts.length ? lefts.reduce((a, b) => (b.left < a.left ? b : a)) : undefined
   return (
-    <section className="meter" aria-label={tr("Consum live")}>
-      <Resizer
-        axis="y"
-        label={tr("Înălțimea consumului live")}
-        storeKey="jolty.meterHeight"
-        cssVar="--meter-h"
-        host={() => document.querySelector('.sidebar')}
-        size={() => document.querySelector('.meter')?.getBoundingClientRect().height || 0}
-        min={64}
-        // the conversation list keeps at least about two rows
-        max={() => (document.querySelector('.meter')?.getBoundingClientRect().height || 0) + (document.querySelector('.session-list')?.getBoundingClientRect().height || 0) - 64}
-      />
+    <>
+      {!folded && <Resizer axis="y" label={tr("Înălțimea consumului live")} min={70} hold={() => dragSection('meter')} reset={resetSizes} />}
+    <section className={`meter ${folded ? 'folded' : ''}`} aria-label={tr("Consum live")}>
       <div className="meter-head">
         <span className={`dot ${running ? 'running' : ''}`} style={{ background: running ? 'var(--volt)' : 'var(--grey-2)' }} />
-        <span className="label">{tr("Consum live")}</span>
+        <button type="button" className="section-fold" aria-expanded={!folded} title={tr("Arată sau ascunde consumul pe conturi")} onClick={() => setFolded(!folded)}>
+          <span className="label">{tr("Consum live")}</span>
+          <ChevronRight size={12} className="section-chev" aria-hidden />
+          {folded && least && <span className="meter-least ellipsis" title={least.name}>{`${least.name} · ${tr("{pct}% rămas", { pct: least.left })}`}</span>}
+        </button>
         <button
           className={`meter-refresh ${refreshing ? 'spinning' : ''}`}
           title={`${tr("Importă sesiuni")} · ${tr("Consum live")}`}
@@ -239,7 +249,7 @@ function UsageMeter() {
           <RefreshCw size={12} />
         </button>
       </div>
-      <div className="meter-list">
+      {!folded && <div className="meter-list">
         {rows.length === 0 && <div className="faint small meter-empty">{tr("Nimic folosit în ultimele 24 h.")}</div>}
         {rows.map((p) => {
           const s = spend[p.id]
@@ -335,8 +345,9 @@ function UsageMeter() {
             </div>
           )
         })}
-      </div>
+      </div>}
     </section>
+    </>
   )
 }
 
@@ -556,6 +567,13 @@ export function Sidebar() {
     return () => window.removeEventListener('jolty-local-models', look)
   }, [])
   const phone = document.documentElement.classList.contains('remote')
+  const liveRowsNow = useStore((st) => liveRows(st).length)
+  const [liveFolded] = useSavedFold('jolty.liveFolded')
+  // before the first paint, as they were left
+  useLayoutEffect(() => {
+    applySizes()
+    try { setWidth(Number(localStorage.getItem(WIDTH)) || undefined) } catch { /* the default width */ }
+  }, [])
   // four entries for every day; the rest stand behind "More", which stays as the user left it. "Waiting for you" is there while something is
   const box = useInbox()
   const waits = useSteady(needsYou(box) > 0 || box.finished.length > 0, asShown)
@@ -648,26 +666,7 @@ export function Sidebar() {
   }
   return (
     <nav className="sidebar" aria-label={tr("Navigare")}>
-      <Resizer
-        axis="x"
-        label={tr("Lățimea barei laterale")}
-        storeKey="jolty.sideWidth"
-        cssVar="--side-w"
-        host={() => document.querySelector('.app')}
-        size={() => document.querySelector('.sidebar')?.getBoundingClientRect().width || 248}
-        min={200}
-        max={() => Math.min(440, window.innerWidth * 0.3)}
-        preview={(v) => {
-          const app = document.querySelector<HTMLElement>('.app')
-          const side = document.querySelector<HTMLElement>('.sidebar')
-          const live = document.querySelector<HTMLElement>('.live')
-          if (!app || !side) return
-          app.style.gridTemplateColumns = v == null ? '' : `${v}px minmax(0, 1fr) auto`
-          side.style.width = v == null ? '' : `${v}px`
-          // keeps the Live panel's cap (transitions.css) in step with the column
-          if (live && window.innerWidth > 1180) live.style.maxWidth = v == null ? '' : `max(300px, calc(100vw - ${v}px - 480px))`
-        }}
-      />
+      <Resizer axis="x" label={tr("Lățimea barei laterale")} min={200} hold={holdWidth} reset={resetWidth} />
       <button
         className="btn primary new-chat"
         onClick={() => {
@@ -714,7 +713,9 @@ export function Sidebar() {
         ))}
         {!more && moreButton}
       </div>
+      <Resizer axis="y" down label={tr("Înălțimea meniului")} min={72} hold={() => dragSection('nav')} reset={resetSizes} />
       <LiveList />
+      {liveRowsNow > 0 && !liveFolded && <Resizer axis="y" down label={tr("Înălțimea listei Live")} min={84} hold={() => dragSection('live')} reset={resetSizes} />}
       <div className="side-head">
         <span className="label">{tr("Conversații")}</span>
         <span className="head-right">

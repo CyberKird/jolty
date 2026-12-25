@@ -1,0 +1,564 @@
+/* The question card (QuestionCard.tsx): what is chosen from is in it, and it never takes the whole conversation. Its rows and marks are in
+   styles.css; colours come from the theme's tokens only. */
+.permission.question {
+  display: flex;
+  flex-direction: column;
+  container: question / inline-size;
+}
+.question-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 24px;
+  margin-bottom: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--grey-2);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.question-head:hover {
+  color: var(--white);
+}
+.question-head .question-kicker {
+  flex: none;
+  margin: 0;
+}
+.question-head > svg {
+  flex: none;
+  margin-inline-start: auto;
+}
+.question-short {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--white);
+  font-size: 14px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.permission.question[data-folded] {
+  padding-block: 10px;
+}
+.permission.question[data-folded] .question-head {
+  margin: 0;
+}
+/* its own scroll: the conversation above it stays in sight and in reach */
+.question-scroll {
+  min-height: 0;
+  max-height: min(58vh, 720px);
+  margin-inline: -6px;
+  padding-inline: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+html .question-scroll,
+html .question-choice,
+html .question-tile {
+  border-radius: 0;
+}
+.question-scroll > .question-block:last-child {
+  margin-bottom: 4px;
+}
+.question-actions {
+  padding-top: 12px;
+}
+.question-text > .md {
+  flex: 1;
+  min-width: 0;
+}
+.question .md-img img {
+  max-height: 320px;
+}
+
+/* the short facts of an option */
+.question-rec {
+  display: inline-block;
+  margin-inline-start: 4px;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--line-2);
+  color: var(--white);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 18px;
+  vertical-align: 1px;
+}
+.question-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin-top: 3px;
+  color: var(--grey);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.question-facts > span {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+}
+.question-facts svg {
+  flex: none;
+  align-self: center;
+}
+.question-facts .pro svg {
+  color: var(--add-ink);
+}
+.question-facts .con svg {
+  color: var(--del-ink);
+}
+.question-facts .cost {
+  color: var(--white);
+}
+.question-facts .question-because {
+  flex-basis: 100%;
+  color: var(--white);
+}
+.question-tile[data-pic] .question-facts {
+  flex-flow: column nowrap;
+}
+.question-tile[data-pic] .question-because {
+  flex-basis: auto;
+}
+
+/* a word on what was chosen, and why none will do: lines that come only when there is something to say */
+.question-note {
+  width: 100%;
+  margin-top: 10px;
+}
+.question-why {
+  display: flex;
+  gap: 8px;
+  padding-top: 12px;
+}
+.question-why .input {
+  flex: 1;
+  min-width: 0;
+}
+.question-actions {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+@container question (max-width: 460px) {
+  .question-actions .btn.ghost {
+    padding-inline: 8px;
+  }
+  .question-why {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .question-why .input {
+    flex-basis: 100%;
+  }
+}
+
+/* one option: its button, and over it the magnifier, which is a button of its own */
+.question-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.question-tile > .question-option {
+  flex: 1;
+}
+.question-line {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+.question-zoom {
+  position: absolute;
+  top: 8px;
+  inset-inline-end: 44px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--grey);
+  cursor: zoom-in;
+}
+.question-zoom:hover,
+.question-zoom:focus-visible {
+  background: var(--line-2);
+  color: var(--white);
+}
+.question-tile:has(> .question-zoom) .question-body {
+  padding-inline-end: 34px;
+}
+
+/* options with pictures: tiles to compare */
+.question-choice[data-pics] .question-options {
+  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+  gap: 10px;
+}
+.question-tile[data-pic] > .question-option {
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.question-tile[data-pic] .question-line {
+  align-self: stretch;
+  padding: 10px 12px 12px;
+}
+.question-tile[data-pic] .question-body {
+  padding-inline-end: 0;
+}
+.question-thumb {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  height: 170px;
+  overflow: hidden;
+  /* a quiet mat, so a dark and a light picture both show where they end */
+  background: color-mix(in srgb, var(--grey-2) 16%, transparent);
+  color: var(--grey-2);
+}
+.question-thumb.none {
+  height: 0;
+}
+.question-options:not(:has(img, [data-wait], svg)) .question-thumb {
+  height: 90px;
+}
+.question-thumb img {
+  display: block;
+  width: 100%;
+  height: 170px;
+  object-fit: contain;
+}
+.question-thumb[data-wait] {
+  animation: question-wait 1.4s ease-in-out infinite alternate;
+}
+@keyframes question-wait {
+  to {
+    opacity: 0.5;
+  }
+}
+html:is(.reduce-motion, .low-power) .question-thumb[data-wait] {
+  animation: none;
+}
+.question-tile[data-pic] .question-zoom {
+  inset-inline-end: 8px;
+  width: 32px;
+  height: 32px;
+  /* over any picture: its colours do not follow the theme */
+  background: rgba(16, 16, 18, 0.74);
+  color: #fff;
+}
+.question-tile[data-pic] .question-zoom:hover,
+.question-tile[data-pic] .question-zoom:focus-visible {
+  background: rgba(16, 16, 18, 0.94);
+}
+.question-zoom:focus-visible {
+  outline: 2px solid var(--volt);
+  outline-offset: 1px;
+}
+.question-ask {
+  position: absolute;
+  top: 70px;
+  right: 12px;
+  left: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.question-choice[data-pics] .question-own {
+  grid-column: 1 / -1;
+}
+
+/* options with something to read: beside the list, under each one where there is no room */
+.question-side,
+.question-under {
+  overflow: auto;
+  border-radius: min(var(--radius, 0px), 10px);
+  background: var(--black);
+  color: var(--white);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.question-side {
+  display: none;
+  min-width: 0;
+  max-height: 340px;
+  padding: 12px 14px;
+}
+.question-side-of {
+  margin-bottom: 8px;
+  color: var(--grey);
+  font-size: 12.5px;
+}
+.question-under {
+  max-height: 180px;
+  margin-top: 4px;
+  padding: 10px 12px;
+}
+:is(.question-side, .question-under, .question-read) > pre {
+  margin: 0;
+  font: 12.5px/1.5 var(--code);
+  white-space: pre;
+}
+@container question (min-width: 640px) {
+  .question-choice[data-texts] {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: 10px;
+    align-items: start;
+  }
+  .question-choice[data-texts][data-pics] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .question-side {
+    display: block;
+  }
+  .question-under {
+    display: none;
+  }
+}
+
+/* one option large (ImageViewer.tsx) */
+.lightbox-foot {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px 16px 22px;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.72));
+  cursor: default;
+}
+html .lightbox .lightbox-foot {
+  border-radius: 0;
+}
+.lightbox-foot .lightbox-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 10px;
+  background: rgba(24, 24, 28, 0.86);
+  color: #fff;
+  font: 500 14px var(--label);
+  cursor: pointer;
+}
+.lightbox-foot .lightbox-btn:hover {
+  background: rgba(64, 64, 70, 0.92);
+}
+.lightbox-foot .question-choose {
+  padding: 0 20px;
+  background: #fff;
+  color: #141414;
+}
+.lightbox-foot .question-choose:hover {
+  background: #e2e2e2;
+}
+.lightbox-btn[aria-pressed='true'] {
+  border-color: #fff;
+  background: rgba(255, 255, 255, 0.2);
+}
+.lightbox[data-foot] {
+  padding: 64px 24px 92px;
+}
+.stage {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+  height: 100%;
+  cursor: default;
+}
+.stage-one {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.stage-pane {
+  position: relative;
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 10px;
+  color: #fff;
+  cursor: grab;
+}
+.stage-pane:active {
+  cursor: grabbing;
+}
+/* the ground the picture is judged on, whatever the theme */
+.stage:is([data-light], :not([data-n='1'])) .stage-pane {
+  background: #101012;
+}
+.stage[data-light] .stage-pane {
+  background: #f4f4f2;
+}
+html .lightbox .stage-pane img {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 0;
+  cursor: inherit;
+  animation: none;
+}
+/* at rest the pane's own height limits it; a grid row does not by itself */
+.stage-pane > img {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+}
+.stage[data-real] .stage-pane > img {
+  inset: auto;
+  position: static;
+}
+.stage-under {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 4px 0;
+  color: #fff;
+  font-size: 14px;
+}
+.stage-under .lightbox-btn {
+  flex: none;
+  height: 36px;
+  border: 0;
+  border-radius: 8px;
+  font: 500 13.5px var(--label);
+  cursor: pointer;
+}
+.stage-under .question-choose {
+  padding: 0 14px;
+  background: #fff;
+  color: #141414;
+}
+.stage-chips {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+}
+.lightbox-foot .lightbox-btn {
+  gap: 7px;
+}
+@media (max-width: 640px) {
+  .lightbox[data-foot] {
+    padding: 68px 10px 142px;
+  }
+  .lightbox-foot {
+    flex-wrap: wrap;
+  }
+  /* one under the other: side by side they would be stamps */
+  .stage {
+    grid-template-rows: repeat(var(--n), minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .stage-chips span {
+    display: none;
+  }
+}
+html.remote .lightbox[data-foot] {
+  padding: calc(72px + env(safe-area-inset-top)) 10px calc(142px + env(safe-area-inset-bottom));
+}
+html.remote .lightbox-foot {
+  padding-bottom: calc(16px + env(safe-area-inset-bottom));
+}
+.question-read {
+  max-width: min(980px, 100%);
+  max-height: calc(100vh - 200px);
+  padding: 22px 26px;
+  overflow: auto;
+  border-radius: 12px;
+  background: var(--s2, #191917);
+  color: var(--white);
+  cursor: default;
+}
+html:is([data-theme='glass'], [data-theme='frost']) .question-read {
+  background: var(--glass-pop, #1c1932);
+}
+
+html.remote .question-zoom {
+  width: 44px;
+  height: 44px;
+  top: 4px;
+  inset-inline-end: 40px;
+}
+html.remote .question-tile[data-pic] .question-zoom {
+  inset-inline-end: 6px;
+  width: 44px;
+  height: 44px;
+}
+html.remote .question-head {
+  min-height: 44px;
+  margin-block: -8px 2px;
+}
+
+/* a question that was answered, in the conversation (AskedCard.tsx) */
+.asked {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: min(var(--radius, 0px), 12px);
+}
+.asked-pic {
+  flex: none;
+  width: 58px;
+  height: 44px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: min(var(--radius, 0px), 6px);
+  background: color-mix(in srgb, var(--grey-2) 16%, transparent);
+  cursor: zoom-in;
+}
+.asked-pic img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.asked-text {
+  display: grid;
+  flex: 1;
+  gap: 1px;
+  min-width: 0;
+}
+.asked-q {
+  color: var(--grey-2);
+  font-size: 12.5px;
+}
+.asked-a {
+  overflow-wrap: anywhere;
+  color: var(--white);
+  font-size: 14px;
+  font-weight: 500;
+}
+.asked-note {
+  margin-inline-start: 8px;
+  color: var(--grey);
+  font-weight: 400;
+}
+.asked > .btn {
+  flex: none;
+}
+html:is([data-theme='glass'], [data-theme='frost']) .asked-pic {
+  border-radius: 8px;
+}
+.question-actions .btn.primary {
+  margin-inline-start: auto;
+}

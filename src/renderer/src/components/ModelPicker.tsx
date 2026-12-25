@@ -2,7 +2,7 @@
 // the way the Claude app does it. Also the compact permission-mode menu next to it.
 import { makerLogo } from '@shared/ai-logo'
 import { AiLogo, MakerLogo } from './EngineMark'
-import { PATCH } from './mark-film'
+import { HORNS } from './mark-film'
 import { useLegacy } from './theme-watch'
 import { Check, ChevronDown, ShieldOff } from 'lucide-react'
 import { isUncensored } from '@shared/uncensored'
@@ -30,13 +30,13 @@ export interface ModelGroup {
   privacy?: Record<string, PrivacySummary>
 }
 
-/** An eye patch on models that answer without refusals, so they are not mistaken for the usual ones (Legacy: a shield with a slash).
+/** Two horns on models that answer without refusals, so they are not mistaken for the usual ones (Legacy: a shield with a slash).
  *  `worn`: the model's logo beside the name has it on already. */
 export function UncensoredMark({ id, size = 12, worn }: { id?: string; size?: number; worn?: boolean }) {
   const legacy = useLegacy()
   if (!isUncensored(id) || (worn && !legacy)) return null
   const text = tr("Fără filtre de refuz: model abliterated sau uncensored.")
-  if (!legacy) return <svg className="uncensored-mark patch" viewBox="-3 1 29 19" role="img" aria-label={text}><title>{text}</title><path d={PATCH} /></svg>
+  if (!legacy) return <svg className="uncensored-mark horns" viewBox="0 -1 24 9" role="img" aria-label={text}><title>{text}</title><path d={HORNS} /></svg>
   return <ShieldOff className="uncensored-mark" size={size} aria-label={text}><title>{text}</title></ShieldOff>
 }
 

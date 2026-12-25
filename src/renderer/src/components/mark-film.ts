@@ -5,6 +5,7 @@
 // The turn from logo to bolt is a real change of shape. Both are read as distances to their edge and the distances are mixed: whatever
 // the logo is made of (rays, holes, separate parts) flows into the bolt, and the first and last frames are exactly the two drawings.
 import { AI_LOGOS, type AiLogoId } from '../assets/ai-logos'
+import { DOT, LOGO_HORNS, PLAIN, type Horned } from '../assets/ai-logo-horns'
 
 /** joltarise-symbol.svg, on its 205 x 740 field */
 export const BOLT = '52,0 170,0 118,300 205,284 56,740 84,408 0,426'
@@ -19,64 +20,51 @@ export const ROOM = 0.31
 const isLogo = (id: string): id is AiLogoId => id in AI_LOGOS
 const svgUrl = (body: string): string => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'>${body}</svg>`)}")`
 
-/** How the eye patch of an uncensored model sits on a logo, on its 24 grid: the middle of the patch, its size, and the tilt of the strap in
- *  degrees (it runs from edge to edge of the grid, so it goes round the head and not through the air). */
-type Fit = [x: number, y: number, size: number, tilt: number]
-/** Logos with a face wear it on an eye; letters and signs where they can still be told: in a counter, or on one of two halves. */
-const FITS: Partial<Record<string, Fit>> = {
-  // the eye of the whale, the llama, the girl, the cat, the eye that is the whole logo
-  deepseek: [14.2, 11.6, 0.9, 30],
-  ollama: [16.4, 11.2, 0.66, 30],
-  hermes: [9.4, 11, 0.7, -30],
-  longcat: [15, 13.4, 0.72, 30],
-  nvidia: [10.2, 11.8, 0.86, 30],
-  // the right one of two: loops, ears, panes, and the letters over the smile
-  meta: [17.6, 12, 0.7, 30],
-  mistral: [16.4, 11, 0.8, 30],
-  microsoft: [17.4, 7.6, 0.72, 30],
-  aws: [16.8, 9, 0.76, 30],
-  xiaomi: [16, 11.4, 0.8, 30],
-  // the middle of a ring or a star, the counter of a letter
-  qwen: [12, 12.4, 0.84, 30],
-  google: [11.6, 12.4, 0.92, 30],
-  gemini: [12, 12, 0.74, 30],
-  claude: [12, 12.4, 0.84, 30],
-  openai: [12, 12.4, 0.84, 30],
-  hunyuan: [12.4, 12.2, 0.9, 30],
-  grok: [12, 12.4, 0.84, 30],
-  ling: [10.6, 14.4, 0.84, 30],
-  opencode: [12, 12, 0.8, 30],
-  // between the arms of the K, its stem, its foot and its dot stay free; under the top bar of the Z
-  kimi: [15.6, 12, 0.8, 30],
-  moonshot: [13, 12, 0.9, 30],
-  zai: [12.6, 11.6, 0.9, 30]
-}
-const FIT: Fit = [12.6, 12, 0.82, 30]
-/** on the bolt: small, for the bolt is thin and its colour is the state */
-const ON_BOLT: Fit = [12.2, 11.8, 0.68, 30]
-const fitOf = (id: string): Fit => FITS[id] ?? FIT
+/** One horn, on the 24 grid the mark is drawn on: where it stands, its lean in radians, how long and how wide it is. */
+type Horn = [x: number, y: number, lean: number, length: number, width: number]
+/** How a mark with horns is put together: the logo a little smaller (never bent), moved so that the two together stand in the middle. */
+interface HornedMark { k: number; x: number; y: number; horns: [Horn, Horn] }
+/** the same for every logo, so no model looks more marked than another */
+const LENGTH = 6
+const WIDTH = 3.5
 
-/** The strap and the patch as one path: a thin strap on a slant and a round patch that rises above it. Few shapes, seen 15 pixels wide. */
-function patchPath([x, y, size, tilt]: Fit): string {
-  const a = (tilt * Math.PI) / 180
-  const at = (u: number, v: number): string => `${+(x + u * Math.cos(a) - v * Math.sin(a)).toFixed(2)} ${+(y + u * Math.sin(a) + v * Math.cos(a)).toFixed(2)}`
-  const p = (u: number, v: number): string => `${+(x + u * size).toFixed(2)} ${+(y + v * size).toFixed(2)}`
-  const left = -(x + 0.6) / Math.cos(a)
-  const right = (24.6 - x) / Math.cos(a)
-  const line = -1.6 * size
-  return `M${at(left, line - 1)}L${at(right, line - 1)}L${at(right, line + 1)}L${at(left, line + 1)}ZM${p(-5.4, -0.6)}C${p(-5.4, -4)} ${p(-3, -5)} ${p(0, -5)}C${p(3, -5)} ${p(5.4, -4)} ${p(5.4, -0.6)}C${p(5.4, 3.2)} ${p(3, 5.6)} ${p(0, 5.6)}C${p(-3, 5.6)} ${p(-5.4, 3.2)} ${p(-5.4, -0.6)}Z`
+function hornedMark({ left, right, foot, size = 1 }: Horned): HornedMark {
+  const rad = (d: number): number => (d * Math.PI) / 180
+  const tip = Math.min(...[left, right].map(([, y, lean]) => y - (LENGTH * size * Math.cos(rad(lean))) / 0.84))
+  const k = Math.min(0.92, Math.max(0.78, 23 / (foot - tip)))
+  const x = 12 - 12 * k
+  const y = 12 - (k * (tip + foot)) / 2
+  const horn = ([hx, hy, lean]: Horned['left']): Horn => [hx * k + x, hy * k + y, rad(lean), LENGTH * size, WIDTH * size]
+  return { k, x, y, horns: [horn(left), horn(right)] }
 }
-export const patchOn = (id: string): string => patchPath(fitOf(id))
-/** The patch alone, with nothing under it: beside a model whose maker has no logo. */
-export const PATCH = patchPath(FIT)
-/** the rim cut out of the logo round the patch, so it stands apart on any background, glass too */
-const RIM = 2.3
+const marks = new Map<string, HornedMark>()
+export function hornsOf(id: string): HornedMark {
+  let m = marks.get(id)
+  if (!m) marks.set(id, (m = hornedMark(isLogo(id) ? (LOGO_HORNS[id] ?? PLAIN) : DOT)))
+  return m
+}
+/** The bolt between its horns: smaller still, for it is taller than a logo; they stand on the two corners of its top. */
+const ON_BOLT: HornedMark = { k: 0.64, x: 4.3, y: 8.6, horns: [[10.7, 5.5, -0.52, 5.4, 2.7], [14, 5.5, 0.52, 5.4, 2.7]] }
 
-/** The logo as an image for a CSS mask; undefined when there is none. */
-export function logoUrl(id: string, patch = false): string | undefined {
-  if (!isLogo(id)) return undefined
-  if (!patch) return svgUrl(AI_LOGOS[id])
-  return svgUrl(`<mask id='m' maskUnits='userSpaceOnUse' x='0' y='0' width='24' height='24'><path fill='#fff' d='M0 0H24V24H0Z'/><path stroke='#000' stroke-width='${RIM}' d='${patchOn(id)}'/></mask><g mask='url(#m)'>${AI_LOGOS[id]}</g>`)
+/** A horn grows out of the edge it stands on and bows outwards, its tip turning up. */
+function hornPath([x, y, lean, length, width]: Horn): string {
+  const [ux, uy] = [Math.sin(lean), -Math.cos(lean)]
+  const [px, py] = [Math.cos(lean), Math.sin(lean)]
+  const bow = Math.sign(lean) * length * 0.16
+  const p = (up: number, side: number): string => `${+(x + ux * up + px * side).toFixed(2)} ${+(y + uy * up + py * side).toFixed(2)}`
+  const w = width / 2
+  return `M${p(-0.7, -w)}Q${p(length * 0.48, -w * 0.62 + bow)} ${p(length, 0)}Q${p(length * 0.42, w * 0.62 + bow)} ${p(-0.7, w)}Z`
+}
+/** Both horns of a logo, as one path. */
+export const hornsPath = (id: string): string => hornsOf(id).horns.map(hornPath).join('')
+/** The horns alone, with nothing under them: beside a model whose maker has no logo. */
+export const HORNS = hornedMark(PLAIN).horns.map(hornPath).join('')
+
+/** The logo as an image for a CSS mask; undefined when there is none. `horned`: as it stands between its horns (a dot, with no logo). */
+export function logoUrl(id: string, horned = false): string | undefined {
+  if (!horned) return isLogo(id) ? svgUrl(AI_LOGOS[id]) : undefined
+  const { k, x, y } = hornsOf(id)
+  return svgUrl(`<g transform='translate(${x.toFixed(3)} ${y.toFixed(3)}) scale(${k.toFixed(4)})'>${isLogo(id) ? AI_LOGOS[id] : "<circle cx='12' cy='12' r='6.5'/>"}</g>`)
 }
 
 interface Shapes {
@@ -84,7 +72,15 @@ interface Shapes {
   bolt: (g: CanvasRenderingContext2D, px: number, tilt?: number) => void
 }
 
-function shapes(id: string): Shapes {
+/** Moves the drawing of a whole frame to where it stands between the horns. */
+function under(g: CanvasRenderingContext2D, px: number, { k, x, y }: HornedMark): void {
+  const unit = px / (1 + ROOM * 2) / 24
+  const edge = 24 * ROOM
+  g.translate((x + edge - edge * k) * unit, (y + edge - edge * k) * unit)
+  g.scale(k, k)
+}
+
+function shapes(id: string, horned: boolean): Shapes {
   const svg = isLogo(id) ? AI_LOGOS[id] : ''
   const rule: CanvasFillRule = svg.includes('evenodd') ? 'evenodd' : 'nonzero'
   const parts = [...svg.matchAll(/<path d='([^']+)'(?: opacity='([\d.]+)')?/g)].map((m) => ({ path: new Path2D(m[1]), alpha: Number(m[2] ?? 1) }))
@@ -93,6 +89,7 @@ function shapes(id: string): Shapes {
     logo: (g, px) => {
       const size = px / (1 + ROOM * 2)
       g.save()
+      if (horned) under(g, px, hornsOf(id))
       g.translate((px - size) / 2, (px - size) / 2)
       if (parts.length) {
         g.scale(size / 24, size / 24)
@@ -111,6 +108,7 @@ function shapes(id: string): Shapes {
       const h = px * 0.9
       const k = h / BOLT_H
       g.save()
+      if (horned) under(g, px, ON_BOLT)
       g.translate(px / 2, px / 2)
       g.rotate(tilt)
       // a hair wider than drawn at these sizes, or its waist falls between two pixels
@@ -173,9 +171,12 @@ function distances(a: Uint8ClampedArray, n: number): Float32Array {
 
 const ease = (t: number): number => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
 
+/** the knock, frame by frame, in degrees */
+const LEAN = [5, 11, 15, 8, -3, 0, 4, 9, 6, -2, 0, 0]
+
 /** The film in black on nothing; coloured afterwards. */
-function draw(id: string, px: number): HTMLCanvasElement {
-  const s = shapes(id)
+function draw(id: string, px: number, horned: boolean): HTMLCanvasElement {
+  const s = shapes(id, horned)
   const [film, g] = canvas(px * FILM.frames, px)
   const frame = (i: number, paint: () => void): void => {
     g.save()
@@ -292,62 +293,63 @@ function draw(id: string, px: number): HTMLCanvasElement {
   }
 
   // knocking: it leans out and hits twice, the second time softer
-  const lean = [5, 11, 15, 8, -3, 0, 4, 9, 6, -2, 0, 0]
-  for (let i = 0; i < FILM.frames - FILM.knock; i++) frame(FILM.knock + i, () => s.bolt(g, px, (lean[i] * Math.PI) / 180))
+  for (let i = 0; i < FILM.frames - FILM.knock; i++) frame(FILM.knock + i, () => s.bolt(g, px, (LEAN[i] * Math.PI) / 180))
   return film
 }
 
 const drawn = new Map<string, HTMLCanvasElement>()
 const films = new Map<string, Promise<string>>()
 
-/** How far each frame is from the logo (0) to the bolt (1), as draw() made it: the patch goes along. */
+/** How far each frame is from the logo (0) to the bolt (1), as draw() made it: the horns go along. */
 function turned(i: number): number {
   if (i < FILM.bolt) return ease(i / FILM.bolt)
   if (i < FILM.spark || i >= FILM.knock) return 1
   const t = (i - FILM.spark) / (FILM.knock - FILM.spark - 1)
   return ease(Math.round((1 - Math.min(1, t * 1.25)) * FILM.bolt) / FILM.bolt)
 }
-/** The patch on every frame, sliding from where the logo wears it to the bolt and back. */
-function dress(g: CanvasRenderingContext2D, id: string, px: number, color: string): void {
-  const from = fitOf(id)
+/** The horns on every frame, in their own colour: from where the logo has them onto the bolt, leaning with it when it knocks. */
+function crown(g: CanvasRenderingContext2D, id: string, px: number, color: string): void {
+  const from = hornsOf(id).horns
+  // the colouring before this drew only inside what was there
+  g.globalCompositeOperation = 'source-over'
   const unit = px / (1 + ROOM * 2) / 24
   for (let i = 0; i < FILM.frames; i++) {
-    const k = turned(i)
-    const path = new Path2D(patchPath(from.map((v, n) => v + (ON_BOLT[n] - v) * k) as Fit))
+    const t = turned(i)
     g.save()
     g.beginPath()
     g.rect(i * px, 0, px, px)
     g.clip()
     g.translate(i * px + unit * 24 * ROOM, unit * 24 * ROOM)
     g.scale(unit, unit)
-    g.globalCompositeOperation = 'destination-out'
-    g.lineWidth = RIM
-    g.stroke(path)
-    g.fill(path)
-    g.globalCompositeOperation = 'source-over'
+    if (i >= FILM.knock) {
+      const [cx, cy] = [12 * ON_BOLT.k + ON_BOLT.x, 12 * ON_BOLT.k + ON_BOLT.y]
+      g.translate(cx, cy)
+      g.rotate((LEAN[i - FILM.knock] * Math.PI) / 180)
+      g.translate(-cx, -cy)
+    } else if (i === FILM.cut) g.translate(-0.05 * 24 * (1 + ROOM * 2) * ON_BOLT.k, -0.035 * 24 * (1 + ROOM * 2) * ON_BOLT.k)
     g.fillStyle = color
-    g.fill(path)
+    from.forEach((h, n) => g.fill(new Path2D(hornPath(h.map((v, q) => v + (ON_BOLT.horns[n][q] - v) * t) as Horn))))
     g.restore()
   }
 }
 
-/** The film of a logo in a colour, as an address for `background-image`. Made once; `size` is the logo's, in CSS pixels; `patch` the
- *  colour of the eye patch, when it wears one. */
-export function film(id: string, color: string, size: number, patch = ''): Promise<string> {
+/** The film of a logo in a colour, as an address for `background-image`. Made once; `size` is the logo's, in CSS pixels; `horns` the
+ *  colour of the horns, for an uncensored model. */
+export function film(id: string, color: string, size: number, horns = ''): Promise<string> {
   const px = Math.round(size * (1 + ROOM * 2) * Math.min(3, Math.max(1, window.devicePixelRatio || 1)))
-  const key = `${id}|${color}|${px}|${patch}`
+  const key = `${id}|${color}|${px}|${horns}`
   let f = films.get(key)
   if (!f) {
     f = new Promise((done) => {
-      const shape = `${id}|${px}`
+      const shape = `${id}|${px}|${horns ? 1 : 0}`
       let black = drawn.get(shape)
-      if (!black) drawn.set(shape, (black = draw(id, px)))
+      if (!black) drawn.set(shape, (black = draw(id, px, Boolean(horns))))
       const [c, g] = canvas(black.width, black.height)
       g.drawImage(black, 0, 0)
       g.globalCompositeOperation = 'source-in'
       g.fillStyle = color
       g.fillRect(0, 0, c.width, c.height)
-      if (patch) dress(g, id, px, patch)
+      if (horns) crown(g, id, px, horns)
       c.toBlob((b) => {
         if (!b) return done('none')
         const url = URL.createObjectURL(b)

@@ -123,3 +123,34 @@ html.remote :is(.nav-more, .session-group-title[role='button']) {
 html.remote .meter-page {
   min-height: 44px;
 }
+
+.meter-head .section-fold {
+  flex: 1;
+}
+.meter-least {
+  min-width: 0;
+  margin-inline-start: auto;
+  color: var(--grey);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.meter.folded {
+  padding-block: 8px;
+}
+.meter.folded .meter-head {
+  margin: 0;
+  padding-block: 0;
+}
+/* the side chat's own head has the same class name (side-chat.css): its fixed height and its line are not for this one */
+.sidebar > .side-head {
+  height: auto;
+  min-height: 34px;
+  padding-block: 8px 4px;
+  border-bottom: 0;
+}
+html.remote .section-fold {
+  min-height: 44px;
+}
+html.remote .sidebar > .resizer-y {
+  display: none;
+}

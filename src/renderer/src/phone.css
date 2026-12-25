@@ -504,6 +504,7 @@ html.remote .ghost-go {
   }
   html.remote .sidebar .session-list,
   html.remote .sidebar .live-list,
+  html.remote .sidebar .nav,
   html.remote .sidebar .meter {
     flex: none;
     max-height: none;

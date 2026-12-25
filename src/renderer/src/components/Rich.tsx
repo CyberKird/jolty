@@ -148,6 +148,40 @@ function loadImages(root: HTMLElement | null): void {
   }
 }
 
+/** The state of a picture shown outside a reply (an option of a question), under the same rules: what a reply already loaded is there at once,
+ *  and an address that could carry data out waits for a click (`ask`). */
+export function useChatImage(src: string | undefined): { url?: string; ask?: string; failed?: boolean; allow: () => void } {
+  const [, again] = useState(0)
+  const ok = Boolean(src && embeddable(src))
+  const ask = ok && needsClick(src!) && !allowedImages.has(src!) && !shownImages.has(src!)
+  useEffect(() => {
+    if (!src || !ok || ask || shownImages.has(src) || failedImages.has(src)) return
+    let gone = false
+    void api.app
+      .chatImage(src)
+      .then((data) => {
+        if (!/^data:image\/(png|jpeg|gif|webp);base64,/.test(data)) throw new Error('bad image')
+        shownImages.set(src, data)
+      })
+      .catch(() => failedImages.add(src))
+      .finally(() => !gone && again((n) => n + 1))
+    return () => {
+      gone = true
+    }
+  }, [src, ok, ask])
+  let host = src || ''
+  try { host = new URL(host).host } catch { /* a path */ }
+  return {
+    url: src ? shownImages.get(src) : undefined,
+    ask: ask ? host : undefined,
+    failed: Boolean(src) && (!ok || failedImages.has(src!)),
+    allow: () => {
+      allowedImages.add(src!)
+      again((n) => n + 1)
+    }
+  }
+}
+
 function walkTokens(token: { type: string; href?: string }): void {
   if ((token.type !== 'link' && token.type !== 'image') || !token.href) return
   // A leading slash keeps Windows paths valid under the sanitizer's normal URL rules.

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { askRule, cleanAnswers, DISMISSED, formatAnswers, parseQuestions } from '../src/main/ask-user'
 import { bindJoltyTools, handleJoltyTools, type ToolHost } from '../src/main/jolty-tools'
+import { explainWish, isWish, othersWish, plainLabel, readAnswer, withNote } from '../src/shared/ask'
 import type { AskQuestion, SessionMeta } from '../src/shared/types'
 
 const color = { question: 'Which color?', header: 'Color', options: [{ label: 'Red', description: 'warm' }, { label: 'Blue' }] }
@@ -16,6 +17,34 @@ test('questions are cleaned: too few options, empty text and duplicates are drop
   assert.equal(qs?.[1].multiSelect, true)
   assert.equal(parseQuestions({ questions: 'nope' }), undefined)
   assert.equal(parseQuestions({ questions: Array.from({ length: 9 }, (_, i) => ({ question: `q${i}`, options: ['a', 'b'] })) })?.length, 4)
+})
+
+test('a picture of an option is found in its own field, the preview or the description, and only what a reply may show', () => {
+  const of = (o: object) => parseQuestions({ questions: [{ question: 'Which?', options: [o, { label: 'B' }] }] })![0].options[0]
+  assert.deepEqual(of({ label: 'A', image: 'C:\\Users\\me\\a b.png' }), { label: 'A', description: undefined, image: 'C:\\Users\\me\\a b.png' })
+  assert.deepEqual(of({ label: 'A', preview: '![one](<C:/pics/a (1).png>)' }), { label: 'A', description: undefined, image: 'C:/pics/a (1).png' })
+  assert.deepEqual(of({ label: 'A', preview: 'before\n![one](https://example.com/a.png "t")\nafter' }), { label: 'A', description: undefined, preview: 'before\n\nafter', image: 'https://example.com/a.png' })
+  assert.deepEqual(of({ label: 'A', description: 'warm ![x](C:/pics/a.png)' }), { label: 'A', description: 'warm', image: 'C:/pics/a.png' })
+  for (const image of ['http://example.com/a.png', 'file.png', 'javascript:alert(1)', 'C:/notes.txt', 7]) assert.equal(of({ label: 'A', image }).image, undefined, String(image))
+  assert.match(askRule('ask_user'), /image field/)
+  assert.match(askRule('AskUserQuestion'), /Markdown image/)
+})
+
+test('short facts of an option: lists or one text, a few and short, nothing when there are none', () => {
+  const [o, bare] = parseQuestions({ questions: [{ question: 'Which?', options: [{ label: 'A (recommended)', pros: ['fast', '- cheap', '', 'x'.repeat(200), 'e', 'f'], cons: 'needs a key; one more service', cost: ' 2 h ', why: 'It is there already.' }, { label: 'B', pros: [], cons: 3, cost: '' }] }] })![0].options
+  assert.deepEqual(o.pros, ['fast', 'cheap', 'x'.repeat(90), 'e'])
+  assert.deepEqual([o.cons, o.cost, o.why], [['needs a key', 'one more service'], '2 h', 'It is there already.'])
+  assert.deepEqual(bare, { label: 'B', description: undefined })
+  assert.equal(plainLabel('A (recommended)'), 'A')
+  assert.equal(plainLabel('A (small)'), 'A (small)')
+})
+
+test('an answer read back: options, own words, note, and a wish that is no answer', () => {
+  const q = { question: 'Which?', options: [{ label: 'Red' }, { label: 'Red, large' }, { label: 'Blue' }] }
+  assert.deepEqual(readAnswer(q, withNote('Red, large', 'but softer')), { picked: [{ label: 'Red, large' }], own: '', note: 'but softer' })
+  assert.deepEqual(readAnswer(q, 'Red, Blue, and a frame'), { picked: [{ label: 'Red' }, { label: 'Blue' }], own: 'and a frame', note: '' })
+  assert.deepEqual(readAnswer(q, 'green'), { picked: [], own: 'green', note: '' })
+  assert.ok(isWish(explainWish()) && isWish(othersWish('too bright')) && !isWish('Red'))
 })
 
 test('answers keep only the questions that were asked, and the tool result reads well', () => {

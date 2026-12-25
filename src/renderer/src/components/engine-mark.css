@@ -30,38 +30,39 @@ html[data-ui='new'] :is(.engine-mark, .ai-logo),
   background: currentColor;
   mask: center / contain no-repeat;
 }
-/* the eye patch of an uncensored model. Violet: no state and no theme's accent is that, so it never reads as running, waiting or failed */
+/* the horns of an uncensored model. Violet: no state and no theme's accent is that, so it never reads as running, waiting or failed */
 :root {
-  --patch: #c58bff;
+  --horns: #c58bff;
 }
 html[data-theme='volt-light'] {
-  --patch: #7a2fd0;
+  --horns: #7a2fd0;
 }
-/* the accent of Glass is itself a pale violet: the patch goes to orchid there */
+/* the accent of Glass is itself a pale violet: they go to orchid there */
 html[data-theme='glass'] {
-  --patch: #f28cff;
+  --horns: #f28cff;
 }
 html[data-theme='frost'] {
-  --patch: #7b35d8;
+  --horns: #7b35d8;
 }
-.em-patch {
+.em-horns {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   overflow: visible;
-  fill: var(--patch);
+  fill: var(--horns);
   pointer-events: none;
 }
-.em-window > .em-patch {
+.em-window > .em-horns {
   width: var(--ls);
   height: var(--ls);
   margin: auto;
 }
-.uncensored-mark.patch {
-  width: 16px;
-  height: 13px;
-  fill: var(--patch);
+.uncensored-mark.horns {
+  width: 18px;
+  height: 7px;
+  overflow: visible;
+  fill: var(--horns);
 }
 /* nobody to name: a neutral dot */
 .em-none {

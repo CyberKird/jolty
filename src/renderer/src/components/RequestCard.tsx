@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import type { PermissionDecision, PermissionRequest } from '@shared/types'
 import { api, errMsg, useStore } from '../store'
-import { PermissionCard, QuestionCard } from './Messages'
+import { PermissionCard } from './Messages'
+import { QuestionCard } from './QuestionCard'
 
 /** What a chat asks the user, with its answer sent to that chat: the same card in the conversation and on the "Waiting for you" page. */
 export function RequestCard({ sessionId, req, ownKeys, onAnswered }: { sessionId: string; req: PermissionRequest; ownKeys?: boolean; onAnswered?: () => void }) {
