@@ -16,10 +16,6 @@
   color: var(--grey-2);
   user-select: text;
 }
-/* in a short window the conversation list gives up the line's height, so the account row stays where it always was */
-.sidebar:has(> .dev-build) .session-list {
-  min-height: 38px;
-}
 .dev-build b {
   flex: none;
   font-family: var(--label);

@@ -488,10 +488,10 @@ html[data-ui='new'] .nav-item .count:is(.nav-alert, .inbox-count) {
   color: var(--white);
 }
 html[data-ui='new'] .side-head {
-  padding: 14px 14px 6px 20px;
+  padding: 8px 14px 4px 20px;
 }
 html[data-ui='new'] .search {
-  margin: 0 8px 10px;
+  margin: 0 8px 4px;
 }
 html[data-ui='new'] .search input {
   border-color: transparent;

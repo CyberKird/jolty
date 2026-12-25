@@ -210,11 +210,32 @@ html:not(.remote) .app {
   width: 5px;
   cursor: col-resize;
 }
+/* between two sections of the sidebar, over the line that parts them: a short grip shows where to take it */
 .resizer-y {
-  top: 0;
-  inset-inline: 0;
-  height: 5px;
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  height: 9px;
+  margin-block: -5px -4px;
   cursor: row-resize;
+}
+.resizer-y::after {
+  content: '';
+  width: 26px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--line-3);
+  transition: width 0.15s, background 0.15s;
+}
+.resizer-y:is(:hover, :focus-visible)::after,
+.resizing .resizer-y:active::after {
+  width: 44px;
+  background: var(--grey);
+}
+.resizer:focus-visible {
+  outline: none;
+  background: var(--volt-line);
 }
 .resizer:hover,
 .resizing .resizer:active {
@@ -239,8 +260,17 @@ html:not(.remote) .app {
   position: relative;
   display: flex;
   flex-direction: column;
+  /* --nav-h, --live-h and --meter-h are what the user dragged: at most that tall, never taller than what there is to show. In a short
+     window all three give up room before the conversations do, down to a height that still shows them, and take it back later */
+  flex: 0 8 auto;
+  min-height: 72px;
+  max-height: var(--nav-h, none);
+  overflow-y: auto;
   padding: 4px 8px 10px;
   border-bottom: 1px solid var(--line);
+}
+:is(.nav-item, .nav-more) {
+  flex: none;
 }
 .nav-glow {
   position: absolute;
@@ -328,10 +358,12 @@ html:not(.remote) .app {
 }
 
 .session-list {
-  /* on a short window the usage below gives up its room first: a few conversations stay in sight */
-  flex: 1 100 150px;
+  /* about eight conversations in an ordinary window; once the user chose the sizes, what is left */
+  --list-min: clamp(150px, 38vh, 340px);
+  flex: 1 1 0;
   overflow-y: auto;
-  min-height: 56px;
+  /* a short list asks only for what it has: the sections above and below keep their room */
+  min-height: calc-size(max-content, min(size, var(--list-min)));
   /* the scrollbar sits left of the width handle on the sidebar's edge (5px), so it can be grabbed */
   margin-inline-end: 5px;
   padding-block: 0 16px;
@@ -428,12 +460,68 @@ html:not(.remote) .app {
   animation: blink-soft 1.2s steps(2) infinite;
 }
 
+.sidebar[data-sized] .session-list {
+  /* what the user left to it, while the other sections and the fixed rows still fit */
+  --list-min: max(84px, min(var(--list-h), 100vh - 440px));
+}
+/* a very small window (or a large interface scale): every section keeps a line, the conversations two */
+@media (max-height: 540px) {
+  .session-list,
+  .sidebar[data-sized] .session-list {
+    --list-min: 84px;
+  }
+  .sidebar > :is(.live-list, .meter) {
+    min-height: 34px;
+  }
+  .sidebar > .nav {
+    min-height: 34px;
+  }
+  .sidebar > :is(.new-chat, .search, .side-head) {
+    margin-block: 4px;
+  }
+}
+/* the title of a section that folds */
+.section-fold {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.section-fold:hover .label,
+.section-fold:hover .section-chev {
+  color: var(--white);
+}
+.section-chev {
+  flex: none;
+  color: var(--grey-2);
+  transform: rotate(90deg);
+  transition: transform var(--t-base) var(--e-move);
+}
+.section-fold[aria-expanded='false'] .section-chev {
+  transform: none;
+}
+[dir='rtl'] .section-fold[aria-expanded='false'] .section-chev {
+  transform: rotate(180deg);
+}
+.sidebar > .live-list.folded,
+.sidebar > .meter.folded {
+  flex: none;
+  min-height: 0;
+}
+
 /* Live: what works, waits for the user or just finished, above the conversation list */
 .live-list {
-  /* the usage and the conversations give up their room first; then this list scrolls, so the account row never leaves the window */
-  flex: 0 1 auto;
-  min-height: 96px;
-  max-height: 36vh;
+  flex: 0 30 auto;
+  min-height: 62px;
+  /* a third of the window, until the user drags it */
+  max-height: var(--live-h, 33vh);
   overflow-y: auto;
   margin-inline-end: 5px;
   padding-block: 0 8px;
@@ -444,15 +532,15 @@ html:not(.remote) .app {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 12px 6px;
+  padding: 9px 12px 5px;
 }
 .live-item {
   position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 40px;
-  padding: 4px 12px;
+  min-height: 30px;
+  padding: 3px 12px;
   color: var(--grey);
   cursor: pointer;
 }
@@ -3190,10 +3278,10 @@ html:is([data-theme='glass'], [data-theme='frost']) .question-option kbd {
    --------------------------------------------------------------------------- */
 .meter {
   position: relative;
-  /* --meter-h comes from dragging the line above it; it may shrink when the window gets short */
-  flex: 0 800 var(--meter-h, auto);
-  min-height: 64px;
-  max-height: max(40%, var(--meter-h, 0px));
+  flex: 0 60 auto;
+  min-height: 70px;
+  margin: 0;
+  max-height: var(--meter-h, 34%);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -3760,7 +3848,7 @@ html:is([data-theme='glass'], [data-theme='frost']) .question-option kbd {
 /* short windows: the conversation list and the live tabs keep their room */
 @media (max-height: 780px) {
   .meter {
-    max-height: max(30%, var(--meter-h, 0px));
+    max-height: var(--meter-h, 30%);
   }
   .state-line {
     height: 40px;
@@ -3799,13 +3887,7 @@ html:is([data-theme='glass'], [data-theme='frost']) .question-option kbd {
 
 /* near the window's smallest height the sidebar's foot and the new chat's message box stay on screen (a phone has its own rules) */
 @media (max-height: 780px) and (min-width: 761px) {
-  html:not(.remote) .nav {
-    flex: 0 1 auto;
-    min-height: 116px;
-    overflow-y: auto;
-  }
   html:not(.remote) :is(.nav-item, .nav-more) {
-    flex: none;
     height: 28px;
   }
   html:not(.remote) .new-chat {

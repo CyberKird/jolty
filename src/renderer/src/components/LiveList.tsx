@@ -1,8 +1,9 @@
-import { Check, CircleAlert, GitBranch, GitMerge, X } from 'lucide-react'
+import { Check, ChevronRight, CircleAlert, GitBranch, GitMerge, X } from 'lucide-react'
 import { Fragment, useMemo } from 'react'
 import { api, basename, liveRows, useStore } from '../store'
-import { attentionCount, LEAD_NAME, liveGroups, nextAttention, type LiveState } from '@shared/live'
+import { attentionCount, liveGroups, nextAttention, type LiveState } from '@shared/live'
 import { KidsToggle, useOpenKids } from './KidsToggle'
+import { useSavedFold } from './saved-fold'
 import type { SessionMeta } from '@shared/types'
 import { keyLabels } from '@shared/shortcuts'
 import { copyItem, showMenu } from './ContextMenu'
@@ -33,13 +34,14 @@ export function LiveList() {
   }
   const setPage = useStore((s) => s.setPage)
   const opened = useOpenKids()
+  const [folded, setFolded] = useSavedFold('jolty.liveFolded')
   const groups = useMemo(() => liveGroups(rows, sessions), [rows, sessions])
   if (!rows.length) return null
   const need = attentionCount(rows)
   const next = nextAttention(rows, page === 'chat' ? activeId : undefined)
   const chip = (keys: string[]): string[] => keyLabels(keys, MAC)
   let at = -1
-  const row = (s: SessionMeta, state: LiveState | 'parent', lead: boolean, depth: number, kids: number): React.ReactNode => {
+  const row = (s: SessionMeta, state: LiveState | 'parent', depth: number, kids: number): React.ReactNode => {
         const i = ++at
         const profile = profiles.find((p) => p.id === s.profileId)
         const step = plans[s.id]?.find((x) => x.status === 'active')?.text
@@ -77,11 +79,10 @@ export function LiveList() {
             <span className="live-text">
               <span className="live-title">
                 <BranchButton s={s} />
-                <span className="ellipsis">{lead ? LEAD_NAME : s.title}</span>
+                <span className="ellipsis">{s.title}</span>
               </span>
-              {lead && <span className="lead-own ellipsis">{s.title}</span>}
               {/* what its sessions do is on the line under it */}
-              {!(kids > 0 && (state === 'leading' || state === 'parent')) && <span className="live-sub ellipsis" style={{ ['--c' as string]: profile?.color }}>
+              {!(kids > 0 && state !== 'waiting') && <span className="live-sub ellipsis" style={{ ['--c' as string]: profile?.color }}>
                 {state === 'waiting' ? tr("Așteaptă aprobarea ta") : state === 'done' ? tr("Gata") : state === 'leading' ? awaitingText(1) : tr("Rulează")}
                 {detail ? ` · ${detail}` : ''}
               </span>}
@@ -108,26 +109,27 @@ export function LiveList() {
         )
   }
   return (
-    <section className="live-list" aria-label={tr("Live")}>
+    <section className={`live-list ${folded ? 'folded' : ''}`} aria-label={tr("Live")}>
       <div className="live-head">
-        <span className="live-head-count">
+        <button type="button" className="section-fold live-head-count" aria-expanded={!folded} title={tr("Arată sau ascunde lista Live")} onClick={() => setFolded(!folded)}>
           <span className="label">{tr("Live")}</span>
           <span className="label">{rows.length}</span>
-        </span>
+          <ChevronRight size={12} className="section-chev" aria-hidden />
+        </button>
         {need > 0 && <button type="button" className="label live-need" onClick={() => setPage('inbox')} title={`${tr("Conversații care așteaptă un răspuns sau au terminat și nu le-ai văzut")}\n${tr("Deschide pagina „Te așteaptă”")}`}>{need === 1 ? tr("1 așteaptă după tine") : tr("{n} așteaptă după tine", { n: need })}</button>}
       </div>
-      {groups.map((g) => {
+      {!folded && groups.map((g) => {
         const open = opened.has(g.session.id)
         const n = (st: LiveState): number => g.kids.filter((k) => k.state === st).length
         return (
           <Fragment key={g.session.id}>
-            {row(g.session, g.state, g.lead, 0, g.kids.length)}
+            {row(g.session, g.state, 0, g.kids.length)}
             {g.kids.length > 0 && <KidsToggle lead={g.session.id} counts={{ running: n('running') + n('leading'), waiting: n('waiting'), done: n('done') }} active={page === 'chat' && g.kids.some((k) => k.session.id === activeId)} />}
-            {open && g.kids.map((k) => row(k.session, k.state, false, 1, 0))}
+            {open && g.kids.map((k) => row(k.session, k.state, 1, 0))}
           </Fragment>
         )
       })}
-      {next && (
+      {!folded && next && (
         <button type="button" className="live-next" onClick={() => void openSession(next.session.id)} title={`${tr("Deschide următoarea conversație care are nevoie de tine")} (${chip(['Mod', 'J']).join('+')})`}>
           <span className="live-next-text">
             {next.state === 'waiting' ? tr("Următoarea: {title} · așteaptă", { title: next.session.title }) : tr("Următoarea: {title} · gata", { title: next.session.title })}
