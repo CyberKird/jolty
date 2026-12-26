@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.45.1
+
+### Fixes
+
+- NanoGPT and other API endpoints answer again when many MCP servers are connected. The request was refused with "Tool specification exceeds 1048576 bytes limit"; tools are now loaded as they are needed, like on Claude, and all your servers stay on.
+- A refused request shows the provider's own message instead of "Claude error: unknown".
+
 ## 0.45.0
 
 ### New

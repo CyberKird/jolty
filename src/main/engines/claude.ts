@@ -35,7 +35,7 @@ import { claudeBrowserServer, claudeComputerServer, claudeJoltyServer, claudeSha
 import { COMPUTER_SERVER, computerPrompt } from '../computer/names'
 import { JOLTY_READ_TOOLS, JOLTY_SELF_TOOLS, JOLTY_SERVER, joltyToolsPrompt } from '../jolty-tools'
 import { modelInfo } from '../local'
-import { noThinkingUrl } from '../thinking-proxy'
+import { relayUrl } from '../thinking-proxy'
 import { endpointEfforts, endpointThinking } from './thinking'
 import { nanoCatalog } from '../nanogpt-catalog'
 import { prettyModelName } from '@shared/model-names'
@@ -551,9 +551,10 @@ class ClaudeSession implements EngineSession {
         if (process.env.JOLTY_DEBUG) console.error('[claude]', d)
       }
     }
-    // thinking "off" on an endpoint needs a field Claude Code does not send: go through the local relay
-    if (this.profile.auth === 'endpoint' && this.meta.effort === 'off' && this.profile.baseUrl) {
-      options.env = { ...options.env, ANTHROPIC_BASE_URL: await noThinkingUrl(this.profile.baseUrl) }
+    // an endpoint goes through the local relay: it keeps tool search working on gateways that reject
+    // Claude Code's deferred tools, and turns thinking off (a field Claude Code does not send) when asked
+    if (this.profile.auth === 'endpoint' && this.profile.baseUrl) {
+      options.env = { ...options.env, ANTHROPIC_BASE_URL: await relayUrl(this.profile.baseUrl, this.meta.effort === 'off') }
     }
     this.input = new InputQueue()
     this.keepAlive = false
@@ -751,8 +752,11 @@ class ClaudeSession implements EngineSession {
         // each streamed assistant frame carries one block: its position is a running count, not contentBlocks' local index
         const inStream = Boolean(this.currentMsgId)
         const blocks = contentBlocks(m.message)
+        // a request the provider refused comes with the code "unknown": the words of the answer are the error
+        const refusal = m.error === 'unknown' ? blocks.filter((b) => b.type === 'text').map((b) => String(b.text ?? '')).join('\n').trim() : ''
         blocks.forEach((b, i) => {
           const id = `${msgId}:${inStream ? this.blockN + i : i}`
+          if (b.type === 'text' && refusal) return
           if (b.type === 'text') this.host.emit({ type: 'item', sessionId: sid, item: { kind: 'assistant', id, text: String(b.text ?? '') } })
           else if (b.type === 'thinking' && String(b.thinking ?? '').trim()) this.host.emit({ type: 'item', sessionId: sid, item: { kind: 'reasoning', id, text: String(b.thinking) } })
           else if (b.type === 'tool_use') {
@@ -775,7 +779,7 @@ class ClaudeSession implements EngineSession {
         if (inStream) this.blockN += blocks.length
         // a server that is only busy says "rate_limit" too; the account's own limit is another matter
         if (m.error === 'rate_limit' || m.error === 'billing_error') this.limited = !blocks.some((b) => /not your usage limit/i.test(String(b.text ?? '')))
-        if (m.error) this.notice(tr("Eroare Claude: {error}", { error: m.error }), 'error')
+        if (m.error) this.notice(refusal || tr("Eroare Claude: {error}", { error: m.error }), 'error')
         return
       }
       case 'user': {

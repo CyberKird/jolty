@@ -9,7 +9,7 @@ import type { ChatEvent, ChatItem, Profile } from '../src/shared/types'
 import { endpointCost, fetchBalance, hasBalance } from '../src/main/balance'
 import { browserServer, pageHost } from '../src/main/browser'
 import { endpointEfforts } from '../src/main/engines/thinking'
-import { noThinkingUrl } from '../src/main/thinking-proxy'
+import { relayUrl, shimToolSearch } from '../src/main/thinking-proxy'
 import { assess, recommend } from '../src/shared/complexity'
 import { modelScore } from '../src/shared/scores'
 import { secretHint } from '../src/shared/secrets'
@@ -325,10 +325,12 @@ app.whenReady().then(async () => {
         })
       })
       await new Promise<void>((r) => up.listen(0, '127.0.0.1', () => r()))
-      const relay = await noThinkingUrl(`http://127.0.0.1:${(up.address() as { port: number }).port}/anthropic`)
+      const relay = await relayUrl(`http://127.0.0.1:${(up.address() as { port: number }).port}/anthropic`, true)
       const resp = await fetch(`${relay}/v1/messages`, { method: 'POST', headers: { authorization: 'Bearer k', 'content-type': 'application/json' }, body: JSON.stringify({ model: 'm', thinking: { type: 'adaptive' }, output_config: { effort: 'medium' } }) })
       check((await resp.text()) === '{"ok":true}' && seen.url === '/anthropic/v1/messages' && seen.auth === 'Bearer k', 'relay: path under the provider URL, key and response pass through')
       check((seen.body?.thinking as { type?: string })?.type === 'disabled' && seen.body?.output_config === undefined, 'relay: thinking disabled and output_config dropped')
+      const deferred = { tools: [{ name: 'DeferredToolPlaceholder', defer_loading: true }, { name: 'mcp__x__y', defer_loading: true }], messages: [{ role: 'user', content: [{ type: 'tool_result', content: [{ type: 'tool_reference', tool_name: 'mcp__x__y' }] }] }] }
+      check(shimToolSearch(deferred) && JSON.stringify(deferred.tools) === '[{"name":"mcp__x__y"}]' && !JSON.stringify(deferred).includes('tool_reference'), 'relay: deferred tool markers removed for gateways without tool search')
       up.close()
     }
     if (process.env.MOCK_ANTHROPIC_LOG) {
