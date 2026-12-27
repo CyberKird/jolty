@@ -8,6 +8,7 @@ import path from 'path'
 import type { SessionMeta } from '@shared/types'
 import { dataDir } from './store'
 import { writeAtomic } from './disk'
+import { commitOf, snapshot, type Snapshot } from './cut-from'
 
 type Worktree = NonNullable<SessionMeta['worktree']>
 
@@ -35,19 +36,24 @@ const slug = (s: string): string => s.toLowerCase().normalize('NFD').replace(/\p
  * A new worktree on its own branch, cut from the current commit of `cwd`. It lives in Jolty's data
  * folder, so nothing is left in the user's project folders besides the branch itself.
  * `cwd` of the new session keeps the same place inside the repository as the lead's.
+ * `start.from` cuts it from another commit; `start.uncommitted` takes the uncommitted work of the folder along, as a commit
+ * the branch starts from, so what the session itself did stays apart from it.
  */
-export async function addWorktree(cwd: string, id: string, title: string): Promise<{ cwd: string; info: Worktree } | undefined> {
+export async function addWorktree(cwd: string, id: string, title: string, start: { from?: string; uncommitted?: boolean } = {}): Promise<{ cwd: string; info: Worktree; snap?: Snapshot } | undefined> {
   const root = await gitRoot(cwd)
   if (!root) return undefined
-  const base = await git(root, ['rev-parse', 'HEAD']).catch(() => '')
+  let base = await git(root, ['rev-parse', 'HEAD']).catch(() => '')
   // a repository without a commit has nothing to branch from
   if (!base) return undefined
+  if (start.from) base = await commitOf(root, start.from)
+  const snap = start.uncommitted ? await snapshot(root, base) : undefined
+  if (snap) base = snap.commit
   const branch = `jolty/${slug(title)}-${id.slice(0, 4)}`
   const dir = path.join(dataDir(), 'worktrees', `${slug(path.basename(root))}-${id}`)
   fs.mkdirSync(path.dirname(dir), { recursive: true })
   await git(root, ['worktree', 'add', '-b', branch, dir, base])
   const inside = path.relative(root, cwd)
-  return { cwd: inside ? path.join(dir, inside) : dir, info: { path: dir, branch, base, root } }
+  return { cwd: inside ? path.join(dir, inside) : dir, info: { path: dir, branch, base, root }, snap }
 }
 
 /**

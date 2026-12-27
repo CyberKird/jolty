@@ -11,7 +11,7 @@ import { splitQuote } from '@shared/quote'
 import { splitRefs } from '@shared/msg-ref'
 import { toolKind } from '@shared/steps'
 import type { Attachment, ChatItem } from '@shared/types'
-import { inputPaths, isSecretPath } from './engines/secret-files'
+import { inputPaths, KEYS, PRIVATE_KEY, secretName } from './engines/secret-files'
 import { digest, roughTokens } from './handoff'
 
 const MAX_FILES = 10
@@ -21,13 +21,7 @@ const FILES_BYTES = 120 * 1024
 /** an answer longer than this goes into the comparison, or to the chat's own model after a move, by its start and end */
 const ANSWER_CHARS = 16000
 
-/** more names that hold logins, on top of the list every chat asks about */
-const MORE_SECRETS = /(^|[\\/])(\.npmrc|\.netrc|_netrc|\.pgpass|\.htpasswd|credentials(\.\w+)?|service[-_]?account[^\\/]*\.json|[^\\/]*\.(pfx|p12|jks|keystore|kdbx|ppk))$|[\\/](\.aws|\.kube|\.gnupg|\.git|\.docker)[\\/]/i
-const secretName = (p: string): boolean => isSecretPath(p) || MORE_SECRETS.test(p)
-
-/** keys that can be told by their shape, and values given to a name that says it is a secret */
-const KEYS = /\b(?:sk-ant-[\w-]{16,}|sk-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_\w{30,}|AKIA[0-9A-Z]{16}|AIza[\w-]{30,}|xox[abprs]-[\w-]{10,}|eyJ[\w-]{10,}\.eyJ[\w-]{10,}\.[\w-]{10,})/g
-const PRIVATE_KEY = /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)/g
+/** values given to a name that says it is a secret */
 const NAMED = /\b((?:[\w-]*[_-])?(?:password|passwd|pwd|parola|secret|token|api[_-]?key|access[_-]?key)["']?\s*[:=]\s*)(["'`]?)([^\s"'`,;]{4,})\2/gi
 /** what stands in a text where a key or a password was */
 const GONE = '[secret removed]'

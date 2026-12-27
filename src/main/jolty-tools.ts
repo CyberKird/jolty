@@ -77,7 +77,7 @@ export interface ToolHost {
   history(sessionId: string): Promise<ChatItem[]>
   scheduler: Scheduler
   /** a new session for one job of a lead session */
-  startChild(leadId: string, input: { title: string; brief: string; isolate: boolean; complexity?: string; pick?: ChildPickInput; computer?: boolean; cwd?: string }): Promise<{ meta: SessionMeta; note: string }>
+  startChild(leadId: string, input: { title: string; brief: string; isolate: boolean; complexity?: string; pick?: ChildPickInput; computer?: boolean; cwd?: string; from?: string; uncommitted?: boolean }): Promise<{ meta: SessionMeta; note: string }>
   children(leadId: string): SessionMeta[]
   /** moves a session of another chat under this one, after the user's click */
   takeOver?(leadId: string, id: string): Promise<string>
@@ -196,7 +196,7 @@ const TOOLS = [
   {
     name: 'start_session',
     description:
-      'Starts a new session for one job and returns at once; the session works on its own, with the same account, model and effort as this chat unless you name another profile, model or effort (any usable one from list_models), with the permission mode chosen in the Jolty settings (no permissions unless the user changed it), the Jolty browser, and the computer tools when this chat has them or the settings give them to started sessions. In a git repository it gets its own worktree and branch cut from the last commit (your uncommitted changes and untracked files such as node_modules are not in it), so sessions never write the same files; it commits its work on that branch. The session does not see this conversation: the brief must hold everything it needs (goal, the files and decisions that matter, what done looks like). Up to 8 sessions work at once. Then use wait_for_sessions, and merge the branches yourself.',
+      'Starts a new session for one job and returns at once; the session works on its own, with the same account, model and effort as this chat unless you name another profile, model or effort (any usable one from list_models), with the permission mode chosen in the Jolty settings (no permissions unless the user changed it), the Jolty browser, and the computer tools when this chat has them or the settings give them to started sessions. In a git repository it gets its own worktree and branch cut from the last commit (your uncommitted changes and untracked files such as node_modules are not in it; the answer says when there are some, or when the folder is behind the remote), so sessions never write the same files; it commits its work on that branch. The session does not see this conversation: the brief must hold everything it needs (goal, the files and decisions that matter, what done looks like). Up to 8 sessions work at once. Then use wait_for_sessions, and merge the branches yourself.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -205,6 +205,8 @@ const TOOLS = [
         complexity: { type: 'string', enum: ['simple', 'normal', 'hard'], description: 'how demanding the job is: simple (mechanical, clear steps, small files: renames, tests after an existing pattern, translations, running commands) or hard (needs the strongest model); the user may have set a different model for each in the settings. Simple may go to a small fast model with a short context, so never use it for judgment work: security audits, code review, debugging, design or reading a large codebase are normal or hard. Default normal: the model of this chat' },
         isolate: { type: 'boolean', description: "false: work in the folder itself instead of a worktree (default true when the folder is a git repository)" },
         cwd: { type: 'string', description: "optional: absolute path of an existing project folder for the session, when the job is in another project (default: this chat's folder). It works with that folder's own instructions, connectors and ledger, and its worktree is cut from that repository" },
+        from: { type: 'string', description: 'optional: the branch, tag or commit its worktree is cut from, such as origin/main as last fetched (default: the current commit of the folder)' },
+        uncommitted: { type: 'boolean', description: "optional: true takes the folder's uncommitted changes along, new files too, as the first commit of the session's branch. Ignored files, files that may hold secrets and files over 5 MB stay out and are named in the answer. The folder itself is not changed. Not together with from" },
         profile: { type: 'string', description: 'optional: the profile (id or name from list_models) this session runs on. Any profile that list_models shows can run a session: Claude Code, Codex, OpenCode, Gemini, a local model. Leave out to use the profile of this chat' },
         model: { type: 'string', description: 'optional: a model id from list_models. With a profile it must belong to it; without one it is looked for on the profile of this chat first, then on the other profiles (name the profile when two have it). Your choice beats the models set in the settings for simple and hard jobs. Choose another model only when the user asked for it or when the job clearly fits it (needs vision, a large context, a cheaper model for a mechanical job); never give judgment work (review, security, debugging, design) to a weaker model than this chat. Leave out to use the model of this chat' },
         effort: { type: 'string', description: 'optional: the effort level of the model (low, medium, high, xhigh, max, as the model accepts). Leave out for the default of the model' },
@@ -411,16 +413,21 @@ async function run(h: ToolHost, sid: string, name: string, a: Record<string, unk
     let pick: ChildPickInput
     let computer: boolean | undefined
     let cwd: string | undefined
+    let uncommitted: boolean | undefined
+    const from = typeof a.from === 'string' ? a.from.trim() : ''
     try {
+      uncommitted = flag(a.uncommitted, 'uncommitted')
       pick = parseChildPick(a)
       computer = flag(a.computer, 'computer')
       cwd = folderArg(a.cwd)
     } catch (err) {
       return fail(err instanceof Error ? err.message : String(err))
     }
+    if (from && uncommitted) return fail('from and uncommitted do not go together: the changes belong on top of the current commit of the folder.')
+    if (a.isolate === false && (from || uncommitted)) return fail('from and uncommitted are for a session with its own worktree: leave out isolate: false.')
     let started: Awaited<ReturnType<ToolHost['startChild']>>
     try {
-      started = await h.startChild(sid, { title, brief, isolate: a.isolate !== false, complexity: String(a.complexity || ''), pick, ...(computer === undefined ? {} : { computer }), ...(cwd ? { cwd } : {}) })
+      started = await h.startChild(sid, { title, brief, isolate: a.isolate !== false, complexity: String(a.complexity || ''), pick, ...(computer === undefined ? {} : { computer }), ...(cwd ? { cwd } : {}), ...(from ? { from } : {}), ...(uncommitted ? { uncommitted } : {}) })
     } catch (err) {
       return fail(err instanceof Error ? err.message : String(err))
     }

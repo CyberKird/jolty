@@ -9,6 +9,16 @@ const SECRET_PATH = /(^|[\\/])(\.env(\..*)?|secrets\.json|\.credentials\.json|[^
 /** Whether a file path is one of SECRET_FILES (the same list, as a regular expression). */
 export const isSecretPath = (p: string): boolean => SECRET_PATH.test(p)
 
+/** more names that hold logins, on top of the list every chat asks about */
+const MORE_SECRETS = /(^|[\\/])(\.npmrc|\.netrc|_netrc|\.pgpass|\.htpasswd|credentials(\.\w+)?|service[-_]?account[^\\/]*\.json|[^\\/]*\.(pfx|p12|jks|keystore|kdbx|ppk))$|[\\/](\.aws|\.kube|\.gnupg|\.git|\.docker)[\\/]/i
+export const secretName = (p: string): boolean => isSecretPath(p) || MORE_SECRETS.test(p)
+
+/** keys that can be told by their shape */
+export const KEYS = /\b(?:sk-ant-[\w-]{16,}|sk-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_\w{30,}|AKIA[0-9A-Z]{16}|AIza[\w-]{30,}|xox[abprs]-[\w-]{10,}|eyJ[\w-]{10,}\.eyJ[\w-]{10,}\.[\w-]{10,})/g
+export const PRIVATE_KEY = /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)/g
+/** Whether a text has a key in it that its shape gives away. */
+export const holdsKey = (text: string): boolean => text.search(KEYS) >= 0 || /-----BEGIN [A-Z ]*PRIVATE KEY-----/.test(text)
+
 /** The file paths in a tool call's input (Claude: file_path, notebook_path, path; ACP: filePath, locations). */
 export function inputPaths(input: unknown): string[] {
   if (!input || typeof input !== 'object') return []

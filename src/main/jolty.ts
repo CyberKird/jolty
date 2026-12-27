@@ -91,7 +91,8 @@ import { CouncilDesk, type CouncilTarget } from './council'
 import { framesFor, ffmpegs } from './video-frames'
 import { accepts, browserSignIn, fileKind, fileKindsOf, readAskFiles, type AskInput, type AskProfile } from './ask-model'
 import { checkEffort, resolveChildPick, wantsOwnModel, type ChildPickInput } from './child-pick'
-import { addWorktree, removeWorktree } from './workers'
+import { addWorktree, gitRoot, removeWorktree } from './workers'
+import { cutNote, folderState } from './cut-from'
 import * as trash from './trash'
 import { learnedFiles, learnedSince, learningNudge } from './learning'
 import { reviewChat, setHelper } from './gemini-learning'
@@ -1911,7 +1912,7 @@ export class Jolty {
    * a worktree and a branch, so the sessions never write the same files. Same account, model and effort as the
    * lead; nobody approves its steps one by one, so it starts in the mode from Settings (new installs: Auto; unset: no permissions), with the browser.
    */
-  private async startChild(leadId: string, input: { title: string; brief: string; isolate: boolean; complexity?: string; pick?: ChildPickInput; computer?: boolean; cwd?: string }): Promise<{ meta: SessionMeta; note: string }> {
+  private async startChild(leadId: string, input: { title: string; brief: string; isolate: boolean; complexity?: string; pick?: ChildPickInput; computer?: boolean; cwd?: string; from?: string; uncommitted?: boolean }): Promise<{ meta: SessionMeta; note: string }> {
     const lead = this.meta(leadId)
     if (lead.parentId) throw new Error('A session started by another session cannot start sessions of its own.')
     if (lead.temporary) throw new Error('A temporary chat leaves nothing behind, so it cannot start sessions.')
@@ -1928,13 +1929,19 @@ export class Jolty {
     let cwd = folder
     let tree: Awaited<ReturnType<typeof addWorktree>>
     let note = `It ${shared}.`
+    // read before the worktree is made: the answer says how the folder stood when the session was cut from it
+    const repo = await gitRoot(folder)
+    if (!repo && (input.from || input.uncommitted)) throw new Error('No session was started: from and uncommitted need a git repository, and this folder is not in one.')
+    const state = repo ? await folderState(repo) : undefined
     if (input.isolate) {
-      tree = await addWorktree(folder, randomUUID().slice(0, 8), input.title)
+      tree = await addWorktree(folder, randomUUID().slice(0, 8), input.title, input)
       if (tree) {
         cwd = tree.cwd
-        note = `Its own worktree: branch ${tree.info.branch}, folder ${tree.info.path}, cut from commit ${tree.info.base.slice(0, 8)}. Merge the branch when it is done.`
+        note = `Its own worktree: branch ${tree.info.branch}, folder ${tree.info.path}, cut from ${input.from ? `${input.from}, ` : ''}commit ${tree.info.base.slice(0, 8)}. Merge the branch when it is done.`
       } else note = `The folder is not a git repository with a commit, so it ${shared}.`
     }
+    const cut = state && cutNote(state, { from: input.from, snap: tree?.snap, asked: input.uncommitted, isolated: Boolean(tree) })
+    if (cut) note += ` ${cut}`
     const st = store.loadSettings()
     // a model chosen in Settings for simple or hard jobs; anything else keeps the model of the lead
     const kind = input.complexity === 'simple' || input.complexity === 'hard' ? input.complexity : undefined
@@ -1979,7 +1986,7 @@ export class Jolty {
     this.send({ type: 'meta', sessionId: meta.id, meta })
     // for the model only: the chat shows the brief as written
     const where = tree
-      ? `You work in your own git worktree (${tree.info.path}) on branch ${tree.info.branch}, cut from commit ${tree.info.base.slice(0, 8)}. The lead's uncommitted changes and untracked files (node_modules, .env) are not in it: install or copy what you need. Commit your work on this branch when it is done; do not merge it, the lead does.`
+      ? `You work in your own git worktree (${tree.info.path}) on branch ${tree.info.branch}, cut from commit ${tree.info.base.slice(0, 8)}. ${tree.snap?.taken.length ? "That commit holds the lead's uncommitted changes as they were; ignored files and secrets (node_modules, .env) are not in it" : "The lead's uncommitted changes and untracked files (node_modules, .env) are not in it"}: install or copy what you need. Commit your work on this branch when it is done; do not merge it, the lead does.`
       : `You work in ${apart ? 'the folder' : "the lead's folder"} (${cwd}), at the same time as ${apart ? 'maybe' : 'the lead and maybe'} other sessions: touch only the files your job needs.`
     const head = `[Session started by Jolty for the lead session "${lead.title}". You have one job, below. ${where} The project ledger (ledger_read, ledger_write) holds what every session learned: read it before you explore, and write there what a later session would need. End with a short summary for the lead: what you did, what is left, anything surprising.]`
     await this.sendMessage(meta.id, `${head}\n\n${input.brief}`, [], input.brief)

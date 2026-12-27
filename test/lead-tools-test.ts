@@ -148,6 +148,20 @@ app.whenReady().then(async () => {
     const own = await start('Elsewhere', { cwd: other, isolate: true })
     const w = meta(own.id).worktree
     check(Boolean(w && path.relative(w.root, other) === '' && git('branch', '--list', w.branch).includes(w.branch)), 'its worktree is cut from the repository of that folder')
+    // uncommitted work in that folder: named in the answer, and taken along only when asked
+    fs.writeFileSync(path.join(other, 'draft.txt'), 'draft')
+    const dry = await start('Without', { cwd: other, isolate: true })
+    check(/1 uncommitted file \(draft\.txt\) that is NOT in its worktree/.test(dry.text) && !fs.existsSync(path.join(meta(dry.id).cwd, 'draft.txt')), 'uncommitted work: the lead is told it stayed out')
+    const wet = await start('With', { cwd: other, isolate: true, uncommitted: true })
+    check(/went with it \(1 file: draft\.txt\)/.test(wet.text) && fs.existsSync(path.join(meta(wet.id).cwd, 'draft.txt')) && /holds the lead's uncommitted changes/.test(prompts.get(wet.id)![0]), 'uncommitted: true takes it along, and the session knows')
+    const old = await start('From', { cwd: other, isolate: true, from: git('rev-parse', 'HEAD') })
+    check(!old.error && meta(old.id).worktree?.base === git('rev-parse', 'HEAD'), 'from: another commit')
+    for (const [more, why] of [[{ from: 'nope' }, /not a branch, tag or commit/], [{ from: 'HEAD', uncommitted: true }, /do not go together/], [{ isolate: false, uncommitted: true }, /its own worktree/]] as const) {
+      const r = await start('Bad', { cwd: other, isolate: true, ...more })
+      check(r.error && why.test(r.text), `refused: ${JSON.stringify(more)}`)
+    }
+    for (const k of [dry, wet, old]) await tool('close_session', { id: k.id, stop: true })
+    fs.rmSync(path.join(other, 'draft.txt'))
     const plain = await start('In place', { cwd: other })
     check(meta(plain.id).cwd === other && /works in the folder .* itself/.test(plain.text), 'isolate false: in that folder itself')
     check(/You work in the folder/.test(prompts.get(plain.id)?.[0] ?? '') && !/lead's folder/.test(prompts.get(plain.id)?.[0] ?? ''), 'and the session is told so')
