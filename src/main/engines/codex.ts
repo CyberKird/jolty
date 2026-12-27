@@ -15,7 +15,7 @@ import { CODEX_PRIVATE_ARGS, codexEnv, codexExecutable, prepareProfileDir } from
 import { getSecret } from '../store'
 import { JsonRpcProcess, type RpcNotification, type RpcRequest } from './jsonrpc'
 import type { EngineDriver, EngineHost, EngineSession, OneShotOpts } from './types'
-import { codexItem, saveImages } from './codex-items'
+import { codexItem, mediaInput } from './codex-items'
 import { codexConnectors, codexOwnServers, CodexSession, type ThreadListener } from './codex-session'
 import type { ConnectorInfo } from '@shared/connectors'
 import { seenConnectors } from '../connectors'
@@ -349,6 +349,7 @@ export class CodexDriver implements EngineDriver {
           description: m.description,
           isDefault: Boolean(m.isDefault),
           vision: Array.isArray(m.inputModalities) ? m.inputModalities.includes('image') : undefined,
+          ...(Array.isArray(m.inputModalities) && m.inputModalities.includes('audio') ? { hears: true } : {}),
           efforts: (m.supportedReasoningEfforts || []).map((e: Any) => e.reasoningEffort),
           defaultEffort: m.defaultReasoningEffort || undefined
         })
@@ -357,6 +358,12 @@ export class CodexDriver implements EngineDriver {
       if (!cursor) break
     }
     return out
+  }
+
+  /** The model the account's config.toml names, for a chat that names none. */
+  async configuredModel(profile: Profile): Promise<string | undefined> {
+    const rpc = await this.server(profile).get()
+    return (await rpc.request<Any>('config/read', { includeLayers: false }))?.config?.model || undefined
   }
 
   async externalSessions(profile: Profile, cwd?: string): Promise<ExternalSession[]> {
@@ -441,7 +448,7 @@ export class CodexDriver implements EngineDriver {
     let finished = false
     try {
       if (opts.signal?.aborted) stop()
-      const input = [...saveImages(images).map((p) => ({ type: 'localImage', path: p })), { type: 'text', text: prompt, text_elements: [] }]
+      const input = [...mediaInput(images), { type: 'text', text: prompt, text_elements: [] }]
       turnId = (await rpc.request<Any>('turn/start', { threadId, input, ...(opts.effort ? { effort: opts.effort } : {}) }))?.turn?.id
       const text = await Promise.race([shot.done, new Promise<string>((_, rej) => (timer = setTimeout(() => rej(new Error(tr("descrierea a expirat"))), opts.timeoutMs ?? 180000)))])
       finished = true

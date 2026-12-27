@@ -9,7 +9,7 @@ import { learnNowRule } from '../learning'
 import { loadSettings } from '../store'
 import { autoCompactFor, codexAutoCompact } from '@shared/autocompact'
 import { CodexAgents } from './codex-agents'
-import { codexItem, planItemSteps, saveImages } from './codex-items'
+import { codexItem, mediaInput, planItemSteps } from './codex-items'
 import { JsonRpcProcess, type RpcRequest } from './jsonrpc'
 import { COPY_RULE, IMAGE_RULE, LANGUAGE_RULE, PLAN_RULES, STEER_RULE, WRITING_RULES } from './prompt'
 import { userInstructions } from './user-instructions'
@@ -338,7 +338,7 @@ export class CodexSession implements EngineSession, ThreadListener {
   }
 
   async send(text: string, images: Attachment[] = [], clientId?: string): Promise<void> {
-    const input = [...saveImages(images).map((p) => ({ type: 'localImage', path: p })), { type: 'text', text, text_elements: [] }]
+    const input = [...mediaInput(images), { type: 'text', text, text_elements: [] }]
     if (clientId) this.said.set(input, clientId)
     // Stop shows "idle" at once, the turn ends a moment later: a message sent in between waits for it
     const stops = this.stops

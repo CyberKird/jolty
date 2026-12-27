@@ -126,6 +126,24 @@ void app.whenReady().then(async () => {
         check(chat.pictures === 2 && chat.told, `${what}, a video in a chat: ${JSON.stringify(chat)}`)
         check(inside.transcript(meta.id).some((i: { kind: string; text: string }) => i.kind === 'notice' && /18/.test(i.text) && /clip\.mp4/.test(i.text)), `${what}: the chat says that the model sees frames`)
       }
+
+      // the same with a model that lists sound: frames and their sound, in turns
+      const model = { id: 'gpt-6.3-astra', label: 'M', isDefault: true, hears: true }
+      inside.askProfiles = async () => [{ profile: store.loadProfiles().find((p) => p.id === codex.id), models: [model] }]
+      inside.codex.models = async () => [model]
+      const order = (mark: string): string => {
+        const s = x.bodies.map((q) => JSON.stringify(q)).filter((q) => q.includes(mark)).at(-1) ?? ''
+        return (s.match(/data:image\/jpeg;base64|"type":"input_audio"|audio content omitted/g) ?? []).map((m) => (m.startsWith('data') ? 'p' : m.startsWith('audio') ? '-' : 's')).join('') + (/louder at/.test(s) ? ' told' : '')
+      }
+      x.bodies.length = 0
+      await inside.askModel({ profile: codex.id, question: 'What sounds in the clip?', files: [clip] })
+      const asked = order('What sounds in the clip?')
+      const meta = await jolty.startSession({ profileId: codex.id, cwd: data, model: model.id, permissionMode: 'ask' } as never)
+      await jolty.sendMessage(meta.id, 'Hear my clip please', [{ id: 'v', name: 'clip.mp4', mime: 'video/mp4', path: clip }])
+      for (let i = 0; i < 200 && !order('Hear my clip please'); i++) await pause(200)
+      const chat = order('Hear my clip please')
+      check(asked === chat && /^(ps){6} told$/.test(asked), `Codex, a model that hears: ${asked} and in a chat ${chat}`)
+      check(inside.live.get(meta.id).meta.heard === 12, `the chat counts the sound it holds: ${inside.live.get(meta.id).meta.heard} s`)
     }
   } catch (e) {
     check(false, e instanceof Error ? e.stack || e.message : String(e))

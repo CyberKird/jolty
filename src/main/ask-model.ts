@@ -53,11 +53,11 @@ export function fileKind(file: string): { kind: FileKind; mime: string } {
 }
 
 /** Whether a model of this profile can take the file kind. Text is always fine: it goes into the question. */
-export function accepts(p: Pick<Profile, 'engine' | 'auth' | 'vision'>, m: { vision?: boolean } | undefined, kind: FileKind): boolean {
+export function accepts(p: Pick<Profile, 'engine' | 'auth' | 'vision'>, m: { vision?: boolean; hears?: boolean } | undefined, kind: FileKind): boolean {
   if (kind === 'text') return true
   if (kind === 'image') return m?.vision !== false && (p.engine === 'gemini' || p.engine === 'codex' || (p.engine === 'claude' && (p.auth !== 'endpoint' || p.vision === true)))
   if (kind === 'pdf') return p.engine === 'gemini' || (p.engine === 'claude' && p.auth !== 'endpoint')
-  return p.engine === 'gemini'
+  return p.engine === 'gemini' || (kind === 'audio' && m?.hears === true)
 }
 
 const KINDS: FileKind[] = ['image', 'pdf', 'audio', 'video']
@@ -113,6 +113,8 @@ export interface AskModelRow {
   isDefault?: boolean
   /** false when the model cannot read images */
   vision?: boolean
+  /** it takes sound; a video reaches it as frames with their sound */
+  hears?: boolean
   iq?: number
   tps?: number
   speed?: string
@@ -129,6 +131,8 @@ export interface AskProfile {
   files: FileKind[]
   /** it takes no video, but it sees pictures and this PC can make some of a video */
   framesVideo?: boolean
+  /** this PC can prepare sound for the models that hear */
+  plays?: boolean
   /** what is known about its sign-in, when that is not certain */
   state?: string
 }
@@ -149,10 +153,10 @@ export function browserSignIn(s: Pick<AccountStatus, 'loggedIn' | 'checkedAt'>):
 export function formatAskable(list: AskProfile[]): string {
   if (!list.length) return 'No profile can answer right now (none is signed in, or their limits are full).'
   const rows = list.map((p) => {
-    const head = `- ${p.name} (profile id: ${p.id}, ${p.engine}) takes files: ${p.files.length ? p.files.join(', ') : 'text only'}${p.framesVideo ? '; video only as still frames with their times, without the sound' : ''}${p.state ? `. ${p.state}` : ''}`
+    const head = `- ${p.name} (profile id: ${p.id}, ${p.engine}) takes files: ${p.files.length ? p.files.join(', ') : 'text only'}${p.framesVideo ? '; video only as still frames with their times, without the sound' : ''}${p.framesVideo && p.plays && p.models.some((m) => m.hears) ? ' (with the sound for a model marked "hears")' : ''}${p.state ? `. ${p.state}` : ''}`
     if (!p.models.length) return `${head}\n    no model list yet (the Jolty browser is not open); leave model out to use the model the page is on`
     const models = p.models.map((m) => {
-      const bits = [m.iq !== undefined ? `intelligence ${m.iq}` : '', m.tps !== undefined ? `speed ${m.tps} tokens/s${m.speed ? ` (${m.speed})` : ''}` : '', m.vision === false ? 'no images' : '', m.efforts?.length ? `efforts ${m.efforts.join('/')}` : '', m.isDefault ? 'default' : '']
+      const bits = [m.iq !== undefined ? `intelligence ${m.iq}` : '', m.tps !== undefined ? `speed ${m.tps} tokens/s${m.speed ? ` (${m.speed})` : ''}` : '', m.vision === false ? 'no images' : '', p.plays && m.hears ? 'hears: takes audio files, and video as frames with their sound and measured times (good for judging sync; a clip of up to 16 s is seen most closely)' : '', m.efforts?.length ? `efforts ${m.efforts.join('/')}` : '', m.isDefault ? 'default' : '']
       return `    ${m.id}${m.label !== m.id ? ` (${m.label})` : ''}${bits.filter(Boolean).length ? `: ${bits.filter(Boolean).join(', ')}` : ''}`
     })
     return `${head}\n${models.join('\n')}`

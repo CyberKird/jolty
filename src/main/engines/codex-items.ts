@@ -90,14 +90,14 @@ export function codexItem(item: Any, liveOutput?: string): ChatItem | undefined 
   }
 }
 
-/** Writes pasted images to temp files: app-server takes images by path. */
-export function saveImages(images: Attachment[]): string[] {
+/** Writes pictures and sounds to temp files, in their order: app-server takes both by path. */
+export function mediaInput(media: Attachment[]): { type: 'localImage' | 'localAudio'; path: string }[] {
   const dir = path.join(os.tmpdir(), 'jolty-images')
   fs.mkdirSync(dir, { recursive: true })
-  return images.map((img) => {
+  return media.map((img) => {
     const ext = img.mime.split('/')[1]?.replace('jpeg', 'jpg') || 'png'
     const file = path.join(dir, `${randomUUID()}.${ext}`)
     fs.writeFileSync(file, Buffer.from(img.data!, 'base64'))
-    return file
+    return { type: img.mime.startsWith('audio/') ? 'localAudio' : 'localImage', path: file }
   })
 }

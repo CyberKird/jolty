@@ -1,4 +1,4 @@
-// A model that takes pictures but no video (every one except Gemini) gets sheets of frames instead: taken evenly over the
+// A model that takes pictures but neither video nor sound (hearing.ts has those that hear) gets sheets of frames instead: taken evenly over the
 // whole video, each with its time written on it. The words that go with them say that they are frames and that the sound is
 // missing, so the model does not talk about a video it has not seen. Needs an ffmpeg that is already on this PC
 // (JOLTY_FFMPEG, PATH, C:\ffmpeg\bin); without one the model is told that it has seen nothing.
@@ -68,9 +68,9 @@ export function stamp(seconds: number): string {
 }
 
 /** The ffmpeg arguments for one sheet. Each moment is an input of its own, so a long file is jumped through and not decoded. */
-export function sheetArgs(file: string, plan: SheetPlan, times: number[], withTimes: boolean): string[] {
+export function sheetArgs(file: string, plan: SheetPlan, times: number[], withTimes: boolean | 'fine'): string[] {
   const { cols, tileW: w, tileH: h } = plan
-  const label = (t: number): string => (withTimes ? `,drawtext=fontfile=arialbd.ttf:text=${stamp(t)}:x=8:y=8:fontsize=26:fontcolor=white:box=1:boxcolor=black@0.7:boxborderw=6` : '')
+  const label = (t: number): string => (withTimes ? `,drawtext=fontfile=arialbd.ttf:text=${withTimes === 'fine' ? `${t.toFixed(2)}s` : stamp(t)}:x=8:y=8:fontsize=26:fontcolor=white:box=1:boxcolor=black@0.7:boxborderw=6` : '')
   const cells = times.map((t, i) => `[${i}:v:0]trim=end_frame=1,setpts=0,scale=${w}:${h},setsar=1,format=yuv420p${label(t)}[f${i}]`)
   const all = `${times.map((_, i) => `[f${i}]`).join('')}concat=n=${times.length}:v=1:a=0,tile=${Math.min(cols, times.length)}x${Math.ceil(times.length / cols)}:padding=4:color=black[out]`
   return [
@@ -94,9 +94,9 @@ export function framesText(name: string, v: VideoInfo, plan: SheetPlan, first: n
   )
 }
 
-const run = (exe: string, args: string[], ms: number): Promise<{ out: Buffer; err: string; ok: boolean }> =>
+export const runMedia = (exe: string, args: string[], ms: number, maxBuffer = 32 << 20): Promise<{ out: Buffer; err: string; ok: boolean }> =>
   new Promise((resolve) => {
-    const child = execFile(exe, args, { timeout: ms, windowsHide: true, maxBuffer: 32 << 20, encoding: 'buffer', cwd: FONTS }, (e, out, err) => resolve({ out: out as Buffer, err: String(err), ok: !e }))
+    const child = execFile(exe, args, { timeout: ms, windowsHide: true, maxBuffer, encoding: 'buffer', cwd: FONTS }, (e, out, err) => resolve({ out: out as Buffer, err: String(err), ok: !e }))
     try {
       if (child.pid) os.setPriority(child.pid, os.constants.priority.PRIORITY_BELOW_NORMAL)
     } catch {
@@ -126,26 +126,26 @@ export interface Framed {
   frames: number
 }
 
+/** A recording made by a browser does not say how long it is: read through it once, without decoding. */
+export async function videoSeconds(exe: string, input: string[]): Promise<number | undefined> {
+  const last = [...(await runMedia(exe, [...input, '-map', '0:v:0', '-c', 'copy', '-f', 'null', '-'], 60_000)).err.matchAll(/time=(\d+):(\d\d):(\d\d(?:\.\d+)?)/g)].at(-1)
+  return last && Number(last[1]) * 3600 + Number(last[2]) * 60 + Number(last[3])
+}
+
 /** The sheets of one video. `first`: the number of its first sheet among the pictures of the message. Throws with the reason, in English. */
 export async function videoFrames(file: string, name: string, first: number): Promise<Framed> {
   const [exe] = await ffmpegs()
   if (!exe) throw new Error('there is no ffmpeg on this PC')
   const input = ['-hide_banner', '-nostdin', '-protocol_whitelist', 'file,crypto,data', '-i', file]
-  const about = parseVideoInfo((await run(exe, input, 20_000)).err)
+  const about = parseVideoInfo((await runMedia(exe, input, 20_000)).err)
   if (!about.w || !about.h) throw new Error('ffmpeg finds no picture in it')
-  if (!about.seconds) {
-    // a recording made by a browser does not say how long it is: read through it once, without decoding
-    const times = [...(await run(exe, [...input, '-map', '0:v:0', '-c', 'copy', '-f', 'null', '-'], 60_000)).err.matchAll(/time=(\d+):(\d\d):(\d\d(?:\.\d+)?)/g)]
-    const last = times.at(-1)
-    if (last) about.seconds = Number(last[1]) * 3600 + Number(last[2]) * 60 + Number(last[3])
-  }
-  const info: VideoInfo = { seconds: about.seconds || 0.1, w: about.w, h: about.h, sound: Boolean(about.sound) }
+  const info: VideoInfo = { seconds: about.seconds || (await videoSeconds(exe, input)) || 0.1, w: about.w, h: about.h, sound: Boolean(about.sound) }
   const plan = planSheets(info)
   const images: Attachment[] = []
   for (const [i, times] of plan.sheets.entries()) {
-    let r = await run(exe, sheetArgs(file, plan, times, Boolean(FONTS)), 60_000)
+    let r = await runMedia(exe, sheetArgs(file, plan, times, Boolean(FONTS)), 60_000)
     // an ffmpeg built without text: the times stand in the message
-    if ((!r.ok || !r.out.length) && FONTS) r = await run(exe, sheetArgs(file, plan, times, false), 60_000)
+    if ((!r.ok || !r.out.length) && FONTS) r = await runMedia(exe, sheetArgs(file, plan, times, false), 60_000)
     if (!r.ok || !r.out.length) throw new Error(`ffmpeg could not read frames from it${r.err.trim() ? ` (${r.err.trim().split(/\r?\n/).at(-1)!.slice(0, 200)})` : ''}`)
     images.push({ id: randomUUID(), name: `${name} (frames ${i + 1})`, mime: 'image/jpeg', data: r.out.toString('base64') })
   }

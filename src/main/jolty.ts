@@ -89,6 +89,7 @@ import { cleanAnswers } from './ask-user'
 import { isWish } from '@shared/ask'
 import { CouncilDesk, type CouncilTarget } from './council'
 import { framesFor, ffmpegs } from './video-frames'
+import { CHAT_HEAR_SECONDS, hearAll } from './hearing'
 import { accepts, browserSignIn, fileKind, fileKindsOf, readAskFiles, type AskInput, type AskProfile } from './ask-model'
 import { checkEffort, resolveChildPick, wantsOwnModel, type ChildPickInput } from './child-pick'
 import { addWorktree, gitRoot, removeWorktree } from './workers'
@@ -1136,6 +1137,20 @@ export class Jolty {
     }
   }
 
+  /** Whether the chat's model takes sound. Only Codex lists it; a list that cannot be read means no. */
+  private async canHear(meta: SessionMeta): Promise<boolean> {
+    if (meta.engine !== 'codex') return false
+    try {
+      const p = this.profile(meta.profileId)
+      const models = await this.codex.models(p)
+      // a chat without a model yet starts on the one of the account's own config, which need not be the default of the list
+      const id = meta.model || (await this.codex.configuredModel(p))
+      return models.find((x) => (id ? x.id === id : x.isDefault))?.hears === true
+    } catch {
+      return false
+    }
+  }
+
   /** The profile that describes images for models without vision. */
   visionProfile(): Profile | undefined {
     const all = store.loadProfiles()
@@ -1317,7 +1332,18 @@ export class Jolty {
     let images = web ? [...prepared.images, ...prepared.files.map((f, i): Attachment => ({ id: `file-${i}`, name: f.name, mime: f.mime, path: f.path }))] : prepared.images
     // no other engine takes video: it gets frames, and is told what they are and what is missing
     const videos = web ? [] : prepared.files.filter((f) => f.mime.startsWith('video/') || fileKind(f.path).kind === 'video')
-    if (videos.length) {
+    const heard = web ? [] : prepared.files.filter((f) => videos.includes(f) || f.mime.startsWith('audio/') || fileKind(f.path).kind === 'audio')
+    if (heard.length && (await this.canHear(s.meta))) {
+      const played = await hearAll(heard, images.length, CHAT_HEAR_SECONDS - (s.meta.heard ?? 0))
+      images = [...images, ...played.media]
+      prompt = `${prompt}\n\n${played.text}`
+      if (played.seconds) s.meta.heard = Math.round((s.meta.heard ?? 0) + played.seconds)
+      for (const v of played.taken) {
+        const text = !v.frames ? tr("{name}: modelul aude înregistrarea.", { name: v.name }) : v.seconds ? tr("{name}: modelul vede cadre din video ({n}) și îi aude sunetul.", { name: v.name, n: v.frames }) : tr("{name}: din video, modelul vede doar cadre ({n}), fără sunet.", { name: v.name, n: v.frames })
+        this.onEngineEvent({ type: 'item', sessionId, item: { kind: 'notice', id: randomUUID(), text, level: 'info' } })
+      }
+      for (const v of played.failed) this.onEngineEvent({ type: 'item', sessionId, item: { kind: 'notice', id: randomUUID(), text: tr("{name}: nu a putut fi pregătit pentru model, care primește doar calea fișierului ({why}).", { name: v.name, why: v.why }), level: 'warn' } })
+    } else if (videos.length) {
       const framed = await framesFor(videos, images.length)
       images = [...images, ...framed.images]
       prompt = `${prompt}\n\n${framed.text}`
@@ -2085,11 +2111,12 @@ export class Jolty {
       name: p.name,
       engine: p.engine,
       files: fileKindsOf(p),
+      plays: frames,
       framesVideo: frames && accepts(p, undefined, 'image') && !accepts(p, undefined, 'video'),
       state: p.engine === 'gemini' ? browserSignIn(await this.gemini.status(p)) : undefined,
       models: models.map((m) => {
         const s = modelScore(p, m)
-        return { id: m.id, label: m.label, isDefault: m.isDefault, vision: m.vision, iq: s?.iq, tps: s?.tps, speed: s?.speed, efforts: hasEffort(p.engine) ? m.efforts : undefined }
+        return { id: m.id, label: m.label, isDefault: m.isDefault, vision: m.vision, hears: m.hears, iq: s?.iq, tps: s?.tps, speed: s?.speed, efforts: hasEffort(p.engine) ? m.efforts : undefined }
       })
     })))
   }
@@ -2137,7 +2164,14 @@ export class Jolty {
     const files = readAskFiles(input.files, (kind) => accepts(p, chosen, kind) || (kind === 'video' && accepts(p, chosen, 'image')), who)
     let prompt = input.question + files.inlined
     const videos = accepts(p, chosen, 'video') ? [] : files.attachments.filter((a) => a.mime.startsWith('video/'))
-    if (videos.length) {
+    const heard = p.engine !== 'gemini' && chosen?.hears ? files.attachments.filter((a) => /^(video|audio)\//.test(a.mime)) : []
+    if (heard.length) {
+      const rest = files.attachments.filter((a) => !heard.includes(a))
+      const played = await hearAll(heard.map((v) => ({ name: v.name, path: v.path! })), rest.length)
+      if (played.failed.length) throw new Error(`${played.failed[0].name}: Jolty could not prepare it for ${who} (${played.failed[0].why})`)
+      files.attachments = [...rest, ...played.media]
+      prompt += `\n\n${played.text}`
+    } else if (videos.length) {
       const rest = files.attachments.filter((a) => !videos.includes(a))
       const framed = await framesFor(videos.map((v) => ({ name: v.name, path: v.path! })), rest.length)
       if (framed.failed.length) throw new Error(`${framed.failed[0].name}: ${who} cannot take video files, and Jolty could not take frames from it (${framed.failed[0].why})`)

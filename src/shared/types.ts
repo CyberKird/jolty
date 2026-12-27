@@ -134,6 +134,8 @@ export interface ModelOption {
   alias?: string
   /** false when the model cannot read images (Jolty then describes them with the vision profile) */
   vision?: boolean
+  /** true when the model takes sound, as its engine lists it */
+  hears?: boolean
   /** effort levels the model accepts, in the engine's own names (low, medium, high, xhigh, max) */
   efforts?: string[]
   defaultEffort?: string
@@ -208,6 +210,8 @@ export interface SessionMeta {
   handoffPending?: boolean
   /** a new chat that points at this earlier one (which stays as it is): its first message carries a brief of it, built on this PC */
   refFrom?: string
+  /** seconds of sound its model has been given (main/hearing.ts): a conversation holds only so much */
+  heard?: number
   /** the last known size of the conversation and when it was read; kept so a chat opened days later still knows it */
   ctx?: ChatContext
   /** what the person answered when asked about resuming this big old chat: never ask here again, or go on (and when) */
