@@ -7,7 +7,7 @@
 - Updates wait for your work. The update button shows what is running: answers, commands in the background, timers, sessions a conversation waits for, scheduled tasks about to start, or you typing. "Update when it is done" is the default; Jolty then restarts by itself, after a short countdown you can cancel. "Restart now" stays, and says what it cuts. The same question comes when you close Jolty with an update waiting, and from the phone.
 - After an update everything is where you left it: the open conversations, the text you had started to write, the scheduled tasks, and the link between a conversation and the sessions it started. A conversation that was cut says so.
 - The threshold for compacting can be set for one conversation alone: right click the sphere in its header and tick "Own threshold for this conversation". The sessions a conversation starts can have a threshold of their own too, in Settings. Whoever changes nothing keeps the general one.
-- A video attached for a model that cannot watch videos (Claude, Codex and the others except Gemini) now reaches it as still frames with their times, and both you and the model are told that they are frames and that the sound is missing. This needs ffmpeg on the PC.
+- A video attached for a model that cannot watch videos now reaches it as still frames with their times, and both you and the model are told that they are frames and that the sound is missing. This needs ffmpeg on the PC.
 - **One at a time for programs that allow only one.** When several sessions need the same thing, such as Unity, Blender or Roblox Studio, a chat can now take it by name and give it back. The others see who has it and why, wait in line without using your quota, and go on by themselves when it is free. It is given back on its own when the session's turn ends, when you stop it or when it is closed.
 - **Sessions that start from the right place.** When a chat starts another session, it is now told if your folder has uncommitted changes that session will not see, or if the branch is behind the remote. It can start the session from another branch or commit, or take the uncommitted changes along (without ignored files, files that may hold secrets or very large ones). Your folder is never changed.
 
@@ -25,7 +25,7 @@
 - Phone: the whole conversation can be read. The output of a long step used to end after 6,000 characters for good; now the rest comes from the PC when you open the step, and "copy" takes all of it.
 - Phone: reading back no longer jumps to the end by itself, long code wraps, wide tables slide sideways with a fade that shows there is more, and an opened step is no longer a small box that scrolls inside the page.
 - Phone: a reply that was being written while the conversation loaded no longer shows some words twice.
-- Commands an AI had left running in the background are ended when Jolty closes. They used to stay on the PC with nobody to read them.
+- Commands a conversation had left running in the background are ended when Jolty closes. They used to stay on the PC with nobody to read them.
 - A chat that looks at your accounts no longer says that Gemini needs a key, and the Gemini card offers to connect the account, not a key. What a question to Gemini finds out about its sign-in now shows on the Accounts page too.
 - Tools that take long to answer, such as waiting for other sessions or asking another model, no longer end with "The operation timed out": the engines are told how long Jolty may need.
 

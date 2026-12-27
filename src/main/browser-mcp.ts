@@ -7,9 +7,16 @@ import { COMPUTER_ACT_TOOLS, COMPUTER_READ_TOOLS, COMPUTER_SERVER } from './comp
 
 export { BROWSER_SERVER }
 
+/**
+ * How long one call to each server may take, in seconds, for the engines that would give up sooner on their own (Claude Code gives a
+ * remote server about a minute to begin its answer). The longest call decides: a download in the browser is 10 minutes, a question to
+ * another model as well; the user may answer a question, or allow a program, long after it was asked.
+ */
+export const CALL_SECONDS = { browser: 660, shared: 600, jolty: 3600, computer: 3600 } as const
+
 /** For Claude Code (SDK `mcpServers`). */
-export function claudeBrowserServer(sid: string): { type: 'stdio'; command: string; args: string[]; env: Record<string, string> } | { type: 'http'; url: string; headers: Record<string, string> } {
-  if (browserMode() === 'jolty') return { type: 'http', ...nativeBrowser.mcp(sid) }
+export function claudeBrowserServer(sid: string): { type: 'stdio'; command: string; args: string[]; env: Record<string, string> } | { type: 'http'; url: string; headers: Record<string, string>; timeout: number } {
+  if (browserMode() === 'jolty') return { type: 'http', ...nativeBrowser.mcp(sid), timeout: CALL_SECONDS.browser * 1000 }
   return { type: 'stdio', ...browserServer() }
 }
 
@@ -26,20 +33,20 @@ export function acpBrowserServers(sid: string): Record<string, unknown>[] {
 export function codexBrowserServer(sid: string): Record<string, unknown> {
   if (browserMode() === 'jolty') {
     const { url, headers } = nativeBrowser.mcp(sid)
-    return { url, http_headers: headers, tool_timeout_sec: 660 }
+    return { url, http_headers: headers, tool_timeout_sec: CALL_SECONDS.browser }
   }
   return { ...browserServer() }
 }
 
 /** The user's own MCP servers, started once by Jolty: under their own name, so Claude Code's copy of the same name is replaced and tools keep their names. */
-export function claudeSharedServers(always: string[] = []): Record<string, { type: 'http'; url: string; headers: Record<string, string>; alwaysLoad?: boolean }> {
+export function claudeSharedServers(always: string[] = []): Record<string, { type: 'http'; url: string; headers: Record<string, string>; timeout: number; alwaysLoad?: boolean }> {
   // without alwaysLoad Claude Code lists only the names of the tools and loads one when the model looks for it (ToolSearch)
-  return Object.fromEntries(Object.entries(nativeBrowser.sharedMcp()).map(([n, c]) => [n, { type: 'http' as const, ...c, ...(always.includes(n) ? { alwaysLoad: true } : {}) }]))
+  return Object.fromEntries(Object.entries(nativeBrowser.sharedMcp()).map(([n, c]) => [n, { type: 'http' as const, ...c, timeout: CALL_SECONDS.shared * 1000, ...(always.includes(n) ? { alwaysLoad: true } : {}) }]))
 }
 
 /** The same for Codex; a dot in a name would split its dotted config key, so those stay with Codex's own config. */
 export function codexSharedServers(without: (name: string) => boolean = () => false): Record<string, Record<string, unknown>> {
-  return Object.fromEntries(Object.entries(nativeBrowser.sharedMcp()).filter(([n]) => !n.includes('.') && !without(n)).map(([n, c]) => [n, { url: c.url, http_headers: c.headers, tool_timeout_sec: 600 }]))
+  return Object.fromEntries(Object.entries(nativeBrowser.sharedMcp()).filter(([n]) => !n.includes('.') && !without(n)).map(([n, c]) => [n, { url: c.url, http_headers: c.headers, tool_timeout_sec: CALL_SECONDS.shared }]))
 }
 
 /** The same for ACP agents (OpenCode, Hermes), without the ones that are off. */
@@ -48,9 +55,9 @@ export function acpSharedServers(off: string[] = []): Record<string, unknown>[] 
 }
 
 /** Jolty's tools for Claude Code: empty while the local server is not up, so a chat never waits on it. */
-export function claudeJoltyServer(sid: string): Record<string, { type: 'http'; url: string; headers: Record<string, string> }> {
+export function claudeJoltyServer(sid: string): Record<string, { type: 'http'; url: string; headers: Record<string, string>; timeout: number }> {
   const c = nativeBrowser.toolsMcp(sid)
-  return c ? { [JOLTY_SERVER]: { type: 'http', ...c } } : {}
+  return c ? { [JOLTY_SERVER]: { type: 'http', ...c, timeout: CALL_SECONDS.jolty * 1000 } } : {}
 }
 
 /** Jolty's tools for Codex; reading runs on its own outside Manual mode, like the browser's reading tools. */
@@ -59,14 +66,13 @@ export function codexJoltyServer(sid: string, manual: boolean): Record<string, R
   if (!c) return {}
   // ask_user is itself the user's say and the tools that change Jolty ask on their own, so they never wait for an approval first
   const tools = Object.fromEntries([...(manual ? [] : JOLTY_READ_TOOLS), ...JOLTY_SELF_TOOLS].map((t) => [t, { approval_mode: 'approve' }]))
-  // the user may answer a question long after it was asked
-  return { [JOLTY_SERVER]: { url: c.url, http_headers: c.headers, tool_timeout_sec: 3600, tools } }
+  return { [JOLTY_SERVER]: { url: c.url, http_headers: c.headers, tool_timeout_sec: CALL_SECONDS.jolty, tools } }
 }
 
 /** Computer use for Claude Code; empty while the local server is not up. */
-export function claudeComputerServer(sid: string): Record<string, { type: 'http'; url: string; headers: Record<string, string> }> {
+export function claudeComputerServer(sid: string): Record<string, { type: 'http'; url: string; headers: Record<string, string>; timeout: number }> {
   const c = nativeBrowser.computerMcp(sid)
-  return c ? { [COMPUTER_SERVER]: { type: 'http', ...c } } : {}
+  return c ? { [COMPUTER_SERVER]: { type: 'http', ...c, timeout: CALL_SECONDS.computer * 1000 } } : {}
 }
 
 /** Computer use for ACP agents (OpenCode). */
@@ -89,5 +95,5 @@ export function codexComputerServer(sid: string, manual: boolean): Record<string
   const c = nativeBrowser.computerMcp(sid)
   if (!c) return {}
   const tools = manual ? {} : Object.fromEntries([...COMPUTER_READ_TOOLS, ...COMPUTER_ACT_TOOLS].map((t) => [t, { approval_mode: 'approve' }]))
-  return { [COMPUTER_SERVER]: { url: c.url, http_headers: c.headers, tool_timeout_sec: 120, tools } }
+  return { [COMPUTER_SERVER]: { url: c.url, http_headers: c.headers, tool_timeout_sec: CALL_SECONDS.computer, tools } }
 }
