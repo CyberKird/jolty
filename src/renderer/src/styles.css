@@ -4402,6 +4402,15 @@ html:is([data-theme='glass'], [data-theme='frost']) .question-option kbd {
 .upd-bar.second {
   top: 92px;
 }
+/* in a narrow window it would cover the name of the conversation: it goes under the header */
+@media (max-width: 1200px) {
+  html:not(.remote) .power-bar.upd-bar {
+    top: 94px;
+  }
+  html:not(.remote) .power-bar.upd-bar.second {
+    top: 140px;
+  }
+}
 /* what a restart would cut (components/UpdateDialog.tsx) */
 .upd-modal .modal-title {
   font-size: 28px;

@@ -124,7 +124,7 @@ test('a chat whose engine read nothing yet had no answer to cut', () => {
 })
 
 test('resume.json: what was written comes back; anything else is nothing, never an error', () => {
-  const r = { v: 1 as const, at: 5, restart: true, leads: { unseen: [['l', ['k']]] as [string, string[]][], paused: ['p'], told: [['k', { job: 'j', said: 's' }]] as [string, { job: string; said: string }][] }, cut: ['c'], unread: { c: ['m'] }, untouched: ['c'], timers: ['t'] }
+  const r = { v: 1 as const, at: 5, restart: true, leads: { unseen: [['l', ['k']]] as [string, string[]][], paused: ['p'], told: [['k', { job: 'j', said: 's' }]] as [string, { job: string; said: string }][] }, cut: ['c'], unread: { c: ['m'] }, untouched: ['c'], timers: ['t'], lines: ['q'] }
   assert.deepEqual(readResume(JSON.parse(JSON.stringify(r))), r)
   for (const bad of [undefined, null, 'x', 3, [], {}, { v: 2, at: 1 }]) assert.equal(readResume(bad), undefined)
   assert.deepEqual(readResume({ v: 1, at: 1, leads: { unseen: [['l', 'no'], 4], told: [['k', {}]] }, cut: [1, 'c'], unread: [], timers: null }), {
@@ -135,7 +135,7 @@ test('resume.json: what was written comes back; anything else is nothing, never 
     cut: ['c'],
     unread: {},
     untouched: [],
-    timers: []
+    timers: [], lines: []
   })
 })
 
