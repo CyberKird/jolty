@@ -68,7 +68,7 @@ import { cutPoint } from '@shared/branch'
 import { dropMarks, isSummary, loadMarks, mergeMarks, saveMarks, type Mark } from './claude-marks'
 import { hooksTellAutoFromManual } from './compact-hooks'
 import { EngineTimers, type EngineTimer } from './claude-timers'
-import { claudeAutoCompact } from '@shared/autocompact'
+import { autoCompactFor, claudeAutoCompact } from '@shared/autocompact'
 
 type SdkModule = typeof import('@anthropic-ai/claude-agent-sdk')
 
@@ -513,7 +513,7 @@ class ClaudeSession implements EngineSession {
     this.denied = offFor(this.meta)
     this.mcpRestart = false
     this.instructions = userInstructions()
-    this.compactWindow = claudeAutoCompact(loadSettings()).autoCompactWindow
+    this.compactWindow = this.compacting().autoCompactWindow
     this.given = this.mcpServers()
     this.named = {}
     const options: Options = {
@@ -542,7 +542,7 @@ class ClaudeSession implements EngineSession {
       settings: {
         // a denied server of any scope (user, project, plugin, account) is never started: no process, no tools
         ...(this.denied.length ? { deniedMcpServers: this.denied.map((serverName) => ({ serverName })) } : {}),
-        ...claudeAutoCompact(loadSettings()),
+        ...this.compacting(),
         permissions: {
           ask: [...(loadSettings().protectSecretFiles !== false ? SECRET_FILE_RULES : []), ...ownFileRules(dataDir())],
           ...(this.meta.permissionMode === 'full' ? { deny: NEVER_RUN } : {})
@@ -1074,8 +1074,13 @@ class ClaudeSession implements EngineSession {
   async autoCompactChanged(): Promise<void> {
     // one that is only starting read the settings already, maybe the old ones
     await this.starting
-    await this.q?.applyFlagSettings({ autoCompactEnabled: claudeAutoCompact(loadSettings()).autoCompactEnabled ?? null })
+    await this.q?.applyFlagSettings({ autoCompactEnabled: this.compacting().autoCompactEnabled ?? null })
     this.restartForConnectors()
+  }
+
+  /** The autocompact settings as they count for this chat. */
+  private compacting(): ReturnType<typeof claudeAutoCompact> {
+    return claudeAutoCompact(autoCompactFor(loadSettings(), this.meta))
   }
 
   async autoCompactState(): Promise<{ enabled: boolean; at?: number } | undefined> {
@@ -1084,7 +1089,7 @@ class ClaudeSession implements EngineSession {
     return u && {
       enabled: u.isAutoCompactEnabled,
       // a size chosen since is not this process's yet
-      at: u.isAutoCompactEnabled && this.compactWindow === claudeAutoCompact(loadSettings()).autoCompactWindow ? u.autoCompactThreshold : undefined
+      at: u.isAutoCompactEnabled && this.compactWindow === this.compacting().autoCompactWindow ? u.autoCompactThreshold : undefined
     }
   }
 
@@ -1204,7 +1209,7 @@ class ClaudeSession implements EngineSession {
 
   /** Closes the process for a changed connector list when nothing runs in it; true when it will. */
   private restartForConnectors(): boolean {
-    const free = (): boolean => (this.mcpRestart || this.instructions !== userInstructions() || this.compactWindow !== claudeAutoCompact(loadSettings()).autoCompactWindow) && Boolean(this.q) && !this.turn && !this.starting && !this.early && !this.waiting.size && !this.backgroundRunning() && !this.pending.size && !this.keepAlive
+    const free = (): boolean => (this.mcpRestart || this.instructions !== userInstructions() || this.compactWindow !== this.compacting().autoCompactWindow) && Boolean(this.q) && !this.turn && !this.starting && !this.early && !this.waiting.size && !this.backgroundRunning() && !this.pending.size && !this.keepAlive
     if (!free()) return false
     // a moment for the process to finish writing the conversation; a message sent meanwhile restarts it itself (send)
     clearTimeout(this.closeTimer)

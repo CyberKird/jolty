@@ -30,7 +30,7 @@ import type {
   TurnUsage,
   UsageSummary
 } from '@shared/types'
-import { autoCompactControl, type AutoCompactState } from '@shared/autocompact'
+import { autoCompactControl, cleanOwnWindow, type AutoCompactState } from '@shared/autocompact'
 import { awaitsProject, engineDir, hasEffort, hasJoltyBrowser, hasJoltyComputer, hasJoltyTools, isAcp } from '@shared/types'
 import { autoProjectOn, ensureProjectsRoot, listProjects, oldHelperDir, pickProject, projectInstruction, projectOfEdits, projectReply } from './projects'
 import { activeBrowser, BROWSER_EXTENSION_URL, BROWSER_TOKEN_KEY, browserMode, browsers } from './browser'
@@ -984,6 +984,8 @@ export class Jolty {
       skydive: input.skydive || undefined,
       mcpOff: parent?.mcpOff && [...parent.mcpOff],
       mcpAlways: parent?.mcpAlways && [...parent.mcpAlways],
+      // a chat that goes on elsewhere keeps its threshold; a session it starts has the one for those
+      autoCompactWindow: from.unwatched ? undefined : parent?.autoCompactWindow,
       temporary: input.temporary || undefined,
       sideOf: (input.temporary && input.sideOf) || undefined,
       engineSessionId: input.resumeEngineSessionId,
@@ -1499,6 +1501,15 @@ export class Jolty {
     // a process busy with something else must not leave the card empty
     const now = await Promise.race([asked, new Promise<undefined>((r) => setTimeout(r, 3000))])
     return now ? { control, live: true, ...now } : said
+  }
+
+  /** A threshold for this chat alone (null: the general one again). A running engine takes it as it takes the general one: nothing is interrupted. */
+  async setAutoCompactWindow(sessionId: string, window: unknown): Promise<void> {
+    const own = window === null ? undefined : cleanOwnWindow(window)
+    if (window !== null && own === undefined) throw new Error('Bad autocompact threshold')
+    this.meta(sessionId)
+    this.patchMeta(sessionId, { autoCompactWindow: own })
+    await this.live.get(sessionId)?.autoCompactChanged?.()
   }
 
   /** The user changed the autocompact settings: every chat that is open takes them, none is interrupted. */

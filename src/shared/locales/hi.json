@@ -2685,5 +2685,13 @@
  "sarcină programată la {time}": "{time} पर निर्धारित कार्य",
  "sarcină programată": "निर्धारित कार्य",
  "scrii acum": "आप अभी लिख रहे हैं",
- "se descarcă": "डाउनलोड हो रहा है"
+ "se descarcă": "डाउनलोड हो रहा है",
+ "Pragul e doar al acestei conversații.": "यह सीमा सिर्फ़ इसी बातचीत की है।",
+ "Se aplică doar în conversația asta.": "सिर्फ़ इस बातचीत पर लागू होता है।",
+ "Se aplică în toate sesiunile pornite de un chat.": "किसी चैट के शुरू किए सभी सत्रों पर लागू होता है।",
+ "Prag doar pentru conversația asta": "सिर्फ़ इस बातचीत की सीमा",
+ "Bifat: pragul ales mai jos e doar al ei, celelalte rămân cum sunt. Nebifat: urmează din nou pragul general.": "टिक होने पर: नीचे चुनी गई सीमा सिर्फ़ इसी की है, बाकी जैसी हैं वैसी रहती हैं। टिक न होने पर: यह फिर से सामान्य सीमा पर चलती है।",
+ "Pragul de compactare al sesiunilor pornite": "शुरू किए गए सत्रों की कॉम्पैक्ट सीमा",
+ "Ca la celelalte conversații": "बाकी बातचीत जैसी",
+ "Cât de plin e contextul când se rezumă singur (Claude Code și Codex). O sesiune care conduce altele poate avea pragul ei: clic dreapta pe sfera din antetul conversației.": "संदर्भ कितना भरने पर अपने-आप सारांश बनता है (Claude Code और Codex)। जो सत्र दूसरों को चलाता है, उसकी अपनी सीमा हो सकती है: बातचीत के शीर्षक में बने गोले पर राइट क्लिक करें।"
 }

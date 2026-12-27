@@ -7,7 +7,7 @@ import { joltyToolsPrompt } from '../jolty-tools'
 import { askRule, NOBODY_WATCHING } from '../ask-user'
 import { learnNowRule } from '../learning'
 import { loadSettings } from '../store'
-import { codexAutoCompact } from '@shared/autocompact'
+import { autoCompactFor, codexAutoCompact } from '@shared/autocompact'
 import { CodexAgents } from './codex-agents'
 import { codexItem, planItemSteps, saveImages } from './codex-items'
 import { JsonRpcProcess, type RpcRequest } from './jsonrpc'
@@ -322,7 +322,7 @@ export class CodexSession implements EngineSession, ThreadListener {
   /** The autocompact size the user chose; Codex's own when none is, or when the settings cannot be read. */
   private compactLimit(): ReturnType<typeof codexAutoCompact> {
     try {
-      return codexAutoCompact(loadSettings())
+      return codexAutoCompact(autoCompactFor(loadSettings(), this.meta))
     } catch {
       return {}
     }

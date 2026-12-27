@@ -2694,5 +2694,13 @@
  "sarcină programată la {time}": "scheduled task at {time}",
  "sarcină programată": "scheduled task",
  "scrii acum": "you are writing now",
- "se descarcă": "is downloading"
+ "se descarcă": "is downloading",
+ "Pragul e doar al acestei conversații.": "This threshold is only for this conversation.",
+ "Se aplică doar în conversația asta.": "Applies only to this conversation.",
+ "Se aplică în toate sesiunile pornite de un chat.": "Applies to every session started by a chat.",
+ "Prag doar pentru conversația asta": "Own threshold for this conversation",
+ "Bifat: pragul ales mai jos e doar al ei, celelalte rămân cum sunt. Nebifat: urmează din nou pragul general.": "Ticked: the threshold chosen below is only this one's, the others stay as they are. Unticked: it follows the general threshold again.",
+ "Pragul de compactare al sesiunilor pornite": "Compaction threshold of started sessions",
+ "Ca la celelalte conversații": "Same as the other conversations",
+ "Cât de plin e contextul când se rezumă singur (Claude Code și Codex). O sesiune care conduce altele poate avea pragul ei: clic dreapta pe sfera din antetul conversației.": "How full the context is when it is summarized by itself (Claude Code and Codex). A session that leads others can have a threshold of its own: right click the sphere in the header of the conversation."
 }

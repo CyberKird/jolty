@@ -2694,5 +2694,13 @@
  "sarcină programată la {time}": "geplante Aufgabe um {time}",
  "sarcină programată": "geplante Aufgabe",
  "scrii acum": "du schreibst gerade",
- "se descarcă": "wird heruntergeladen"
+ "se descarcă": "wird heruntergeladen",
+ "Pragul e doar al acestei conversații.": "Dieser Schwellenwert gilt nur für diese Unterhaltung.",
+ "Se aplică doar în conversația asta.": "Gilt nur in dieser Unterhaltung.",
+ "Se aplică în toate sesiunile pornite de un chat.": "Gilt in allen Sitzungen, die ein Chat gestartet hat.",
+ "Prag doar pentru conversația asta": "Eigener Schwellenwert für diese Unterhaltung",
+ "Bifat: pragul ales mai jos e doar al ei, celelalte rămân cum sunt. Nebifat: urmează din nou pragul general.": "Angehakt: Der unten gewählte Schwellenwert gilt nur hier, die anderen bleiben, wie sie sind. Nicht angehakt: Sie folgt wieder dem allgemeinen Schwellenwert.",
+ "Pragul de compactare al sesiunilor pornite": "Komprimierungsschwelle gestarteter Sitzungen",
+ "Ca la celelalte conversații": "Wie bei den anderen Unterhaltungen",
+ "Cât de plin e contextul când se rezumă singur (Claude Code și Codex). O sesiune care conduce altele poate avea pragul ei: clic dreapta pe sfera din antetul conversației.": "Wie voll der Kontext ist, wenn er von selbst zusammengefasst wird (Claude Code und Codex). Eine Sitzung, die andere leitet, kann einen eigenen Schwellenwert haben: Rechtsklick auf die Kugel in der Kopfzeile der Unterhaltung."
 }

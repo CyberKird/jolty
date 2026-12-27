@@ -3,7 +3,7 @@
 // (shared/autocompact.ts): what is said here is what the engine answered, or that it did not.
 import { FoldVertical } from 'lucide-react'
 import { lazy, Suspense, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
-import { AUTOCOMPACT_MIN, autoCompactControl, autoCompactSizes, type AutoCompactState } from '@shared/autocompact'
+import { AUTOCOMPACT_MIN, autoCompactControl, autoCompactFor, autoCompactFrom, autoCompactSizes, type AutoCompactState, type OwnWindow } from '@shared/autocompact'
 import type { AppSettings, SessionMeta } from '@shared/types'
 import { tr } from '@shared/i18n'
 import { api, ENGINE_LABEL, errMsg, useStore } from '../store'
@@ -32,15 +32,16 @@ function autoLine(s: AutoCompactState | undefined, chosen: number | undefined, e
   return s.control === 'size' ? tr("Se compactează singură la 90% din fereastra modelului (valoarea Codex).") : tr("Se compactează singură la pragul recomandat de Claude Code pentru model.")
 }
 
-function OrbCard({ sessionId, engine, pct, used, size, high, running, extra }: { sessionId: string; engine: string; pct?: number; used: number; size?: number; high: boolean; running: boolean; extra?: string }) {
-  const [auto, setAuto] = useState<{ state: AutoCompactState; chosen?: number }>()
+function OrbCard({ session, engine, pct, used, size, high, running, extra }: { session: SessionMeta; engine: string; pct?: number; used: number; size?: number; high: boolean; running: boolean; extra?: string }) {
+  const [auto, setAuto] = useState<{ state: AutoCompactState; chosen?: number; own: boolean }>()
+  const { id: sessionId, autoCompactWindow, parentId } = session
   useEffect(() => {
     let here = true
     void Promise.all([api.sessions.autoCompact(sessionId), api.app.settings()])
-      .then(([state, s]) => here && setAuto({ state, chosen: s.autoCompactWindow }))
+      .then(([state, s]) => here && setAuto({ state, chosen: autoCompactFor(s, { autoCompactWindow, parentId }).autoCompactWindow, own: autoCompactWindow !== undefined }))
       .catch(() => undefined)
     return () => void (here = false)
-  }, [sessionId])
+  }, [sessionId, autoCompactWindow, parentId])
   return (
     <div className="orb-card">
       <Orb pct={pct ?? 0} size={92} high={high} calm={!running} nudge={1} />
@@ -49,6 +50,7 @@ function OrbCard({ sessionId, engine, pct, used, size, high, running, extra }: {
         <span>{size ? tr("{used} din {window} tokeni în context", { used: k(used), window: k(size) }) : tr("tokeni în context")}</span>
         {/* the line keeps its place while the engine is asked */}
         <span className="orb-card-auto">{autoLine(auto?.state, auto?.chosen, engine) || '\u00a0'}</span>
+        {auto?.own && auto.state.enabled && auto.state.control !== 'none' && <span>{tr("Pragul e doar al acestei conversații.")}</span>}
         {extra && <span>{extra}</span>}
         <span className="orb-card-keys">{running ? tr("Se poate compacta după ce se termină tura.") : tr("Clic: compactează acum. Clic dreapta: opțiuni.")}</span>
       </div>
@@ -56,23 +58,25 @@ function OrbCard({ sessionId, engine, pct, used, size, high, running, extra }: {
   )
 }
 
-/** What the menu holds. */
-function entries(o: { engine: SessionMeta['engine']; name: string; window?: number; running: boolean; s: AppSettings; auto?: AutoCompactState; compact: () => void; set: (patch: Partial<AppSettings>) => void }): Entry[] {
+/** What the menu holds. The thresholds are the general ones, until the box above them makes them this chat's own. */
+function entries(o: { chat: Pick<SessionMeta, 'parentId' | 'autoCompactWindow'>; own: (window: OwnWindow | null) => void; engine: SessionMeta['engine']; name: string; window?: number; running: boolean; s: AppSettings; auto?: AutoCompactState; compact: () => void; set: (patch: Partial<AppSettings>) => void }): Entry[] {
   const control = autoCompactControl(o.engine)
-  const chosen = o.s.autoCompactWindow
+  const chosen = autoCompactFor(o.s, o.chat).autoCompactWindow
+  const from = autoCompactFrom(o.s, o.chat)
   // the engine's word goes first: something outside Jolty may have turned it off
   const on = control === 'size' || (control === 'all' && (o.auto?.live ? o.auto.enabled : o.s.autoCompact !== false))
   const why = control === 'none' ? tr("{engine} își gestionează singur contextul: Jolty nu îi poate schimba autocompactul.", { engine: o.name }) : ''
   const scope = tr("Se aplică în toate conversațiile și conturile Claude Code și Codex.")
+  const reach = from === 'chat' ? tr("Se aplică doar în conversația asta.") : from === 'started' ? tr("Se aplică în toate sesiunile pornite de un chat.") : scope
   const at = o.auto?.live && o.auto.at ? `~${k(o.auto.at)}` : undefined
   const size = (label: string, title: string, value: number | undefined): Entry => ({
     label,
-    title: why || (on ? `${title}\n${scope}` : tr("Bifează întâi Autocompact.")),
+    title: why || (on ? `${title}\n${reach}` : tr("Bifează întâi Autocompact.")),
     radio: chosen === value,
     hint: chosen === value && on ? at : undefined,
     disabled: Boolean(why) || !on,
     keep: true,
-    run: () => o.set({ autoCompactWindow: value })
+    run: () => (from === 'chat' ? o.own(value ?? 'auto') : o.set(from === 'started' ? { childAutoCompactWindow: value ?? 'auto' } : { autoCompactWindow: value }))
   })
   return [
     {
@@ -96,6 +100,14 @@ function entries(o: { engine: SessionMeta['engine']; name: string; window?: numb
       run: () => o.set({ autoCompact: !on })
     },
     'sep',
+    {
+      label: tr("Prag doar pentru conversația asta"),
+      check: from === 'chat',
+      disabled: Boolean(why) || !on,
+      title: why || (on ? tr("Bifat: pragul ales mai jos e doar al ei, celelalte rămân cum sunt. Nebifat: urmează din nou pragul general.") : tr("Bifează întâi Autocompact.")),
+      keep: true,
+      run: () => o.own(from === 'chat' ? null : chosen ?? 'auto')
+    },
     size(
       tr("Prag recomandat"),
       o.engine === 'codex' ? tr("Valoarea Codex: 90% din fereastra modelului.") : tr("Valoarea aleasă de Claude Code pentru fiecare model, cea recomandată în documentația lui: circa 400k la modelele cu 1M, limita modelului la celelalte."),
@@ -128,7 +140,7 @@ export function ContextOrb({ session, running }: { session: SessionMeta; running
   const pct = ctx?.window ? Math.min(100, (used / ctx.window) * 100) : undefined
   const high = pct !== undefined && pct >= 80
   const extra = cold && !running ? costTip(cold) : undefined
-  useTip(button, used ? () => <OrbCard sessionId={sessionId} engine={engine} pct={pct} used={used} size={ctx?.window} high={high} running={running} extra={extra} /> : undefined)
+  useTip(button, used ? () => <OrbCard session={session} engine={engine} pct={pct} used={used} size={ctx?.window} high={high} running={running} extra={extra} /> : undefined)
   useEffect(() => () => window.clearTimeout(press.current?.timer), [])
   if (!used) return null
 
@@ -142,21 +154,34 @@ export function ContextOrb({ session, running }: { session: SessionMeta; running
     openedAt.current = Date.now()
     let s = await api.app.settings()
     let auto: AutoCompactState | undefined
+    let chat: Pick<SessionMeta, 'parentId' | 'autoCompactWindow'> = { parentId: session.parentId, autoCompactWindow: session.autoCompactWindow }
     let token: object | undefined
-    const list = (): Entry[] => entries({ engine: session.engine, name: engine, window: latest.current.window, running: latest.current.running, s, auto, compact, set })
+    const list = (): Entry[] => entries({ chat, own, engine: session.engine, name: engine, window: latest.current.window, running: latest.current.running, s, auto, compact, set })
     // the menu is there at once; what the engine says about itself comes a moment later
     const ask = async (): Promise<void> => {
       auto = await api.sessions.autoCompact(sessionId)
       refreshMenu(token, list())
+    }
+    const changed = (): Promise<void> => {
+      auto = undefined
+      refreshMenu(token, list())
+      return ask()
     }
     const set = (patch: Partial<AppSettings>): void => {
       void api.app
         .saveSettings(patch)
         .then((saved) => {
           s = saved
-          auto = undefined
-          refreshMenu(token, list())
-          return ask()
+          return changed()
+        })
+        .catch(fail)
+    }
+    const own = (window: OwnWindow | null): void => {
+      void api.sessions
+        .setAutoCompactWindow(sessionId, window)
+        .then(() => {
+          chat = { ...chat, autoCompactWindow: window ?? undefined }
+          return changed()
         })
         .catch(fail)
     }

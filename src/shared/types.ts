@@ -198,6 +198,8 @@ export interface SessionMeta {
   engineSessionId?: string
   createdAt: number
   updatedAt: number
+  /** its own autocompact threshold ('auto': the recommended one); unset: the general one, or the one of started sessions (shared/autocompact.ts) */
+  autoCompactWindow?: number | 'auto'
   /** which of the user's instructions for every conversation this one has been told (engines/user-instructions.ts) */
   instructions?: string
   /** set when this session was started as a handoff from another one */
@@ -565,6 +567,8 @@ export interface AppSettings {
   /** hard jobs go to the newest Opus at the thinking level below (the lead's own account first); off unless true */
   childOpus?: boolean
   childOpusEffort?: string
+  /** how full the context of a started session gets before it is compacted ('auto': the recommended value); unset: as every other chat */
+  childAutoCompactWindow?: number | 'auto'
   claudePath?: string
   codexPath?: string
   /** no longer used: the model watch keeps what it has seen in model-watch.json */
@@ -902,6 +906,8 @@ export interface JoltyApi {
     compactAhead(sessionId: string): Promise<boolean>
     /** when the engine of this chat compacts by itself, asked of the engine if it runs */
     autoCompact(sessionId: string): Promise<AutoCompactState>
+    /** a threshold for this chat alone; null: the general one again */
+    setAutoCompactWindow(sessionId: string, window: number | 'auto' | null): Promise<void>
     /** the user started to write: what the first message would wait for is opened now (Gemini: its page); false when there is nothing to do */
     prepare(sessionId: string): Promise<boolean>
     /** compacts and resolves when the engine is done; undefined when the context is too small to be worth it */

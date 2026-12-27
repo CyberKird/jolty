@@ -5,6 +5,7 @@ import { MODES, useAllModels } from '../components/ModelPicker'
 import { api, useStore } from '../store'
 import { tr } from '@shared/i18n'
 import { newestOpus } from '@shared/claude-models'
+import { autoCompactSizes, type OwnWindow } from '@shared/autocompact'
 import { Select } from '../components/Select'
 
 /** How the sessions a chat starts for the parts of a job begin: their permissions, the browser and the PC. */
@@ -93,6 +94,28 @@ export function ChildSessionsSettings({ s, setS }: { s: AppSettings; setS: (s: A
           </span>
         </span>
       </label>
+      <div className="field" style={{ marginTop: 10 }}>
+        <label>{tr("Pragul de compactare al sesiunilor pornite")}</label>
+        <Select
+          className="select"
+          value={String(s.childAutoCompactWindow ?? '')}
+          onChange={async (e) => {
+            const v = e.target.value
+            setS(await api.app.saveSettings({ childAutoCompactWindow: (v === '' || v === 'auto' ? v || undefined : Number(v)) as OwnWindow | undefined }))
+          }}
+        >
+          <option value="">{tr("Ca la celelalte conversații")}</option>
+          <option value="auto">{tr("Prag recomandat")}</option>
+          {autoCompactSizes(undefined, typeof s.childAutoCompactWindow === 'number' ? s.childAutoCompactWindow : undefined).map((n) => (
+            <option key={n} value={n}>
+              {tr("Prag de {n} tokeni", { n: n >= 1e6 ? '1M' : `${Math.round(n / 1000)}k` })}
+            </option>
+          ))}
+        </Select>
+        <p className="muted small" style={{ margin: '6px 0 0' }}>
+          {tr("Cât de plin e contextul când se rezumă singur (Claude Code și Codex). O sesiune care conduce altele poate avea pragul ei: clic dreapta pe sfera din antetul conversației.")}
+        </p>
+      </div>
       <label className="row" style={{ marginTop: 10, cursor: 'pointer' }}>
         <input type="checkbox" checked={s.childBrowser !== false} onChange={async (e) => setS(await api.app.saveSettings({ childBrowser: e.target.checked }))} />
         <span>{tr("Cu acces la browserul Jolty")}</span>

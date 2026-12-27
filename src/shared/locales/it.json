@@ -2694,5 +2694,13 @@
  "sarcină programată la {time}": "attività pianificata alle {time}",
  "sarcină programată": "attività pianificata",
  "scrii acum": "stai scrivendo",
- "se descarcă": "download in corso"
+ "se descarcă": "download in corso",
+ "Pragul e doar al acestei conversații.": "Questa soglia vale solo per questa conversazione.",
+ "Se aplică doar în conversația asta.": "Si applica solo a questa conversazione.",
+ "Se aplică în toate sesiunile pornite de un chat.": "Si applica a tutte le sessioni avviate da una chat.",
+ "Prag doar pentru conversația asta": "Soglia solo per questa conversazione",
+ "Bifat: pragul ales mai jos e doar al ei, celelalte rămân cum sunt. Nebifat: urmează din nou pragul general.": "Selezionato: la soglia scelta sotto vale solo per questa, le altre restano come sono. Non selezionato: segue di nuovo la soglia generale.",
+ "Pragul de compactare al sesiunilor pornite": "Soglia di compattazione delle sessioni avviate",
+ "Ca la celelalte conversații": "Come nelle altre conversazioni",
+ "Cât de plin e contextul când se rezumă singur (Claude Code și Codex). O sesiune care conduce altele poate avea pragul ei: clic dreapta pe sfera din antetul conversației.": "Quanto è pieno il contesto quando si riassume da solo (Claude Code e Codex). Una sessione che ne guida altre può avere la sua soglia: clic destro sulla sfera nell'intestazione della conversazione."
 }

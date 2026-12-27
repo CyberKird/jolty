@@ -2674,5 +2674,13 @@
  "sarcină programată la {time}": "{time} のスケジュール済みタスク",
  "sarcină programată": "スケジュール済みタスク",
  "scrii acum": "入力中です",
- "se descarcă": "ダウンロード中です"
+ "se descarcă": "ダウンロード中です",
+ "Pragul e doar al acestei conversații.": "このしきい値はこの会話だけのものです。",
+ "Se aplică doar în conversația asta.": "この会話だけに適用されます。",
+ "Se aplică în toate sesiunile pornite de un chat.": "チャットが開始したすべてのセッションに適用されます。",
+ "Prag doar pentru conversația asta": "この会話だけのしきい値",
+ "Bifat: pragul ales mai jos e doar al ei, celelalte rămân cum sunt. Nebifat: urmează din nou pragul general.": "オン：下で選んだしきい値はこの会話だけのもので、ほかはそのままです。オフ：再び全体のしきい値に従います。",
+ "Pragul de compactare al sesiunilor pornite": "開始されたセッションの圧縮しきい値",
+ "Ca la celelalte conversații": "ほかの会話と同じ",
+ "Cât de plin e contextul când se rezumă singur (Claude Code și Codex). O sesiune care conduce altele poate avea pragul ei: clic dreapta pe sfera din antetul conversației.": "コンテキストがどこまで埋まったら自動で要約されるか（Claude Code と Codex）。ほかを指揮するセッションには独自のしきい値を設定できます。会話の上部にある球を右クリックしてください。"
 }

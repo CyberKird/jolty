@@ -78,6 +78,29 @@ void app.whenReady().then(async () => {
     await turn(c.id, 'and again')
     const back = await jolty.autoCompact(c.id)
     check(back.enabled && back.at === own.at, `on and recommended again: back at ${back.at}`)
+    // a threshold of its own, on the same general setting: this chat takes it, another one does not
+    const other = await jolty.startSession({ profileId: claude.id, cwd: project, permissionMode: 'full', model: 'claude-opus-5-5' })
+    await turn(other.id, 'hello')
+    await jolty.setAutoCompactWindow(c.id, 200_000)
+    await turn(c.id, 'mine alone')
+    await turn(other.id, 'as before')
+    const [mine, theirs] = [await jolty.autoCompact(c.id), await jolty.autoCompact(other.id)]
+    check(mine.at === small.at && theirs.at === own.at, `a threshold of one chat: ${mine.at} there, ${theirs.at} in the other`)
+    check(store.loadSessions().find((m) => m.id === c.id)?.autoCompactWindow === 200_000, 'and it is saved with the chat')
+    await jolty.setAutoCompactWindow(c.id, null)
+    await turn(c.id, 'general again')
+    check((await jolty.autoCompact(c.id)).at === own.at, 'null: the general one again')
+    check(await jolty.setAutoCompactWindow(c.id, 5).then(() => false, () => true), 'a size the engines refuse is refused')
+    // a started session: the setting for those
+    store.saveSessions(store.loadSessions().map((m) => (m.id === other.id ? { ...m, parentId: c.id } : m)))
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    ;(jolty as any).live.get(other.id).meta.parentId = c.id
+    await set({ childAutoCompactWindow: 200_000 })
+    await turn(other.id, 'as a worker')
+    await turn(c.id, 'as its lead')
+    const [kid, lead] = [await jolty.autoCompact(other.id), await jolty.autoCompact(c.id)]
+    check(kid.at === small.at && lead.at === own.at, `the threshold of started sessions: ${kid.at}, their lead keeps ${lead.at}`)
+    await set({ childAutoCompactWindow: undefined })
     await set({ autoCompact: false })
     const n = await jolty.startSession({ profileId: claude.id, cwd: project, permissionMode: 'full', model: 'claude-opus-5-5' })
     await turn(n.id, 'hello')

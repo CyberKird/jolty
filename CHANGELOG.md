@@ -6,6 +6,7 @@
 
 - Updates wait for your work. The update button shows what is running: answers, commands in the background, timers, sessions a conversation waits for, scheduled tasks about to start, or you typing. "Update when it is done" is the default; Jolty then restarts by itself, after a short countdown you can cancel. "Restart now" stays, and says what it cuts. The same question comes when you close Jolty with an update waiting, and from the phone.
 - After an update everything is where you left it: the open conversations, the text you had started to write, the scheduled tasks, and the link between a conversation and the sessions it started. A conversation that was cut says so.
+- The threshold for compacting can be set for one conversation alone: right click the sphere in its header and tick "Own threshold for this conversation". The sessions a conversation starts can have a threshold of their own too, in Settings. Whoever changes nothing keeps the general one.
 
 ### Improvements
 

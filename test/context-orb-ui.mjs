@@ -87,6 +87,32 @@ try {
   await until(() => saved().autoCompact === true, 'and on again')
   await row('Recommended threshold').click()
   await until(() => !saved().autoCompactWindow, 'the recommended one is "not set", the engine decides')
+  // ---- a threshold of this chat alone
+  const chat = (id) => JSON.parse(fs.readFileSync(path.join(data, 'sessions.json'), 'utf8')).find((x) => x.id === id)
+  await row('500k').click()
+  await until(() => saved().autoCompactWindow === 500_000, 'a general threshold')
+  await row('Own threshold').click()
+  await until(() => chat('s1').autoCompactWindow === 500_000, 'the box starts from the one it had')
+  await until(async () => (await row('Own threshold').getAttribute('aria-checked')) === 'true', 'ticked')
+  await row('100k').click()
+  await until(() => chat('s1').autoCompactWindow === 100_000 && saved().autoCompactWindow === 500_000, 'another one: only here')
+  if (shots) {
+    for (const theme of ['volt', 'glass', 'frost']) {
+      await win.evaluate((t) => window.jolty.app.saveSettings({ theme: t }), theme)
+      await win.evaluate((t) => (document.documentElement.dataset.theme = t), theme)
+      await pause(500)
+      await win.screenshot({ path: path.join(shots, `own-${theme}.png`), clip: { x: 520, y: 0, width: 420, height: 440 } })
+    }
+    await win.evaluate(() => window.jolty.app.saveSettings({ theme: 'volt' }))
+    await win.evaluate(() => (document.documentElement.dataset.theme = 'volt'))
+  }
+  await row('Recommended threshold').click()
+  await until(() => chat('s1').autoCompactWindow === 'auto', 'the recommended one, for this chat')
+  await row('Own threshold').click()
+  await until(() => chat('s1').autoCompactWindow === undefined, 'unticked: the general one again')
+  await until(async () => (await row('500k').getAttribute('aria-checked')) === 'true', 'which was not touched')
+  await row('Recommended threshold').click()
+  await until(() => !saved().autoCompactWindow, 'and back')
   await win.keyboard.press('Escape')
   await win.waitForSelector('.ctx', { state: 'detached' })
 
