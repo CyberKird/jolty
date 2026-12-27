@@ -10,13 +10,15 @@ const exe = ['Jolty.exe', 'jolty', 'Jolty'].map((n) => path.resolve('dist', dir,
 const data = fs.mkdtempSync(path.join(os.tmpdir(), 'jolty-smoke-'))
 // with the Anthropic mock running (test/README.md), also hold a conversation through the packaged engine
 const mock = process.env.MOCK_ANTHROPIC
+fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: 'ro' }))
 if (mock) {
   const project = fs.mkdtempSync(path.join(os.tmpdir(), 'jolty-smoke-project-'))
   fs.writeFileSync(path.join(data, 'profiles.json'), JSON.stringify([{ id: 'mock', name: 'Mock', engine: 'claude', auth: 'endpoint', isDefaultDir: true, baseUrl: mock, models: ['mock-model'], vision: false, color: '#e0a23b' }]))
   fs.writeFileSync(path.join(data, 'secrets.json'), JSON.stringify({ mock: { enc: false, value: 'sk-mock' } }))
-  fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ newChatFolder: 'last', lastCwd: project, lastProfileId: 'mock' }))
+  fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ language: 'ro', newChatFolder: 'last', lastCwd: project, lastProfileId: 'mock' }))
 }
-const app = await electron.launch({ executablePath: exe, args: ['--no-sandbox'], env: { ...process.env, JOLTY_DATA_DIR: data } })
+// Electron's own folder too: with the usual one the app gives way to an installed Jolty that is open, and brings that one forward
+const app = await electron.launch({ executablePath: exe, args: ['--no-sandbox', '--user-data-dir=' + path.join(data, 'electron')], env: { ...process.env, JOLTY_DATA_DIR: data } })
 const win = await app.firstWindow()
 await win.waitForSelector('.brand-name', { timeout: 60000 })
 let answer = ''
