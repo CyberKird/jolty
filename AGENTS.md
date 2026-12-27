@@ -52,3 +52,4 @@ Jolty is an Electron desktop app for Windows (electron-vite, React, TypeScript) 
 - An endless CSS animation repaints the window at the refresh rate of the monitor: stop it when nothing is working.
 - Two instances on one data folder overwrite each other's files. The local server takes the first free port from 47820 to 47829.
 - The accounts' usage pages limit how often they are asked (429): never poll them in a loop.
+- The installer finds the installed Jolty in the registry, ends it and writes over it, whatever `JOLTY_DATA_DIR`, `USERPROFILE` or the folder of the app that starts it. electron-updater also starts it on a plain quit (`autoInstallOnAppQuit`), not only in `quitAndInstall`. A test of the update uses `test/upgrade-packaged.mjs`, which serves a file that is no program; never let a test download the real one.
