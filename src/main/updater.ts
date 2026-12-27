@@ -43,6 +43,35 @@ let installing = false
 let auto = true
 /** Update was pressed while automatic updates are off: install as soon as the download is there */
 let installAfter = false
+/** the user asked for "when it is done": the wait installs it, so nothing has to say that it is ready */
+let waited = false
+/** everything is being closed for the installer: a second press must not start a second one */
+let leaving = false
+/** closes conversations, engines and saves; the installer is started only after it (main/index.ts gives it) */
+let leave: (() => Promise<void>) | undefined
+
+/** The installer ends whatever still runs from Jolty's folder a second after it starts, so everything has to be closed and saved before. */
+export function onLeave(fn: () => Promise<void>): void {
+  leave = fn
+}
+
+/** Hands Jolty over to the installer, which opens the new version. */
+function restart(): void | Promise<void> {
+  installing = true
+  if (!leave) return autoUpdater.quitAndInstall(true, true)
+  leaving = true
+  return leave()
+    .catch(() => undefined)
+    .then(() => {
+      leaving = false
+      autoUpdater.quitAndInstall(true, true)
+      // an installer that did not start leaves a window with nothing behind it: open the version that is here again
+      setTimeout(() => {
+        app.relaunch()
+        app.exit(0)
+      }, 15_000).unref?.()
+    })
+}
 
 function set(next: Partial<UpdateStatus>): void {
   status = { ...status, ...next }
@@ -87,11 +116,10 @@ export function init(onChange: (s: UpdateStatus) => void, onFocus: () => void, a
     set({ state: 'ready', version: i.version, percent: 100, checkedAt: Date.now() })
     if (installAfter) {
       installAfter = false
-      installing = true
-      autoUpdater.quitAndInstall(true, true)
+      void restart()
       return
     }
-    if (fresh && !installing && Notification.isSupported()) {
+    if (fresh && !installing && !waited && Notification.isSupported()) {
       const n = new Notification({ title: tr("Jolty {version} e gata", { version: i.version }), body: tr("Repornește ca să actualizezi. Altfel se instalează când închizi aplicația.") })
       n.on('click', () => focus())
       n.show()
@@ -145,7 +173,18 @@ export async function install(): Promise<void> {
     }
     return
   }
-  if (status.state !== 'ready') return
-  installing = true
-  if (downloaded) autoUpdater.quitAndInstall(true, true)
+  if (status.state !== 'ready' || !downloaded || leaving) return
+  await restart()
+}
+
+/** "When it is done" begins (or ends): a version that was only announced comes down now, so the wait is for the work alone. */
+export async function waitFor(on: boolean): Promise<void> {
+  waited = on
+  if (!on || status.state !== 'available') return
+  set({ state: 'downloading', percent: 0 })
+  try {
+    await autoUpdater.downloadUpdate()
+  } catch (err) {
+    fail(err instanceof Error ? err.message : String(err))
+  }
 }

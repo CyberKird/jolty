@@ -81,6 +81,18 @@ function writeJson(name: string, value: unknown, pretty = true): void {
   saveFile(file(name), pretty ? JSON.stringify(value, null, 2) : JSON.stringify(value), KEEP_BACKUP.has(name))
 }
 
+/** What the next start needs of this one (resume.ts). */
+export function saveResume(value: unknown): void {
+  writeJson('resume.json', value, false)
+}
+
+/** Read once: a second start must not wake the same chats again. */
+export function takeResume(): unknown {
+  const v = readJson<unknown>('resume.json', undefined)
+  if (v !== undefined) fs.rmSync(file('resume.json'), { force: true })
+  return v
+}
+
 // ---------------------------------------------------------------------------
 // Profiles and secrets
 // ---------------------------------------------------------------------------

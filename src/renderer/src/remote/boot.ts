@@ -201,10 +201,9 @@ export async function connectRemote(): Promise<void> {
       api.app.openLink = async (url) => void window.open(url, '_blank', 'noopener')
       // no see-through window on a phone
       api.app.glassSupport = async () => 'os'
-      // an update of Jolty from the phone: the tap is the yes, the PC restarts and this page reconnects by itself
+      // an update of Jolty from the phone: the dialog asked (components/UpdateDialog.tsx), the PC restarts and this page reconnects by itself
       link.listen('jolty:event', (e) => (e as { type?: string })?.type === 'restarting' && sessionStorage.setItem(UPDATING, String(Date.now())))
       api.updates.install = async () => {
-        if (!window.confirm(tr("Actualizezi Jolty pe PC? Se închide și se pornește din nou, iar telefonul se reconectează singur în câteva zeci de secunde. Ce lucrează acum se oprește, conversațiile rămân."))) return
         sessionStorage.setItem(UPDATING, String(Date.now()))
         try {
           await link.call('updates:installFromPhone')
@@ -212,7 +211,7 @@ export async function connectRemote(): Promise<void> {
           // Jolty closing is the update starting, not a failure
           if (/connection to the pc lost/i.test(String(e))) return
           sessionStorage.removeItem(UPDATING)
-          window.alert(e instanceof Error ? e.message : String(e))
+          throw e
         }
       }
       ;(window as unknown as { jolty: JoltyApi }).jolty = api

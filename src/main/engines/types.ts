@@ -16,6 +16,7 @@ import type {
 import type { LimitHint } from '@shared/limit-stop'
 
 import type { ConnectorInfo } from '@shared/connectors'
+import type { EngineTimer } from './claude-timers'
 
 /** What an engine session needs from the rest of the app. */
 export interface EngineHost {
@@ -69,6 +70,8 @@ export interface EngineSession {
   respond(requestId: string, decision: PermissionDecision): void
   /** what an agent of the turn under way has done so far (AgentNote.key), where the engine's session holds it */
   agentItems?(key: string): ChatItem[] | undefined
+  /** what goes on in the engine's process between and beside turns, and ends with it; engines without such a thing leave it out */
+  beside?(now: number): { turn: boolean; background: boolean; timers: EngineTimer[] }
   close(): Promise<void>
 }
 

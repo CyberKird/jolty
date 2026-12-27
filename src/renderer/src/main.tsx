@@ -36,6 +36,10 @@ if (!(window as unknown as { jolty?: unknown }).jolty) {
   await (await import('./remote/boot')).connectRemote()
   ;(await import('./remote/phone')).setupPhone()
   ;(await import('./remote/motion')).setupMotion()
+} else if (!location.hash) {
+  // the files of unsent messages come back before the first box is drawn: it reads them only when it is made
+  const [{ followDrafts }, { keepAtts, readAtts }] = await Promise.all([import('./drafts'), import('./draft-store')])
+  followDrafts(await readAtts(), keepAtts)
 }
 
 // a throw while rendering unmounts the whole tree, which is a black window: reload instead, at most twice a minute

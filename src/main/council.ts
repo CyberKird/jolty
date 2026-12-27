@@ -50,6 +50,11 @@ export class CouncilDesk {
 
   constructor(private host: CouncilHost) {}
 
+  /** the chats another model is answering in right now */
+  running(): string[] {
+    return [...new Set([...this.jobs.keys()].map((k) => k.split('|')[0]))]
+  }
+
   private find(sessionId: string, itemId: string): Answer | undefined {
     const it = this.host.items(sessionId).find((i) => i.id === itemId)
     return it?.kind === 'assistant' ? it : undefined

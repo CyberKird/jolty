@@ -13,6 +13,7 @@ import { compactView, RESULT_MS } from '@shared/compaction'
 import { workElapsed } from '@shared/work-status'
 import { Collapse } from './Collapse'
 import { StepIcon } from './PlanInline'
+import { askUpdate, cancelUpdateWait, waitText } from './UpdateDialog'
 import { StripClock } from './WorkStatus'
 import { useShallow } from 'zustand/shallow'
 
@@ -136,7 +137,7 @@ export function UpdateStrip() {
   const update = useStore((s) => s.update)
   const busy = useStore((s) => Object.values(s.status).includes('running'))
   const [hidden, setHidden] = useState(() => sessionStorage.getItem('jolty:update-hidden'))
-  if (update?.state !== 'ready' || hidden === update.version) return null
+  if ((update?.state !== 'ready' && !update?.waiting) || hidden === update.version) return null
   const hide = (): void => {
     sessionStorage.setItem('jolty:update-hidden', update.version || '')
     setHidden(update.version || '')
@@ -144,6 +145,15 @@ export function UpdateStrip() {
   const remote = document.documentElement.classList.contains('remote')
   // installed for all users: Windows asks for permission on the PC at every update, and nobody can say yes from the phone
   const needsPc = remote && update.machineWide
+  if (update.waiting)
+    return (
+      <div className="verification-strip update-strip" role="status">
+        <span className="verification-text">{tr("Jolty se actualizează când termină")}</span>
+        <span className="verification-cost">{waitText(update.waiting)}</span>
+        <button onClick={() => askUpdate()} title={tr("Arată ce așteaptă")}>{tr("Detalii")}</button>
+        <button onClick={cancelUpdateWait} title={tr("Jolty nu se mai repornește singur")}>{tr("Renunță")}</button>
+      </div>
+    )
   return (
     <div className="verification-strip update-strip" role="status">
       <span className="verification-text">{tr("Jolty {version} e gata de instalat", { version: update.version })}</span>
@@ -151,12 +161,12 @@ export function UpdateStrip() {
         {needsPc
           ? tr("Jolty e instalat pentru toți utilizatorii, deci Windows cere aprobare pe PC. Instalează-l de acolo sau reinstalează-l doar pentru tine.")
           : busy
-            ? tr("Așteaptă să termine conversațiile care lucrează")
+            ? tr("Se poate instala singur când termină ce lucrează")
             : update.machineWide
               ? tr("Windows îți cere aprobare, conversațiile rămân")
               : tr("Câteva secunde, conversațiile rămân")}
       </span>
-      {!needsPc && <button disabled={busy} onClick={() => void api.updates.install()}>{tr("Repornește acum")}</button>}
+      {!needsPc && <button onClick={() => askUpdate()} title={tr("Arată ce lucrează acum și alegi când se repornește")}>{tr("Actualizează")}</button>}
       <button onClick={hide} aria-label={tr("Mai târziu")} title={tr("Mai târziu (rămâne butonul din bara de sus)")}>×</button>
     </div>
   )

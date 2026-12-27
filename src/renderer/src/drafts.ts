@@ -23,6 +23,21 @@ interface Entry {
 const drafts = new Map<string, Entry>()
 let clock = 0
 
+/** follows every change of a chat's files, so they can be kept on disk (draft-store.ts); set by main.tsx on the PC */
+let keep: ((key: string, atts: Attachment[]) => void) | undefined
+
+/** Puts back the files kept by the last run, and from here on tells `follow` about every change. */
+export function followDrafts(kept: [string, Attachment[]][], follow: (key: string, atts: Attachment[]) => void): void {
+  for (const [key, atts] of kept) if (atts.length && !drafts.has(key)) drafts.set(key, { atts, at: ++clock })
+  evict('').forEach((key) => follow(key, []))
+  keep = follow
+}
+
+/** The chats with files waiting: what is left of a chat that is gone (erased by another window, a temporary one) is dropped. */
+export function pruneDrafts(chats: ReadonlySet<string>): void {
+  for (const key of [...drafts.keys()]) if (key !== draftTextKey() && !chats.has(key)) clearDraft(key)
+}
+
 const weight = (atts: Attachment[]): number => atts.reduce((n, a) => n + (a.data ? a.data.length : 0), 0)
 
 /** The key of the text draft in localStorage (sessionStorage for a temporary chat); 'new' is the box of a chat not started yet. */
@@ -79,12 +94,15 @@ export function setDraftAtts(key: string, atts: Attachment[]): string[] {
   const cur = drafts.get(key)
   if (cur?.atts === atts) return []
   if (cur) forget(cur.atts.filter((a) => !atts.some((b) => b.id === a.id)))
+  if (cur?.atts.length || atts.length) keep?.(key, atts)
   if (!atts.length && !cur?.view) {
     drafts.delete(key)
     return []
   }
   drafts.set(key, { atts, view: cur?.view, at: ++clock })
-  return evict(key)
+  const out = evict(key)
+  for (const k of out) keep?.(k, [])
+  return out
 }
 
 export function setDraftView(key: string, view: DraftView | undefined): void {
@@ -102,6 +120,7 @@ export function setDraftView(key: string, view: DraftView | undefined): void {
 export function clearDraft(key: string): void {
   const cur = drafts.get(key)
   if (cur) forget(cur.atts)
+  if (cur?.atts.length) keep?.(key, [])
   drafts.delete(key)
 }
 
@@ -122,6 +141,7 @@ export const draftWeight = (): number => [...drafts.values()].reduce((n, e) => n
 /** Forgets everything (tests). */
 export function resetDrafts(): void {
   drafts.clear()
+  keep = undefined
   urls.clear()
   clock = 0
 }

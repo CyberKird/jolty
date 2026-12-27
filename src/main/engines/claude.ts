@@ -67,6 +67,7 @@ import { startsOwnTurn } from './auto-turn'
 import { cutPoint } from '@shared/branch'
 import { dropMarks, isSummary, loadMarks, mergeMarks, saveMarks, type Mark } from './claude-marks'
 import { hooksTellAutoFromManual } from './compact-hooks'
+import { EngineTimers, type EngineTimer } from './claude-timers'
 import { claudeAutoCompact } from '@shared/autocompact'
 
 type SdkModule = typeof import('@anthropic-ai/claude-agent-sdk')
@@ -450,6 +451,7 @@ class ClaudeSession implements EngineSession {
   private turn = false
   // task id -> running in the background; the result of a turn arrives while a background command still runs
   private tasks = new Map<string, boolean>()
+  private timers = new EngineTimers()
   private idleTimer?: NodeJS.Timeout
   /** a chat nobody uses still holds a Claude Code process and its tool servers in memory: after a while with nothing running it is stopped, and the next message starts it again on the same conversation (resume) */
   private closeTimer?: NodeJS.Timeout
@@ -577,6 +579,7 @@ class ClaudeSession implements EngineSession {
       if (this.q === q) this.q = undefined
       this.turn = false
       this.tasks.clear()
+      this.timers.clear()
       this.agents.end()
       this.waiting.clear()
       // closed under a compaction started ahead (another effort on an endpoint, the chat removed): nothing else would take its card away
@@ -601,6 +604,10 @@ class ClaudeSession implements EngineSession {
 
   private backgroundRunning(): boolean {
     return [...this.tasks.values()].some(Boolean)
+  }
+
+  beside(now: number): { turn: boolean; background: boolean; timers: EngineTimer[] } {
+    return { turn: this.turn, background: this.backgroundRunning(), timers: this.q ? this.timers.list(now) : [] }
   }
 
   private taskEnded(id: string): void {
@@ -792,6 +799,7 @@ class ClaudeSession implements EngineSession {
           t.output = truncate(toolResultText(b.content))
           t.images = toolResultImages(b.content)
           this.agents.answered(t)
+          if (!b.is_error) this.timers.done(t, t.output, Date.now())
           if (t.name.startsWith(`mcp__${BROWSER_SERVER}__`) && /Page URL:/.test(t.output)) this.browserSite = pageHost(t.output)
           this.host.emit({ type: 'item', sessionId: sid, item: t })
           // the new task list tools: ids only exist once TaskCreate has answered

@@ -4,7 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
 import { autoUpdater, shown } from './updater-stubs'
-import { current, init, install, setAuto } from '../src/main/updater'
+import { current, init, install, onLeave, setAuto, waitFor } from '../src/main/updater'
 import { installedInstaller } from '../src/main/update-cache'
 
 test('the restart installs the version shown; a newer one is found by a check, shown, and then installed', async () => {
@@ -55,6 +55,26 @@ test('with automatic updates off, a found version waits for Update, then downloa
   setAuto(true)
   assert.equal(autoUpdater.autoDownload, true)
   assert.equal(autoUpdater.autoInstallOnAppQuit, true)
+})
+
+test('"when it is done" on a version that was only announced brings it down and says nothing; the installer starts after everything is closed, once', async () => {
+  init(() => undefined, () => undefined, false)
+  autoUpdater.emit('update-available', { version: '0.7.0' })
+  autoUpdater.pending = '0.7.0'
+  const [installs, said, downloads] = [autoUpdater.installs, shown.length, autoUpdater.downloads]
+  await waitFor(true)
+  assert.deepEqual([current().state, autoUpdater.downloads, autoUpdater.installs, shown.length], ['ready', downloads + 1, installs, said])
+
+  let closed = (): void => undefined
+  onLeave(() => new Promise<void>((r) => (closed = r)))
+  const going = install()
+  await new Promise((r) => setTimeout(r, 20))
+  assert.equal(autoUpdater.installs, installs, 'the installer ends what still runs, so it waits for the engines to be closed and saved')
+  void install()
+  closed()
+  await going
+  await new Promise((r) => setTimeout(r, 20))
+  assert.equal(autoUpdater.installs, installs + 1)
 })
 
 test('the installer of the version that runs is finished; one that waits, or is the only copy, is not', () => {

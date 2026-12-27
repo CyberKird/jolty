@@ -33,6 +33,10 @@ const ALLOWED = new Set([
   'app:pathImage',
   'updates:status',
   'updates:check',
+  // "when it is done", and what it waits for; closing Jolty (updates:quit) stays at the PC
+  'updates:holds',
+  'updates:wait',
+  'updates:cancelWait',
   // the phone's own tap is the yes (the PC's dialog is for someone sitting at the PC): Jolty restarts and the phone reconnects by itself
   'updates:installFromPhone'
 ])

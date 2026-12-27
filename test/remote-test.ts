@@ -42,6 +42,7 @@ remote.register('app:copyText', () => 'pc clipboard')
 remote.register('app:pickFolder', () => 'C:\\')
 remote.register('remote:enable', () => 'nope')
 remote.register('updates:installFromPhone', () => 'updating')
+for (const c of ['holds', 'wait', 'cancelWait', 'quit', 'resumed']) remote.register(`updates:${c}`, () => c)
 
 type Reply = { status: number; text: string; headers: http.IncomingHttpHeaders }
 
@@ -361,6 +362,8 @@ test('an update can be started from a phone, and only that one: the PC restarts 
   const r = await ask(c, 61, 'updates:installFromPhone', [])
   assert.equal(r.ok, true)
   assert.equal((await ask(c, 62, 'updates:install', [])).ok, false, 'the PC dialog one stays at the PC')
+  for (const [i, name] of ['holds', 'wait', 'cancelWait'].entries()) assert.equal((await ask(c, 63 + i, `updates:${name}`, [])).ok, true, `a phone sees what runs and waits for it: ${name}`)
+  for (const [i, name] of ['quit', 'resumed'].entries()) assert.equal((await ask(c, 66 + i, `updates:${name}`, [])).ok, false, `not from a phone: ${name}`)
   c.ws.close()
 })
 

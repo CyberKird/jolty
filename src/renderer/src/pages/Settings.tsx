@@ -33,6 +33,7 @@ import { GEMINI_BROWSER } from '@shared/gemini'
 import { KOFI_URL } from '@shared/links'
 import { useShallow } from 'zustand/shallow'
 import { Select } from '../components/Select'
+import { askUpdate, cancelUpdateWait, waitText } from '../components/UpdateDialog'
 import { MachineSettings } from '../components/MachineSettings'
 
 const TABS = ['general', 'account', 'models', 'tools', 'access', 'privacy', 'about'] as const
@@ -561,7 +562,9 @@ function UpdatesCard({ auto }: { auto: boolean }) {
     }
   }
   const text =
-    update?.state === 'ready'
+    update?.waiting
+      ? `${tr("Jolty se actualizează când termină")}. ${waitText(update.waiting)}.`
+      : update?.state === 'ready'
       ? tr("Jolty {version} e descărcat. Repornește ca să-l instalezi, sau se instalează când închizi aplicația.", { version: update.version })
       : update?.state === 'available'
         ? tr("Jolty {version} e disponibil. Apasă Actualizează ca să-l descarci și să-l instalezi.", { version: update.version })
@@ -591,12 +594,17 @@ function UpdatesCard({ auto }: { auto: boolean }) {
           </div>
         )}
       </div>
-      {update?.state === 'ready' || update?.state === 'available' ? (
+      {update?.waiting ? (
+        <div className="row" style={{ gap: 8 }}>
+          <button className="btn small" onClick={() => askUpdate()} title={tr("Arată ce așteaptă")}>{tr("Detalii")}</button>
+          <button className="btn small" onClick={cancelUpdateWait} title={tr("Jolty nu se mai repornește singur")}>{tr("Nu mai aștepta")}</button>
+        </div>
+      ) : update?.state === 'ready' || update?.state === 'available' ? (
         <div className="row" style={{ gap: 8 }}>
           <button className="btn small icon" disabled={busy} title={tr("Caută altă versiune")} aria-label={tr("Caută altă versiune")} onClick={() => void search()}>
             {busy ? <Spin size={14} /> : <RefreshCw size={14} />}
           </button>
-          <button className="btn primary small" onClick={() => void api.updates.install()}>
+          <button className="btn primary small" onClick={() => askUpdate()} title={tr("Arată ce lucrează acum și alegi când se repornește")}>
             {update.state === 'ready' ? tr("Repornește și actualizează") : tr("Actualizează")}
           </button>
         </div>

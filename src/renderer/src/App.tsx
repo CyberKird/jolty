@@ -10,6 +10,8 @@ import { WhatsNewHost } from './components/WhatsNew'
 import { ShortcutsHost } from './components/Shortcuts'
 import { Welcome } from './components/Welcome'
 import { PowerBar } from './components/PowerBar'
+import { askUpdate, UpdateBar, UpdateDialogHost, waitText } from './components/UpdateDialog'
+import { draftTextKey, pruneDrafts } from './drafts'
 import { ScreenBar } from './components/ScreenBar'
 import { Sidebar } from './components/Sidebar'
 import { InboxDot, SeenOnTouch } from './components/InboxBadge'
@@ -49,9 +51,19 @@ export function Bolt({ size = 16 }: { size?: number }) {
   )
 }
 
+/** the chat on screen, for the window that opens after an update */
+const OPEN_CHAT = 'jolty:open-chat'
+
 /** "Restart to update" in the title bar once a new version is downloaded, like the Claude app. */
 function UpdatePill() {
   const update = useStore((s) => s.update)
+  // "when it is done" was chosen: the button says so and opens the list of what still works
+  if (update?.waiting)
+    return (
+      <button className="update-pill waits" onClick={() => askUpdate()} aria-label={tr("Se actualizează când termină")} title={`${waitText(update.waiting)}. ${tr("Apasă ca să vezi ce așteaptă, să renunți sau să repornești acum.")}`}>
+        <RefreshCw size={12} /> <span className="update-pill-text">{tr("Se actualizează când termină")}</span>
+      </button>
+    )
   if (update?.state === 'downloading')
     return (
       <span className="update-pill quiet" title={tr("Descarc Jolty {v0} în fundal", { v0: update.version || '' })}>
@@ -60,7 +72,7 @@ function UpdatePill() {
     )
   if (update?.state === 'available')
     return (
-      <button className="update-pill" onClick={() => void api.updates.install()} title={tr("Descarcă Jolty {version}, îl instalează și îl pornește din nou. Conversațiile rămân.", { version: update.version || '' })}>
+      <button className="update-pill" onClick={() => askUpdate()} title={tr("Descarcă Jolty {version}, îl instalează și îl pornește din nou. Conversațiile rămân.", { version: update.version || '' })}>
         <ArrowDownToLine size={12} /> <span className="update-pill-text">{tr("Jolty {version} e disponibil · Actualizează", { version: update.version || '' })}</span>
       </button>
     )
@@ -70,7 +82,7 @@ function UpdatePill() {
   return (
     <button
       className="update-pill"
-      onClick={() => void api.updates.install()}
+      onClick={() => askUpdate()}
       aria-label={tr("Jolty {version} e gata · Repornește", { version: update.version })}
       title={tr("Închide Jolty, instalează noua versiune și îl pornește din nou. Conversațiile rămân.")}
     >
@@ -142,7 +154,16 @@ export function App() {
 
   useEffect(() => {
     void loadProfiles()
-    void loadSessions()
+    void loadSessions().then(async () => {
+      pruneDrafts(new Set(useStore.getState().sessions.map((s) => draftTextKey(s.id))))
+      if (document.documentElement.classList.contains('remote')) return
+      // Jolty opened itself again after an update: on the chat that was open, like it never left
+      const was = localStorage.getItem(OPEN_CHAT)
+      const again = await api.updates.resumed().catch(() => false)
+      const s = useStore.getState()
+      if (again && was && !s.activeId && s.page === 'chat' && s.sessions.some((x) => x.id === was)) void s.openSession(was)
+      useStore.subscribe((now, before) => now.activeId !== before.activeId && (now.activeId ? localStorage.setItem(OPEN_CHAT, now.activeId) : localStorage.removeItem(OPEN_CHAT)))
+    })
     void useStore.getState().loadOutcomes()
     setupOutbox()
     const off = api.sessions.onEvent(batchDeltas(onEvent, () => (lowPower() ? 120 : 40)))
@@ -258,6 +279,8 @@ export function App() {
       <ViewerHost />
       <PicPeekHost />
       <PowerBar />
+      <UpdateBar />
+      <UpdateDialogHost />
       <ScreenBar />
       {document.documentElement.classList.contains('remote') && (
         <Suspense fallback={null}>

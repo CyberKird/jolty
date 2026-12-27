@@ -507,6 +507,9 @@ export const useStore = create<State>((set, get) => ({
       case 'update':
         set({ update: e.status })
         return
+      case 'updateAsk':
+        void import('./components/UpdateDialog').then((m) => m.askUpdate('quit'))
+        return
       case 'compacting':
         set((s) => ({ compactions: { ...s.compactions, [e.sessionId]: reduceCompaction(s.compactions[e.sessionId], e) } }))
         return

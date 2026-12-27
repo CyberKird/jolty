@@ -38,6 +38,7 @@ import { nativeBrowser } from './jbrowser/native'
 import { nativeComputer } from './computer/native'
 import { capComputerMode } from './computer/policy'
 import { afterStop } from './stop-gate'
+import { readResume, Unread, type Resume } from './resume'
 import { TaskBoard } from '@shared/tasks'
 import { MESSAGE_ID } from '@shared/outbox'
 import { drop, rewind as rewindFolder, snapshot } from './checkpoints'
@@ -104,7 +105,8 @@ import { nanoCatalog, nanoModelNow } from './nanogpt-catalog'
 import { canHelpSetup, setupHelperBrief } from '@shared/setup'
 import { candidates, FULL_PERCENT, pickAuto, rankHelpers, worthRouting, type Candidate } from './auto-model'
 import { newestOpus } from '../shared/claude-models'
-import type { ScheduledTask } from '@shared/schedule'
+import { nextRun, type ScheduledTask } from '@shared/schedule'
+import type { UpdateHold } from '@shared/update-wait'
 import { dateLocale, getLang, LANG_ENGLISH_NAME, tr } from '@shared/i18n'
 import { newExtras } from '@shared/limits'
 import { childModeFor, withDetectedAgents } from './first-run'
@@ -123,6 +125,8 @@ export const ENGINE_NAMES: Record<EngineKind, string> = { claude: 'Claude Code',
 
 /** below this a compaction costs more than it saves (tokens in the context) */
 const COMPACT_MIN = 20000
+/** a scheduled task this close starts before a restart would be over */
+const TASK_SOON_MS = 2 * 60_000
 /** sessions one lead may start in all, and how many of all started sessions work at the same time */
 const MAX_CHILDREN = 20
 const MAX_RUNNING_CHILDREN = 8
@@ -262,6 +266,12 @@ export class Jolty {
   /** leads that ended their turn while their sessions still work: woken by the next session that ends, never by polling */
   private leadWake = new LeadWake()
   private wakeTimers = new Map<string, NodeJS.Timeout>()
+  /** messages the engines have not read yet, for resume.json */
+  private unread = new Unread()
+  /** Jolty is closing: a turn that ends now was cut, it wakes nobody */
+  private leaving = false
+  /** Jolty was opened again by an update: the PC's window goes back to the chat that was open */
+  resumed = false
   /** how the turns nobody has looked at yet ended: the "Waiting for you" page */
   readonly outcomes = new Outcomes({
     load: () => store.loadOutcomes(),
@@ -394,6 +404,7 @@ export class Jolty {
     })
     this.addDetectedAgents()
     store.fixProfileColors()
+    this.resume()
   }
 
   /** Hermes and OpenCode get their profile as soon as they are installed, at startup or right after the install button. */
@@ -780,7 +791,13 @@ export class Jolty {
       if (!afterStop(e, (id) => this.transcript(e.sessionId).find((x) => x.id === id))) return
       if (e.type === 'status') this.stopped.delete(e.sessionId)
     }
-    if (e.type === 'delivery' && e.state === 'read') this.limits.read(e.sessionId, e.itemId)
+    if (e.type === 'delivery') {
+      if (e.state === 'read') {
+        this.limits.read(e.sessionId, e.itemId)
+        this.unread.read(e.sessionId, e.itemId)
+      } else this.unread.sent(e.sessionId, e.itemId)
+    }
+    if (e.type === 'status' && e.status !== 'running') this.unread.ended(e.sessionId)
     if ((e.type === 'delta' || (e.type === 'item' && !e.late && (e.item.kind === 'assistant' || e.item.kind === 'reasoning'))) && 'sessionId' in e) this.limits.progress(e.sessionId)
     if (e.type === 'status' && e.status !== 'running') {
       // engines without a word of their own for it only say so in the error
@@ -1628,6 +1645,7 @@ export class Jolty {
    */
   private onTurnEnd(id: string): void {
     this.settleProject(id)
+    if (this.leaving) return
     const meta = this.findMeta(id)
     // one its lead put away reports to nobody
     const lead = this.leadWake.turnEnded(id, meta?.leadClosed ? undefined : meta?.parentId, (x) => this.working(x))
@@ -3179,7 +3197,83 @@ export class Jolty {
     return snap ? this.recordLimits(snap) : undefined
   }
 
+  /** What a restart of Jolty would cut right now, or make late: "update when it is done" waits until there is nothing here. */
+  holds(now = Date.now()): UpdateHold[] {
+    const title = (id: string): string => (this.live.get(id)?.meta ?? this.findMeta(id))?.title || tr("Conversație")
+    const out: UpdateHold[] = []
+    const chats = new Set([...this.busy, ...this.announced.keys(), ...this.handing.keys(), ...this.compacting, ...this.council.running()])
+    for (const id of chats) {
+      const b = this.live.get(id)?.beside?.(now)
+      out.push({ kind: this.asks.has(id) ? 'waiting' : b && !b.turn && b.background ? 'background' : 'working', sessionId: id, title: title(id) })
+    }
+    for (const [id, s] of this.live) {
+      const b = s.beside?.(now)
+      if (!b || chats.has(id)) continue
+      if (b.turn || b.background) out.push({ kind: b.turn ? 'working' : 'background', sessionId: id, title: title(id) })
+      // one line per chat: a timer that never ends says more than the ones that do
+      const t = b.timers.find((x) => x.endless) ?? b.timers[0]
+      if (t) out.push({ kind: 'timer', sessionId: id, title: title(id), ...t })
+    }
+    for (const id of this.leadWake.leads())
+      if (this.wakeTimers.has(id) && this.leadWake.ready(id, (x) => this.working(x)) && !this.limits.blockedFor(id)) out.push({ kind: 'lead', sessionId: id, title: title(id) })
+    for (const t of this.scheduler.list()) {
+      const at = nextRun(t)
+      // one that is late waits for something else (its last run goes on at the reset of its account): it starts after the restart as well
+      if (at && at < now + TASK_SOON_MS && at > now - TASK_SOON_MS) out.push({ kind: 'task', title: t.name, until: at })
+    }
+    return out
+  }
+
+  enginesOpen(): boolean {
+    return this.live.size > 0
+  }
+
+  /** Before the engines are closed: what only memory knows goes to resume.json. */
+  suspend(restart: boolean): void {
+    if (this.leaving) return
+    this.leaving = true
+    for (const t of this.wakeTimers.values()) clearTimeout(t)
+    const kept = (id: string): boolean => !this.temps.has(id) && Boolean(this.findMeta(id))
+    const now = Date.now()
+    const r: Resume = {
+      v: 1,
+      at: now,
+      restart,
+      leads: this.leadWake.dump(),
+      cut: [...new Set([...this.busy, ...this.announced.keys()])].filter(kept),
+      unread: this.unread.dump(kept),
+      untouched: [...this.busy].filter((id) => kept(id) && this.unread.untouched(id)),
+      timers: [...this.live].filter(([id, s]) => kept(id) && s.beside?.(now).timers.length).map(([id]) => id)
+    }
+    store.saveResume(r)
+  }
+
+  /** The other half of suspend(), at the next start. */
+  private resume(): void {
+    const r = readResume(store.takeResume())
+    if (!r) return
+    this.resumed = r.restart
+    this.leadWake.load(r.leads)
+    const note = (id: string, text: string, level: 'info' | 'warn'): void => this.onEngineEvent({ type: 'item', sessionId: id, item: { kind: 'notice', id: randomUUID(), text, level } })
+    for (const id of r.timers)
+      if (this.findMeta(id)) note(id, tr("Modelul își pusese aici un ceas ca să continue singur, iar ceasul s-a pierdut când s-a închis Jolty. Scrie-i ca să continue."), 'info')
+    for (const [id, items] of Object.entries(r.unread))
+      if (this.findMeta(id) && this.transcript(id).some((i) => i.kind === 'user' && items.includes(i.id)))
+        note(id, tr("Ce ai scris la urmă nu a mai ajuns la model înainte să se închidă Jolty. Trimite din nou mesajul."), 'warn')
+    for (const id of r.cut) {
+      const meta = this.findMeta(id)
+      if (!meta) continue
+      // last, and a warning: the lead reads it as the reason this session did not finish (lastProblem)
+      if (!r.untouched.includes(id)) note(id, tr("Jolty s-a închis în timp ce se lucra aici, așa că răspunsul a rămas la jumătate. Scrie „continuă” ca să meargă mai departe."), 'warn')
+      if (meta.parentId && !meta.leadClosed) this.leadWake.turnEnded(id, meta.parentId, () => true)
+    }
+    if (!r.restart) return
+    // Jolty closed by itself, so it also goes on by itself; a lead that was cut in its own turn waits for the user, like any chat
+    for (const id of this.leadWake.leads()) if (!r.cut.includes(id)) this.wakeLater(id, 8000)
+  }
+
   async shutdown(): Promise<void> {
+    this.suspend(false)
     this.outcomes.close()
     this.scheduler.stop()
     this.claudeWeb.stop()

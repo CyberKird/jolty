@@ -18,6 +18,13 @@ export interface TurnEnd {
   said: string
 }
 
+/** LeadWake as plain data (resume.json). */
+export interface LeadWakeState {
+  unseen: [string, string[]][]
+  paused: string[]
+  told: [string, TurnEnd][]
+}
+
 /**
  * Which leads to wake when a turn ends. A started session that stops is remembered for its lead; the lead is
  * woken only once its own turn is over, so a lead that waits with wait_for_sessions (and reads the result
@@ -87,6 +94,22 @@ export class LeadWake {
 
   resume(lead: string): void {
     this.paused.delete(lead)
+  }
+
+  /** what a restart of Jolty must not forget: who still has to hear of what */
+  dump(): LeadWakeState {
+    return { unseen: [...this.unseen].map(([lead, ids]) => [lead, [...ids]]), paused: [...this.paused], told: [...this.told] }
+  }
+
+  load(s: LeadWakeState): void {
+    for (const [lead, ids] of s.unseen) this.unseen.set(lead, new Set(ids))
+    for (const id of s.paused) this.paused.add(id)
+    for (const [id, end] of s.told) this.told.set(id, end)
+  }
+
+  /** the leads with something to hear */
+  leads(): string[] {
+    return [...this.unseen.keys()]
   }
 
   forget(id: string): void {

@@ -82,3 +82,13 @@ test('a follow-up asks for one line and does not repeat that nothing runs', () =
   assert.match(text, /answer in one line/)
   assert.doesNotMatch(text, /None of your sessions|[\u2013\u2014]/)
 })
+
+test('a restart of Jolty forgets nothing: who still has to hear of what, and what they were told', () => {
+  const w = new LeadWake()
+  w.turnEnded('k1', 'lead', busyOf('lead'))
+  const again = new LeadWake()
+  again.load(JSON.parse(JSON.stringify(w.dump())))
+  assert.deepEqual(again.leads(), ['lead'])
+  assert.deepEqual(again.take('lead', busyOf()), ['k1'])
+  assert.deepEqual(again.leads(), [])
+})

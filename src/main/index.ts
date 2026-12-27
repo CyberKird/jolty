@@ -10,7 +10,7 @@ import os from 'os'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import { cleanAutoCompactWindow } from '@shared/autocompact'
-import { engineDir, opensAuto, type AppSettings, type ChatEvent } from '@shared/types'
+import { engineDir, opensAuto, type AppSettings, type ChatEvent, type UpdateStatus } from '@shared/types'
 import { DEFAULT_QUICK_KEY } from '@shared/background'
 import { effortKey } from '@shared/effort-choice'
 import type { AgentViewRequest } from '@shared/agents'
@@ -25,6 +25,9 @@ import { Jolty } from './jolty'
 import { bindChanges, loadChanges, undoByUser, userWrote } from './model-changes'
 import { bindModelTools, type AppHost } from './model-tools'
 import * as updater from './updater'
+import { UpdateWaiter } from './update-wait'
+import { endLeftovers, listProcs } from './orphans'
+import type { UpdateHold } from '@shared/update-wait'
 import * as local from './local'
 import * as modelWatch from './model-watch'
 import * as signinWatch from './signin-watch'
@@ -288,6 +291,7 @@ function createWindow(): void {
   win.on('moved', applyZoom)
   win.webContents.on('zoom-changed', (_e, dir) => changeScale(dir === 'in' ? 1 : -1))
   win.webContents.on('before-input-event', (e, input) => {
+    if (input.type === 'keyDown') lastKey = Date.now()
     if (input.type !== 'keyDown' || !input.control || input.alt || input.meta) return
     const dir = input.key === '=' || input.key === '+' ? 1 : input.key === '-' ? -1 : input.key === '0' ? 0 : undefined
     if (dir === undefined) return
@@ -326,6 +330,9 @@ function createWindow(): void {
   win.on('closed', answers)
   win.webContents.on('did-fail-load', (_e, code, desc, _url, isMain) => isMain && code !== -3 && revive(`failed to load: ${desc}`))
   background.attach(win)
+  // without the tray, closing the window is quitting: the same question comes while the window is still there
+  win.on('close', (e) => !background.keepRunning() && askBeforeQuit() && e.preventDefault())
+  win.on('session-end', () => (quitNow = true))
   // the hidden quick entry window would otherwise keep the app alive once the main window closed for good
   win.on('closed', () => process.platform !== 'darwin' && !background.keepRunning() && app.quit())
   if (process.env.ELECTRON_RENDERER_URL) void win.loadURL(process.env.ELECTRON_RENDERER_URL)
@@ -519,33 +526,43 @@ function registerIpc(): void {
   handle('power:state', () => jolty.power.state())
   handle('browser:hasToken', () => Boolean(store.getSecret(BROWSER_TOKEN_KEY)))
   handle('browser:info', () => browsers())
-  handle('updates:status', () => updater.current())
+  handle('updates:status', () => updateStatus())
   handle('updates:check', () => updater.check())
-  // a manual update restarts the app, so it is asked once first (here, not in the page: a native confirm() there leaves the chat box without keyboard focus)
-  handle('updates:install', async () => {
-    const version = updater.current().version
-    const busy = jolty.anyBusy()
-    const r = await dialog.showMessageBox(win!, {
-      type: 'question',
-      title: 'Jolty',
-      message: tr("Actualizezi Jolty la {version}?", { version: version || '' }),
-      detail: busy
-        ? tr("Jolty se închide și se pornește din nou. Ce lucrează acum se oprește, iar conversațiile rămân și le poți continua.")
-        : tr("Jolty se închide și se pornește din nou, în câteva secunde. Conversațiile rămân."),
-      buttons: [tr("Actualizează"), tr("Mai târziu")],
-      defaultId: 0,
-      cancelId: 1,
-      noLink: true
-    })
-    if (r.response === 0) await updater.install()
+  // what a restart would cut right now: the page asks with this list in front of the user (components/UpdateDialog.tsx)
+  handle('updates:holds', () => updateHolds())
+  handle('updates:wait', async () => {
+    const s = updater.current().state
+    if (s !== 'ready' && s !== 'available' && s !== 'downloading') throw new Error(tr("Nu e nicio actualizare de instalat."))
+    waiter.start('restart')
+    await updater.waitFor(true)
   })
-  // from a paired phone: no dialog on the PC (nobody is there), the phone asked its user. The phones are told first, so they say "updating" and not "lost".
-  handle('updates:installFromPhone', async () => {
-    const s = updater.current()
-    if (s.state !== 'ready' && s.state !== 'available') throw new Error(tr("Nu e nicio actualizare de instalat."))
-    remote.broadcast('jolty:event', { type: 'restarting' })
-    await new Promise((r) => setTimeout(r, 400))
+  handle('updates:cancelWait', () => cancelWait())
+  // the user said "now" in the page, which showed what stops
+  const installNow = async (): Promise<void> => {
+    const s = updater.current().state
+    if (s !== 'ready' && s !== 'available') throw new Error(tr("Nu e nicio actualizare de instalat."))
+    waiter.cancel()
     await updater.install()
+  }
+  handle('updates:install', installNow)
+  // from a paired phone: the phone asked its user
+  handle('updates:installFromPhone', installNow)
+  // the answers to "you are closing Jolty while an update waits": at the PC only
+  handle('updates:quit', (when: unknown) => {
+    if (when === 'done') {
+      waiter.start('quit')
+      void updater.waitFor(true)
+      win?.minimize()
+      return
+    }
+    quitNow = true
+    app.quit()
+  })
+  // true once, for the window of a Jolty that opened itself again after an update: it shows the chat that was open
+  handle('updates:resumed', () => {
+    const was = jolty.resumed
+    jolty.resumed = false
+    return was
   })
   handle('composer:slash', (cwd?: string) => slashItems(typeof cwd === 'string' ? cwd : undefined))
   handle('composer:files', (cwd: string) => (typeof cwd === 'string' && fs.existsSync(cwd) ? projectFiles(cwd) : []))
@@ -696,6 +713,7 @@ function registerIpc(): void {
     if (backup.progress()?.phase !== 'ready') return
     // automated runs start the app again themselves (a relaunched process would escape the test)
     if (!process.env.JOLTY_TEST) app.relaunch()
+    quitNow = true
     app.quit()
   })
   handle('usage:time', () => useTime.stats())
@@ -943,10 +961,15 @@ if (!app.requestSingleInstanceLock()) {
     // Windows scaling or resolution changed while Jolty runs
     screen.on('display-metrics-changed', applyZoom)
     updater.init(
-      (status) => send({ type: 'update', status }),
+      (status) => {
+        // the version did not come down: there is nothing to wait for any more, and the card says why
+        if (status.state === 'error' && waiter.state()?.mode === 'restart') cancelWait()
+        sendUpdate()
+      },
       background.reveal,
       store.loadSettings().autoUpdate !== false
     )
+    updater.onLeave(() => leave(true))
     care.start(__JOLTY_VERSION__, () => ['downloading', 'ready'].includes(updater.current().state), app.isPackaged && !process.env.JOLTY_TEST)
     background.init({ window: () => win, focus: (sessionId) => send({ type: 'focus', open: sessionId }), quickEntry: () => quick.open(), quickKeyBusy: quick.keyBusy, skydiveKeyBusy: quick.skydiveKeyBusy }, icon)
     quick.init({
@@ -1019,13 +1042,94 @@ if (!app.requestSingleInstanceLock()) {
   })
 }
 
-let quitting = false
+/** the last key pressed in the window: nobody is interrupted in the middle of a sentence */
+let lastKey = 0
+const TYPING_MS = 30_000
+
+/** Everything a restart would cut or disturb right now. */
+function updateHolds(): UpdateHold[] {
+  const out = jolty.holds()
+  if (Date.now() - lastKey < TYPING_MS) out.push({ kind: 'typing', title: '' })
+  if (updater.current().state === 'downloading') out.push({ kind: 'download', title: '' })
+  return out
+}
+
+const updateStatus = (): UpdateStatus => ({ ...updater.current(), waiting: waiter.state() })
+const sendUpdate = (): void => send({ type: 'update', status: updateStatus() })
+
+const waiter = new UpdateWaiter({
+  holds: updateHolds,
+  changed: sendUpdate,
+  go: (mode) => {
+    if (mode === 'restart') return void updater.install()
+    quitNow = true
+    app.quit()
+  }
+})
+
+function cancelWait(): void {
+  waiter.cancel()
+  void updater.waitFor(false)
+  quitAsked = 0
+}
+
+/** the user (or Windows logging off, or a restore) already said that it closes now */
+let quitNow = false
+let quitAsked = 0
+
+/**
+ * Closing Jolty with an update downloaded installs it, and the installer ends whatever still runs: the page asks first when
+ * something works. True when it asked, so the caller stays open. Quitting again a few seconds later always closes, also when
+ * the page does not answer.
+ */
+function askBeforeQuit(): boolean {
+  if (quitNow || left || !jolty || !win || win.isDestroyed() || (process.env.JOLTY_TEST && !process.env.JOLTY_TEST_QUIT_ASK)) return false
+  if (updater.current().state !== 'ready' || store.loadSettings().autoUpdate === false) return false
+  const since = Date.now() - quitAsked
+  if (since > 3000 && since < 60_000) return false
+  const holds = updateHolds().filter((h) => h.kind !== 'typing')
+  if (!holds.length) return false
+  if (since >= 60_000) quitAsked = Date.now()
+  if (!process.env.JOLTY_TEST) background.reveal()
+  win.webContents.send('jolty:event', { type: 'updateAsk' } satisfies ChatEvent)
+  return true
+}
+
+let left: Promise<void> | undefined
+let leftAt = 0
+let gone = false
+
+/** Closes everything and saves it, once, whoever asks first: the user quitting or the updater before it starts the installer. */
+function leave(restart: boolean): Promise<void> {
+  leftAt ||= Date.now()
+  // whatever does not answer cannot keep Jolty from closing
+  const limit = new Promise<void>((r) => setTimeout(r, 30_000))
+  return (left ??= Promise.race([closeAll(restart).catch((e) => diag.log('quit', e instanceof Error ? e.message : String(e))), limit]).then(() => void (gone = true)))
+}
+
 app.on('before-quit', (e) => {
-  // Quit in the tray, the updater's restart and the power menu all end here: the window may close for real now
+  // Quit in the tray, the updater's restart and the power menu all end here
+  if (gone || !jolty) return background.letClose()
+  if (askBeforeQuit()) return e.preventDefault()
+  // the window may close for real now
   background.letClose()
-  if (quitting || !jolty) return
+  if (left && Date.now() - leftAt > 15_000) return
   e.preventDefault()
-  quitting = true
+  if (!left) void leave(false).finally(() => app.quit())
+})
+
+async function closeAll(restart: boolean): Promise<void> {
+  waiter.cancel()
+  // first what only memory knows: from here on nothing new starts, and it is on disk even if closing the rest fails
+  jolty.suspend(restart)
+  const before = jolty.enginesOpen() ? listProcs() : Promise.resolve([])
+  if (restart) {
+    // the phones are told, so they say "updating" and not "lost"
+    remote.broadcast('jolty:event', { type: 'restarting' })
+    await new Promise((r) => setTimeout(r, 400))
+  }
+  // unsent drafts live in the page's storage, which Chromium writes when it finds the time
+  await session.defaultSession.flushStorageData()
   preview.stop()
   voice.stop()
   void remote.stop()
@@ -1040,8 +1144,9 @@ app.on('before-quit', (e) => {
   background.destroy()
   // one wait for all of it: a second one used to quit while the vault's copy was still being written (a very large vault gets 10 s)
   const vaultDone = Promise.race([obsidianDone, new Promise((r) => setTimeout(r, 10000))])
-  void Promise.all([nativeComputer.stop().catch(() => undefined), jolty.shutdown(), vaultDone, backupDone]).then(() => nativeBrowser.stop()).finally(() => app.quit())
-})
+  await Promise.all([nativeComputer.stop().catch(() => undefined), before.then((list) => jolty.shutdown().then(() => endLeftovers(list))).then((n) => n && diag.log('quit', `ended ${n} processes the engines left running`)), vaultDone, backupDone])
+  await nativeBrowser.stop()
+}
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()

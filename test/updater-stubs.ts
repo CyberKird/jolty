@@ -2,7 +2,7 @@
 import { EventEmitter } from 'node:events'
 
 export const shown: string[] = []
-export const app = { getVersion: () => '0.5.3', isPackaged: false, on: () => undefined }
+export const app = { getVersion: () => '0.5.3', isPackaged: false, on: () => undefined, relaunch: () => undefined, exit: () => undefined }
 export class Notification {
   constructor(private o: { title: string }) {}
   static isSupported(): boolean {

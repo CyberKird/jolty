@@ -2,6 +2,11 @@
 
 ## 0.46.0
 
+### New
+
+- Updates wait for your work. The update button shows what is running: answers, commands in the background, timers, sessions a conversation waits for, scheduled tasks about to start, or you typing. "Update when it is done" is the default; Jolty then restarts by itself, after a short countdown you can cancel. "Restart now" stays, and says what it cuts. The same question comes when you close Jolty with an update waiting, and from the phone.
+- After an update everything is where you left it: the open conversations, the text you had started to write, the scheduled tasks, and the link between a conversation and the sessions it started. A conversation that was cut says so.
+
 ### Improvements
 
 - A conversation that leads other sessions makes room in its context while it waits for them, so it reads their results at once instead of compacting first. Same summary, same limit, only the waiting moves. It follows the setting "Compact full conversations ahead of time".
@@ -11,6 +16,7 @@
 - Phone: the whole conversation can be read. The output of a long step used to end after 6,000 characters for good; now the rest comes from the PC when you open the step, and "copy" takes all of it.
 - Phone: reading back no longer jumps to the end by itself, long code wraps, wide tables slide sideways with a fade that shows there is more, and an opened step is no longer a small box that scrolls inside the page.
 - Phone: a reply that was being written while the conversation loaded no longer shows some words twice.
+- Commands an AI had left running in the background are ended when Jolty closes. They used to stay on the PC with nobody to read them.
 
 ## 0.45.1
 

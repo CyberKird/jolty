@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { beforeEach, test } from 'node:test'
 import type { Attachment } from '../src/shared/types'
-import { attachmentUrl, clearDraft, draftAtts, draftTextKey, draftView, draftWeight, DRAFT_CAP_CHARS, dropDraft, resetDrafts, setDraftAtts, setDraftView } from '../src/renderer/src/drafts'
+import { attachmentUrl, clearDraft, draftAtts, draftTextKey, draftView, draftWeight, DRAFT_CAP_CHARS, dropDraft, followDrafts, pruneDrafts, resetDrafts, setDraftAtts, setDraftView } from '../src/renderer/src/drafts'
 
 const pic = (id: string, chars = 10): Attachment => ({ id, name: `${id}.png`, mime: 'image/png', data: 'A'.repeat(chars) })
 const file = (id: string): Attachment => ({ id, name: `${id}.txt`, mime: 'text/plain', path: `C:/x/${id}.txt`, size: 4 })
@@ -111,4 +111,27 @@ test('the data: URL of a picture is built once; a changed picture gets a new one
   assert.equal(attachmentUrl(p), u)
   assert.ok(u.startsWith('data:image/png;base64,AAAA'))
   assert.notEqual(attachmentUrl({ ...p, data: 'B'.repeat(30) }), u)
+})
+
+test('every change is followed for the disk, what was kept comes back, and a chat that is gone leaves nothing', () => {
+  const disk = new Map<string, Attachment[]>()
+  const follow = (key: string, atts: Attachment[]): void => void (atts.length ? disk.set(key, atts) : disk.delete(key))
+  const big = Math.floor(DRAFT_CAP_CHARS / 2)
+  followDrafts([[draftTextKey('s1'), [pic('p1')]], [draftTextKey('gone'), [file('f1')]], ['empty', []]], follow)
+  assert.deepEqual(draftAtts(draftTextKey('s1')), [pic('p1')])
+  assert.equal(disk.size, 0, 'reading them back writes nothing')
+  setDraftAtts(draftTextKey('s2'), [file('f2')])
+  assert.deepEqual([...disk.keys()], [draftTextKey('s2')])
+  disk.set(draftTextKey('gone'), [file('f1')])
+  setDraftAtts(draftTextKey(), [file('f3')])
+  pruneDrafts(new Set([draftTextKey('s1'), draftTextKey('s2')]))
+  assert.deepEqual([draftAtts(draftTextKey('gone')).length, disk.has(draftTextKey('gone'))], [0, false])
+  assert.equal(draftAtts(draftTextKey()).length, 1, 'the box of a chat not started yet has no chat')
+  setDraftAtts(draftTextKey('s2'), [])
+  assert.equal(disk.has(draftTextKey('s2')), false, 'sent: nothing to keep')
+  // one that loses its pictures to the size cap loses them on the disk too
+  setDraftAtts('a', [pic('a', big)])
+  setDraftAtts('b', [pic('b', big)])
+  setDraftAtts('c', [pic('c', big)])
+  assert.deepEqual([disk.has('a'), disk.has('b'), disk.has('c')], [false, true, true])
 })

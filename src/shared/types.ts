@@ -3,6 +3,7 @@ import type { ThemeId } from './themes'
 import type { SkydiveAct, SkydiveState } from './skydive'
 import type { AutoCompactState } from './autocompact'
 import type { CompactEvent } from './compaction'
+import type { UpdateHold, UpdateWait } from './update-wait'
 import type { TurnOutcome } from './inbox'
 import type { LimitStop, LimitTarget } from './limit-stop'
 import type { DeliveryState } from './outbox'
@@ -449,6 +450,8 @@ export type ChatEvent =
   /** where a message of the user is: Jolty has it, it waits for the running turn to take it, or the model has it */
   | { type: 'delivery'; sessionId: string; itemId: string; state: DeliveryState }
   | { type: 'update'; status: UpdateStatus }
+  /** the user closes Jolty while an update waits and something still works: the page asks what to do */
+  | { type: 'updateAsk' }
   /** the limit resets and promotions a Claude profile holds, read with its claude.ai sign-in */
   | { type: 'resets'; resets: ClaudeResets }
   | { type: 'claudeWeb'; info: ClaudeWebInfo }
@@ -730,6 +733,8 @@ export interface UpdateStatus {
   checkedAt?: number
   /** installed for all users (Program Files): Windows asks for permission at every update */
   machineWide?: boolean
+  /** the user chose "when it is done": what it still waits for (main/update-wait.ts) */
+  waiting?: UpdateWait
 }
 
 export interface SlashItem {
@@ -1087,8 +1092,17 @@ export interface JoltyApi {
   updates: {
     status(): Promise<UpdateStatus>
     check(): Promise<UpdateStatus>
-    /** quits, installs the downloaded version and starts it again */
+    /** what a restart would cut right now */
+    holds(): Promise<UpdateHold[]>
+    /** installs and starts again as soon as nothing works any more */
+    wait(): Promise<void>
+    cancelWait(): Promise<void>
+    /** quits, installs the downloaded version and starts it again, whatever works */
     install(): Promise<void>
+    /** the user closes Jolty: once nothing works any more, or now */
+    quit(when: 'done' | 'now'): Promise<void>
+    /** Jolty has just opened itself again after an update (true once) */
+    resumed(): Promise<boolean>
   }
   composer: {
     slash(cwd?: string): Promise<SlashItem[]>

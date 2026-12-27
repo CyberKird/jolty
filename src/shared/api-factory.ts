@@ -169,7 +169,12 @@ export function createApi(call: Call, listen: Listen, filePath: (file: File) => 
     updates: {
       status: () => call('updates:status'),
       check: () => call('updates:check'),
-      install: () => call('updates:install')
+      holds: () => call('updates:holds'),
+      wait: () => call('updates:wait'),
+      cancelWait: () => call('updates:cancelWait'),
+      install: () => call('updates:install'),
+      quit: (when) => call('updates:quit', when),
+      resumed: () => call('updates:resumed')
     },
     composer: {
       slash: (cwd) => call('composer:slash', cwd),

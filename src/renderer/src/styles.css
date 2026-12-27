@@ -4398,6 +4398,57 @@ html:is([data-theme='glass'], [data-theme='frost']) .question-option kbd {
 .power-bar.counting svg {
   color: var(--critical);
 }
+/* two things can be waited for at once: the update stands under the power plan */
+.upd-bar.second {
+  top: 92px;
+}
+/* what a restart would cut (components/UpdateDialog.tsx) */
+.upd-modal .modal-title {
+  font-size: 28px;
+  line-height: 1.1;
+  margin-bottom: 14px;
+}
+.upd-modal p {
+  margin: 0 0 12px;
+  text-wrap: pretty;
+}
+.upd-holds {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+.upd-holds li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.upd-holds b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+.upd-holds span {
+  flex: none;
+  max-width: 60%;
+  color: var(--grey-2);
+  text-align: end;
+}
+.upd-note {
+  color: var(--warning);
+}
+.upd-actions {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+}
 /* the power menu in the composer: actions, when, force */
 .power-pop .power-when {
   display: grid;
