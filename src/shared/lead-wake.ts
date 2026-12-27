@@ -81,6 +81,10 @@ export class LeadWake {
     this.paused.add(lead)
   }
 
+  isPaused(lead: string): boolean {
+    return this.paused.has(lead)
+  }
+
   resume(lead: string): void {
     this.paused.delete(lead)
   }

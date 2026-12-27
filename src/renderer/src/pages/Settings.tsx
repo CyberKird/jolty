@@ -335,7 +335,8 @@ export function SettingsPage() {
                 <span>
                   <b>{tr("Compactează din timp conversațiile pline")}</b>
                   <span className="muted small" style={{ display: 'block' }}>
-                    {tr("Claude Code rezumă o conversație plină după ce trimiți mesajul următor, iar tu aștepți. Bifat, același rezumat se face cât citești sau scrii în ea. Costă în plus doar dacă nu mai trimiți nimic acolo: un rezumat, o singură dată.")}
+                    {tr("Claude Code rezumă o conversație plină după ce trimiți mesajul următor, iar tu aștepți. Bifat, același rezumat se face cât citești sau scrii în ea. Costă în plus doar dacă nu mai trimiți nimic acolo: un rezumat, o singură dată.")}{' '}
+                    {tr("La fel se face și cât o conversație își așteaptă sesiunile pe care le-a pornit.")}
                   </span>
                 </span>
               </label>

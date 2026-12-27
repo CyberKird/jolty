@@ -2628,5 +2628,6 @@
  "Rezumă când contextul se apropie de {n}. Un prag mai mic face mesajele mai ieftine, unul mai mare păstrează mai multe detalii.": "コンテキストが {n} に近づくと要約します。しきい値が低いほどメッセージは安く、高いほど詳細が残ります。",
  "Contextul conversației: {n}. Clic compactează acum, clic dreapta deschide opțiunile.": "会話のコンテキスト: {n}。クリックで今すぐ圧縮、右クリックでオプションを開きます。",
  "Compactare automată": "会話の自動圧縮",
- "Pragul de compactare automată": "自動圧縮のしきい値"
+ "Pragul de compactare automată": "自動圧縮のしきい値",
+ "La fel se face și cât o conversație își așteaptă sesiunile pe care le-a pornit.": "会話が自分で開始したセッションを待っている間も、同じことが行われます。"
 }

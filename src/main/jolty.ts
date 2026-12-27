@@ -1632,6 +1632,20 @@ export class Jolty {
     // one its lead put away reports to nobody
     const lead = this.leadWake.turnEnded(id, meta?.leadClosed ? undefined : meta?.parentId, (x) => this.working(x))
     if (lead) this.wakeLater(lead, 3000)
+    // a moment later: the engine closes its turn after it said so
+    if (!meta?.parentId) setTimeout(() => this.compactWaitingLead(id), 500)
+  }
+
+  /**
+   * A chat that leads sessions waits for them with nobody reading it, so useCompactAhead never asks. A message is sure to come (the
+   * wake-up when one of them ends), so what that message would wait for is done while the lead waits anyway. The engine's own limit
+   * decides, as everywhere: under it nothing happens, and the summary is the one it would write.
+   */
+  private compactWaitingLead(lead: string): void {
+    if (this.wiped.has(lead) || this.working(lead) || this.leadWake.isPaused(lead) || this.limits.blockedFor(lead)) return
+    // one that waits for the user may wait for days: no message is sure to come from it
+    const comes = store.loadSessions().some((k) => k.parentId === lead && !k.leadClosed && this.working(k.id) && !this.asks.has(k.id))
+    if (comes) void this.compactAhead(lead).catch((err) => console.warn('[compact ahead]', err instanceof Error ? err.message : err))
   }
 
   private wakeLater(lead: string, ms: number): void {

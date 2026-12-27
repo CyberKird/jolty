@@ -2648,5 +2648,6 @@
  "Rezumă când contextul se apropie de {n}. Un prag mai mic face mesajele mai ieftine, unul mai mare păstrează mai multe detalii.": "Summarizes when the context gets close to {n}. A lower threshold makes messages cheaper, a higher one keeps more detail.",
  "Contextul conversației: {n}. Clic compactează acum, clic dreapta deschide opțiunile.": "Conversation context: {n}. Click compacts now, right click opens the options.",
  "Compactare automată": "Automatic compaction",
- "Pragul de compactare automată": "Automatic compaction threshold"
+ "Pragul de compactare automată": "Automatic compaction threshold",
+ "La fel se face și cât o conversație își așteaptă sesiunile pe care le-a pornit.": "The same is done while a conversation waits for the sessions it started."
 }

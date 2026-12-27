@@ -178,7 +178,11 @@ app.whenReady().then(async () => {
     const quick = await turn(id, 'after it')
     console.log(`first word after the message: ${waited} ms when the message starts the compaction, ${quick} ms when it was done ahead`)
     check(summaries() === n + 1 && quick < waited - 3000, 'the message does not wait, and there was one compaction, not two')
-    const [today, ahead] = requests().filter((r) => r.compact).slice(-2).map((r) => r.all_text)
+    // the MCP servers of this PC connect when they please, and the engine tells the model at that moment: not part of what is compared
+    const said = (text: string): string => text.replace(/\nThe following (?:tools|deferred tools|MCP servers) [\s\S]*?(?=\n(?:Gata: |BIG_CONTEXT |CRITICAL: ))/g, '')
+    const [today, ahead] = requests().filter((r) => r.compact).slice(-2).map((r) => said(r.all_text))
+    const apart = today.split('').findIndex((c, i) => c !== ahead[i])
+    if (today !== ahead) console.log(`they part at ${apart}:\n  ${JSON.stringify(today.slice(Math.max(0, apart - 150), apart + 250))}\n  ${JSON.stringify(ahead.slice(Math.max(0, apart - 150), apart + 250))}`)
     check(today === ahead, 'the model that writes the summary is sent the same conversation and the same instructions, to the letter')
 
     // going back past the compaction still has the whole history
@@ -196,6 +200,27 @@ app.whenReady().then(async () => {
     await pause(1500)
     await turn(id, 'written meanwhile')
     check(told(id, from).filter((x) => x === 'idle').length === 1 && summaries() === n + 1, `a message written meanwhile goes right after it, nothing is done twice (${told(id, from).join(', ')})`)
+
+    // a chat that waits for the sessions it started: nobody reads it, but the wake-up is sure to come
+    id = await full()
+    n = summaries()
+    const kid = await jolty.startSession({ profileId: profile.id, cwd: project, permissionMode: 'full' }, { unwatched: true })
+    kid.parentId = id
+    ;(jolty as unknown as { saveMeta(m: typeof kid): void }).saveMeta(kid)
+    from = events.length
+    void jolty.sendMessage(kid.id, 'RUN_TOOL BASH_CMD=sleep 25; echo done')
+    await until(() => jolty.history(kid.id).some((i) => i.kind === 'tool' && i.status === 'running'), 30000, 'the session it started works')
+    // the end of a turn of the lead, as the engine tells it
+    ;(jolty as unknown as { onTurnEnd(id: string): void }).onTurnEnd(id)
+    await until(over(id, from), 20000, 'the compaction of a lead that waits')
+    check(summaries() === n + 1 && jolty.sessions().find((x) => x.id === kid.id) !== undefined && !told(kid.id, from).includes('idle'), 'a lead over the limit is compacted while the session it started still works')
+    await until(() => told(kid.id, from).at(-1) === 'idle' && told(id, from).at(-1) === 'idle' && told(id, from).includes('read'), 60000, 'the wake-up')
+    check(summaries() === n + 1, `and the wake-up finds the summary ready: one compaction, not two (${told(id, from).join(', ')})`)
+    n = summaries()
+    from = events.length
+    ;(jolty as unknown as { onTurnEnd(id: string): void }).onTurnEnd(id)
+    await pause(2000)
+    check(summaries() === n && !told(id, from).includes('compacting'), 'under the limit, or with nothing running, nothing is done')
 
     // going back while it is under way
     id = await full()

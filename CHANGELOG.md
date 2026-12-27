@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.46.0
+
+### Improvements
+
+- A conversation that leads other sessions makes room in its context while it waits for them, so it reads their results at once instead of compacting first. Same summary, same limit, only the waiting moves. It follows the setting "Compact full conversations ahead of time".
+
 ## 0.45.1
 
 ### Fixes

@@ -2628,5 +2628,6 @@
  "Rezumă când contextul se apropie de {n}. Un prag mai mic face mesajele mai ieftine, unul mai mare păstrează mai multe detalii.": "Merangkum saat konteks mendekati {n}. Ambang lebih rendah membuat pesan lebih murah, yang lebih tinggi menyimpan lebih banyak detail.",
  "Contextul conversației: {n}. Clic compactează acum, clic dreapta deschide opțiunile.": "Konteks percakapan: {n}. Klik memadatkan sekarang, klik kanan membuka opsi.",
  "Compactare automată": "Pemadatan otomatis",
- "Pragul de compactare automată": "Ambang pemadatan otomatis"
+ "Pragul de compactare automată": "Ambang pemadatan otomatis",
+ "La fel se face și cât o conversație își așteaptă sesiunile pe care le-a pornit.": "Hal yang sama dilakukan saat percakapan menunggu sesi yang dimulainya."
 }

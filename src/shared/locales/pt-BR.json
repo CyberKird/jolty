@@ -2650,5 +2650,6 @@
  "Rezumă când contextul se apropie de {n}. Un prag mai mic face mesajele mai ieftine, unul mai mare păstrează mai multe detalii.": "Resume quando o contexto se aproxima de {n}. Um limiar menor deixa as mensagens mais baratas, um maior guarda mais detalhes.",
  "Contextul conversației: {n}. Clic compactează acum, clic dreapta deschide opțiunile.": "Contexto da conversa: {n}. Um clique compacta agora, o clique direito abre as opções.",
  "Compactare automată": "Compactação automática",
- "Pragul de compactare automată": "Limiar da compactação automática"
+ "Pragul de compactare automată": "Limiar da compactação automática",
+ "La fel se face și cât o conversație își așteaptă sesiunile pe care le-a pornit.": "O mesmo é feito enquanto uma conversa espera pelas sessões que iniciou."
 }

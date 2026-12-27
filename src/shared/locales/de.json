@@ -2648,5 +2648,6 @@
  "Rezumă când contextul se apropie de {n}. Un prag mai mic face mesajele mai ieftine, unul mai mare păstrează mai multe detalii.": "Fasst zusammen, wenn sich der Kontext {n} nähert. Eine niedrigere Schwelle macht Nachrichten günstiger, eine höhere bewahrt mehr Details.",
  "Contextul conversației: {n}. Clic compactează acum, clic dreapta deschide opțiunile.": "Kontext der Unterhaltung: {n}. Klick komprimiert jetzt, Rechtsklick öffnet die Optionen.",
  "Compactare automată": "Automatische Komprimierung",
- "Pragul de compactare automată": "Schwelle der automatischen Komprimierung"
+ "Pragul de compactare automată": "Schwelle der automatischen Komprimierung",
+ "La fel se face și cât o conversație își așteaptă sesiunile pe care le-a pornit.": "Dasselbe geschieht, während eine Unterhaltung auf die von ihr gestarteten Sitzungen wartet."
 }

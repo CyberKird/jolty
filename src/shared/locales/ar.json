@@ -2630,5 +2630,6 @@
  "Rezumă când contextul se apropie de {n}. Un prag mai mic face mesajele mai ieftine, unul mai mare păstrează mai multe detalii.": "يلخّص عندما يقترب السياق من {n}. الحد الأصغر يجعل الرسائل أرخص، والأكبر يحتفظ بتفاصيل أكثر.",
  "Contextul conversației: {n}. Clic compactează acum, clic dreapta deschide opțiunile.": "سياق المحادثة: {n}. النقر يضغطها الآن، والنقر بالزر الأيمن يفتح الخيارات.",
  "Compactare automată": "الضغط التلقائي للمحادثة",
- "Pragul de compactare automată": "حد الضغط التلقائي"
+ "Pragul de compactare automată": "حد الضغط التلقائي",
+ "La fel se face și cât o conversație își așteaptă sesiunile pe care le-a pornit.": "ويحدث الأمر نفسه بينما تنتظر محادثة الجلسات التي بدأتها."
 }
