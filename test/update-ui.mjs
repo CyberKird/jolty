@@ -56,6 +56,9 @@ async function open() {
   await app.evaluate(({ app: a }, file) => {
     const load = process.getBuiltinModule('node:module').createRequire(a.getAppPath() + '/out/main/index.js')
     const { autoUpdater } = load('electron-updater')
+    // no real installer can start from here, whichever way the app ends
+    autoUpdater.doInstall = () => false
+    a.once('quit', () => process.getBuiltinModule('node:fs').writeFileSync(file + '.onquit', String(autoUpdater.autoInstallOnAppQuit)))
     autoUpdater.quitAndInstall = () => {
       process.getBuiltinModule('node:fs').appendFileSync(file, 'x')
       a.exit(0)
@@ -185,6 +188,17 @@ try {
   check(await until('the wait', async () => (await status()).waiting?.mode === 'quit', 3000), 'it closes when the work is done')
   check(await exited(120000), 'and it did')
   check(transcript('s1').findLast((i) => i.kind === 'assistant').text.includes('Part 792'), 'with the answer whole')
+
+  // ---- closing twice without an answer, while something works
+  await open()
+  await say('Alpha chat', 'RUN_STREAM=3000 once more')
+  const close = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close()).catch(() => undefined)
+  await close()
+  await win.waitForSelector('.upd-modal')
+  await pause(3500)
+  await close()
+  check(await exited(45000), 'closing a second time closes')
+  check(fs.readFileSync(installed + '.onquit', 'utf8') === 'false', 'but installs nothing over work')
 } catch (e) {
   console.log('FAIL', e.stack || e.message)
   failed++

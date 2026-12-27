@@ -4,7 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
 import { autoUpdater, shown } from './updater-stubs'
-import { current, init, install, onLeave, setAuto, waitFor } from '../src/main/updater'
+import { current, init, install, onLeave, setAuto, waitFor, notOnThisQuit } from '../src/main/updater'
 import { installedInstaller } from '../src/main/update-cache'
 
 test('the restart installs the version shown; a newer one is found by a check, shown, and then installed', async () => {
@@ -55,6 +55,9 @@ test('with automatic updates off, a found version waits for Update, then downloa
   setAuto(true)
   assert.equal(autoUpdater.autoDownload, true)
   assert.equal(autoUpdater.autoInstallOnAppQuit, true)
+  notOnThisQuit()
+  assert.equal(autoUpdater.autoInstallOnAppQuit, false, 'a quit over work, or with Windows, installs nothing')
+  setAuto(true)
 })
 
 test('"when it is done" on a version that was only announced brings it down and says nothing; the installer starts after everything is closed, once', async () => {

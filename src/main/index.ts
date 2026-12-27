@@ -332,7 +332,11 @@ function createWindow(): void {
   background.attach(win)
   // without the tray, closing the window is quitting: the same question comes while the window is still there
   win.on('close', (e) => !background.keepRunning() && askBeforeQuit() && e.preventDefault())
-  win.on('session-end', () => (quitNow = true))
+  win.on('session-end', () => {
+    quitNow = true
+    // Windows would end the installer halfway
+    updater.notOnThisQuit()
+  })
   // the hidden quick entry window would otherwise keep the app alive once the main window closed for good
   win.on('closed', () => process.platform !== 'darwin' && !background.keepRunning() && app.quit())
   if (process.env.ELECTRON_RENDERER_URL) void win.loadURL(process.env.ELECTRON_RENDERER_URL)
@@ -715,6 +719,8 @@ function registerIpc(): void {
     if (backup.progress()?.phase !== 'ready') return
     // automated runs start the app again themselves (a relaunched process would escape the test)
     if (!process.env.JOLTY_TEST) app.relaunch()
+    // the installer would end the Jolty that opens again, and not open it a second time
+    updater.notOnThisQuit()
     quitNow = true
     app.quit()
   })
@@ -1088,8 +1094,12 @@ function askBeforeQuit(): boolean {
   if (quitNow || left || !jolty || !win || win.isDestroyed() || (process.env.JOLTY_TEST && !process.env.JOLTY_TEST_QUIT_ASK)) return false
   if (updater.current().state !== 'ready' || store.loadSettings().autoUpdate === false) return false
   const since = Date.now() - quitAsked
-  if (since > 3000 && since < 60_000) return false
   const holds = updateHolds().filter((h) => h.kind !== 'typing')
+  if (since > 3000 && since < 60_000) {
+    // it closes, but nobody said yes to an installation over work
+    if (holds.length) updater.notOnThisQuit()
+    return false
+  }
   if (!holds.length) return false
   if (since >= 60_000) quitAsked = Date.now()
   if (!process.env.JOLTY_TEST) background.reveal()

@@ -6,6 +6,10 @@
 
 - **GPT-6.3 Astra hears.** Attach a recording and it listens to it. Attach a video and it gets the frames together with the sound of the same seconds, plus the measured moments at which something is heard, so it can tell whether sound and picture are in sync. A chat can ask it the same way about a file. Works with your ChatGPT account and needs ffmpeg on the PC; a message takes up to 10 minutes of sound, a conversation up to 20.
 
+### Fixes
+
+- Closing Jolty never installs a waiting update over sessions that still work, unless you said so in the question it asks. The update stays for the next time. The same goes for shutting down Windows and for the restart after a restore.
+
 ## 0.46.0
 
 ### New

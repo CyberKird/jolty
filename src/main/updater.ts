@@ -92,8 +92,14 @@ export function current(): UpdateStatus {
 export function setAuto(on: boolean): void {
   auto = on
   autoUpdater.autoDownload = on
-  autoUpdater.autoInstallOnAppQuit = on
+  // the installer finds the installed Jolty in the registry, not beside the app that starts it: a packaged copy under test must never run it
+  autoUpdater.autoInstallOnAppQuit = on && !(process.env.JOLTY_TEST && app.isPackaged)
   if (on && status.state === 'available') void check()
+}
+
+/** This time Jolty closes without installing what is downloaded; the next start finds it again. */
+export function notOnThisQuit(): void {
+  autoUpdater.autoInstallOnAppQuit = false
 }
 
 export function init(onChange: (s: UpdateStatus) => void, onFocus: () => void, autoUpdate = true): void {

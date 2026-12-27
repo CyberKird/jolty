@@ -1,8 +1,9 @@
 // The update as people get it: the published older package finds the new one on a feed, downloads it and checks its hash, waits for the
 // sessions that work, and the new package then opens on the same data. Skills, memory, instructions and settings are compared byte by
-// byte. Everything lives in a temporary home; the one thing left out is the installer itself, which would touch the Jolty of this PC
-// (its script removes and writes only its own folder): it is recorded, and the new package is started in its place.
-//   OLD=<unpacked older app> NEW=<unpacked new app> FEED=<folder with latest.yml and the installer> node test/upgrade-packaged.mjs
+// byte. Everything lives in a temporary home. The installer must never run here: it finds the installed Jolty in the registry, ends it and
+// writes over it, whatever the environment says. So the feed gives a file that is no program, the older copy loses its elevate.exe, every
+// way to an installer is cut in the running app, and the test fails when the installed Jolty changes or is ended.
+//   OLD=<unpacked older app> NEW=<unpacked new app> FEED=<folder with latest.yml> node test/upgrade-packaged.mjs
 import { execFileSync, spawn } from 'node:child_process'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
@@ -74,9 +75,29 @@ const mine = () => {
 const before = mine()
 
 const mock = spawn('python', ['-I', path.resolve('test/mocks/mock_anthropic.py'), String(port)], { stdio: 'ignore' })
+// what the older version downloads: the version of latest.yml with a file that cannot run
+const fake = at('feed')
+const version0 = /^version: (.+)$/m.exec(fs.readFileSync(path.join(FEED, 'latest.yml'), 'utf8'))[1].trim()
+const setup = `Jolty-Setup-${version0}.exe`
+put(path.join(fake, setup), 'This is no program. '.repeat(100_000))
+const sum = (f) => crypto.createHash('sha512').update(fs.readFileSync(f)).digest('base64')
+const hash = sum(path.join(fake, setup))
+put(path.join(fake, 'latest.yml'), `version: ${version0}\nfiles:\n  - url: ${setup}\n    sha512: ${hash}\n    size: ${fs.statSync(path.join(fake, setup)).size}\npath: ${setup}\nsha512: ${hash}\nreleaseDate: '2026-01-01T00:00:00.000Z'\n`)
+fs.rmSync(path.join(OLD, 'resources', 'elevate.exe'), { force: true })
+
+/** the Jolty of this PC: its files, what Windows has written down, and its processes */
+const theirs = () =>
+  execFileSync('powershell', ['-NoProfile', '-Command', `$d="$env:LOCALAPPDATA\\Programs\\Jolty"; foreach($f in 'Jolty.exe','resources\\app.asar'){ $i=Get-Item "$d\\$f" -ErrorAction SilentlyContinue; if($i){ "$f $($i.Length) $($i.LastWriteTimeUtc.Ticks) $($i.CreationTimeUtc.Ticks)" } }; Get-ItemProperty HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\* | ? DisplayName -like 'Jolty*' | % { "$($_.DisplayName) $($_.DisplayVersion)" }; Get-CimInstance Win32_Process -Filter "Name='Jolty.exe'" | ? { $_.ExecutablePath -like "$d\\*" -and $_.CommandLine -notmatch '--type=' } | % { "running $($_.ProcessId)" }`], { encoding: 'utf8' })
+const installedBefore = theirs()
+console.log(`the installed Jolty, which must stay as it is:\n${installedBefore}`)
+const untouched = (when) => {
+  const t = theirs()
+  check(t === installedBefore, `${when}: the installed Jolty is untouched and still runs${t === installedBefore ? '' : `, but now:\n${t}`}`)
+}
+
 const asked = []
 const feed = http.createServer((q, r) => {
-  const file = path.join(FEED, path.basename(decodeURIComponent(new URL(q.url, 'http://x').pathname)))
+  const file = path.join(fake, path.basename(decodeURIComponent(new URL(q.url, 'http://x').pathname)))
   asked.push(path.basename(file))
   if (!fs.existsSync(file)) return void r.writeHead(404).end()
   const size = fs.statSync(file).size
@@ -98,7 +119,22 @@ async function open(dir) {
   proc = app.process()
   win = await app.firstWindow()
   win.setDefaultTimeout(40000)
+  await app.evaluate(({ app: a }, file) => {
+    const { autoUpdater } = process.getBuiltinModule('node:module').createRequire(a.getAppPath() + '/out/main/index.js')('electron-updater')
+    const note = (o) => process.getBuiltinModule('node:fs').appendFileSync(file, JSON.stringify(o) + '\n')
+    Object.defineProperty(autoUpdater, 'autoInstallOnAppQuit', { get: () => false, set: () => undefined })
+    autoUpdater.spawnLog = () => Promise.resolve(false)
+    autoUpdater.doInstall = () => (note({ leaked: true }), false)
+    autoUpdater.quitAndInstall = (silent, run) => {
+      note({ silent, run, installer: autoUpdater.installerPath })
+      a.exit(0)
+    }
+    if (autoUpdater.autoInstallOnAppQuit !== false) throw new Error('the installer is not cut off')
+  }, installed)
   await win.waitForSelector('.brand-name', { timeout: 90000 })
+  // the page about the new version, when it comes
+  await pause(1500)
+  if (await win.locator('.wn-back').count()) await win.keyboard.press('Escape')
 }
 const chat = async (title) => {
   await win.locator('.session-item', { hasText: title }).first().click()
@@ -119,13 +155,6 @@ const last = (id) => transcript(id).findLast((i) => i.kind === 'assistant')?.tex
 try {
   await open(OLD)
   const from = await win.evaluate(() => window.jolty.app.version())
-  await app.evaluate(({ app: a }, file) => {
-    const { autoUpdater } = process.getBuiltinModule('node:module').createRequire(a.getAppPath() + '/out/main/index.js')('electron-updater')
-    autoUpdater.quitAndInstall = (silent, run) => {
-      process.getBuiltinModule('node:fs').appendFileSync(file, JSON.stringify({ silent, run, installer: autoUpdater.installerPath }) + '\n')
-      a.exit(0)
-    }
-  }, installed)
   await say('Game session', 'RUN_STREAM=6000 a long piece of work')
   await say('Quiet chat', 'RUN_MCP=Bash MCP_ARGS={"command":"sleep 45","description":"slow build","run_in_background":true}')
   await chat('Lead chat')
@@ -146,8 +175,9 @@ try {
   check(await until('Jolty to close', () => proc.exitCode !== null, 180000), 'then it closes by itself')
   const runs = fs.readFileSync(installed, 'utf8').trim().split('\n').map((l) => JSON.parse(l))
   check(runs.length === 1 && runs[0].silent && runs[0].run && fs.existsSync(runs[0].installer), `the installer would start once, silently, and open the new version: ${JSON.stringify(runs)}`)
-  const sum = (f) => crypto.createHash('sha512').update(fs.readFileSync(f)).digest('base64')
-  check(fs.readFileSync(path.join(FEED, 'latest.yml'), 'utf8').includes(sum(runs[0].installer)), 'the downloaded installer is the one of latest.yml')
+  check(sum(runs[0].installer) === hash, 'what was downloaded is the file of the feed')
+  await pause(3000)
+  untouched('after the older version closed')
   check(last('s2').includes('Part 5988') || /Part 59\d\d/.test(last('s2')), `the work of the session is whole: ${JSON.stringify(last('s2').slice(-40))}`)
 
   await open(NEW)
@@ -164,6 +194,7 @@ try {
   const after = await win.evaluate(() => window.jolty.app.settings())
   const other = Object.keys(settings).filter((k) => JSON.stringify(after[k]) !== JSON.stringify(settings[k]) && !['lastCwd', 'lastProfileId'].includes(k))
   check(!other.length, `settings are as they were${other.length ? `, but: ${other.map((k) => `${k} ${JSON.stringify(after[k])}`)}` : ''}`)
+  untouched('at the end')
   const now2 = mine()
   const changed = [...new Set([...Object.keys(before), ...Object.keys(now2)])].filter((f) => before[f] !== now2[f])
   check(!changed.length, `${Object.keys(before).length} files of skills, memory and instructions are the same byte by byte${changed.length ? `, but: ${changed}` : ''}`)
