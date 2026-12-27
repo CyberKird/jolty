@@ -10,6 +10,7 @@
 ### Improvements
 
 - A conversation that leads other sessions makes room in its context while it waits for them, so it reads their results at once instead of compacting first. Same summary, same limit, only the waiting moves. It follows the setting "Compact full conversations ahead of time".
+- An update leaves what is yours alone: your instructions for every conversation are not told again to the old ones because Jolty's own wording changed, and what you wrote into the AGENTS.md of an extra Codex account is kept beside the refreshed copy instead of being lost.
 
 ### Fixes
 

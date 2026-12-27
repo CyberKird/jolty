@@ -1,6 +1,7 @@
 import fs from 'fs'
 import os from 'os'
 import path from 'path'
+import { createHash } from 'crypto'
 import type { Profile } from '@shared/types'
 import { getSecret, loadSettings, profileDir } from './store'
 import { tr } from '@shared/i18n'
@@ -136,6 +137,23 @@ function copyIfMissing(src: string, dest: string): void {
   if (fs.existsSync(src) && !fs.existsSync(dest)) fs.copyFileSync(src, dest)
 }
 
+/**
+ * Keeps `dest` the same as `src`. What the user wrote into the copy itself is not lost under the next refresh: it is kept beside it,
+ * as `<name>.yours-<time>.md`. `<name>.from` holds the mark of the last copy made here, which is how the two are told apart.
+ */
+export function refreshCopy(src: string, dest: string): void {
+  const text = fs.readFileSync(src)
+  const mark = (b: Buffer): string => createHash('sha256').update(b).digest('hex')
+  const from = `${dest}.from`
+  const old = fs.existsSync(dest) ? fs.readFileSync(dest) : undefined
+  if (old && !old.equals(text)) {
+    const last = fs.existsSync(from) ? fs.readFileSync(from, 'utf8').trim() : undefined
+    if (last !== mark(old)) fs.copyFileSync(dest, `${dest.replace(/\.md$/, '')}.yours-${new Date().toISOString().replace(/[:.]/g, '-')}.md`)
+  }
+  if (!old?.equals(text)) fs.writeFileSync(dest, text)
+  if (!fs.existsSync(from) || fs.readFileSync(from, 'utf8') !== mark(text)) fs.writeFileSync(from, mark(text))
+}
+
 function readJsonFile(file: string): Record<string, unknown> | undefined {
   try {
     return JSON.parse(fs.readFileSync(file, 'utf8'))
@@ -216,7 +234,7 @@ export function prepareProfileDir(profile: Profile): void {
     const mainDir = path.join(home, '.codex')
     const agents = path.join(mainDir, 'AGENTS.md')
     // Codex has no import syntax: refresh the copy every time the profile starts.
-    if (fs.existsSync(agents)) fs.copyFileSync(agents, path.join(dir, 'AGENTS.md'))
+    if (fs.existsSync(agents)) refreshCopy(agents, path.join(dir, 'AGENTS.md'))
     copyIfMissing(path.join(mainDir, 'config.toml'), path.join(dir, 'config.toml'))
     copyIfMissing(path.join(mainDir, 'hooks.json'), path.join(dir, 'hooks.json'))
     linkDir(path.join(mainDir, 'skills'), path.join(dir, 'skills'))

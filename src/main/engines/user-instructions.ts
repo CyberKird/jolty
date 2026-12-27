@@ -15,6 +15,16 @@ export function userInstructions(): string {
   return text ? `The user wrote these instructions in Jolty's settings, for every conversation. Follow them, together with the instructions of the project:\n<user_instructions>\n${text}\n</user_instructions>` : ''
 }
 
+/**
+ * What a conversation remembers of the instructions it was given: the user's words, in the sentence Jolty had around them when marks began.
+ * That sentence stays as it is here whatever userInstructions() says later: a new wording in an update would otherwise make every
+ * conversation the user has look as if its instructions had changed, and tell each of them again.
+ */
+export function markOf(now: string): string {
+  const text = now.slice(now.indexOf('<user_instructions>'))
+  return createHash('sha256').update(`The user wrote these instructions in Jolty's settings, for every conversation. Follow them, together with the instructions of the project:\n${text}`).digest('hex').slice(0, 16)
+}
+
 /** These read the instructions with their system prompt. That one is fixed when the conversation starts: Claude Code (2.1.353) and Codex keep sending the first one. */
 const IN_SYSTEM_PROMPT = ['claude', 'codex']
 
@@ -27,7 +37,7 @@ export function carryInstructions(meta: Pick<SessionMeta, 'engine' | 'engineSess
   // OpenCode is started again with the new ones and tells the conversation what changed
   if (meta.engine === 'opencode') return message
   const now = userInstructions()
-  const mark = now ? createHash('sha256').update(now).digest('hex').slice(0, 16) : undefined
+  const mark = now ? markOf(now) : undefined
   if (IN_SYSTEM_PROMPT.includes(meta.engine) && !meta.engineSessionId) {
     meta.instructions = mark
     return message

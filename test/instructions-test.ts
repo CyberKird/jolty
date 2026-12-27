@@ -12,8 +12,9 @@ import { AcpDriver } from '../src/main/engines/acp'
 import { OPENCODE } from '../src/main/engines/acp-agent'
 import { JsonRpcProcess } from '../src/main/engines/jsonrpc'
 import { launchOpencode } from '../src/main/engines/opencode-runtime'
-import { carryInstructions, userInstructions } from '../src/main/engines/user-instructions'
+import { carryInstructions, markOf, userInstructions } from '../src/main/engines/user-instructions'
 import type { EngineHost } from '../src/main/engines/types'
+import { refreshCopy } from '../src/main/runtime'
 import { saveSettings } from '../src/main/store'
 import { cleanInstructions, INSTRUCTIONS_MAX } from '../src/shared/global-instructions'
 import type { Profile, SessionMeta } from '../src/shared/types'
@@ -113,4 +114,29 @@ test('OpenCode: a change starts the agent again for the next message; the messag
   } finally {
     await t.close()
   }
+})
+
+test('an update may word the sentence around them anew: conversations from before are not told again', () => {
+  saveSettings({ globalInstructions: 'RULE-1' })
+  const known = 'ab2072e02b6e4bd2'
+  assert.equal(markOf(userInstructions()), known, 'the mark conversations carry since 0.43')
+  assert.equal(markOf('Another sentence.\n<user_instructions>\nRULE-1\n</user_instructions>'), known)
+  assert.notEqual(markOf('Another sentence.\n<user_instructions>\nRULE-2\n</user_instructions>'), known)
+})
+
+test('the copy of the shared AGENTS.md in a Codex profile: follows the main one, and what the user wrote in it is kept beside it', () => {
+  const d = fs.mkdtempSync(path.join(data, 'codex-'))
+  const [src, dest] = [path.join(d, 'main.md'), path.join(d, 'AGENTS.md')]
+  const kept = (): string[] => fs.readdirSync(d).filter((f) => f.startsWith('AGENTS.yours-')).map((f) => fs.readFileSync(path.join(d, f), 'utf8'))
+  fs.writeFileSync(src, 'one')
+  refreshCopy(src, dest)
+  fs.writeFileSync(src, 'two')
+  refreshCopy(src, dest)
+  assert.equal(fs.readFileSync(dest, 'utf8'), 'two')
+  assert.deepEqual(kept(), [], 'its own copies are not worth keeping')
+  fs.writeFileSync(dest, 'two and mine')
+  refreshCopy(src, dest)
+  refreshCopy(src, dest)
+  assert.equal(fs.readFileSync(dest, 'utf8'), 'two')
+  assert.deepEqual(kept(), ['two and mine'])
 })
