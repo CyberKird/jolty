@@ -55,26 +55,6 @@ test('a worktree with changes or commits is kept, a folder outside git gets none
   assert.equal(await w.addWorktree(plain, 'plain001', 'x'), undefined)
 })
 
-test('the ledger is shared by the lead and its worktree sessions, appends, replaces and has a limit', async () => {
-  const dir = repo()
-  const made = await w.addWorktree(dir, 'ledger01', 'job')
-  const lead = { cwd: dir }
-  const child = { cwd: made!.cwd, worktree: made!.info }
-  assert.equal(w.projectOf(lead), w.projectOf(child))
-  assert.equal(w.readLedger(w.projectOf(lead)), '')
-  w.writeLedger(w.projectOf(lead), 'decided A', 'append', 'lead')
-  w.writeLedger(w.projectOf(child), 'did B', 'append', 'child')
-  const text = w.readLedger(w.projectOf(lead))
-  assert.match(text, /decided A/)
-  assert.match(text, /· child\ndid B/)
-  w.writeLedger(w.projectOf(lead), 'short', 'replace', 'lead')
-  assert.equal(w.readLedger(w.projectOf(lead)).trim(), 'short')
-  assert.throws(() => w.writeLedger(w.projectOf(lead), 'x'.repeat(w.LEDGER_MAX), 'append', 'lead'), /limit/)
-  assert.equal(w.readLedger(w.projectOf(lead)).trim(), 'short')
-  // another project does not see it
-  assert.equal(w.readLedger(w.projectOf({ cwd: repo() })), '')
-})
-
 test('the Live list: waiting first, then working, then finished; a started session follows its lead', () => {
   const s = (id: string, createdAt: number, parentId?: string) => ({ id, createdAt, parentId })
   const rows = liveRows({

@@ -1,13 +1,11 @@
 // What a lead session needs to run several sessions at once: a git worktree per session, so two of
-// them never write the same file, and one shared notes file per project (the ledger), so a new
-// session reads the state of the work instead of exploring the whole codebase again.
+// them never write the same file. The notes they share are in ledger.ts.
 import { execFile } from 'child_process'
-import { createHash } from 'crypto'
 import fs from 'fs'
 import path from 'path'
 import type { SessionMeta } from '@shared/types'
 import { dataDir } from './store'
-import { writeAtomic } from './disk'
+import { slug } from './ledger'
 import { commitOf, snapshot, type Snapshot } from './cut-from'
 
 type Worktree = NonNullable<SessionMeta['worktree']>
@@ -29,8 +27,6 @@ export async function gitRoot(cwd: string): Promise<string | undefined> {
     return undefined
   }
 }
-
-const slug = (s: string): string => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 28) || 'task'
 
 /**
  * A new worktree on its own branch, cut from the current commit of `cwd`. It lives in Jolty's data
@@ -73,37 +69,4 @@ export async function removeWorktree(w: Worktree): Promise<'removed' | 'kept'> {
   } catch {
     return 'kept'
   }
-}
-
-// ---------------------------------------------------------------------------
-// Ledger: one notes file per project, kept in Jolty's data folder
-// ---------------------------------------------------------------------------
-/** 30,000 characters: a ledger that outgrows it must be rewritten shorter, not read in full by every session. */
-export const LEDGER_MAX = 30000
-
-/** Sessions of one project share a ledger: a worktree session uses its lead's folder. */
-export function projectOf(meta: Pick<SessionMeta, 'cwd' | 'worktree'>): string {
-  return path.resolve(meta.worktree ? meta.worktree.root : meta.cwd)
-}
-
-export function ledgerFile(project: string): string {
-  const id = createHash('sha1').update(project.toLowerCase()).digest('hex').slice(0, 10)
-  return path.join(dataDir(), 'ledgers', `${slug(path.basename(project))}-${id}.md`)
-}
-
-export function readLedger(project: string): string {
-  try {
-    return fs.readFileSync(ledgerFile(project), 'utf8')
-  } catch {
-    return ''
-  }
-}
-
-export function writeLedger(project: string, text: string, mode: 'append' | 'replace', author: string): string {
-  const file = ledgerFile(project)
-  const stamp = new Date().toISOString().slice(0, 16).replace('T', ' ')
-  const next = mode === 'replace' ? text.trim() : `${readLedger(project).trimEnd()}\n\n## ${stamp} · ${author}\n${text.trim()}`.trim()
-  if (next.length > LEDGER_MAX) throw new Error(`The ledger would be ${next.length} characters, over the ${LEDGER_MAX} limit. Read it, then rewrite it shorter with mode "replace" (keep decisions, state and open work; drop history).`)
-  writeAtomic(file, `${next}\n`)
-  return file
 }

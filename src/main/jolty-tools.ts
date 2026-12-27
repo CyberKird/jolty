@@ -9,7 +9,7 @@ import type { ScheduledTask } from '@shared/schedule'
 import { pageOf, turnsOf } from './recall'
 import { savedTurns, searchConversations } from './transcript-query'
 import type { Scheduler } from './scheduler'
-import { projectOf, readLedger, writeLedger } from './workers'
+import { projectOf, readArchive, showLedger, writeLedger } from './ledger'
 import { formatAskable, parseAskInput, type AskInput, type AskProfile } from './ask-model'
 import { formatFinds, hubSearch, localMatches, type HubSkill } from './skill-finder'
 import { list as listSkills } from './skills'
@@ -223,14 +223,21 @@ const TOOLS = [
   },
   {
     name: 'ledger_read',
-    description: 'Reads the shared ledger of this project: notes written by every session working on it (decisions, state, open work). Read it when you start.',
-    inputSchema: { type: 'object', properties: {} },
+    description: 'Reads the shared ledger of this project: notes written by every session working on it (decisions, state, open work). Read it when you start, without arguments. Older notes are in an archive: read it only when you look for something the ledger does not say, with query rather than page by page.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        query: { type: 'string', description: 'optional: words to look for; gives only the notes, new and archived, that have all of them' },
+        archive: { type: 'boolean', description: 'optional: true reads the archived notes, newest first, a page at a time' },
+        page: { type: 'integer', minimum: 1, description: 'optional: the page, with query or archive (default 1)' }
+      }
+    },
     annotations: { readOnlyHint: true }
   },
   {
     name: 'ledger_write',
     description:
-      "Writes to the project ledger. mode \"append\" (default) adds a dated entry under your session's name; \"replace\" rewrites the whole file, to keep it short (over 30,000 characters it must be rewritten). Write what a new session would otherwise have to find out again: decisions and why, current state, what is done, what is open, traps found.",
+      "Writes to the project ledger. mode \"append\" (default) adds a dated entry under your session's name; \"replace\" rewrites the whole file, to keep it short and true. Nothing is lost: when it grows over 30,000 characters the oldest entries move to the archive, and so does what a rewrite leaves out. Write what a new session would otherwise have to find out again: decisions and why, current state, what is done, what is open, traps found.",
     inputSchema: {
       type: 'object',
       properties: { text: { type: 'string' }, mode: { type: 'string', enum: ['append', 'replace'] } },
@@ -465,15 +472,19 @@ async function run(h: ToolHost, sid: string, name: string, a: Record<string, unk
   if (name === 'ledger_read') {
     const meta = h.meta(sid)
     if (!meta) return fail('This conversation is not known to Jolty.')
-    return ok(readLedger(projectOf(meta)) || 'The ledger of this project is empty.')
+    const query = typeof a.query === 'string' ? a.query.trim() : ''
+    if (query || flag(a.archive, 'archive') || a.page !== undefined) return ok(readArchive(projectOf(meta), { query, page: Number(a.page) || 1 }))
+    return ok(showLedger(projectOf(meta)) || 'The ledger of this project is empty.')
   }
   if (name === 'ledger_write') {
     const meta = h.meta(sid)
     if (!meta) return fail('This conversation is not known to Jolty.')
     const text = String(a.text || '').trim()
     if (!text) return fail('text is empty')
-    writeLedger(projectOf(meta), text, a.mode === 'replace' ? 'replace' : 'append', meta.title)
-    return ok('Written to the ledger.')
+    const replace = a.mode === 'replace'
+    const { archived } = writeLedger(projectOf(meta), text, replace ? 'replace' : 'append', meta.title)
+    if (!archived) return ok('Written to the ledger.')
+    return ok(`Written to the ledger. ${replace ? 'What you left out' : `It was getting long, so its ${archived === 1 ? 'oldest entry' : `${archived} oldest entries`}`} went to the archive (ledger_read with query finds it).${replace ? '' : ' If something there still holds, write it again in a short form.'}`)
   }
   if (name === PHONE_TOOL) {
     if (unattended(sid)) return fail(NOBODY_WATCHING)

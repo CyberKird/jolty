@@ -217,7 +217,10 @@ test('MCP tools over the local server: token required, search, read, schedule, c
     assert.match((await tool('ledger_read', {})).text, /decis: A[\s\S]*facut: B/)
     assert.equal((await tool('ledger_write', { text: 'x'.repeat(31000) })).isError, true)
     await tool('ledger_write', { text: 'scurt', mode: 'replace' })
-    assert.equal((await tool('ledger_read', {})).text.trim(), 'scurt')
+    assert.match((await tool('ledger_read', {})).text, /^scurt\n\n\[Older notes are in the archive \(2, [\d-]+\)\./)
+    // what the rewrite left out is still found
+    assert.match((await tool('ledger_read', { query: 'scurt' })).text, /^\[1 note with: scurt/)
+    assert.match((await tool('ledger_read', { archive: true })).text, /Archive, 2 notes/)
     // the browser route is untouched
     const browser = await fetch(`http://127.0.0.1:${port}/mcp/self`, { method: 'POST', headers: { authorization: 'Bearer secret-token' }, body: '{"jsonrpc":"2.0","method":"x"}' })
     assert.equal(browser.status, 202)

@@ -18,6 +18,7 @@
 - The quickest level of computer control has a new name, everywhere: Jolt. The level you chose and your shortcut stay as they were.
 - When a chat asks another model for its opinion, it can say how hard that model should think, and the answer may take up to 10 minutes instead of 3.
 - Sessions a chat starts, and the builds and tests they run, give way to the game or program you are in when the processor is full. The switch is in Settings, under Sessions started by a chat.
+- **Project notes no longer fill up.** The notes that sessions share for a project stay short for whoever starts, while the oldest entries, and whatever a rewrite leaves out, go to an archive instead of being lost. A chat can search it when it needs something old. Notes you already have stay as they are.
 
 ### Fixes
 
@@ -26,6 +27,7 @@
 - Phone: a reply that was being written while the conversation loaded no longer shows some words twice.
 - Commands an AI had left running in the background are ended when Jolty closes. They used to stay on the PC with nobody to read them.
 - A chat that looks at your accounts no longer says that Gemini needs a key, and the Gemini card offers to connect the account, not a key. What a question to Gemini finds out about its sign-in now shows on the Accounts page too.
+- Tools that take long to answer, such as waiting for other sessions or asking another model, no longer end with "The operation timed out": the engines are told how long Jolty may need.
 
 ## 0.45.1
 
