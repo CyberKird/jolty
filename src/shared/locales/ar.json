@@ -2631,5 +2631,8 @@
  "Contextul conversației: {n}. Clic compactează acum, clic dreapta deschide opțiunile.": "سياق المحادثة: {n}. النقر يضغطها الآن، والنقر بالزر الأيمن يفتح الخيارات.",
  "Compactare automată": "الضغط التلقائي للمحادثة",
  "Pragul de compactare automată": "حد الضغط التلقائي",
- "La fel se face și cât o conversație își așteaptă sesiunile pe care le-a pornit.": "ويحدث الأمر نفسه بينما تنتظر محادثة الجلسات التي بدأتها."
+ "La fel se face și cât o conversație își așteaptă sesiunile pe care le-a pornit.": "ويحدث الأمر نفسه بينما تنتظر محادثة الجلسات التي بدأتها.",
+ "Restul nu a ajuns de la PC. Încearcă din nou": "لم يصل الباقي من الكمبيوتر. حاول مرة أخرى",
+ "Se încarcă restul de pe PC": "جارٍ تحميل الباقي من الكمبيوتر",
+ "Clic pentru tot citatul": "انقر لعرض الاقتباس كاملاً"
 }

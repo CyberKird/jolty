@@ -2649,5 +2649,8 @@
  "Contextul conversației: {n}. Clic compactează acum, clic dreapta deschide opțiunile.": "Conversation context: {n}. Click compacts now, right click opens the options.",
  "Compactare automată": "Automatic compaction",
  "Pragul de compactare automată": "Automatic compaction threshold",
- "La fel se face și cât o conversație își așteaptă sesiunile pe care le-a pornit.": "The same is done while a conversation waits for the sessions it started."
+ "La fel se face și cât o conversație își așteaptă sesiunile pe care le-a pornit.": "The same is done while a conversation waits for the sessions it started.",
+ "Restul nu a ajuns de la PC. Încearcă din nou": "The rest did not arrive from the PC. Try again",
+ "Se încarcă restul de pe PC": "Loading the rest from the PC",
+ "Clic pentru tot citatul": "Click for the whole quote"
 }

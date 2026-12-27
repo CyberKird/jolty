@@ -12,9 +12,26 @@
     min-height: 52px;
   }
 
-  /* a table keeps its words whole and scrolls inside its own box (overflow-wrap: anywhere is for prose, not for column heads) */
+  /* a table keeps its words whole and scrolls inside its own box; only a path or a link longer than most of the screen breaks, so a
+     cell can always be read without moving sideways */
   html.remote .md :is(th, td) {
-    overflow-wrap: normal;
+    max-width: 68vw;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+  /* an opened step is as tall as its text and moves with the conversation: its own scroll box was taller than the part of the screen
+     one reads in, so every finger landed in it first. Long outputs are folded already */
+  html.remote .tool-body {
+    max-height: none;
+    overflow: visible;
+  }
+  /* code wraps: on a phone nothing shows that a line goes on past the edge. Drawings made of characters stay as they are */
+  html.remote .cb:not([data-art], [data-wrap]) pre code {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  html.remote .cb[data-wrap]:not([data-art]) pre code {
+    white-space: pre;
     word-break: normal;
   }
   html.remote .md th {
@@ -383,6 +400,30 @@ html.remote .connector-count {
   }
   html.remote .composer-tools > :is(.btn, .picker-tools) {
     order: 5;
+  }
+}
+/* what still scrolls sideways fades at its right edge while there is more to see; without scroll timelines it looks as before */
+@property --more {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes more-to-the-side {
+  from {
+    --more: 32px;
+  }
+  to {
+    --more: 0px;
+  }
+}
+@supports (animation-timeline: scroll(self inline)) {
+  html.remote .md :is(.tbl-scroll, .cb pre) {
+    mask-image: linear-gradient(to right, #000 calc(100% - var(--more)), transparent);
+    animation: more-to-the-side linear both;
+    animation-timeline: scroll(self inline);
+  }
+  html.remote[dir='rtl'] .md :is(.tbl-scroll, .cb pre) {
+    mask-image: linear-gradient(to left, #000 calc(100% - var(--more)), transparent);
   }
 }
 /* small phones: send and its neighbour are as wide as the other buttons, so the round stays in one row */

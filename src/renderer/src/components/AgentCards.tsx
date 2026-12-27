@@ -12,6 +12,7 @@ import { snippetOf } from '@shared/row-subtitle'
 import type { StepRun } from '@shared/steps'
 import type { ChatItem, EngineKind, PermissionRequest, Profile } from '@shared/types'
 import { tr, trn } from '@shared/i18n'
+import { useWholeItem } from '../whole-item'
 import { fmtTokens, useStore } from '../store'
 import { agentOfCall, useAgentFiles } from './agent-files'
 import { AgentView, type AgentSource } from './AgentView'
@@ -216,6 +217,8 @@ function AgentRow({ item, call, sessionId, live, nested }: { item: Tool; call: A
   const now = asking ?? (busy ? (doing ? `${doing.label}${doing.now ? ` · ${doing.now}` : ''}` : f.now || tr("Pornește…")) : run ? '' : f.now)
   // the agents of a run that works are in sight without a click
   const shown = flow && run ? open !== busy : open
+  // a long prompt or answer comes to a phone shortened: the rest once the card is opened
+  useWholeItem(item, shown)
   return (
     <Row
       id={item.id}

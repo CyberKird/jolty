@@ -624,7 +624,11 @@ export class Remote {
       const from = client!
       const again = (): Promise<unknown> => this.run(channel, m.args, from)
       void once.run(m.k, async () => this.media.result(channel, await again(), again)).then(
-        (value) => reply({ t: 'res', id: m.id, ok: true, value: value === undefined ? null : value }),
+        (value) => {
+          // the text still waiting to be sent is in this history already: after it, the phone would add it a second time
+          if (channel === 'sessions:history') from.out.flush()
+          reply({ t: 'res', id: m.id, ok: true, value: value === undefined ? null : value })
+        },
         (e: unknown) => reply({ t: 'res', id: m.id, ok: false, error: e instanceof Error ? e.message : String(e) })
       )
     })

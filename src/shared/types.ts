@@ -307,6 +307,8 @@ export type ChatItem =
       /** data: URLs of images the tool returned, e.g. a Read of a screenshot */
       images?: string[]
       diffs?: FileDiff[]
+      /** on a phone only: long texts of this call came shortened, and `sessions.item` gives it whole (main/remote-media.ts) */
+      short?: boolean
       /** the call started an agent (shared/agent-cards.ts): what is known about it, written while it works */
       agent?: import('./agent-cards').AgentNote
     }
@@ -863,6 +865,8 @@ export interface JoltyApi {
     external(profileId: string, cwd?: string): Promise<ExternalSession[]>
     start(input: StartSessionInput): Promise<SessionMeta>
     history(sessionId: string): Promise<ChatItem[]>
+    /** one item of a conversation with all its text (a phone gets long tool texts shortened in the history) */
+    item(sessionId: string, itemId: string): Promise<ChatItem | null>
     /** every conversation from every login folder, skipping ones already in Jolty */
     importAll(): Promise<{ imported: number; failed: string[] }>
     /** parallel: the model also gets the instruction to split the job into sessions (shared/parallel.ts) */

@@ -2629,5 +2629,8 @@
  "Contextul conversației: {n}. Clic compactează acum, clic dreapta deschide opțiunile.": "会話のコンテキスト: {n}。クリックで今すぐ圧縮、右クリックでオプションを開きます。",
  "Compactare automată": "会話の自動圧縮",
  "Pragul de compactare automată": "自動圧縮のしきい値",
- "La fel se face și cât o conversație își așteaptă sesiunile pe care le-a pornit.": "会話が自分で開始したセッションを待っている間も、同じことが行われます。"
+ "La fel se face și cât o conversație își așteaptă sesiunile pe care le-a pornit.": "会話が自分で開始したセッションを待っている間も、同じことが行われます。",
+ "Restul nu a ajuns de la PC. Încearcă din nou": "残りがPCから届きませんでした。もう一度試す",
+ "Se încarcă restul de pe PC": "残りをPCから読み込み中",
+ "Clic pentru tot citatul": "クリックで引用全体を表示"
 }

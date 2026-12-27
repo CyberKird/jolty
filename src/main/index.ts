@@ -474,6 +474,7 @@ function registerIpc(): void {
   handle('sessions:external', (profileId: string, cwd?: string) => jolty.externalSessions(profileId, cwd))
   handle('sessions:start', (input) => jolty.startSession(input as never))
   handle('sessions:history', (id: string) => jolty.loadHistory(id))
+  handle('sessions:item', (id: string, itemId: string) => jolty.history(String(id)).find((i) => i.id === String(itemId)) ?? null)
   // the agents a chat started (read-only, from Claude Code's own files; see main/agents.ts for the checks)
   handle('sessions:agents', (id: string) => agentsReader().list(String(id)))
   handle('sessions:agentView', (req) => agentsReader().view(agentViewRequest(req)))

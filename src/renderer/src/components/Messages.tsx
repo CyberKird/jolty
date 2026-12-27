@@ -19,6 +19,8 @@ import { msgMenuProps } from './MsgMenu'
 import { RefChips } from './MsgRefs'
 import { tr } from '@shared/i18n'
 import { Collapse } from './Collapse'
+import { sessionStep } from '@shared/session-steps'
+import { useWholeItem, wholeItem } from '../whole-item'
 import { useSessionStep } from './SessionStep'
 import { toolKind, type ToolKind } from '@shared/steps'
 import { asImagePath } from '@shared/image-paths'
@@ -103,6 +105,9 @@ const ToolRow = memo(function ToolRow({ item }: { item: Tool }) {
   // a message to another conversation: whom it went to and what it said, which is why one opens the steps
   const session = useSessionStep(item)
   const [open, setOpen] = useState(Boolean(session?.prompt))
+  const rest = useWholeItem(item, open)
+  /** what a copy button gives: from the whole call, also when only a part of it is on this phone yet */
+  const copyOf = (pick: (t: Tool) => string | undefined) => (): string | Promise<string> => (item.short ? wholeItem(item).then((t) => pick(t) || '') : pick(item) || '')
   const hasBody = Boolean(item.output || item.diffs?.length || item.images?.length || session?.prompt)
   const state = item.status === 'running' ? tr("rulează") : item.status === 'error' ? tr("eroare") : tr("gata")
   const kind = toolKind(item.name)
@@ -131,9 +136,9 @@ const ToolRow = memo(function ToolRow({ item }: { item: Tool }) {
           <span className="tool-state faint">{hasBody ? (open ? '−' : '+') : ''}</span>
         </button>
         <span className="tool-acts">
-          {session?.prompt ? <CopyButton label={tr("Copiază mesajul")} said={tr("Mesaj copiat")} get={() => session.prompt || ''} /> : null}
-          {command ? <CopyButton label={tr("Copiază comanda")} said={tr("Comandă copiată")} get={() => command} /> : file ? <CopyButton label={tr("Copiază calea")} said={tr("Cale copiată")} get={() => file} /> : null}
-          {item.output ? <CopyButton icon="file" label={err ? tr("Copiază eroarea") : tr("Copiază rezultatul")} said={err ? tr("Eroare copiată") : tr("Rezultat copiat")} get={() => item.output || ''} /> : null}
+          {session?.prompt ? <CopyButton label={tr("Copiază mesajul")} said={tr("Mesaj copiat")} get={copyOf((t) => sessionStep(t)?.prompt)} /> : null}
+          {command ? <CopyButton label={tr("Copiază comanda")} said={tr("Comandă copiată")} get={copyOf((t) => (t.input as { command?: string } | undefined)?.command || command)} /> : file ? <CopyButton label={tr("Copiază calea")} said={tr("Cale copiată")} get={() => file} /> : null}
+          {item.output ? <CopyButton icon="file" label={err ? tr("Copiază eroarea") : tr("Copiază rezultatul")} said={err ? tr("Eroare copiată") : tr("Rezultat copiat")} get={copyOf((t) => t.output)} /> : null}
         </span>
       </div>
       {item.status === 'done' && changed.length ? <FileChips itemId={item.id} paths={changed} /> : null}
@@ -142,13 +147,13 @@ const ToolRow = memo(function ToolRow({ item }: { item: Tool }) {
         <div className="tool-body">
           {err && item.output ? (
             <div className="tool-bar">
-              <CopyButton text={tr("Copiază eroarea")} done={tr("Copiat")} label={tr("Copiază eroarea")} said={tr("Eroare copiată")} get={() => item.output || ''} />
+              <CopyButton text={tr("Copiază eroarea")} done={tr("Copiat")} label={tr("Copiază eroarea")} said={tr("Eroare copiată")} get={copyOf((t) => t.output)} />
             </div>
           ) : null}
           {item.diffs?.length || fresh ? (
             <div className="tool-bar">
-              {item.diffs?.length ? <CopyButton text={tr("Copiază diff-ul")} done={tr("Copiat")} label={tr("Copiază diff-ul")} said={tr("Diff copiat")} get={() => diffText(item.diffs || [])} /> : null}
-              {fresh ? <CopyButton text={tr("Copiază conținutul nou")} done={tr("Copiat")} label={tr("Copiază conținutul nou al fișierului")} said={tr("Conținut copiat")} get={() => fresh} /> : null}
+              {item.diffs?.length ? <CopyButton text={tr("Copiază diff-ul")} done={tr("Copiat")} label={tr("Copiază diff-ul")} said={tr("Diff copiat")} get={copyOf((t) => diffText(t.diffs || []))} /> : null}
+              {fresh ? <CopyButton text={tr("Copiază conținutul nou")} done={tr("Copiat")} label={tr("Copiază conținutul nou al fișierului")} said={tr("Conținut copiat")} get={copyOf((t) => newContent(t.input, t.diffs))} /> : null}
             </div>
           ) : null}
           {item.images?.length ? (
@@ -161,6 +166,11 @@ const ToolRow = memo(function ToolRow({ item }: { item: Tool }) {
           {item.diffs?.length ? <DiffView diffs={item.diffs} /> : null}
           {session?.prompt ? <Output text={session.prompt} /> : null}
           {item.output && !(session?.prompt && !err) ? <Output text={item.output} /> : null}
+          {item.short ? (
+            <button type="button" className="fold-btn" disabled={!rest.failed} onClick={rest.again}>
+              {rest.failed ? tr("Restul nu a ajuns de la PC. Încearcă din nou") : tr("Se încarcă restul de pe PC")}
+            </button>
+          ) : null}
         </div>
       </Collapse>
     </div>
@@ -259,7 +269,11 @@ export const MessageItem = memo(function MessageItem({ item, live, streaming = f
           <UserMsg item={item} text={body}>
           <div className="msg-user">
           <RefChips refs={refs} />
-          {quote && <div className="msg-quote">{quote}</div>}
+          {quote && (
+            <div className="msg-quote" title={tr("Clic pentru tot citatul")} onClick={(e) => getSelection()?.isCollapsed !== false && e.currentTarget.toggleAttribute('data-open')}>
+              {quote}
+            </div>
+          )}
           {body && <div className="message-text">{body}</div>}
           {(item.images?.length || item.files?.length) ? (
             <div className="message-attachments">

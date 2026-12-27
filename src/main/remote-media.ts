@@ -3,10 +3,11 @@ import type { PicData } from '@shared/image-paths'
 
 // A conversation kept on the PC can weigh tens of megabytes, nearly all of it pictures pasted or captured along the way
 // (a real one: 35 MB, 30 of them screenshots). The phone gets the conversation with each picture replaced by a link to a
-// smaller copy, loaded only when it scrolls into view, and with very long tool output shortened. The links are random,
+// smaller copy, loaded only when it scrolls into view, and with very long tool output shortened (marked `short`: the phone asks for
+// the whole of it, sessions:item, when the reader opens or copies it). The links are random,
 // handed only to paired phones over their connection, and work only while this Jolty runs.
 
-/** what a phone needs to read a tool's output; the whole of it stays on the PC */
+/** how much of a tool's text comes with the history; the rest is asked for when it is opened */
 const TOOL_TEXT = 6000
 const PREFIX = '/api/img/'
 const RASTER = /^data:image\/(png|jpeg|webp|gif);base64,/
@@ -14,17 +15,18 @@ const RASTER = /^data:image\/(png|jpeg|webp|gif);base64,/
 /** Turns a picture into a smaller one for a phone screen; the PC wires in Electron's image tools. */
 export type Shrink = (data: Buffer, mime: string, max?: number) => { data: Buffer; mime: string } | undefined
 
-function cut(text: string): string {
+function cut(text: string, seen: { short: boolean }): string {
   if (text.length <= TOOL_TEXT) return text
+  seen.short = true
   return `${text.slice(0, 2000)}\n…\n${text.slice(-(TOOL_TEXT - 2000))}`
 }
 
 /** Long strings anywhere in a tool's input (a file written whole) are shortened the same way. */
-function cutDeep(v: unknown, depth = 0): unknown {
-  if (typeof v === 'string') return cut(v)
+function cutDeep(v: unknown, seen: { short: boolean }, depth = 0): unknown {
+  if (typeof v === 'string') return cut(v, seen)
   if (depth > 4 || !v || typeof v !== 'object') return v
-  if (Array.isArray(v)) return v.map((x) => cutDeep(x, depth + 1))
-  return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, cutDeep(x, depth + 1)]))
+  if (Array.isArray(v)) return v.map((x) => cutDeep(x, seen, depth + 1))
+  return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, cutDeep(x, seen, depth + 1)]))
 }
 
 export class PhoneMedia {
@@ -55,8 +57,8 @@ export class PhoneMedia {
     return PREFIX + id
   }
 
-  /** A chat item as a phone gets it: pictures as links, very long tool text shortened. */
-  item<T>(item: T): T {
+  /** A chat item as a phone gets it: pictures as links, very long tool text shortened unless the `whole` of it was asked for. */
+  item<T>(item: T, whole = false): T {
     if (!item || typeof item !== 'object') return item
     const it = item as Record<string, unknown>
     if (it.kind === 'user' && Array.isArray(it.images) && it.images.length) {
@@ -65,9 +67,17 @@ export class PhoneMedia {
     if (it.kind === 'tool') {
       const out: Record<string, unknown> = { ...it }
       if (Array.isArray(it.images)) out.images = (it.images as unknown[]).map((x) => (typeof x === 'string' ? this.link(x) : x))
-      if (typeof it.output === 'string') out.output = cut(it.output)
-      if (it.input !== undefined) out.input = cutDeep(it.input)
-      if (Array.isArray(it.diffs)) out.diffs = (it.diffs as Array<{ diff?: unknown }>).map((d) => (typeof d?.diff === 'string' && d.diff.length > TOOL_TEXT * 4 ? { ...d, diff: `${d.diff.slice(0, TOOL_TEXT * 4)}\n…` } : d))
+      if (whole) return out as T
+      const seen = { short: false }
+      if (typeof it.output === 'string') out.output = cut(it.output, seen)
+      if (it.input !== undefined) out.input = cutDeep(it.input, seen)
+      if (Array.isArray(it.diffs))
+        out.diffs = (it.diffs as Array<{ diff?: unknown }>).map((d) => {
+          if (typeof d?.diff !== 'string' || d.diff.length <= TOOL_TEXT * 4) return d
+          seen.short = true
+          return { ...d, diff: `${d.diff.slice(0, TOOL_TEXT * 4)}\n…` }
+        })
+      if (seen.short) out.short = true
       return out as T
     }
     return item
@@ -92,6 +102,7 @@ export class PhoneMedia {
       if (this.files.size > 1000) this.files.delete(this.files.keys().next().value as string)
       return { mime, width, height, url: PREFIX + id }
     }
+    if (channel === 'sessions:item') return this.item(value, true)
     return channel === 'sessions:history' && Array.isArray(value) ? value.map((x) => this.item(x)) : value
   }
 

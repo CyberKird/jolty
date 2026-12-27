@@ -11,6 +11,8 @@ export interface ScrollRead {
   /** where the chat itself last put the scroll position, if it did */
   ours?: number
   stick: boolean
+  /** neither the content nor the box changed size since the last position: nothing but someone scrolling moves it then */
+  still?: boolean
 }
 
 /**
@@ -20,6 +22,7 @@ export interface ScrollRead {
  * - Past the end (the elastic bounce of an iPhone, or content that got shorter and pulled the position back) counts as the end:
  *   the way back from the bounce runs upwards, and it used to let go of the bottom for good.
  * - The reader going up lets go at once, even inside the 120 px; otherwise the next growth pulls them back down.
+ * - So does going up with no input seen while nothing changed size: a tap on the clock of an iPhone or a screen reader scrolls that way.
  * - Anything else (momentum, scroll anchoring) only follows again once it reaches the very bottom.
  */
 export function nextStick(s: ScrollRead): boolean {
@@ -28,7 +31,7 @@ export function nextStick(s: ScrollRead): boolean {
   const gap = max - top
   if (s.ours !== undefined && Math.abs(top - Math.min(s.ours, max)) < 2) return s.stick
   if (gap <= 2) return s.byUser || top >= Math.min(s.lastTop, max) ? true : s.stick
-  if (s.byUser && top < Math.min(s.lastTop, max)) return false
+  if ((s.byUser || s.still) && top < Math.min(s.lastTop, max)) return false
   if (s.byUser) return gap < 120
   return s.stick
 }
@@ -51,6 +54,8 @@ export function useStickToBottom(dep: unknown): { ref: RefObject<HTMLDivElement 
     // during a drag, and a growth that landed between the touch and its first scroll event yanked the reader back down)
     let touching = false
     let ours: number | undefined
+    let size = ''
+    const sizeNow = (): string => `${el.scrollHeight}/${el.clientHeight}`
     let lastScroll = 0
     const markInput = (): void => { lastInput = Date.now() }
     // a finger is not "held" the way a mouse button is: the browser takes the touch over for scrolling and sends pointercancel, never pointerup, so a
@@ -59,8 +64,11 @@ export function useStickToBottom(dep: unknown): { ref: RefObject<HTMLDivElement 
     const onUp = (): void => { held = false }
     const onScroll = (): void => {
       const top = el.scrollTop
+      const now = sizeNow()
+      const still = now === size
+      size = now
       lastScroll = Date.now()
-      stick.current = nextStick({ top, lastTop, scrollHeight: el.scrollHeight, clientHeight: el.clientHeight, byUser: held || touching || Date.now() - lastInput < 500, ours, stick: stick.current })
+      stick.current = nextStick({ top, lastTop, scrollHeight: el.scrollHeight, clientHeight: el.clientHeight, byUser: held || touching || Date.now() - lastInput < 500, ours, stick: stick.current, still })
       ours = undefined
       lastTop = top
     }
@@ -73,6 +81,7 @@ export function useStickToBottom(dep: unknown): { ref: RefObject<HTMLDivElement 
       el.scrollTop = el.scrollHeight
       // only a real move fires a scroll event: remember it so that event is not taken for the reader's
       if (el.scrollTop !== before) ours = el.scrollTop
+      size = sizeNow()
     }
     followRef.current = follow
     const onTouchStart = (): void => { touching = true; markInput() }

@@ -15,6 +15,14 @@ test('following: the reader scrolling up lets go at once, a scroll down to the e
   assert.equal(nextStick(at({ top: 2000, lastTop: 1500, byUser: false, stick: false })), false, 'momentum that stops short')
 })
 
+test('following: going up with no finger, wheel or key seen lets go when nothing changed size', () => {
+  // a tap on the clock of an iPhone, a screen reader
+  assert.equal(nextStick(at({ top: 1000, still: true })), false)
+  // the content grew or shrank in between: the browser moved it, not the reader
+  assert.equal(nextStick(at({ top: 2300, still: false })), true)
+  assert.equal(nextStick(at({ top: 2400, lastTop: 1800, ours: 2400, still: true })), true)
+})
+
 test('following: the elastic bounce past the end and a clamp keep following', () => {
   // an iPhone flick down lands past the end and springs back: the way back runs upwards
   assert.equal(nextStick(at({ top: 2440, lastTop: 2400, byUser: true })), true)

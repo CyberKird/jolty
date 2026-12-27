@@ -62,6 +62,8 @@ const control = (act: string, label: string, text = '', done = ''): string =>
 
 /** A block longer than this folds, with a fade and a button; the whole text is still what Copy takes. */
 const FOLD_LINES = 28
+/** A drawing or a table made of characters: its lines mean something only unbroken, so a phone does not wrap it. */
+const ART = /[\u2500-\u259f]|^\s*[+|][-=+|]{6,}/m
 
 function newMarked(fold: boolean): Marked {
   return new Marked({
@@ -78,7 +80,7 @@ function newMarked(fold: boolean): Marked {
         // a terminal block copies its commands; when sample output is mixed in, the whole block is a second button
         const main = shell ? control('cmd', tr("Copiază comanda"), tr("Comandă"), copied) : control('code', tr("Copiază codul"), tr("Copiază"), copied)
         const all = shell && shellCommand(text) !== text ? control('code', tr("Copiază codul"), tr("Tot"), copied) : ''
-        return `<div class="cb"${long ? ' data-long' : ''}><div class="cb-head"><span class="cb-lang" data-t="${attr(l)}"></span><span class="cb-acts">${control('wrap', tr("Împachetează liniile"))}${all}${main}</span></div><pre><code class="hljs${l ? ` language-${attr(l)}` : ''}">${(closedFence(raw) ? highlightBlock : highlight)(text, lang || undefined)}</code></pre>${
+        return `<div class="cb"${long ? ' data-long' : ''}${ART.test(text) ? ' data-art' : ''}><div class="cb-head"><span class="cb-lang" data-t="${attr(l)}"></span><span class="cb-acts">${control('wrap', tr("Împachetează liniile"))}${all}${main}</span></div><pre><code class="hljs${l ? ` language-${attr(l)}` : ''}">${(closedFence(raw) ? highlightBlock : highlight)(text, lang || undefined)}</code></pre>${
           long ? `<button type="button" class="cb-more" data-act="more" aria-expanded="false" data-t="${attr(tr("Arată tot ({n} linii)", { n: lines }))}" data-t2="${attr(tr("Restrânge"))}"></button>` : ''
         }</div>`
       },
@@ -344,17 +346,22 @@ export interface DiffReview {
 export function DiffView({ diffs, review }: { diffs: FileDiff[]; review?: DiffReview }) {
   const [editing, setEditing] = useState<string>()
   const [draft, setDraft] = useState('')
+  const [all, setAll] = useState(false)
+  // a phone does not lay out thousands of lines for the few that are read
+  const fold = !review && !all && document.documentElement.classList.contains('remote')
   return (
     <div className="diff">
       {diffs.map((d, i) => {
         const numbers = review ? lineNumbers(d.diff) : []
+        const lines = d.diff.split('\n')
+        const folded = fold && lines.length > 300
         return (
           <div key={i}>
             <div className="diff-file">
               {d.kind === 'add' ? tr("fișier nou · ") : d.kind === 'delete' ? tr("șters · ") : ''}
               {d.path}
             </div>
-            {d.diff.split('\n').map((line, j) => {
+            {(folded ? lines.slice(0, 200) : lines).map((line, j) => {
               const cls = line.startsWith('+') && !line.startsWith('+++') ? 'add' : line.startsWith('-') && !line.startsWith('---') ? 'del' : line.startsWith('@@') ? 'hunk' : ''
               const at = `${i}:${j}`
               const canComment = Boolean(review) && cls !== 'hunk'
@@ -399,6 +406,11 @@ export function DiffView({ diffs, review }: { diffs: FileDiff[]; review?: DiffRe
                 </Fragment>
               )
             })}
+            {folded && (
+              <button type="button" className="fold-btn" onClick={() => setAll(true)}>
+                {tr("Arată tot ({n} linii)", { n: lines.length })}
+              </button>
+            )}
           </div>
         )
       })}

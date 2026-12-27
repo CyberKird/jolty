@@ -185,7 +185,21 @@ export async function openPhone({ port, prefix = 'jolty-remote-phone-', lang = '
       await phone.waitForTimeout(150)
       return ok
     }
-    return { app, win, phone, cdp, data, insets, drawer, closeAll, nav, openChat, newChat, screens, resize, theme, close }
+    // a finger dragged over the conversation, dy > 0 downwards (back in the text); it rests before it lifts, so nothing is flung.
+    // Input.synthesizeScrollGesture sends no touchmove in a window off the screens: nothing moved, and tests passed over it
+    const finger = async (dy, x = 180, y = 190) => {
+      const send = (type, at) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: at }] })
+      const from = dy < 0 ? y - dy : y
+      await send('touchStart', from)
+      for (let i = 1; i <= 12; i++) {
+        await send('touchMove', from + (dy * i) / 12)
+        await new Promise((r) => setTimeout(r, 12))
+      }
+      await new Promise((r) => setTimeout(r, 120))
+      await send('touchMove', from + dy)
+      await send('touchEnd')
+    }
+    return { app, win, phone, cdp, data, insets, finger, drawer, closeAll, nav, openChat, newChat, screens, resize, theme, close }
   } catch (e) {
     await close()
     throw e

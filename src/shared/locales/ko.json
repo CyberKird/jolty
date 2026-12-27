@@ -2629,5 +2629,8 @@
  "Contextul conversației: {n}. Clic compactează acum, clic dreapta deschide opțiunile.": "대화 컨텍스트: {n}. 클릭하면 지금 압축하고, 오른쪽 클릭하면 옵션이 열립니다.",
  "Compactare automată": "대화 자동 압축",
  "Pragul de compactare automată": "자동 압축 임계값",
- "La fel se face și cât o conversație își așteaptă sesiunile pe care le-a pornit.": "대화가 자신이 시작한 세션을 기다리는 동안에도 똑같이 처리됩니다."
+ "La fel se face și cât o conversație își așteaptă sesiunile pe care le-a pornit.": "대화가 자신이 시작한 세션을 기다리는 동안에도 똑같이 처리됩니다.",
+ "Restul nu a ajuns de la PC. Încearcă din nou": "나머지를 PC에서 받지 못했습니다. 다시 시도",
+ "Se încarcă restul de pe PC": "PC에서 나머지를 불러오는 중",
+ "Clic pentru tot citatul": "클릭하면 인용문 전체 표시"
 }

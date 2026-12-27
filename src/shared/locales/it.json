@@ -2649,5 +2649,8 @@
  "Contextul conversației: {n}. Clic compactează acum, clic dreapta deschide opțiunile.": "Contesto della conversazione: {n}. Un clic compatta ora, il clic destro apre le opzioni.",
  "Compactare automată": "Compattazione automatica",
  "Pragul de compactare automată": "Soglia della compattazione automatica",
- "La fel se face și cât o conversație își așteaptă sesiunile pe care le-a pornit.": "Lo stesso avviene mentre una conversazione attende le sessioni che ha avviato."
+ "La fel se face și cât o conversație își așteaptă sesiunile pe care le-a pornit.": "Lo stesso avviene mentre una conversazione attende le sessioni che ha avviato.",
+ "Restul nu a ajuns de la PC. Încearcă din nou": "Il resto non è arrivato dal PC. Riprova",
+ "Se încarcă restul de pe PC": "Caricamento del resto dal PC",
+ "Clic pentru tot citatul": "Clic per l'intera citazione"
 }

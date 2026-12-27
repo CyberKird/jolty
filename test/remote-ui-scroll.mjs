@@ -125,7 +125,7 @@ const stream = (id, n, start = 'live') =>
   }, [id, n, start])
 const idle = () => app.evaluate(() => globalThis.joltyTestEvent({ type: 'status', sessionId: 's1', status: 'idle' }))
 /** a finger drag on the conversation: dy > 0 moves the finger down, which scrolls back up */
-const drag = (dy) => p.cdp.send('Input.synthesizeScrollGesture', { x: Math.round(W / 2), y: Math.round(H / 2), xDistance: 0, yDistance: dy, gestureSourceType: 'touch', speed: 3000, preventFling: true })
+const drag = (dy) => p.finger(dy)
 
 try {
   const insetsOk = await p.insets({ top: 47, bottom: 34, left: 0, right: 0 })
@@ -147,7 +147,7 @@ try {
   // the reader scrolls up by hand while the answer keeps coming: the chat does not move under them
   const streaming = stream('live1', 160, '')
   await phone.waitForTimeout(300)
-  await drag(500)
+  await drag(400)
   await phone.waitForTimeout(150)
   const held = await top()
   await streaming
@@ -156,7 +156,7 @@ try {
   check(Math.abs(after - held) <= 2 && (await gap()) > 200, `scrolled up during a stream, it stays put (${held} -> ${after}, gap ${await gap()})`)
 
   // back down to the end by hand: it follows again
-  for (let i = 0; i < 6 && (await gap()) > 2; i++) await drag(-1500)
+  for (let i = 0; i < 30 && (await gap()) > 2; i++) await drag(-400)
   await phone.waitForTimeout(400)
   await watchGap()
   await stream('live1', 60, '')

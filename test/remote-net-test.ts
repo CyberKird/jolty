@@ -34,6 +34,7 @@ function make(): Remote {
     return 'sent'
   })
   r.register('sessions:history', () => history)
+  r.register('sessions:item', (_id, itemId) => history.find((i) => i.id === itemId) ?? null)
   return r
 }
 let remote = make()
@@ -302,6 +303,16 @@ test('a conversation reaches the phone light: pictures as small linked copies, l
   assert.match(link, /^\/api\/img\/[\w-]{32}$/)
   assert.equal(items[0].images![1].dataUrl, svg, 'an SVG stays inline (never served from this origin)')
   assert.ok(items[1].output!.length < 7000 && items[1].input!.command.length < 7000)
+  assert.equal((items[1] as { short?: boolean }).short, true, 'a shortened call says so')
+  assert.equal((items[0] as { short?: boolean }).short, undefined)
+  // opened on the phone: the same call with every character the PC has, its pictures still links
+  c.ws.send(JSON.stringify({ t: 'call', id: 4, channel: 'sessions:item', args: ['s1', items[1].id] }))
+  await until(() => c.msgs.some((m) => m.t === 'res' && m.id === 4))
+  const whole = (c.msgs.find((m) => m.t === 'res' && m.id === 4) as { value: M }).value
+  const pc = history[1] as unknown as { output: string; input: { command: string } }
+  assert.equal(whole.output, pc.output)
+  assert.deepEqual(whole.input, pc.input)
+  assert.equal(whole.short, undefined)
   assert.ok(JSON.stringify(items).length < 30_000, 'the history is a fraction of its size on the PC')
   const img = await request({ path: link })
   assert.equal(img.status, 200)

@@ -6,6 +6,12 @@
 
 - A conversation that leads other sessions makes room in its context while it waits for them, so it reads their results at once instead of compacting first. Same summary, same limit, only the waiting moves. It follows the setting "Compact full conversations ahead of time".
 
+### Fixes
+
+- Phone: the whole conversation can be read. The output of a long step used to end after 6,000 characters for good; now the rest comes from the PC when you open the step, and "copy" takes all of it.
+- Phone: reading back no longer jumps to the end by itself, long code wraps, wide tables slide sideways with a fade that shows there is more, and an opened step is no longer a small box that scrolls inside the page.
+- Phone: a reply that was being written while the conversation loaded no longer shows some words twice.
+
 ## 0.45.1
 
 ### Fixes

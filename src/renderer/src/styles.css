@@ -1480,6 +1480,10 @@ html:not(.remote) .app {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+.msg-quote[data-open] {
+  display: block;
+  white-space: pre-wrap;
+}
 .quote-bar {
   display: flex;
   align-items: center;

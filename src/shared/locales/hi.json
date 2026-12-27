@@ -2640,5 +2640,8 @@
  "Contextul conversației: {n}. Clic compactează acum, clic dreapta deschide opțiunile.": "बातचीत का संदर्भ: {n}। क्लिक से अभी संक्षिप्त होगी, राइट क्लिक से विकल्प खुलेंगे।",
  "Compactare automată": "अपने आप संक्षिप्त करना",
  "Pragul de compactare automată": "अपने आप संक्षिप्त करने की सीमा",
- "La fel se face și cât o conversație își așteaptă sesiunile pe care le-a pornit.": "जब कोई बातचीत अपने शुरू किए गए सत्रों का इंतज़ार करती है, तब भी यही किया जाता है।"
+ "La fel se face și cât o conversație își așteaptă sesiunile pe care le-a pornit.": "जब कोई बातचीत अपने शुरू किए गए सत्रों का इंतज़ार करती है, तब भी यही किया जाता है।",
+ "Restul nu a ajuns de la PC. Încearcă din nou": "बाकी हिस्सा PC से नहीं आया। फिर से कोशिश करें",
+ "Se încarcă restul de pe PC": "बाकी हिस्सा PC से लोड हो रहा है",
+ "Clic pentru tot citatul": "पूरा उद्धरण देखने के लिए क्लिक करें"
 }

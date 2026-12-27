@@ -154,6 +154,7 @@
     "test:screen-link": "esbuild test/screen-link-test.ts --bundle --platform=node --format=cjs --external:ws --alias:electron=./test/electron-stub.ts --alias:@shared=./src/shared --outfile=out-test/screen-link-test.cjs --log-level=warning && node --test --test-concurrency=1 out-test/screen-link-test.cjs",
     "test:remote-screen-ui": "electron-vite build && node test/remote-screen-ui.mjs",
     "test:remote-ui": "electron-vite build && node test/remote-ui.mjs",
+    "test:remote-ui-whole": "electron-vite build && node test/remote-ui-whole.mjs",
     "test:remote-ui-tap": "electron-vite build && node test/remote-ui-tap.mjs",
     "test:remote-ui-matrix": "electron-vite build && node test/remote-ui-matrix.mjs",
     "test:remote-ui-frames": "electron-vite build && node test/remote-ui-frames.mjs",

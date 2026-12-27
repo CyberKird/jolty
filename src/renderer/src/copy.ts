@@ -27,6 +27,21 @@ export function copyText(text: string, from?: Element | null, said = tr("Copiat"
   announce(said)
 }
 
+/**
+ * Copies a text that is still being fetched (a phone asks the PC for the rest of a long output). Safari on an iPhone copies only inside the
+ * tap itself, so the clipboard gets the promise and not the text it brings later.
+ */
+export function copyLater(text: Promise<string>, from?: Element | null, said = tr("Copiat")): void {
+  if (typeof ClipboardItem === 'undefined' || !navigator.clipboard?.write) return void text.then((t) => copyText(t, from, said), () => undefined)
+  void navigator.clipboard.write([new ClipboardItem({ 'text/plain': text.then((t) => new Blob([t], { type: 'text/plain' })) })]).then(
+    () => {
+      flash(from)
+      announce(said)
+    },
+    () => void text.then((t) => copyText(t, from, said), () => undefined)
+  )
+}
+
 /** A copy that has no control to tick (a shortcut): the toast says it. */
 export function copyWithToast(text: string, said: string): void {
   if (!text) return
@@ -48,7 +63,9 @@ export function runAct(btn: HTMLElement): void {
   const block = btn.closest<HTMLElement>('.cb')
   if (act === 'wrap' && block) {
     const on = block.toggleAttribute('data-wrap')
-    btn.setAttribute('aria-pressed', String(on))
+    // on a phone code wraps by itself (phone-fit.css), and the button is the way to see it unwrapped
+    const wraps = document.documentElement.classList.contains('remote') && !block.hasAttribute('data-art')
+    btn.setAttribute('aria-pressed', String(on !== wraps))
   } else if (act === 'more' && block) {
     btn.setAttribute('aria-expanded', String(block.toggleAttribute('data-open')))
   } else if (act === 'code' && block) {

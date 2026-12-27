@@ -32,6 +32,7 @@ export function createApi(call: Call, listen: Listen, filePath: (file: File) => 
       external: (profileId, cwd) => call('sessions:external', profileId, cwd),
       start: (input) => call('sessions:start', input),
       history: (id) => call('sessions:history', id),
+      item: (id, itemId) => call('sessions:item', id, itemId),
       importAll: () => call('sessions:importAll'),
       send: (id, text, attachments, parallel, itemId) => call('sessions:send', id, text, attachments, parallel, itemId),
       interrupt: (id, takeBack) => call('sessions:interrupt', id, takeBack),
