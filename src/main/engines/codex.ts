@@ -21,6 +21,7 @@ import type { ConnectorInfo } from '@shared/connectors'
 import { seenConnectors } from '../connectors'
 import { tr } from '@shared/i18n'
 import { cutPoint } from '@shared/branch'
+import { givesWay } from './priority'
 
 export { codexItem } from './codex-items'
 
@@ -116,20 +117,36 @@ class OneShot implements ThreadListener {
 }
 
 // ---------------------------------------------------------------------------
-// One app-server process per profile (its own CODEX_HOME, so its own login)
+// One app-server process per profile (its own CODEX_HOME, so its own login), and one more while sessions run that give way to other
+// programs: a priority belongs to a process, and the commands of a conversation are started by its server
 // ---------------------------------------------------------------------------
+const LOW_REST_MS = 2 * 60_000
+
 class CodexServer {
   rpc?: JsonRpcProcess
   private starting?: Promise<JsonRpcProcess>
   private spawningRpc?: JsonRpcProcess
   readonly sessions = new Map<string, ThreadListener>()
+  private rest?: NodeJS.Timeout
   private loginWaiters: ((ok: boolean, error?: string) => void)[] = []
   private importWaiters = new Map<string, () => void>()
 
   constructor(
     public profile: Profile,
-    private onLimits: (s: RateLimitSnapshot) => void
+    private onLimits: (s: RateLimitSnapshot) => void,
+    private low = false
   ) {}
+
+  /** The second server has nothing to do once its last session is closed; the next one starts it again. */
+  private restWhenEmpty(): void {
+    clearInterval(this.rest)
+    this.rest = setInterval(() => {
+      if (this.sessions.size || this.starting || this.rpc?.quiet === false) return
+      clearInterval(this.rest)
+      this.rpc?.kill()
+    }, LOW_REST_MS)
+    this.rest.unref?.()
+  }
 
   async get(): Promise<JsonRpcProcess> {
     if (this.rpc && !this.rpc.exited) return this.rpc
@@ -142,6 +159,7 @@ class CodexServer {
     if (!exe) throw new Error(tr("Nu găsesc Codex (binarul inclus lipsește)"))
     prepareProfileDir(this.profile)
     const rpc = new JsonRpcProcess(exe, ['app-server', ...CODEX_PRIVATE_ARGS], codexEnv(this.profile, exe))
+    if (this.low) rpc.low()
     this.spawningRpc = rpc
     rpc.on('notification', (n: RpcNotification) => this.onNotification(n))
     rpc.on('request', (r: RpcRequest) => this.onRequest(rpc, r))
@@ -157,6 +175,7 @@ class CodexServer {
     rpc.notify('initialized')
     this.rpc = rpc
     this.spawningRpc = undefined
+    if (this.low) this.restWhenEmpty()
     if (this.profile.auth === 'apiKey') {
       const acct = await rpc.request<Any>('account/read', {})
       const key = getSecret(this.profile.id)
@@ -215,10 +234,12 @@ class CodexServer {
   }
 
   kill(): void {
+    clearInterval(this.rest)
     this.rpc?.kill()
   }
 
   async stop(): Promise<void> {
+    clearInterval(this.rest)
     await (this.rpc || this.spawningRpc)?.stop()
     await this.starting?.catch(() => undefined)
   }
@@ -227,29 +248,41 @@ class CodexServer {
 // ---------------------------------------------------------------------------
 // Driver
 // ---------------------------------------------------------------------------
+const lowKey = (profileId: string): string => `${profileId} low`
+
 export class CodexDriver implements EngineDriver {
   private servers = new Map<string, CodexServer>()
   onLimits: (s: RateLimitSnapshot) => void = () => {}
 
-  private server(profile: Profile): CodexServer {
-    let s = this.servers.get(profile.id)
+  private server(profile: Profile, low = false): CodexServer {
+    const key = low ? lowKey(profile.id) : profile.id
+    let s = this.servers.get(key)
     if (!s) {
-      s = new CodexServer(profile, (snap) => this.onLimits(snap))
-      this.servers.set(profile.id, s)
+      s = new CodexServer(profile, (snap) => this.onLimits(snap), low)
+      this.servers.set(key, s)
     }
     s.profile = profile
     return s
   }
 
+  /** The second server read the account when it started: after a sign-in or a sign-out it starts again. */
+  private accountChanged(profileId: string): void {
+    this.servers.get(lowKey(profileId))?.kill()
+  }
+
   /** Stops the profile's app-server so the next call starts it with fresh settings. */
   reset(profileId: string): void {
-    this.servers.get(profileId)?.kill()
-    this.servers.delete(profileId)
+    for (const key of [profileId, lowKey(profileId)]) {
+      this.servers.get(key)?.kill()
+      this.servers.delete(key)
+    }
   }
 
   async releaseProfile(profileId: string): Promise<void> {
-    await this.servers.get(profileId)?.stop()
-    this.servers.delete(profileId)
+    for (const key of [profileId, lowKey(profileId)]) {
+      await this.servers.get(key)?.stop()
+      this.servers.delete(key)
+    }
   }
 
   async connectors(profile: Profile, cwd: string): Promise<ConnectorInfo[]> {
@@ -260,7 +293,7 @@ export class CodexDriver implements EngineDriver {
   }
 
   createSession(profile: Profile, meta: SessionMeta, host: EngineHost): EngineSession {
-    return new CodexSession(meta, profile, host, this.server(profile))
+    return new CodexSession(meta, profile, host, this.server(profile, givesWay(meta)))
   }
 
   async status(profile: Profile): Promise<AccountStatus> {
@@ -283,12 +316,14 @@ export class CodexDriver implements EngineDriver {
       const key = getSecret(profile.id)
       if (!key) throw new Error(tr("Adaugă întâi cheia API OpenAI"))
       await rpc.request('account/login/start', { type: 'apiKey', apiKey: key })
+      this.accountChanged(profile.id)
       return this.status(profile)
     }
     const r = await rpc.request<Any>('account/login/start', { type: 'chatgpt' })
     const done = server.waitForLogin(10 * 60 * 1000)
     if (r?.authUrl) await shell.openExternal(r.authUrl)
     const result = await done
+    if (result.ok) this.accountChanged(profile.id)
     const status = await this.status(profile)
     return result.ok ? status : { ...status, error: result.error }
   }
@@ -296,6 +331,7 @@ export class CodexDriver implements EngineDriver {
   async logout(profile: Profile): Promise<AccountStatus> {
     const rpc = await this.server(profile).get()
     await rpc.request('account/logout', {})
+    this.accountChanged(profile.id)
     return this.status(profile)
   }
 

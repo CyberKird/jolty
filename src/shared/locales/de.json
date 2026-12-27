@@ -2704,5 +2704,8 @@
  "Ca la celelalte conversații": "Wie bei den anderen Unterhaltungen",
  "Cât de plin e contextul când se rezumă singur (Claude Code și Codex). O sesiune care conduce altele poate avea pragul ei: clic dreapta pe sfera din antetul conversației.": "Wie voll der Kontext ist, wenn er von selbst zusammengefasst wird (Claude Code und Codex). Eine Sitzung, die andere leitet, kann einen eigenen Schwellenwert haben: Rechtsklick auf die Kugel in der Kopfzeile der Unterhaltung.",
  "{name}: din video, modelul vede doar cadre ({n}), fără sunet.": "{name}: Das Modell sieht nur Einzelbilder aus dem Video ({n}), ohne Ton.",
- "{name}: din video nu s-au putut lua cadre, deci modelul primește doar calea fișierului. Pentru cadre e nevoie de ffmpeg pe acest PC.": "{name}: Aus dem Video konnten keine Einzelbilder entnommen werden, daher bekommt das Modell nur den Dateipfad. Für Einzelbilder wird ffmpeg auf diesem PC benötigt."
+ "{name}: din video nu s-au putut lua cadre, deci modelul primește doar calea fișierului. Pentru cadre e nevoie de ffmpeg pe acest PC.": "{name}: Aus dem Video konnten keine Einzelbilder entnommen werden, daher bekommt das Modell nur den Dateipfad. Für Einzelbilder wird ffmpeg auf diesem PC benötigt.",
+ "Sesiunile pornite au prioritate mică": "Gestartete Sitzungen laufen mit niedriger Priorität",
+ "Cu prioritate mică pe PC": "Mit niedriger Priorität auf dem PC",
+ "Când procesorul e plin, sesiunile pornite și programele lor (compilări, teste) lasă întâi loc jocului sau programului în care ești. Se aplică de la următoarea pornire a fiecărei sesiuni.": "Wenn der Prozessor ausgelastet ist, lassen gestartete Sitzungen und ihre Programme (Builds, Tests) dem Spiel oder Programm, in dem du gerade bist, den Vortritt. Gilt ab dem nächsten Start jeder Sitzung."
 }

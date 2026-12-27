@@ -1,6 +1,7 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'child_process'
 import { EventEmitter } from 'events'
 import { tr } from '@shared/i18n'
+import { giveWay } from './priority'
 import { ProfileProcesses } from './profile-processes'
 
 export interface RpcRequest {
@@ -83,6 +84,17 @@ export class JsonRpcProcess extends EventEmitter {
     } else if (typeof msg.method === 'string') {
       this.emit('notification', { method: msg.method, params: msg.params } as RpcNotification)
     }
+  }
+
+  /** it and what it starts give way to other programs */
+  low(): this {
+    giveWay(this.proc.pid)
+    return this
+  }
+
+  /** no answer is awaited */
+  get quiet(): boolean {
+    return !this.pending.size
   }
 
   private get label(): string { return this.opts.label || 'Codex' }

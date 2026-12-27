@@ -569,6 +569,8 @@ export interface AppSettings {
   childOpusEffort?: string
   /** how full the context of a started session gets before it is compacted ('auto': the recommended value); unset: as every other chat */
   childAutoCompactWindow?: number | 'auto'
+  /** the engines of started sessions, and what they start, run below normal priority; on unless false */
+  childLowPriority?: boolean
   claudePath?: string
   codexPath?: string
   /** no longer used: the model watch keeps what it has seen in model-watch.json */

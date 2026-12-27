@@ -15,6 +15,7 @@
 - An update leaves what is yours alone: your instructions for every conversation are not told again to the old ones because Jolty's own wording changed, and what you wrote into the AGENTS.md of an extra Codex account is kept beside the refreshed copy instead of being lost.
 - The quickest level of computer control has a new name, everywhere: Jolt. The level you chose and your shortcut stay as they were.
 - When a chat asks another model for its opinion, it can say how hard that model should think, and the answer may take up to 10 minutes instead of 3.
+- Sessions a chat starts, and the builds and tests they run, give way to the game or program you are in when the processor is full. The switch is in Settings, under Sessions started by a chat.
 
 ### Fixes
 

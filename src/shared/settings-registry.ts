@@ -123,6 +123,7 @@ export const SETTINGS: Record<keyof AppSettings, SettingDef> = {
   childAutoModel: { group: 'models', risk: 1, type: 'bool', def: false, label: () => tr("Alege modelul automat, după ce are Jolty") },
   childOpus: { group: 'models', risk: 1, type: 'bool', def: false, label: () => tr("Sarcinile grele merg la cel mai nou Opus") },
   childOpusEffort: { group: 'models', risk: 1, type: { of: ['low', 'medium', 'high', 'xhigh', 'max'] }, label: () => tr("Gândire pentru Opus") },
+  childLowPriority: { group: 'models', risk: 1, type: 'bool', def: true, label: () => tr("Sesiunile pornite au prioritate mică"), what: 'the engines of started sessions, and the programs they start, give way to the other programs of the PC; from the next start of the engine' },
   childAutoCompactWindow: { group: 'models', risk: 1, type: { min: AUTOCOMPACT_MIN, max: AUTOCOMPACT_MAX, or: 'auto' }, label: () => tr("Pragul de compactare al sesiunilor pornite"), what: 'tokens in the context; auto is the engine\'s own value; unset is as every other chat' },
   // spends other accounts while nobody looks
   limitAuto: { group: 'models', risk: 2, type: 'bool', def: false, label: () => tr("Continuă singur la limita de consum") },

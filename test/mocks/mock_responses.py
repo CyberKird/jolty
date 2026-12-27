@@ -81,6 +81,9 @@ class H(BaseHTTPRequestHandler):
             if LOG:
                 with open(LOG, "a") as f:
                     f.write(json.dumps({"mcp_call": call, "found": "name" in call}) + "\n")
+            # SHELL: whatever this Codex calls its shell tool
+            if wanted == "SHELL" and shell:
+                call["name"] = shell["name"]
             call.setdefault("name", wanted)
             sse(self, {"type": "response.output_item.added", "output_index": 0, "item": {**call, "arguments": "", "status": "in_progress"}})
             sse(self, {"type": "response.output_item.done", "output_index": 0, "item": call})

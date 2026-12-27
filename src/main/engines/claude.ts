@@ -36,6 +36,7 @@ import { COMPUTER_SERVER, computerPrompt } from '../computer/names'
 import { JOLTY_READ_TOOLS, JOLTY_SELF_TOOLS, JOLTY_SERVER, joltyToolsPrompt } from '../jolty-tools'
 import { modelInfo } from '../local'
 import { relayUrl } from '../thinking-proxy'
+import { givesWay, lowSpawner } from './priority'
 import { endpointEfforts, endpointThinking } from './thinking'
 import { nanoCatalog } from '../nanogpt-catalog'
 import { prettyModelName } from '@shared/model-names'
@@ -558,20 +559,23 @@ class ClaudeSession implements EngineSession {
     if (this.profile.auth === 'endpoint' && this.profile.baseUrl) {
       options.env = { ...options.env, ANTHROPIC_BASE_URL: await relayUrl(this.profile.baseUrl, this.meta.effort === 'off') }
     }
+    const low = givesWay(this.meta) ? lowSpawner(options.stderr) : undefined
+    if (low) options.spawnClaudeCodeProcess = low.spawn
     this.input = new InputQueue()
     this.keepAlive = false
     this.q = sdk.query({ prompt: this.input, options })
-    void this.pump(this.q)
+    void this.pump(this.q, low?.errors)
     void this.liftDisabled()
   }
 
-  private async pump(q: Query): Promise<void> {
+  private async pump(q: Query, errors?: () => string): Promise<void> {
     try {
       for await (const m of q) this.onMessage(m)
       if (!this.gone(q)) this.host.emit({ type: 'status', sessionId: this.meta.id, status: 'idle' })
     } catch (err) {
       if (this.gone(q)) return
-      const message = err instanceof Error ? err.message : String(err)
+      const said = errors?.()
+      const message = (err instanceof Error ? err.message : String(err)) + (said ? `. stderr: ${said}` : '')
       this.notice(message, 'error')
       this.host.emit({ type: 'status', sessionId: this.meta.id, status: 'error', error: message })
     } finally {

@@ -2684,5 +2684,8 @@
  "Ca la celelalte conversații": "Sama seperti percakapan lainnya",
  "Cât de plin e contextul când se rezumă singur (Claude Code și Codex). O sesiune care conduce altele poate avea pragul ei: clic dreapta pe sfera din antetul conversației.": "Seberapa penuh konteks saat diringkas sendiri (Claude Code dan Codex). Sesi yang memimpin sesi lain bisa punya ambangnya sendiri: klik kanan bola di bagian atas percakapan.",
  "{name}: din video, modelul vede doar cadre ({n}), fără sunet.": "{name}: model hanya melihat cuplikan gambar dari video ({n}), tanpa suara.",
- "{name}: din video nu s-au putut lua cadre, deci modelul primește doar calea fișierului. Pentru cadre e nevoie de ffmpeg pe acest PC.": "{name}: gambar tidak dapat diambil dari video, jadi model hanya menerima lokasi berkasnya. Untuk mengambil gambar diperlukan ffmpeg di PC ini."
+ "{name}: din video nu s-au putut lua cadre, deci modelul primește doar calea fișierului. Pentru cadre e nevoie de ffmpeg pe acest PC.": "{name}: gambar tidak dapat diambil dari video, jadi model hanya menerima lokasi berkasnya. Untuk mengambil gambar diperlukan ffmpeg di PC ini.",
+ "Sesiunile pornite au prioritate mică": "Sesi yang dimulai berjalan dengan prioritas rendah",
+ "Cu prioritate mică pe PC": "Dengan prioritas rendah di PC",
+ "Când procesorul e plin, sesiunile pornite și programele lor (compilări, teste) lasă întâi loc jocului sau programului în care ești. Se aplică de la următoarea pornire a fiecărei sesiuni.": "Saat prosesor penuh, sesi yang dimulai dan programnya (build, tes) mendahulukan game atau program yang sedang Anda gunakan. Berlaku mulai setiap sesi dijalankan berikutnya."
 }

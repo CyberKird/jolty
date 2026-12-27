@@ -2704,5 +2704,8 @@
  "Ca la celelalte conversații": "Same as the other conversations",
  "Cât de plin e contextul când se rezumă singur (Claude Code și Codex). O sesiune care conduce altele poate avea pragul ei: clic dreapta pe sfera din antetul conversației.": "How full the context is when it is summarized by itself (Claude Code and Codex). A session that leads others can have a threshold of its own: right click the sphere in the header of the conversation.",
  "{name}: din video, modelul vede doar cadre ({n}), fără sunet.": "{name}: the model sees only still frames of the video ({n}), without sound.",
- "{name}: din video nu s-au putut lua cadre, deci modelul primește doar calea fișierului. Pentru cadre e nevoie de ffmpeg pe acest PC.": "{name}: no frames could be taken from the video, so the model gets only the path of the file. Frames need ffmpeg on this PC."
+ "{name}: din video nu s-au putut lua cadre, deci modelul primește doar calea fișierului. Pentru cadre e nevoie de ffmpeg pe acest PC.": "{name}: no frames could be taken from the video, so the model gets only the path of the file. Frames need ffmpeg on this PC.",
+ "Sesiunile pornite au prioritate mică": "Started sessions run at low priority",
+ "Cu prioritate mică pe PC": "At low priority on the PC",
+ "Când procesorul e plin, sesiunile pornite și programele lor (compilări, teste) lasă întâi loc jocului sau programului în care ești. Se aplică de la următoarea pornire a fiecărei sesiuni.": "When the processor is full, started sessions and their programs (builds, tests) let the game or program you are in go first. Applies from the next start of each session."
 }

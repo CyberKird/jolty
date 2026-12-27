@@ -6,6 +6,7 @@ import type { EngineHost, EngineSession } from './types'
 import { JsonRpcProcess, type RpcRequest } from './jsonrpc'
 import { count, AcpEvents, list, object, str, toolDiffs, type AcpObject } from './acp-events'
 import { HERMES, type AcpAgent } from './acp-agent'
+import { givesWay } from './priority'
 import { MID_RUN_NOTE } from './prompt'
 import { userInstructions } from './user-instructions'
 import { acpBrowserServers, acpComputerServers, acpJoltyServers, acpSharedServers } from '../browser-mcp'
@@ -89,6 +90,7 @@ export class AcpSession implements EngineSession {
     this.startedOff = off.join('\n')
     if (this.agent.instructions) this.instructions = userInstructions()
     const rpc = this.launch(this.meta.permissionMode, browser, computer, off)
+    if (givesWay(this.meta)) rpc.low()
     this.rpc = rpc
     rpc.on('request', (r: RpcRequest) => this.onRequest(r))
     rpc.on('notification', (n) => {

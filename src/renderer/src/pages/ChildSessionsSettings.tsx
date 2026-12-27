@@ -117,6 +117,15 @@ export function ChildSessionsSettings({ s, setS }: { s: AppSettings; setS: (s: A
         </p>
       </div>
       <label className="row" style={{ marginTop: 10, cursor: 'pointer' }}>
+        <input type="checkbox" checked={s.childLowPriority !== false} onChange={async (e) => setS(await api.app.saveSettings({ childLowPriority: e.target.checked }))} />
+        <span>
+          {tr("Cu prioritate mică pe PC")}
+          <span className="muted small" style={{ display: 'block' }}>
+            {tr("Când procesorul e plin, sesiunile pornite și programele lor (compilări, teste) lasă întâi loc jocului sau programului în care ești. Se aplică de la următoarea pornire a fiecărei sesiuni.")}
+          </span>
+        </span>
+      </label>
+      <label className="row" style={{ marginTop: 10, cursor: 'pointer' }}>
         <input type="checkbox" checked={s.childBrowser !== false} onChange={async (e) => setS(await api.app.saveSettings({ childBrowser: e.target.checked }))} />
         <span>{tr("Cu acces la browserul Jolty")}</span>
       </label>
