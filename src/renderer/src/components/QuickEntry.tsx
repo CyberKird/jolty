@@ -114,7 +114,7 @@ export function QuickEntry() {
         </div>
       </div>
       <div className="quick-bar">
-        {sky && <span className="quick-tag">Skydive</span>}
+        {sky && <span className="quick-tag">Jolt</span>}
         <select className="quick-pick" value={account} onChange={(e) => setProfileId(e.target.value)} aria-label={tr("Profil")}>
           {able.map((p) => (
             <option key={p.id} value={p.id}>
@@ -135,7 +135,7 @@ export function QuickEntry() {
           {error || toast?.text}
         </span>
         <span className="quick-keys">{sky ? tr("Enter pornește · Esc închide") : tr("Enter trimite · Esc închide")}</span>
-        <button className="btn primary send-btn" onClick={() => void submit()} disabled={!text.trim() || sending} title={sky ? tr("Pornește Skydive (Enter)") : tr("Conversație nouă (Enter)")} aria-label={sky ? tr("Pornește Skydive (Enter)") : tr("Conversație nouă")}>
+        <button className="btn primary send-btn" onClick={() => void submit()} disabled={!text.trim() || sending} title={sky ? tr("Pornește Jolt (Enter)") : tr("Conversație nouă (Enter)")} aria-label={sky ? tr("Pornește Jolt (Enter)") : tr("Conversație nouă")}>
           {sending ? <Spin size={15} /> : <ArrowUp size={17} />}
         </button>
       </div>

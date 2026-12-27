@@ -11,6 +11,7 @@
 
 - A conversation that leads other sessions makes room in its context while it waits for them, so it reads their results at once instead of compacting first. Same summary, same limit, only the waiting moves. It follows the setting "Compact full conversations ahead of time".
 - An update leaves what is yours alone: your instructions for every conversation are not told again to the old ones because Jolty's own wording changed, and what you wrote into the AGENTS.md of an extra Codex account is kept beside the refreshed copy instead of being lost.
+- The quickest level of computer control has a new name, everywhere: Jolt. The level you chose and your shortcut stay as they were.
 
 ### Fixes
 
@@ -88,7 +89,7 @@
 - One bar at every pace says what the model is doing and which step it is at. It has a Stop button, counts the seconds before Jolty takes the mouse, and lets you approve a program right there. It slides out of the way when the pointer needs its place.
 - Computer control is faster. Jolty reads the screen much more quickly, so each step waits less. How much you gain depends on what else is moving on the screen.
 - The model needs fewer calls: it can get the list of buttons together with the picture, start a program inside a series of steps, and no longer waits eight seconds when a link opens in a browser that is already running.
-- The box of the Skydive shortcut is clearer, and in Glass and Frost it no longer has a coloured rectangle behind it. Settings shows how the pointer moves at each pace.
+- The box of the Jolt shortcut is clearer, and in Glass and Frost it no longer has a coloured rectangle behind it. Settings shows how the pointer moves at each pace.
 - Scrolling to the right in computer control goes to the right. It went to the left.
 - Clicks answer at once while the model writes a large file with Live code open. Only the lines that change are drawn again, not all of them 16 times a second.
 - Smoother on the phone and on slow PCs: opening Settings, a conversation or the model menu makes the page work out far fewer styles.
@@ -119,7 +120,7 @@
 - Waiting for you: one page for everything your conversations need from you, on all accounts. Approvals, questions, decisions, failures and finished conversations are there, also after a restart.
 - Phone notifications, with Jolty closed on the phone. They say only that a conversation finished or needs you, nothing from it. There is one per conversation until you look, and none while you work at the PC.
 - Models can work on Jolty itself when you ask: change a setting, a value in an engine's configuration, or rename, pin and archive conversations. Safety settings wait for your click, everything a model changed is in a list in Settings, and what can be put back has an undo button. Each kind of access has its own switch.
-- Skydive, a new level for computer control. The pointer jumps straight to its target and text goes in at once, with a Stop bar and marks on screen and a countdown before sending or deleting. It has its own shortcut, which opens a small box where you say or type what you want done.
+- Jolt, a new level for computer control. The pointer jumps straight to its target and text goes in at once, with a Stop bar and marks on screen and a countdown before sending or deleting. It has its own shortcut, which opens a small box where you say or type what you want done.
 - Started sessions can control the PC, from a setting or when their lead gives it to them. Only one session drives the mouse and keyboard at a time.
 - Automatic project. A conversation with no folder chosen works in the Jolty folder, where the model uses a project that fits or creates one. Settings can keep opening new conversations on the last folder instead.
 - Jolty asks before an expensive message. After a long pause in a large conversation the model reads all of it again at full price, so Jolty offers a new conversation that points at the old one, or lets you stay.

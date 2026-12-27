@@ -55,7 +55,7 @@ async function theme(t: ThemeId): Promise<void> {
   const bar = new SkydiveBar({ stop() {}, calm: () => false, hint: () => (sky ? '' : 'Jolty folosește PC-ul · Ctrl+Alt+Esc oprește') })
   const o = new ScreenOverlay({ bar, run: new SkydiveRun({ active: (on) => bar.show(on), stop() {} }), look: () => ({ ...markLook(t), calm: false }) })
   bar.prepare()
-  const b = BrowserWindow.getAllWindows().find((x) => x.getTitle() === 'Skydive') as BrowserWindow
+  const b = BrowserWindow.getAllWindows().find((x) => x.getTitle() === 'Jolt') as BrowserWindow
   await new Promise<void>((r) => b.webContents.once('did-finish-load', () => r()))
   await js(b, `localStorage.setItem('jolty:theme','${t}')`)
   const both = async (name: string): Promise<void> => {
@@ -64,7 +64,7 @@ async function theme(t: ThemeId): Promise<void> {
   }
   o.level('a', false)
   o.active(D)
-  const w = BrowserWindow.getAllWindows().find((x) => x.getTitle() !== 'Skydive') as BrowserWindow
+  const w = BrowserWindow.getAllWindows().find((x) => x.getTitle() !== 'Jolt') as BrowserWindow
   await pause(1600)
   // the heads-up before the first move
   o.say('Jolty preia mouse-ul și tastatura în 3 secunde')

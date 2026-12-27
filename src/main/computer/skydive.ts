@@ -6,7 +6,7 @@ import { CONTROL, SIZE, target, XY } from './target'
 
 /** Told once per message of the user, with the first answer: short, so it reaches every engine, also in a chat that began on another level. */
 export const SKYDIVE_HINT =
-  'Skydive mode (the user chose it): be quick. Send every step you can foresee in one computer_do; it can also start programs (do "open") and write on the user\'s screen (do "show"). Every answer already shows the fresh screen, so no extra screenshots or waits. Say what you are doing with a short "show" line in the user\'s language, not in the chat. On a step that sends a message or deletes for good set confirm: the user gets a few seconds to cancel; if they asked for that very message to be sent, that is enough and you need not ask in the chat.'
+  'Jolt mode (the user chose it): be quick. Send every step you can foresee in one computer_do; it can also start programs (do "open") and write on the user\'s screen (do "show"). Every answer already shows the fresh screen, so no extra screenshots or waits. Say what you are doing with a short "show" line in the user\'s language, not in the chat. On a step that sends a message or deletes for good set confirm: the user gets a few seconds to cancel; if they asked for that very message to be sent, that is enough and you need not ask in the chat.'
 
 /** The same for the other levels. */
 export const QUICK_HINT =

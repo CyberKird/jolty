@@ -14,7 +14,7 @@ const LEVELS: { id: Human; label: string }[] = [
   { id: 'max', label: tr("Maxim: mișcare și scris ca ale unui om, cu mici greșeli corectate") },
   { id: 'normal', label: tr("Normal: ca un om care se grăbește puțin") },
   { id: 'fast', label: tr("Rapid: mișcări scurte, fără pauze de citit") },
-  { id: 'skydive', label: 'Skydive' }
+  { id: 'skydive', label: 'Jolt' }
 ]
 
 export function ComputerSettings({ s, setS }: { s: AppSettings; setS: (v: AppSettings) => void }) {
@@ -59,11 +59,11 @@ export function ComputerSettings({ s, setS }: { s: AppSettings; setS: (v: AppSet
       </div>
       {(human === 'skydive' || Boolean(bg?.skydiveKey)) && bg && (
         <div className="field" style={{ marginBottom: 12 }}>
-          <label>{tr("Scurtătura Skydive")}</label>
+          <label>{tr("Scurtătura Jolt")}</label>
           <p className="muted small" style={{ marginTop: 0 }}>
             {tr("Oriunde ai fi: spui sau scrii ce vrei, Enter pornește lucrul pe PC. Apăsată din nou cât lucrează, îl oprește.")}
           </p>
-          <HotkeyField value={bg.skydiveKey} def={DEFAULT_SKYDIVE_KEY} busy={bg.skydiveKeyBusy} error={keyError} onChange={(key) => void setKey(key)} label={tr("Scurtătura Skydive")} />
+          <HotkeyField value={bg.skydiveKey} def={DEFAULT_SKYDIVE_KEY} busy={bg.skydiveKeyBusy} error={keyError} onChange={(key) => void setKey(key)} label={tr("Scurtătura Jolt")} />
         </div>
       )}
       <label className="row" style={{ marginBottom: 12, cursor: 'pointer', gap: 8 }}>

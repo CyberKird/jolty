@@ -60,7 +60,7 @@ async function bars(theme: string, l: 'ro' | 'de' | 'ar'): Promise<void> {
   const acts: string[] = []
   const bar: SkydiveBar = new SkydiveBar({ stop: () => void acts.push('stop'), calm: () => l === 'de' })
   bar.prepare()
-  const w = BrowserWindow.getAllWindows().find((x) => x.getTitle() === 'Skydive') as BrowserWindow
+  const w = BrowserWindow.getAllWindows().find((x) => x.getTitle() === 'Jolt') as BrowserWindow
   await new Promise<void>((r) => w.webContents.once('did-finish-load', () => r()))
   await js(w, `localStorage.setItem('jolty:theme','${theme}')`)
   const tag = `${theme}-${l}`
@@ -143,7 +143,7 @@ async function marks(theme: 'volt' | 'glass' | 'frost'): Promise<void> {
   o.level('a', true)
   bar.prepare()
   o.active(D)
-  const w = BrowserWindow.getAllWindows().find((x) => x.getTitle() !== 'Skydive') as BrowserWindow
+  const w = BrowserWindow.getAllWindows().find((x) => x.getTitle() !== 'Jolt') as BrowserWindow
   // its page may still be loading (marks wait for it): a fixed pause was too short on a busy PC
   for (let i = 0; i < 100 && (w.webContents.isLoading() || !(await js<boolean>(w, 'Boolean(window.__look)'))); i++) await pause(100)
   await pause(300)

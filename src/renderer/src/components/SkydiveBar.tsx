@@ -80,7 +80,7 @@ export function SkydiveBar() {
   if (!s) return null
   const act = (a: SkydiveAct) => () => void api.background.skydiveAct(a)
   // on the other levels one key stops it, and the hint names it
-  const stop = s.hint || tr("Oprește Skydive (Esc de două ori, sau scurtătura cu care l-ai pornit)")
+  const stop = s.hint || tr("Oprește Jolt (Esc de două ori, sau scurtătura cu care l-ai pornit)")
   const asks = s.phase === 'ask' || s.phase === 'confirm'
   const count = s.phase === 'confirm' ? s.confirm : s.phase === 'warn' ? s.warn : undefined
   return (

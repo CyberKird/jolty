@@ -21,6 +21,7 @@ import { ComputerService, type AskInput } from '../src/main/computer/service'
 import type { ScreenMark } from '../src/main/computer/skydive'
 import { freeSpot } from '../src/main/computer/skydive-place'
 import { SkydiveRun } from '../src/main/computer/skydive-run'
+import { showValue } from '../src/shared/settings-registry'
 
 const D0: DisplayInfo = { index: 0, id: 100, x: 0, y: 0, w: 1920, h: 1080, scaleFactor: 1, primary: true }
 const win = (hwnd: number, title: string, exe = 'app.exe'): WinInfo => ({ hwnd, title, cls: '', pid: 1000 + hwnd, exe, path: `C:\\apps\\${exe}`, x: 0, y: 0, w: 1200, h: 900, minimized: false, maximized: false, focused: true, z: 0 })
@@ -134,11 +135,11 @@ test('the first action starts at once, and answers with the screen', async () =>
 
 test('the level is told to the model once per message, and only on this level', async () => {
   const { call, svc } = rig()
-  assert.match(say(await call('computer_screenshot')), /Skydive mode/)
-  assert.doesNotMatch(say(await call('computer_click', { x: 1, y: 1 })), /Skydive mode/)
+  assert.match(say(await call('computer_screenshot')), /Jolt mode/)
+  assert.doesNotMatch(say(await call('computer_click', { x: 1, y: 1 })), /Jolt mode/)
   svc.newTurn('a')
-  assert.match(say(await call('computer_screenshot')), /Skydive mode/)
-  for (const h of ['max', 'normal', 'fast'] as Humanness[]) assert.doesNotMatch(say(await rig('full', h).call('computer_screenshot')), /Skydive/)
+  assert.match(say(await call('computer_screenshot')), /Jolt mode/)
+  for (const h of ['max', 'normal', 'fast'] as Humanness[]) assert.doesNotMatch(say(await rig('full', h).call('computer_screenshot')), /Jolt mode/)
 })
 
 test('the other levels keep their tools; Skydive adds the drawing one, its kind of step and confirm', async () => {
@@ -265,7 +266,7 @@ test('the protections hold: forbidden windows, Jolty itself, secret fields, the 
   a.pc.fg = win(4, 'Vault', 'KeePassXC.exe')
   await a.call('computer_screenshot')
   assert.match(say(await a.call('computer_click', { x: 1, y: 1 })), /password manager/)
-  a.pc.fg = { ...win(5, 'Skydive', 'Jolty.exe'), pid: 1 }
+  a.pc.fg = { ...win(5, 'Jolt', 'Jolty.exe'), pid: 1 }
   await a.call('computer_screenshot')
   assert.match(say(await a.call('computer_click', { x: 1, y: 1 })), /Jolty window/)
   const b = rig()
@@ -401,5 +402,18 @@ test('the helper: what a run of text would press, and which Escs stop', { skip: 
       child.kill()
     })
     fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
+  }
+})
+
+test('the level is called Jolt everywhere a person reads it; the saved value stays skydive', () => {
+  const root = process.cwd()
+  assert.equal(showValue('computerHuman', 'skydive'), 'Jolt')
+  for (const f of fs.readdirSync(path.join(root, 'src/shared/locales'))) assert.doesNotMatch(fs.readFileSync(path.join(root, 'src/shared/locales', f), 'utf8'), /skydive/i, f)
+  assert.doesNotMatch(fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8'), /skydive/i)
+  // in the code the old name lives on in names of files, types and classes: never in a text
+  const walk = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : /\.tsx?$/.test(e.name) ? [path.join(d, e.name)] : []))
+  for (const f of walk(path.join(root, 'src'))) {
+    const s = fs.readFileSync(f, 'utf8')
+    for (const m of s.matchAll(/\btrn?\(\s*(["'`])((?:\\.|(?!\1)[^\\])*)\1|>([^<>{}=;()\n]*Skydive[^<>{}=;()\n]*)<|(?:label|title|what|placeholder): (["'`])((?:\\.|(?!\4)[^\\])*)\4/g)) assert.doesNotMatch(m[2] ?? m[3] ?? m[5] ?? '', /\bSkydive\b/, `${path.basename(f)}: ${m[0].slice(0, 80)}`)
   }
 })

@@ -145,8 +145,8 @@ export const SETTINGS: Record<keyof AppSettings, SettingDef> = {
   saveFolders: { group: 'browser', risk: 0, type: 'names', label: () => tr("Fișiere salvate din browser"), what: 'more folders browser_download and browser_save may write to; the user adds them in the folder dialog' },
   saveExecutables: { group: 'browser', risk: 2, type: 'bool', def: false, pcOnly: true, label: () => tr("Permite salvarea programelor și a scripturilor"), tightens: (_from, to) => to !== true },
 
-  computerHuman: { group: 'computer', risk: 1, type: { of: ['max', 'normal', 'fast', 'skydive'] }, def: 'fast', label: () => tr("Cât de uman"), what: 'skydive: as fast as possible, a Stop bar and marks on screen, a countdown before sending or deleting' },
-  skydiveKey: { group: 'computer', risk: 1, type: 'hotkey', label: () => tr("Scurtătura Skydive"), what: 'starts and stops Skydive; like Ctrl+Alt+Shift+J; "off" turns it off' },
+  computerHuman: { group: 'computer', risk: 1, type: { of: ['max', 'normal', 'fast', 'skydive'] }, def: 'fast', label: () => tr("Cât de uman"), what: 'skydive is called Jolt in the app: as fast as possible, a Stop bar and marks on screen, a countdown before sending or deleting' },
+  skydiveKey: { group: 'computer', risk: 1, type: 'hotkey', label: () => tr("Scurtătura Jolt"), what: 'starts and stops Jolt, the quickest level of computer control; like Ctrl+Alt+Shift+J; "off" turns it off' },
   computerPaste: { group: 'computer', risk: 2, type: 'bool', def: false, label: () => tr("Textele lungi pot fi lipite") },
   computerTrusted: { group: 'computer', risk: 2, type: 'names', label: () => tr("Programe aprobate pentru totdeauna"), what: 'exe names; the whole list' },
 
@@ -285,6 +285,7 @@ const VALUES: Record<string, () => string> = {
   'browserMode:auto': () => tr("Tab propriu, automat"),
   'browserMode:pick': () => tr("Aleg eu tabul"),
   'browserMode:own': () => tr("Fereastră Jolty, profil separat"),
+  'computerHuman:skydive': () => 'Jolt',
   'mascotSize:small': () => tr("Mică"),
   'mascotSize:normal': () => tr("Normală"),
   'mascotSize:big': () => tr("Mare")

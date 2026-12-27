@@ -59,7 +59,7 @@ try {
   await win.evaluate(() => window.jolty.app.saveSettings({ computerHuman: 'skydive' }))
   check((await keys()).join() === 'Ctrl+Alt+Shift+Space', 'choosing the level brings its shortcut')
   await card.locator('input.mono').waitFor()
-  check(/scurtătura skydive/i.test(await card.innerText()), 'its text and shortcut are there')
+  check(/scurtătura jolt/i.test(await card.innerText()), 'its text and shortcut are there')
   const field = card.locator('input.mono')
   const press = async (combo) => {
     await field.click()

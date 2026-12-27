@@ -76,7 +76,7 @@ export class SkydiveBar {
       movable: false,
       alwaysOnTop: true,
       type: 'toolbar',
-      title: 'Skydive',
+      title: 'Jolt',
       backgroundColor: '#00000000',
       webPreferences: { preload: path.join(__dirname, '../preload/index.js'), contextIsolation: true, nodeIntegration: false, sandbox: true }
     })
