@@ -2687,5 +2687,10 @@
  "{name}: din video nu s-au putut lua cadre, deci modelul primește doar calea fișierului. Pentru cadre e nevoie de ffmpeg pe acest PC.": "{name}: gambar tidak dapat diambil dari video, jadi model hanya menerima lokasi berkasnya. Untuk mengambil gambar diperlukan ffmpeg di PC ini.",
  "Sesiunile pornite au prioritate mică": "Sesi yang dimulai berjalan dengan prioritas rendah",
  "Cu prioritate mică pe PC": "Dengan prioritas rendah di PC",
- "Când procesorul e plin, sesiunile pornite și programele lor (compilări, teste) lasă întâi loc jocului sau programului în care ești. Se aplică de la următoarea pornire a fiecărei sesiuni.": "Saat prosesor penuh, sesi yang dimulai dan programnya (build, tes) mendahulukan game atau program yang sedang Anda gunakan. Berlaku mulai setiap sesi dijalankan berikutnya."
+ "Când procesorul e plin, sesiunile pornite și programele lor (compilări, teste) lasă întâi loc jocului sau programului în care ești. Se aplică de la următoarea pornire a fiecărei sesiuni.": "Saat prosesor penuh, sesi yang dimulai dan programnya (build, tes) mendahulukan game atau program yang sedang Anda gunakan. Berlaku mulai setiap sesi dijalankan berikutnya.",
+ "Așteaptă la rând pentru „{v0}”, folosit acum de „{v1}”. Continuă singură când se eliberează.": "Mengantre untuk \"{v0}\", yang sedang dipakai \"{v1}\". Obrolan ini berlanjut sendiri begitu bebas.",
+ "Conversație temporară": "Obrolan sementara",
+ "„{v0}” e liber: continuă.": "\"{v0}\" sudah bebas: lanjutkan.",
+ "„{v0}” s-a eliberat, dar conversația nu a putut continua: {v1}": "\"{v0}\" sudah bebas, tetapi obrolan ini tidak bisa berlanjut: {v1}",
+ "Aștepta la rând pentru ceva ce folosea altă sesiune, iar rândul s-a pierdut când s-a închis Jolty. Scrie „continuă” ca să meargă mai departe.": "Obrolan ini sedang mengantre untuk sesuatu yang dipakai sesi lain, dan antreannya hilang saat Jolty ditutup. Tulis \"lanjutkan\" untuk meneruskan."
 }

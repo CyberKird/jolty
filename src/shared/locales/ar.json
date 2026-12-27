@@ -2689,5 +2689,10 @@
  "{name}: din video nu s-au putut lua cadre, deci modelul primește doar calea fișierului. Pentru cadre e nevoie de ffmpeg pe acest PC.": "{name}: تعذّر أخذ لقطات من الفيديو، لذلك يتلقى النموذج مسار الملف فقط. يلزم وجود ffmpeg على هذا الحاسوب لأخذ اللقطات.",
  "Sesiunile pornite au prioritate mică": "تعمل الجلسات التي تم بدؤها بأولوية منخفضة",
  "Cu prioritate mică pe PC": "بأولوية منخفضة على الكمبيوتر",
- "Când procesorul e plin, sesiunile pornite și programele lor (compilări, teste) lasă întâi loc jocului sau programului în care ești. Se aplică de la următoarea pornire a fiecărei sesiuni.": "عندما يكون المعالج ممتلئًا، تفسح الجلسات التي تم بدؤها وبرامجها (البناء والاختبارات) المجال أولًا للعبة أو البرنامج الذي تستخدمه. يسري ذلك من التشغيل التالي لكل جلسة."
+ "Când procesorul e plin, sesiunile pornite și programele lor (compilări, teste) lasă întâi loc jocului sau programului în care ești. Se aplică de la următoarea pornire a fiecărei sesiuni.": "عندما يكون المعالج ممتلئًا، تفسح الجلسات التي تم بدؤها وبرامجها (البناء والاختبارات) المجال أولًا للعبة أو البرنامج الذي تستخدمه. يسري ذلك من التشغيل التالي لكل جلسة.",
+ "Așteaptă la rând pentru „{v0}”, folosit acum de „{v1}”. Continuă singură când se eliberează.": "في الانتظار للحصول على \"{v0}\" الذي تستخدمه الآن \"{v1}\". تتابع هذه المحادثة تلقائيًا عندما يصبح متاحًا.",
+ "Conversație temporară": "محادثة مؤقتة",
+ "„{v0}” e liber: continuă.": "\"{v0}\" متاح الآن: تابع.",
+ "„{v0}” s-a eliberat, dar conversația nu a putut continua: {v1}": "أصبح \"{v0}\" متاحًا، لكن تعذّر على هذه المحادثة المتابعة: {v1}",
+ "Aștepta la rând pentru ceva ce folosea altă sesiune, iar rândul s-a pierdut când s-a închis Jolty. Scrie „continuă” ca să meargă mai departe.": "كانت هذه المحادثة تنتظر دورها لشيء تستخدمه جلسة أخرى، وضاع دورها عند إغلاق Jolty. اكتب \"تابع\" للمتابعة."
 }

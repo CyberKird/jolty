@@ -2687,5 +2687,10 @@
  "{name}: din video nu s-au putut lua cadre, deci modelul primește doar calea fișierului. Pentru cadre e nevoie de ffmpeg pe acest PC.": "{name}: 동영상에서 정지 화면을 뽑지 못해 모델에는 파일 경로만 전달됩니다. 정지 화면을 뽑으려면 이 PC에 ffmpeg가 필요합니다.",
  "Sesiunile pornite au prioritate mică": "시작된 세션은 낮은 우선순위로 실행됩니다",
  "Cu prioritate mică pe PC": "PC에서 낮은 우선순위로",
- "Când procesorul e plin, sesiunile pornite și programele lor (compilări, teste) lasă întâi loc jocului sau programului în care ești. Se aplică de la următoarea pornire a fiecărei sesiuni.": "프로세서가 가득 차면 시작된 세션과 그 프로그램(빌드, 테스트)이 지금 사용 중인 게임이나 프로그램에 먼저 자리를 내줍니다. 각 세션이 다음에 시작될 때부터 적용됩니다."
+ "Când procesorul e plin, sesiunile pornite și programele lor (compilări, teste) lasă întâi loc jocului sau programului în care ești. Se aplică de la următoarea pornire a fiecărei sesiuni.": "프로세서가 가득 차면 시작된 세션과 그 프로그램(빌드, 테스트)이 지금 사용 중인 게임이나 프로그램에 먼저 자리를 내줍니다. 각 세션이 다음에 시작될 때부터 적용됩니다.",
+ "Așteaptă la rând pentru „{v0}”, folosit acum de „{v1}”. Continuă singură când se eliberează.": "\"{v0}\" 차례를 기다리는 중입니다(현재 \"{v1}\"에서 사용 중). 비는 대로 이 채팅이 자동으로 이어집니다.",
+ "Conversație temporară": "임시 채팅",
+ "„{v0}” e liber: continuă.": "\"{v0}\"이(가) 비었습니다. 계속하세요.",
+ "„{v0}” s-a eliberat, dar conversația nu a putut continua: {v1}": "\"{v0}\"이(가) 비었지만 이 채팅을 이어갈 수 없었습니다: {v1}",
+ "Aștepta la rând pentru ceva ce folosea altă sesiune, iar rândul s-a pierdut când s-a închis Jolty. Scrie „continuă” ca să meargă mai departe.": "이 채팅은 다른 세션이 사용 중인 항목의 차례를 기다리고 있었는데, Jolty가 닫히면서 순서가 사라졌습니다. 계속하려면 \"계속\"이라고 입력하세요."
 }

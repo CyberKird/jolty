@@ -8,6 +8,7 @@
 - After an update everything is where you left it: the open conversations, the text you had started to write, the scheduled tasks, and the link between a conversation and the sessions it started. A conversation that was cut says so.
 - The threshold for compacting can be set for one conversation alone: right click the sphere in its header and tick "Own threshold for this conversation". The sessions a conversation starts can have a threshold of their own too, in Settings. Whoever changes nothing keeps the general one.
 - A video attached for a model that cannot watch videos (Claude, Codex and the others except Gemini) now reaches it as still frames with their times, and both you and the model are told that they are frames and that the sound is missing. This needs ffmpeg on the PC.
+- **One at a time for programs that allow only one.** When several sessions need the same thing, such as Unity, Blender or Roblox Studio, a chat can now take it by name and give it back. The others see who has it and why, wait in line without using your quota, and go on by themselves when it is free. It is given back on its own when the session's turn ends, when you stop it or when it is closed.
 
 ### Improvements
 

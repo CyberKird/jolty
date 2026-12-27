@@ -2687,5 +2687,10 @@
  "{name}: din video nu s-au putut lua cadre, deci modelul primește doar calea fișierului. Pentru cadre e nevoie de ffmpeg pe acest PC.": "{name}: 動画から静止画を取り出せなかったため、モデルにはファイルのパスだけが渡されます。静止画の取り出しには、この PC に ffmpeg が必要です。",
  "Sesiunile pornite au prioritate mică": "開始されたセッションは低い優先度で動作します",
  "Cu prioritate mică pe PC": "PC での優先度を低くする",
- "Când procesorul e plin, sesiunile pornite și programele lor (compilări, teste) lasă întâi loc jocului sau programului în care ești. Se aplică de la următoarea pornire a fiecărei sesiuni.": "プロセッサに余裕がないとき、開始されたセッションとそのプログラム（ビルド、テスト）は、使用中のゲームやプログラムを優先します。各セッションの次回起動時から適用されます。"
+ "Când procesorul e plin, sesiunile pornite și programele lor (compilări, teste) lasă întâi loc jocului sau programului în care ești. Se aplică de la următoarea pornire a fiecărei sesiuni.": "プロセッサに余裕がないとき、開始されたセッションとそのプログラム（ビルド、テスト）は、使用中のゲームやプログラムを優先します。各セッションの次回起動時から適用されます。",
+ "Așteaptă la rând pentru „{v0}”, folosit acum de „{v1}”. Continuă singură când se eliberează.": "「{v0}」の順番を待っています(現在「{v1}」が使用中)。空き次第、このチャットは自動で続きます。",
+ "Conversație temporară": "一時チャット",
+ "„{v0}” e liber: continuă.": "「{v0}」が空きました。続けてください。",
+ "„{v0}” s-a eliberat, dar conversația nu a putut continua: {v1}": "「{v0}」は空きましたが、このチャットは続行できませんでした: {v1}",
+ "Aștepta la rând pentru ceva ce folosea altă sesiune, iar rândul s-a pierdut când s-a închis Jolty. Scrie „continuă” ca să meargă mai departe.": "このチャットは別のセッションが使用中のものの順番を待っていましたが、Joltyが閉じたため順番が失われました。続けるには「続けて」と入力してください。"
 }

@@ -93,6 +93,8 @@ export interface SessionView {
   problem(id: string): string
   /** one line saying what the session waits on the user for, undefined when it waits for nobody */
   waiting?(id: string): string | undefined
+  /** what it holds of the things only one session can use, and what it stands in line for */
+  locks?(id: string): string
   /** when the session last did anything, undefined when unknown */
   lastActivity?(id: string): number | undefined
   /** the chat that leads it, by its title: only when the sessions of other chats are listed */
@@ -140,6 +142,8 @@ export function formatSessions(v: SessionView, kids: SessionMeta[], opts: ListOp
     const where = k.worktree ? `branch ${k.worktree.branch}, folder ${k.worktree.path}` : `folder ${k.cwd}`
     const out = [`- ${k.title} (id: ${k.id}) ${k.leadClosed ? 'CLOSED, ' : ''}${LABEL[state]}, ${where}, ${ago(now - active(k))}${v.leadOf ? `, started by the chat ${JSON.stringify(v.leadOf(k))}` : ''}`]
     if (state === 'waiting') out.push(`  asks the user for ${v.waiting?.(k.id)}`)
+    const locks = v.locks?.(k.id)
+    if (locks) out.push(`  ${locks}`)
     const long = opts.full || fresh.has(k.id)
     const answer = v.lastAnswer(k.id, opts.full ? FULL_ANSWER : long ? NEWS_ANSWER : SHORT_ANSWER)
     if (answer.startsWith(CUT)) cut = true

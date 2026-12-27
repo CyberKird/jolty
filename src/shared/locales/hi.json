@@ -2698,5 +2698,10 @@
  "{name}: din video nu s-au putut lua cadre, deci modelul primește doar calea fișierului. Pentru cadre e nevoie de ffmpeg pe acest PC.": "{name}: वीडियो से फ़्रेम नहीं निकाले जा सके, इसलिए मॉडल को केवल फ़ाइल का पथ मिलता है। फ़्रेम के लिए इस PC पर ffmpeg चाहिए।",
  "Sesiunile pornite au prioritate mică": "शुरू किए गए सेशन कम प्राथमिकता पर चलते हैं",
  "Cu prioritate mică pe PC": "PC पर कम प्राथमिकता के साथ",
- "Când procesorul e plin, sesiunile pornite și programele lor (compilări, teste) lasă întâi loc jocului sau programului în care ești. Se aplică de la următoarea pornire a fiecărei sesiuni.": "जब प्रोसेसर पूरी तरह व्यस्त हो, तो शुरू किए गए सेशन और उनके प्रोग्राम (बिल्ड, टेस्ट) पहले उस गेम या प्रोग्राम को जगह देते हैं जिसमें आप हैं। यह हर सेशन के अगली बार शुरू होने से लागू होता है।"
+ "Când procesorul e plin, sesiunile pornite și programele lor (compilări, teste) lasă întâi loc jocului sau programului în care ești. Se aplică de la următoarea pornire a fiecărei sesiuni.": "जब प्रोसेसर पूरी तरह व्यस्त हो, तो शुरू किए गए सेशन और उनके प्रोग्राम (बिल्ड, टेस्ट) पहले उस गेम या प्रोग्राम को जगह देते हैं जिसमें आप हैं। यह हर सेशन के अगली बार शुरू होने से लागू होता है।",
+ "Așteaptă la rând pentru „{v0}”, folosit acum de „{v1}”. Continuă singură când se eliberează.": "\"{v0}\" के लिए कतार में है, जिसे अभी \"{v1}\" इस्तेमाल कर रहा है। खाली होते ही यह चैट अपने आप आगे बढ़ेगी।",
+ "Conversație temporară": "अस्थायी चैट",
+ "„{v0}” e liber: continuă.": "\"{v0}\" खाली है: आगे बढ़ें।",
+ "„{v0}” s-a eliberat, dar conversația nu a putut continua: {v1}": "\"{v0}\" खाली हो गया, लेकिन यह चैट आगे नहीं बढ़ सकी: {v1}",
+ "Aștepta la rând pentru ceva ce folosea altă sesiune, iar rândul s-a pierdut când s-a închis Jolty. Scrie „continuă” ca să meargă mai departe.": "यह चैट किसी ऐसी चीज़ के लिए कतार में थी जिसे दूसरा सेशन इस्तेमाल कर रहा था, और Jolty बंद होने पर उसकी जगह चली गई। आगे बढ़ने के लिए \"जारी रखो\" लिखें।"
 }

@@ -153,6 +153,58 @@ app.whenReady().then(async () => {
     check(/You work in the folder/.test(prompts.get(plain.id)?.[0] ?? '') && !/lead's folder/.test(prompts.get(plain.id)?.[0] ?? ''), 'and the session is told so')
     end(own.id, 'done')
     check(/worktree .* and its branch .* are kept/.test((await tool('close_session', { id: own.id })).text) && fs.existsSync(w!.path) && git('branch', '--list', w!.branch) !== '', 'closed: worktree and branch stay')
+
+    // ---- things only one session can use at a time
+    const as = async (id: string, args: object): Promise<string> => {
+      const r = (await handleJoltyTools(id, { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'resource_lock', arguments: args } })) as { result: { content: { text: string }[] } }
+      return r.result.content[0].text
+    }
+    const said = (id: string): string => prompts.get(id)?.at(-1) ?? ''
+    for (const k of jolty.sessions().filter((s) => s.parentId === lead && !s.leadClosed)) await tool('close_session', { id: k.id, stop: true })
+    const [x, y, z] = [(await start('Xeno')).id, (await start('Yoda')).id, (await start('Zed')).id]
+    ;(jolty as unknown as { lockWait: { long: number } }).lockWait.long = 200
+    check(/"Unity" is yours until you release it or your turn ends/.test(await as(x, { action: 'take', name: 'Unity', reason: 'a build' })), 'lock: taken')
+    t = await as(y, { action: 'take', name: 'unity' })
+    check(/held by the session "Xeno" since just now \("a build"\)\. Your place in line is kept \(number 1\)/.test(t), `lock: the next one waits and is told who has it (${t})`)
+    check(jolty.history(y).some((i) => i.kind === 'notice' && /Unity.*Xeno/.test(i.text)), 'lock: its chat says what it waits for')
+    const calls = as(z, { action: 'take', name: 'Unity' })
+    await pause(50)
+    await jolty.sendMessage(z, 'the user writes')
+    const wrote = Date.now()
+    check(/number 2/.test(await calls) && Date.now() - wrote < 100, 'lock: a message of the user ends the wait, the place stays')
+    end(y, 'I wait for Unity')
+    t = (await tool('list_sessions')).text
+    check(/Yoda[^\n]*RUNNING[^\n]*\n {2}stands in line: "unity" is held by the session "Xeno"|Yoda[^\n]*RUNNING[^\n]*\n {2}stands in line: "Unity" is held by the session "Xeno"/.test(t) && /Xeno[^\n]*\n {2}holds "Unity"/.test(t), 'lock: for the lead it is still at work, and the list says why')
+    const n = prompts.get(y)!.length
+    end(x, 'built')
+    await pause(100)
+    check(prompts.get(y)!.length === n + 1 && /"unity" is free and yours now/.test(said(y)), 'lock: free when the turn of the holder ends, and the next one is written to')
+    check(/number 1/.test(await as(z, { action: 'take', name: 'Unity' })), 'lock: the line moved on')
+    // the user stops the holder: the last one is at work, so it hears when its turn ends
+    await jolty.interrupt(y)
+    check(/held by you/.test(await as(z, { action: 'list' })), 'lock: a stopped session gives everything back')
+    end(z, 'waiting')
+    await pause(1200)
+    check(/is free and yours now/.test(said(z)), 'lock: given in the middle of a turn, it is told after the turn')
+    check(/yours until you release it, also after/.test(await as(z, { action: 'take', name: 'Unity', keep: true })), 'lock: keep')
+    await tool('send_to_session', { id: x, message: 'again' })
+    await as(x, { action: 'take', name: 'Unity' })
+    end(x, 'waiting for Zed')
+    check(/Xeno[^\n]*RUNNING/.test((await tool('list_sessions')).text), 'lock: in line behind a session at work counts as working')
+    t = await waiting({ ids: [x] }, () => end(z, 'left it open'))
+    check(Boolean(t && /Xeno[^\n]*idle with a problem/.test(t) && /NOT FINISHED|Not finished: it stands in line for "Unity", held by the session "Zed"/.test(t)), 'lock: behind one that is idle and keeps it, the lead hears of it')
+    await tool('close_session', { id: z })
+    await pause(100)
+    check(/is free and yours now/.test(said(x)), 'lock: closing the holder frees it')
+    // the lead itself has it: a session in line for it must not look busy to the lead, both would wait for ever
+    await as(lead, { action: 'take', name: 'Blender' })
+    await as(x, { action: 'take', name: 'Blender' })
+    end(x, 'needs Blender')
+    t = (await tool('wait_for_sessions', { ids: [x] })).text
+    check(/held by you/.test(t) && !/RUNNING/.test(t), 'lock: a session that waits for its own lead is told to the lead at once')
+    await as(lead, { action: 'release', name: 'blender' })
+    await pause(100)
+    check(/"Blender" is free and yours/.test(said(x)), 'lock: and goes on when the lead lets go')
   } catch (err) {
     fs.writeSync(1, `${err instanceof Error ? err.stack : String(err)}\n`)
     failures++

@@ -37,6 +37,7 @@ const TOOL_GROUP: Record<string, AccessGroup> = {
   send_to_session: 'sessions',
   close_session: 'sessions',
   take_over_session: 'sessions',
+  resource_lock: 'sessions',
   ledger_read: 'ledger',
   ledger_write: 'ledger',
   list_models: 'models',

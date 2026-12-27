@@ -2708,5 +2708,10 @@
  "{name}: din video nu s-au putut lua cadre, deci modelul primește doar calea fișierului. Pentru cadre e nevoie de ffmpeg pe acest PC.": "{name} : impossible d'extraire des images de la vidéo, le modèle ne reçoit donc que le chemin du fichier. Il faut ffmpeg sur ce PC pour les images.",
  "Sesiunile pornite au prioritate mică": "Les sessions lancées tournent en priorité basse",
  "Cu prioritate mică pe PC": "En priorité basse sur le PC",
- "Când procesorul e plin, sesiunile pornite și programele lor (compilări, teste) lasă întâi loc jocului sau programului în care ești. Se aplică de la următoarea pornire a fiecărei sesiuni.": "Quand le processeur est saturé, les sessions lancées et leurs programmes (compilations, tests) laissent passer d'abord le jeu ou le programme que vous utilisez. S'applique au prochain démarrage de chaque session."
+ "Când procesorul e plin, sesiunile pornite și programele lor (compilări, teste) lasă întâi loc jocului sau programului în care ești. Se aplică de la următoarea pornire a fiecărei sesiuni.": "Quand le processeur est saturé, les sessions lancées et leurs programmes (compilations, tests) laissent passer d'abord le jeu ou le programme que vous utilisez. S'applique au prochain démarrage de chaque session.",
+ "Așteaptă la rând pentru „{v0}”, folosit acum de „{v1}”. Continuă singură când se eliberează.": "En file d’attente pour « {v0} », utilisé en ce moment par « {v1} ». Cette conversation reprend d’elle-même dès que c’est libre.",
+ "Conversație temporară": "Conversation temporaire",
+ "„{v0}” e liber: continuă.": "« {v0} » est libre : continue.",
+ "„{v0}” s-a eliberat, dar conversația nu a putut continua: {v1}": "« {v0} » est libre, mais cette conversation n’a pas pu continuer : {v1}",
+ "Aștepta la rând pentru ceva ce folosea altă sesiune, iar rândul s-a pierdut când s-a închis Jolty. Scrie „continuă” ca să meargă mai departe.": "Cette conversation attendait son tour pour quelque chose qu’une autre session utilisait, et sa place a été perdue à la fermeture de Jolty. Écris « continue » pour poursuivre."
 }

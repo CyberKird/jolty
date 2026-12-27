@@ -77,6 +77,7 @@ import { LeadWake, wakeDisplay, wakePrompt, type KidReport, type TurnEnd } from 
 import { NOT_YOURS_TO_LEAD, bindJoltyTools, toolOff } from './jolty-tools'
 import { checkCwd, NEWS_ANSWER, PendingAsks, tail } from './session-tools'
 import { pcStatus } from './pc-status'
+import { formatLocks, heldBy, ResourceLocks, type Lock, type LockCall } from './locks'
 import type { ChangeAsk } from '@shared/model-access'
 import { isSettingKey, SETTINGS } from '@shared/settings-registry'
 import { cleanNames, guessSource, mergeConnectors, type ChatConnectors, type ConnectorInfo } from '@shared/connectors'
@@ -357,13 +358,15 @@ export class Jolty {
       scheduler: this.scheduler,
       startChild: (lead, input) => this.startChild(lead, input),
       children: (lead) => store.loadSessions().filter((s) => s.parentId === lead),
-      busy: (id) => this.working(id),
+      busy: (id) => this.atWork(id),
+      locks: (id) => this.lockLine(id),
+      lock: (sid, call) => this.lock(sid, call),
       waiting: (id) => this.asks.of(id),
       lastActivity: (id) => this.asks.lastActivity(id),
       lastAnswer: (id, max) => this.lastAnswer(id, max),
       problem: (id) => this.lastProblem(id),
       waitIdle: (ids, ms, lead, any) => this.waitIdle(ids, ms, lead, any),
-      unread: (lead, ids) => this.leadWake.unread(lead, ids, (id) => this.working(id)),
+      unread: (lead, ids) => this.leadWake.unread(lead, ids, (id) => this.atWork(id)),
       closeChild: (lead, id, stop) => this.closeChild(lead, id, stop),
       pcStatus: async (sid) => {
         const text = await pcStatus()
@@ -836,7 +839,10 @@ export class Jolty {
       if (e.status !== 'running') nativeBrowser.closeLater(e.sessionId)
       if (e.status !== 'running') nativeComputer.turnEnded(e.sessionId)
       if (e.status !== 'running') this.learnReport(e.sessionId)
-      if (ended) this.onTurnEnd(e.sessionId)
+      if (ended) {
+        this.locksAtTurnEnd(e.sessionId, e.status === 'error')
+        this.onTurnEnd(e.sessionId)
+      }
     }
     if (e.type === 'compacting') {
       if (!e.active) this.compacting.delete(e.sessionId)
@@ -1640,7 +1646,7 @@ export class Jolty {
    */
   private waitIdle(ids: string[], ms: number, lead?: string, any = false): Promise<void> {
     return new Promise((resolve) => {
-      const working = (): string[] => ids.filter((id) => this.working(id))
+      const working = (): string[] => ids.filter((id) => this.atWork(id))
       const first = working().length
       const timer = setTimeout(() => finish(), ms)
       const finish = (): void => {
@@ -1656,7 +1662,7 @@ export class Jolty {
       }
       this.childWaiters.add(check)
       if (lead) this.steerWaiters.set(lead, (this.steerWaiters.get(lead) ?? new Set()).add(finish))
-      if (any && lead && this.leadWake.unread(lead, ids, (id) => this.working(id)).length) finish()
+      if (any && lead && this.leadWake.unread(lead, ids, (id) => this.atWork(id)).length) finish()
       else check()
     })
   }
@@ -1669,12 +1675,141 @@ export class Jolty {
   private onTurnEnd(id: string): void {
     this.settleProject(id)
     if (this.leaving) return
+    this.reportEnd(id)
     const meta = this.findMeta(id)
+    // a moment later: the engine closes its turn after it said so
+    if (!meta?.parentId) setTimeout(() => this.compactWaitingLead(id), 500)
+  }
+
+  private reportEnd(id: string): void {
+    const meta = this.findMeta(id)
+    // one that stands in line for a resource goes on by itself: its lead hears of it when it is done
+    if (meta?.parentId && this.atWork(id)) return
     // one its lead put away reports to nobody
     const lead = this.leadWake.turnEnded(id, meta?.leadClosed ? undefined : meta?.parentId, (x) => this.working(x))
     if (lead) this.wakeLater(lead, 3000)
-    // a moment later: the engine closes its turn after it said so
-    if (!meta?.parentId) setTimeout(() => this.compactWaitingLead(id), 500)
+  }
+
+  /** The things only one session can use at a time (locks.ts). */
+  private locks: ResourceLocks = new ResourceLocks((id, lock) => this.lockGranted(id, lock))
+  /** One call waits this long for a resource; engines whose limit for a call is not known get their answer well before the usual minute. */
+  private lockWait = { long: 240_000, short: 25_000 }
+
+  /**
+   * For a lead, a session that stands in line for something another working session holds is still at its job, though no turn runs: Jolty
+   * writes to it when it is its turn. Not when the lead itself is the holder, or one that is idle: then somebody has to do something.
+   */
+  private atWork(id: string): boolean {
+    if (this.working(id)) return true
+    if (this.locks.untold(id).length) return true
+    const parent = this.findMeta(id)?.parentId
+    const held = this.locks.waitsFor(id)
+    return Boolean(parent) && held.length > 0 && held.every((l) => l.by !== parent && (this.working(l.by) || l.untold))
+  }
+
+  private lockWho(viewer: string, id: string): string {
+    if (id === viewer) return 'you'
+    if (this.temps.has(id)) return 'a temporary chat'
+    const name = `"${this.findMeta(id)?.title ?? '?'}"`
+    return this.findMeta(viewer)?.parentId === id ? `your lead, the chat ${name}` : `the ${this.findMeta(id)?.parentId ? 'session' : 'chat'} ${name}`
+  }
+
+  /** For the lead's list of its sessions. */
+  private lockLine(id: string): string {
+    const lead = this.findMeta(id)?.parentId ?? ''
+    const names = this.locks.holds(id).map((l) => `"${l.name}"${l.keep ? ' (kept between turns)' : ''}`)
+    const waits = this.locks.waitsFor(id).map((l) => heldBy(l, (x) => this.lockWho(lead, x)))
+    return [names.length ? `holds ${names.join(', ')}` : '', waits.length ? `stands in line: ${waits.join('; ')}. Jolty writes to it when it is its turn` : ''].filter(Boolean).join('; ')
+  }
+
+  private async lock(sid: string, call: LockCall): Promise<string> {
+    const who = (id: string): string => this.lockWho(sid, id)
+    if (call.action === 'list') return formatLocks(this.locks, who)
+    if (call.action === 'release') {
+      const done = this.locks.release(sid, call.name)
+      return done === 'freed' ? `"${call.name}" is free again.` : done === 'left' ? `You left the line for "${call.name}".` : `You do not hold "${call.name}". ${formatLocks(this.locks, who)}`
+    }
+    const yours = (l: Lock): string => `"${l.name}" is yours ${l.keep ? 'until you release it, also after your turn ends' : 'until you release it or your turn ends'}. Release it as soon as you are done.`
+    const r = this.locks.take(sid, call.name, { reason: call.reason, keep: call.keep, join: call.wait })
+    if (r.got) return r.before ? `You have it already. ${yours(r.lock)}` : yours(r.lock)
+    if ('loop' in r) return `${heldBy(r.lock, who)}, and it waits for "${r.loop}", which you hold: you would wait for each other for ever. Release "${r.loop}" first, then take both again.`
+    if (!call.wait) {
+      const others = this.locks.list().filter((l) => l !== r.lock)
+      return `Not free: ${heldBy(r.lock, who)}. You are not in line.${others.length ? `\nAlso taken:\n${others.map((l) => `- ${heldBy(l, who)}`).join('\n')}` : ''}`
+    }
+    const engine = this.findMeta(sid)?.engine
+    const wait = this.locks.wait(sid, call.name, engine === 'claude' || engine === 'codex' || engine === 'opencode' ? this.lockWait.long : this.lockWait.short)
+    // what the user writes meanwhile is read now, not after the wait
+    const wakes = this.steerWaiters.get(sid) ?? new Set<() => void>()
+    this.steerWaiters.set(sid, wakes.add(wait.stop))
+    await wait.got
+    wakes.delete(wait.stop)
+    // not taken again here: a session that was stopped meanwhile lost its place and must not get the thing after all
+    const now = this.locks.at(call.name)
+    if (now?.by === sid) {
+      delete now.untold
+      return yours(now)
+    }
+    const place = this.locks.inLine(call.name).indexOf(sid) + 1
+    if (!now || !place) return `You are no longer in line for "${call.name}".`
+    this.onEngineEvent({ type: 'item', sessionId: sid, item: { kind: 'notice', id: randomUUID(), level: 'info', text: tr("Așteaptă la rând pentru „{v0}”, folosit acum de „{v1}”. Continuă singură când se eliberează.", { v0: now.name, v1: this.temps.has(now.by) ? tr("Conversație temporară") : (this.findMeta(now.by)?.title ?? '?') }) } })
+    return `Not free yet: ${heldBy(now, who)}. Your place in line is kept (number ${place}). Do other work that does not need it, or end your turn: Jolty writes to you when it is yours. Do not call this again in a loop; release gives up the place.`
+  }
+
+  /** What a turn that ended lets go of. After a failure or at a usage limit nothing is kept: nobody knows when it goes on. */
+  private locksAtTurnEnd(id: string, failed: boolean): void {
+    if (failed || this.stopping.has(id) || this.findMeta(id)?.limit) this.locks.drop(id)
+    else this.locks.turnEnded(id)
+    if (this.locks.untold(id).length) this.tellLock(id, 1000)
+    // it is idle now and kept something: the ones in line for it are not simply waiting for a session at work any more
+    for (const l of this.locks.holds(id)) for (const w of this.locks.inLine(l.name)) this.lineStopped(w)
+  }
+
+  /** A session that ended its turn in line and is no longer sure to go on: whoever leads it hears of it. */
+  private lineStopped(id: string): void {
+    if (this.leaving || this.atWork(id)) return
+    this.reportEnd(id)
+    // a lead inside wait_for_sessions as well
+    for (const w of [...this.childWaiters]) w({ type: 'status', sessionId: id, status: 'idle' })
+  }
+
+  private lockGranted(id: string, _lock: Lock): boolean {
+    const meta = this.findMeta(id)
+    if (this.leaving || !meta || this.wiped.has(id) || meta.leadClosed || this.limits.blockedFor(id)) {
+      setTimeout(() => this.lineStopped(id), 0)
+      return false
+    }
+    // one at work hears when its turn ends: its engine may be in the middle of something else
+    if (!this.working(id)) this.tellLock(id, 0)
+    return true
+  }
+
+  private tellLock(id: string, ms: number): void {
+    setTimeout(() => void this.sayLock(id), ms)
+  }
+
+  private async sayLock(id: string): Promise<void> {
+    const got = this.locks.untold(id)
+    if (!got.length || this.working(id) || this.leaving) return
+    const names = got.map((l) => `"${l.name}"`).join(', ')
+    try {
+      if (!this.findMeta(id) || this.wiped.has(id)) throw new Error('gone')
+      const sent = this.sendMessage(
+        id,
+        `[Jolty: ${names} is free and yours now: you stood in line for it.]\nIt stays yours until you release it (resource_lock) or this turn ends. Go on with what you needed it for. If you no longer need it, release it and say so in one line.`,
+        [],
+        tr("„{v0}” e liber: continuă.", { v0: got.map((l) => l.name).join(', ') }),
+        false,
+        true
+      )
+      this.locks.heard(id)
+      await sent
+    } catch (err) {
+      this.locks.drop(id)
+      if (!this.findMeta(id) || this.wiped.has(id)) return
+      this.onEngineEvent({ type: 'item', sessionId: id, item: { kind: 'notice', id: randomUUID(), level: 'warn', text: tr("„{v0}” s-a eliberat, dar conversația nu a putut continua: {v1}", { v0: got.map((l) => l.name).join(', '), v1: err instanceof Error ? err.message : String(err) }) } })
+      this.lineStopped(id)
+    }
   }
 
   /**
@@ -1739,7 +1874,7 @@ export class Jolty {
       done.push({ id: k.id, title: k.title, branch: k.worktree?.branch, folder: k.worktree?.path, answer: this.lastAnswer(k.id), problem: this.lastProblem(k.id) || undefined, again: news === 'more' })
     }
     if (!done.length) return
-    const running = kids.filter((k) => busy(k.id) && !k.leadClosed).map((k) => (this.asks.has(k.id) ? `${k.title}: WAITING FOR THE USER, for ${this.asks.of(k.id)}` : k.title))
+    const running = kids.filter((k) => this.atWork(k.id) && !k.leadClosed).map((k) => (this.asks.has(k.id) ? `${k.title}: WAITING FOR THE USER, for ${this.asks.of(k.id)}` : k.title))
     try {
       await this.sendMessage(lead, wakePrompt(done, running), [], wakeDisplay(done.map((k) => k.title), running.length), false, true)
     } catch (err) {
@@ -1763,6 +1898,9 @@ export class Jolty {
         stop.resumeAt ? `Jolty goes on with it by itself at ${at(stop.resumeAt)}: do not do its job yourself and do not start it again.` : 'The user can go on with it on another account from its chat; tell them. Do not start the same job twice.'
       ].join(' ')
     }
+    const held = this.locks.waitsFor(sessionId)
+    if (held.length && !this.working(sessionId))
+      return `Not finished: it stands in line for ${held.map((l) => `"${l.name}", held by ${this.lockWho(this.findMeta(sessionId)?.parentId ?? '', l.by)}`).join('; ')}. Jolty writes to it when it is its turn.`
     const t = this.transcript(sessionId)
     const last = t[t.length - 1]
     return last && last.kind === 'notice' && last.level !== 'info' ? last.text.slice(0, 400) : ''
@@ -2124,6 +2262,7 @@ export class Jolty {
     if (open && !stop) throw new Error(`"${kid.title}" ${open}, so it was not closed. Wait for it, or call close_session with stop: true to stop it now.`)
     // before it is stopped: the end of that turn is no news for the lead
     this.putAway(id, true)
+    this.locks.drop(id)
     if (open) {
       if (kid.limit?.resumeAt) this.limits.resumeAtReset(id, false)
       await this.interrupt(id)
@@ -2166,6 +2305,7 @@ export class Jolty {
     const working = this.busy.has(sessionId)
     // a lead the user stopped stays stopped: its sessions do not wake it until the user writes
     this.leadWake.pause(sessionId)
+    this.locks.drop(sessionId)
     this.denyComputerAsks(sessionId)
     if (this.compacting.has(sessionId)) this.onEngineEvent({ type: 'compacting', sessionId, active: false, stopped: true })
     if (this.announced.delete(sessionId) && !working) this.send({ type: 'status', sessionId, status: 'idle' })
@@ -2806,6 +2946,7 @@ export class Jolty {
   private async wipeTemp(sessionId: string): Promise<void> {
     const meta = this.temps.get(sessionId)
     if (!meta) return
+    this.locks.drop(sessionId)
     await this.live.get(sessionId)?.close().catch(() => undefined)
     this.live.delete(sessionId)
     this.transcripts.delete(sessionId)
@@ -3081,6 +3222,7 @@ export class Jolty {
   async removeSession(sessionId: string): Promise<void> {
     this.council.drop(sessionId)
     this.leadWake.forget(sessionId)
+    this.locks.drop(sessionId)
     this.asks.forget(sessionId)
     this.scheduler.dropResume(sessionId)
     clearTimeout(this.wakeTimers.get(sessionId))
@@ -3280,7 +3422,8 @@ export class Jolty {
       cut: [...new Set([...this.busy, ...this.announced.keys()])].filter(kept),
       unread: this.unread.dump(kept),
       untouched: [...this.busy].filter((id) => kept(id) && this.unread.untouched(id)),
-      timers: [...this.live].filter(([id, s]) => kept(id) && s.beside?.(now).timers.length).map(([id]) => id)
+      timers: [...this.live].filter(([id, s]) => kept(id) && s.beside?.(now).timers.length).map(([id]) => id),
+      lines: this.locks.waiting().concat(this.locks.list().filter((l) => l.untold).map((l) => l.by)).filter((id) => kept(id) && !this.working(id))
     }
     store.saveResume(r)
   }
@@ -3297,6 +3440,13 @@ export class Jolty {
     for (const [id, items] of Object.entries(r.unread))
       if (this.findMeta(id) && this.transcript(id).some((i) => i.kind === 'user' && items.includes(i.id)))
         note(id, tr("Ce ai scris la urmă nu a mai ajuns la model înainte să se închidă Jolty. Trimite din nou mesajul."), 'warn')
+    for (const id of r.lines) {
+      const meta = this.findMeta(id)
+      if (!meta) continue
+      // a warning for the same reason as below
+      note(id, tr("Aștepta la rând pentru ceva ce folosea altă sesiune, iar rândul s-a pierdut când s-a închis Jolty. Scrie „continuă” ca să meargă mai departe."), 'warn')
+      if (meta.parentId && !meta.leadClosed) this.leadWake.turnEnded(id, meta.parentId, () => true)
+    }
     for (const id of r.cut) {
       const meta = this.findMeta(id)
       if (!meta) continue

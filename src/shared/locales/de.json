@@ -2707,5 +2707,10 @@
  "{name}: din video nu s-au putut lua cadre, deci modelul primește doar calea fișierului. Pentru cadre e nevoie de ffmpeg pe acest PC.": "{name}: Aus dem Video konnten keine Einzelbilder entnommen werden, daher bekommt das Modell nur den Dateipfad. Für Einzelbilder wird ffmpeg auf diesem PC benötigt.",
  "Sesiunile pornite au prioritate mică": "Gestartete Sitzungen laufen mit niedriger Priorität",
  "Cu prioritate mică pe PC": "Mit niedriger Priorität auf dem PC",
- "Când procesorul e plin, sesiunile pornite și programele lor (compilări, teste) lasă întâi loc jocului sau programului în care ești. Se aplică de la următoarea pornire a fiecărei sesiuni.": "Wenn der Prozessor ausgelastet ist, lassen gestartete Sitzungen und ihre Programme (Builds, Tests) dem Spiel oder Programm, in dem du gerade bist, den Vortritt. Gilt ab dem nächsten Start jeder Sitzung."
+ "Când procesorul e plin, sesiunile pornite și programele lor (compilări, teste) lasă întâi loc jocului sau programului în care ești. Se aplică de la următoarea pornire a fiecărei sesiuni.": "Wenn der Prozessor ausgelastet ist, lassen gestartete Sitzungen und ihre Programme (Builds, Tests) dem Spiel oder Programm, in dem du gerade bist, den Vortritt. Gilt ab dem nächsten Start jeder Sitzung.",
+ "Așteaptă la rând pentru „{v0}”, folosit acum de „{v1}”. Continuă singură când se eliberează.": "Wartet in der Schlange auf „{v0}“, das gerade von „{v1}“ benutzt wird. Dieser Chat macht von selbst weiter, sobald es frei ist.",
+ "Conversație temporară": "Temporärer Chat",
+ "„{v0}” e liber: continuă.": "„{v0}“ ist frei: mach weiter.",
+ "„{v0}” s-a eliberat, dar conversația nu a putut continua: {v1}": "„{v0}“ ist frei, aber dieser Chat konnte nicht weitermachen: {v1}",
+ "Aștepta la rând pentru ceva ce folosea altă sesiune, iar rândul s-a pierdut când s-a închis Jolty. Scrie „continuă” ca să meargă mai departe.": "Dieser Chat wartete auf etwas, das eine andere Sitzung benutzte, und der Platz in der Schlange ging verloren, als Jolty geschlossen wurde. Schreib „weiter“, damit es weitergeht."
 }

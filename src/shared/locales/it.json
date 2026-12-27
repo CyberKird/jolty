@@ -2707,5 +2707,10 @@
  "{name}: din video nu s-au putut lua cadre, deci modelul primește doar calea fișierului. Pentru cadre e nevoie de ffmpeg pe acest PC.": "{name}: non è stato possibile estrarre fotogrammi dal video, quindi il modello riceve solo il percorso del file. Per i fotogrammi serve ffmpeg su questo PC.",
  "Sesiunile pornite au prioritate mică": "Le sessioni avviate hanno priorità bassa",
  "Cu prioritate mică pe PC": "Con priorità bassa sul PC",
- "Când procesorul e plin, sesiunile pornite și programele lor (compilări, teste) lasă întâi loc jocului sau programului în care ești. Se aplică de la următoarea pornire a fiecărei sesiuni.": "Quando il processore è pieno, le sessioni avviate e i loro programmi (compilazioni, test) lasciano la precedenza al gioco o al programma che stai usando. Vale dal prossimo avvio di ogni sessione."
+ "Când procesorul e plin, sesiunile pornite și programele lor (compilări, teste) lasă întâi loc jocului sau programului în care ești. Se aplică de la următoarea pornire a fiecărei sesiuni.": "Quando il processore è pieno, le sessioni avviate e i loro programmi (compilazioni, test) lasciano la precedenza al gioco o al programma che stai usando. Vale dal prossimo avvio di ogni sessione.",
+ "Așteaptă la rând pentru „{v0}”, folosit acum de „{v1}”. Continuă singură când se eliberează.": "In coda per \"{v0}\", ora in uso da \"{v1}\". Questa chat riprende da sola quando si libera.",
+ "Conversație temporară": "Chat temporanea",
+ "„{v0}” e liber: continuă.": "\"{v0}\" è libero: continua.",
+ "„{v0}” s-a eliberat, dar conversația nu a putut continua: {v1}": "\"{v0}\" si è liberato, ma questa chat non è riuscita a continuare: {v1}",
+ "Aștepta la rând pentru ceva ce folosea altă sesiune, iar rândul s-a pierdut când s-a închis Jolty. Scrie „continuă” ca să meargă mai departe.": "Questa chat era in coda per qualcosa che un'altra sessione stava usando, e il posto si è perso quando Jolty è stato chiuso. Scrivi \"continua\" per andare avanti."
 }

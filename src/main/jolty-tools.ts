@@ -17,12 +17,13 @@ import { loadSettings } from './store'
 import { MODEL_TOOLS, modelToolsPrompt, runModelTool, SELF_TOOLS } from './model-tools'
 import { formatSessions, parseListArgs, SESSION_TOOLS, type ListOptions } from './session-tools'
 import { PC_STATUS_TOOL } from './pc-status'
+import { LOCK_TOOL, parseLockArgs, type LockCall } from './locks'
 import { ASK_USER_SCHEMA, ASK_USER_TOOL, formatAnswers, NOBODY_WATCHING, parseQuestions } from './ask-user'
 
 export const JOLTY_SERVER = 'jolty'
 
 /** Tools that only read, or only touch Jolty's own notes and folder (project_folder makes one empty folder there): they run without asking, except in Manual mode. */
-export const JOLTY_READ_TOOLS = ['search_conversations', 'read_conversation', 'list_scheduled_tasks', 'list_sessions', 'wait_for_sessions', 'ledger_read', 'ledger_write', 'list_models', 'find_skills', 'project_folder', 'show_phone_link', 'pc_status']
+export const JOLTY_READ_TOOLS = ['search_conversations', 'read_conversation', 'list_scheduled_tasks', 'list_sessions', 'wait_for_sessions', 'ledger_read', 'ledger_write', 'list_models', 'find_skills', 'project_folder', 'show_phone_link', 'pc_status', 'resource_lock']
 
 /** Tools no engine asks about, in any mode: they are the question (ask_user) or put their own card in the chat (model-changes.ts, taking over a session). */
 export const JOLTY_SELF_TOOLS = [ASK_USER_TOOL, 'take_over_session', ...SELF_TOOLS]
@@ -42,6 +43,7 @@ const PROMPT: [AccessGroup | undefined, string][] = [
   ['ledger', 'ledger_read and ledger_write keep one shared notes file for the project: read it first when you start, and write decisions, state and open work there instead of re-exploring the codebase.'],
   ['models', 'list_models shows the other profiles and models you can ask or start sessions on, with their intelligence and speed (start_session takes a profile, model and effort from it); ask_model sends one question (and files) to the profile and model you or the user chose and returns its answer, with no tools: use it for a second opinion or when the user names a model, and never pick a model for them.'],
   ['sessions', 'Start sessions only when the user asked for parallel work or the task clearly splits into independent jobs. Sessions other chats started are not yours: only when the user asks you to deal with one, list_sessions with others: true finds it, send_to_session talks to it where it is, take_over_session makes it yours.'],
+  ['sessions', 'resource_lock takes a thing only one session can use at a time (an open Unity, Blender or Roblox Studio project, a port, a test device) and gives it back: take it before you use one that another session may be using, and do not touch what another one holds.'],
   ['pc', 'pc_status shows how loaded this PC is (memory, CPU, disks, GPU, programs): look before heavy builds, renders or several sessions at once.'],
   ['app', 'When the user wants to open Jolty on their phone (the link, the QR code), call show_phone_link: it shows a card, and the code stays out of this conversation.']
 ]
@@ -96,6 +98,10 @@ export interface ToolHost {
   unread?(lead: string, ids: string[]): string[]
   /** puts a session of this lead away (stopped first only when `stop`); deletes nothing. The answer says what was done */
   closeChild(leadId: string, id: string, stop: boolean): Promise<string>
+  /** takes or gives back a thing only one session can use at a time, or says who has what (locks.ts) */
+  lock?(sessionId: string, call: LockCall): Promise<string>
+  /** what a session holds and stands in line for, in one line; empty for nothing */
+  locks?(sessionId: string): string
   /** how loaded the PC is, for pc_status */
   pcStatus(leadId: string): Promise<string>
   /** the lead has read these sessions: the ones idle need no wake-up message */
@@ -141,6 +147,7 @@ const SCHEDULE_SCHEMA = {
 const TOOLS = [
   ASK_USER_SCHEMA,
   ...MODEL_TOOLS,
+  LOCK_TOOL,
   {
     name: 'search_conversations',
     description:
@@ -442,6 +449,7 @@ async function run(h: ToolHost, sid: string, name: string, a: Record<string, unk
   }
   if (name === 'take_over_session') return h.takeOver ? ok(await h.takeOver(sid, String(a.id || ''))) : fail('Not available.')
   if (name === 'close_session') return ok(await h.closeChild(sid, String(a.id || ''), flag(a.stop, 'stop') === true))
+  if (name === LOCK_TOOL.name) return h.lock ? ok(await h.lock(sid, parseLockArgs(a))) : fail('Not available.')
   if (name === 'pc_status') return ok(await h.pcStatus(sid))
   if (name === 'send_to_session') {
     const note = await h.sendTo(sid, String(a.id || ''), String(a.message || ''), flag(a.computer, 'computer'))

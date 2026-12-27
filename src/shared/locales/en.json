@@ -2707,5 +2707,10 @@
  "{name}: din video nu s-au putut lua cadre, deci modelul primește doar calea fișierului. Pentru cadre e nevoie de ffmpeg pe acest PC.": "{name}: no frames could be taken from the video, so the model gets only the path of the file. Frames need ffmpeg on this PC.",
  "Sesiunile pornite au prioritate mică": "Started sessions run at low priority",
  "Cu prioritate mică pe PC": "At low priority on the PC",
- "Când procesorul e plin, sesiunile pornite și programele lor (compilări, teste) lasă întâi loc jocului sau programului în care ești. Se aplică de la următoarea pornire a fiecărei sesiuni.": "When the processor is full, started sessions and their programs (builds, tests) let the game or program you are in go first. Applies from the next start of each session."
+ "Când procesorul e plin, sesiunile pornite și programele lor (compilări, teste) lasă întâi loc jocului sau programului în care ești. Se aplică de la următoarea pornire a fiecărei sesiuni.": "When the processor is full, started sessions and their programs (builds, tests) let the game or program you are in go first. Applies from the next start of each session.",
+ "Așteaptă la rând pentru „{v0}”, folosit acum de „{v1}”. Continuă singură când se eliberează.": "Waiting in line for \"{v0}\", which \"{v1}\" is using now. This chat goes on by itself when it is free.",
+ "Conversație temporară": "Temporary chat",
+ "„{v0}” e liber: continuă.": "\"{v0}\" is free: go on.",
+ "„{v0}” s-a eliberat, dar conversația nu a putut continua: {v1}": "\"{v0}\" is free, but this chat could not go on: {v1}",
+ "Aștepta la rând pentru ceva ce folosea altă sesiune, iar rândul s-a pierdut când s-a închis Jolty. Scrie „continuă” ca să meargă mai departe.": "This chat was waiting in line for something another session was using, and its place was lost when Jolty closed. Write \"continue\" to go on."
 }

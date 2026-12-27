@@ -17,6 +17,8 @@ export interface Resume {
   untouched: string[]
   /** chats whose model had set itself a timer: it lived in the engine's process */
   timers: string[]
+  /** chats that stood in line for something only one session can use (locks.ts): nobody holds anything after a restart */
+  lines: string[]
 }
 
 const ids = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])
@@ -39,7 +41,8 @@ export function readResume(raw: unknown): Resume | undefined {
     cut: ids(r.cut),
     unread: Object.fromEntries(Object.entries(r.unread && typeof r.unread === 'object' ? r.unread : {}).map(([k, v]) => [k, ids(v)])),
     untouched: ids(r.untouched),
-    timers: ids(r.timers)
+    timers: ids(r.timers),
+    lines: ids(r.lines)
   }
 }
 
