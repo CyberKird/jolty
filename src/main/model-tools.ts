@@ -12,6 +12,16 @@ import { change, cleanReason, engineStep, loadChanges, settingStep, unattended, 
 import { CONFIG_ENGINES, configFile, describeFile, isFree, isRisky, preview, projectFiles, readValue, refuseSecrets } from './engine-config'
 import { parsePath } from './engine-config-text'
 import { loadProfiles, loadSettings } from './store'
+import { browserSignIn } from './ask-model'
+
+/** One account's state in words. A key is asked for only where there is one to type. */
+export function accountState(p: Pick<Profile, 'engine' | 'auth'>, s: { loggedIn: boolean; checkedAt?: number }): string {
+  if (s.loggedIn) return 'ready'
+  if (p.engine === 'gemini') return browserSignIn(s)!
+  if (p.auth === 'subscription') return 'signed out: only the user can sign in, on the Accounts page'
+  if (p.auth === 'existing') return 'not ready: its provider is set up in the program itself, by the user'
+  return 'no key: only the user can type it, on the Accounts page'
+}
 
 /** They ask the user themselves (model-changes.ts), so no engine asks before them, in any mode: one card, never two. */
 export const SELF_TOOLS = ['jolty_settings', 'engine_config', 'jolty_app']
@@ -22,7 +32,7 @@ export interface AppHost extends ChangeHost {
   remove(id: string): Promise<void>
   tasks(): ScheduledTask[]
   runTask(id: string): Promise<string>
-  accounts(): Promise<{ profile: Profile; loggedIn: boolean; limits?: RateLimitSnapshot }[]>
+  accounts(): Promise<{ profile: Profile; loggedIn: boolean; checkedAt?: number; limits?: RateLimitSnapshot }[]>
   /** shows a page, or a conversation, on the device that has this chat open */
   open(sessionId: string, page: ModelPage, tab?: string, chat?: string): void
   disk: { report(): Promise<DiskReport>; plan(): Promise<CareItem[]>; clean(paths: string[]): Promise<CareRun> }
@@ -218,9 +228,9 @@ async function appTool(h: AppHost, sid: string, a: Record<string, unknown>): Pro
     const list = await h.accounts()
     return (
       list
-        .map(({ profile: p, loggedIn, limits }) => {
+        .map(({ profile: p, loggedIn, checkedAt, limits }) => {
           const used = limits?.windows.map((w) => `${w.label} ${Math.round(w.usedPercent)}%`).join(', ')
-          return `- ${p.name} (id: ${p.id}) ${p.engine}, ${p.auth}, ${loggedIn ? 'ready' : p.auth === 'subscription' ? 'signed out: only the user can sign in, on the Accounts page' : 'no key: only the user can type it, on the Accounts page'}${used ? `; used: ${used}` : ''}`
+          return `- ${p.name} (id: ${p.id}) ${p.engine}, ${p.auth}, ${accountState(p, { loggedIn, checkedAt })}${used ? `; used: ${used}` : ''}`
         })
         .join('\n') || 'No accounts yet.'
     )

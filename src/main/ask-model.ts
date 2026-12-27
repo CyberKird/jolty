@@ -4,7 +4,7 @@
 import { randomUUID } from 'crypto'
 import fs from 'fs'
 import path from 'path'
-import type { Attachment, EngineKind, Profile } from '@shared/types'
+import type { AccountStatus, Attachment, EngineKind, Profile } from '@shared/types'
 import { isSecretPath } from './engines/secret-files'
 
 export const MAX_QUESTION = 200_000
@@ -127,15 +127,29 @@ export interface AskProfile {
   models: AskModelRow[]
   /** the kinds of file this profile can take, besides text */
   files: FileKind[]
+  /** it takes no video, but it sees pictures and this PC can make some of a video */
+  framesVideo?: boolean
+  /** what is known about its sign-in, when that is not certain */
+  state?: string
 }
 
 export const fileKindsOf = (p: Pick<Profile, 'engine' | 'auth' | 'vision'>): FileKind[] => KINDS.filter((k) => accepts(p, undefined, k))
+
+/**
+ * The sign-in of an account that Jolty has no key for and does not look at by itself (Gemini lives in the browser: looking opens a
+ * tab). One wording for the accounts and for list_models, so they never contradict each other. Nothing when it is known to work.
+ */
+export function browserSignIn(s: Pick<AccountStatus, 'loggedIn' | 'checkedAt'>): string | undefined {
+  if (s.loggedIn) return undefined
+  if (!s.checkedAt) return 'no key needed; not checked yet whether the Jolty browser is signed in to Google, so it can be asked and the answer will tell'
+  return `signed out of Google in the Jolty browser at the last look (${new Date(s.checkedAt).toISOString().slice(0, 16).replace('T', ' ')} UTC); only the user can sign in there`
+}
 
 /** The list for the asking model: who can be asked, with which models, how clever and how fast, and which files they take. */
 export function formatAskable(list: AskProfile[]): string {
   if (!list.length) return 'No profile can answer right now (none is signed in, or their limits are full).'
   const rows = list.map((p) => {
-    const head = `- ${p.name} (profile id: ${p.id}, ${p.engine}) takes files: ${p.files.length ? p.files.join(', ') : 'text only'}`
+    const head = `- ${p.name} (profile id: ${p.id}, ${p.engine}) takes files: ${p.files.length ? p.files.join(', ') : 'text only'}${p.framesVideo ? '; video only as still frames with their times, without the sound' : ''}${p.state ? `. ${p.state}` : ''}`
     if (!p.models.length) return `${head}\n    no model list yet (the Jolty browser is not open); leave model out to use the model the page is on`
     const models = p.models.map((m) => {
       const bits = [m.iq !== undefined ? `intelligence ${m.iq}` : '', m.tps !== undefined ? `speed ${m.tps} tokens/s${m.speed ? ` (${m.speed})` : ''}` : '', m.vision === false ? 'no images' : '', m.efforts?.length ? `efforts ${m.efforts.join('/')}` : '', m.isDefault ? 'default' : '']

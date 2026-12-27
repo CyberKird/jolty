@@ -87,7 +87,8 @@ import { hermesHome } from './engines/hermes-runtime'
 import { cleanAnswers } from './ask-user'
 import { isWish } from '@shared/ask'
 import { CouncilDesk, type CouncilTarget } from './council'
-import { accepts, fileKindsOf, readAskFiles, type AskInput, type AskProfile } from './ask-model'
+import { framesFor, ffmpegs } from './video-frames'
+import { accepts, browserSignIn, fileKind, fileKindsOf, readAskFiles, type AskInput, type AskProfile } from './ask-model'
 import { checkEffort, resolveChildPick, wantsOwnModel, type ChildPickInput } from './child-pick'
 import { addWorktree, removeWorktree } from './workers'
 import * as trash from './trash'
@@ -1307,6 +1308,15 @@ export class Jolty {
     // for the model only: the chat and the title keep the user's words (Hermes has no Jolty tools)
     if (parallel && hasJoltyTools(s.meta.engine) && !toolOff('start_session')) prompt = withParallelInstruction(prompt)
     let images = web ? [...prepared.images, ...prepared.files.map((f, i): Attachment => ({ id: `file-${i}`, name: f.name, mime: f.mime, path: f.path }))] : prepared.images
+    // no other engine takes video: it gets frames, and is told what they are and what is missing
+    const videos = web ? [] : prepared.files.filter((f) => f.mime.startsWith('video/') || fileKind(f.path).kind === 'video')
+    if (videos.length) {
+      const framed = await framesFor(videos, images.length)
+      images = [...images, ...framed.images]
+      prompt = `${prompt}\n\n${framed.text}`
+      for (const v of framed.taken) this.onEngineEvent({ type: 'item', sessionId, item: { kind: 'notice', id: randomUUID(), text: tr("{name}: din video, modelul vede doar cadre ({n}), fără sunet.", { name: v.name, n: v.frames }), level: 'info' } })
+      for (const v of framed.failed) this.onEngineEvent({ type: 'item', sessionId, item: { kind: 'notice', id: randomUUID(), text: tr("{name}: din video nu s-au putut lua cadre, deci modelul primește doar calea fișierului. Pentru cadre e nevoie de ffmpeg pe acest PC.", { name: v.name }), level: 'warn' } })
+    }
     if (images.length && !(await this.canSee(s.meta))) {
       try {
         prompt = `${await this.describeImages(sessionId, images)}\n\n${prompt}`
@@ -1924,16 +1934,19 @@ export class Jolty {
   }
 
   private async askable(): Promise<AskProfile[]> {
-    return (await this.askProfiles()).map(({ profile: p, models }) => ({
+    const frames = (await ffmpegs()).length > 0
+    return Promise.all((await this.askProfiles()).map(async ({ profile: p, models }) => ({
       id: p.id,
       name: p.name,
       engine: p.engine,
       files: fileKindsOf(p),
+      framesVideo: frames && accepts(p, undefined, 'image') && !accepts(p, undefined, 'video'),
+      state: p.engine === 'gemini' ? browserSignIn(await this.gemini.status(p)) : undefined,
       models: models.map((m) => {
         const s = modelScore(p, m)
         return { id: m.id, label: m.label, isDefault: m.isDefault, vision: m.vision, iq: s?.iq, tps: s?.tps, speed: s?.speed, efforts: hasEffort(p.engine) ? m.efforts : undefined }
       })
-    }))
+    })))
   }
 
   /** The model the user picked for "Ask another model", when it can answer now. Never another one in its place. */
@@ -1976,8 +1989,16 @@ export class Jolty {
     if (!model && p.engine !== 'gemini') throw new Error(`${p.name} has no model to ask.`)
     if (input.effort) checkEffort(p, chosen, input.effort)
     const who = `${p.name}${model ? ` (${chosen?.label ?? model})` : ''}${input.effort ? ` ${input.effort}` : ''}`
-    const files = readAskFiles(input.files, (kind) => accepts(p, chosen, kind), who)
-    const prompt = input.question + files.inlined
+    const files = readAskFiles(input.files, (kind) => accepts(p, chosen, kind) || (kind === 'video' && accepts(p, chosen, 'image')), who)
+    let prompt = input.question + files.inlined
+    const videos = accepts(p, chosen, 'video') ? [] : files.attachments.filter((a) => a.mime.startsWith('video/'))
+    if (videos.length) {
+      const rest = files.attachments.filter((a) => !videos.includes(a))
+      const framed = await framesFor(videos.map((v) => ({ name: v.name, path: v.path! })), rest.length)
+      if (framed.failed.length) throw new Error(`${framed.failed[0].name}: ${who} cannot take video files, and Jolty could not take frames from it (${framed.failed[0].why})`)
+      files.attachments = [...rest, ...framed.images]
+      prompt += `\n\n${framed.text}`
+    }
     const d = this.driver(p.engine)
     // a model that thinks hard over a long question needs minutes; Codex gives a tool of ours 11 (browser-mcp.ts)
     const opts = { ...this.onTheSide(p, model), effort: input.effort, timeoutMs: ASK_MS }

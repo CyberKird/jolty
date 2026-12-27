@@ -2682,5 +2682,7 @@
  "Bifat: pragul ales mai jos e doar al ei, celelalte rămân cum sunt. Nebifat: urmează din nou pragul general.": "オン：下で選んだしきい値はこの会話だけのもので、ほかはそのままです。オフ：再び全体のしきい値に従います。",
  "Pragul de compactare al sesiunilor pornite": "開始されたセッションの圧縮しきい値",
  "Ca la celelalte conversații": "ほかの会話と同じ",
- "Cât de plin e contextul când se rezumă singur (Claude Code și Codex). O sesiune care conduce altele poate avea pragul ei: clic dreapta pe sfera din antetul conversației.": "コンテキストがどこまで埋まったら自動で要約されるか（Claude Code と Codex）。ほかを指揮するセッションには独自のしきい値を設定できます。会話の上部にある球を右クリックしてください。"
+ "Cât de plin e contextul când se rezumă singur (Claude Code și Codex). O sesiune care conduce altele poate avea pragul ei: clic dreapta pe sfera din antetul conversației.": "コンテキストがどこまで埋まったら自動で要約されるか（Claude Code と Codex）。ほかを指揮するセッションには独自のしきい値を設定できます。会話の上部にある球を右クリックしてください。",
+ "{name}: din video, modelul vede doar cadre ({n}), fără sunet.": "{name}: モデルが見るのは動画から取り出した静止画 ({n} 枚) だけで、音声は含まれません。",
+ "{name}: din video nu s-au putut lua cadre, deci modelul primește doar calea fișierului. Pentru cadre e nevoie de ffmpeg pe acest PC.": "{name}: 動画から静止画を取り出せなかったため、モデルにはファイルのパスだけが渡されます。静止画の取り出しには、この PC に ffmpeg が必要です。"
 }

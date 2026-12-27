@@ -2704,5 +2704,7 @@
  "Bifat: pragul ales mai jos e doar al ei, celelalte rămân cum sunt. Nebifat: urmează din nou pragul general.": "Marcado: el umbral elegido abajo es solo suyo, las demás siguen como están. Sin marcar: vuelve a seguir el umbral general.",
  "Pragul de compactare al sesiunilor pornite": "Umbral de compactación de las sesiones iniciadas",
  "Ca la celelalte conversații": "Como en las demás conversaciones",
- "Cât de plin e contextul când se rezumă singur (Claude Code și Codex). O sesiune care conduce altele poate avea pragul ei: clic dreapta pe sfera din antetul conversației.": "Cuánto se llena el contexto antes de resumirse solo (Claude Code y Codex). Una sesión que dirige a otras puede tener su propio umbral: clic derecho en la esfera del encabezado de la conversación."
+ "Cât de plin e contextul când se rezumă singur (Claude Code și Codex). O sesiune care conduce altele poate avea pragul ei: clic dreapta pe sfera din antetul conversației.": "Cuánto se llena el contexto antes de resumirse solo (Claude Code y Codex). Una sesión que dirige a otras puede tener su propio umbral: clic derecho en la esfera del encabezado de la conversación.",
+ "{name}: din video, modelul vede doar cadre ({n}), fără sunet.": "{name}: el modelo solo ve fotogramas del vídeo ({n}), sin sonido.",
+ "{name}: din video nu s-au putut lua cadre, deci modelul primește doar calea fișierului. Pentru cadre e nevoie de ffmpeg pe acest PC.": "{name}: no se pudieron extraer fotogramas del vídeo, así que el modelo solo recibe la ruta del archivo. Para los fotogramas hace falta ffmpeg en este PC."
 }

@@ -2684,5 +2684,7 @@
  "Bifat: pragul ales mai jos e doar al ei, celelalte rămân cum sunt. Nebifat: urmează din nou pragul general.": "محدد: الحد المختار أدناه لها وحدها، وتبقى المحادثات الأخرى كما هي. غير محدد: تتبع الحد العام من جديد.",
  "Pragul de compactare al sesiunilor pornite": "حد الضغط للجلسات التي بدأتها محادثة",
  "Ca la celelalte conversații": "مثل المحادثات الأخرى",
- "Cât de plin e contextul când se rezumă singur (Claude Code și Codex). O sesiune care conduce altele poate avea pragul ei: clic dreapta pe sfera din antetul conversației.": "مدى امتلاء السياق عندما يُلخَّص تلقائيًا (Claude Code وCodex). يمكن للجلسة التي تقود غيرها أن يكون لها حدها الخاص: انقر بزر الفأرة الأيمن على الكرة في رأس المحادثة."
+ "Cât de plin e contextul când se rezumă singur (Claude Code și Codex). O sesiune care conduce altele poate avea pragul ei: clic dreapta pe sfera din antetul conversației.": "مدى امتلاء السياق عندما يُلخَّص تلقائيًا (Claude Code وCodex). يمكن للجلسة التي تقود غيرها أن يكون لها حدها الخاص: انقر بزر الفأرة الأيمن على الكرة في رأس المحادثة.",
+ "{name}: din video, modelul vede doar cadre ({n}), fără sunet.": "{name}: يرى النموذج لقطات ثابتة فقط من الفيديو ({n})، من دون صوت.",
+ "{name}: din video nu s-au putut lua cadre, deci modelul primește doar calea fișierului. Pentru cadre e nevoie de ffmpeg pe acest PC.": "{name}: تعذّر أخذ لقطات من الفيديو، لذلك يتلقى النموذج مسار الملف فقط. يلزم وجود ffmpeg على هذا الحاسوب لأخذ اللقطات."
 }

@@ -7,6 +7,7 @@
 - Updates wait for your work. The update button shows what is running: answers, commands in the background, timers, sessions a conversation waits for, scheduled tasks about to start, or you typing. "Update when it is done" is the default; Jolty then restarts by itself, after a short countdown you can cancel. "Restart now" stays, and says what it cuts. The same question comes when you close Jolty with an update waiting, and from the phone.
 - After an update everything is where you left it: the open conversations, the text you had started to write, the scheduled tasks, and the link between a conversation and the sessions it started. A conversation that was cut says so.
 - The threshold for compacting can be set for one conversation alone: right click the sphere in its header and tick "Own threshold for this conversation". The sessions a conversation starts can have a threshold of their own too, in Settings. Whoever changes nothing keeps the general one.
+- A video attached for a model that cannot watch videos (Claude, Codex and the others except Gemini) now reaches it as still frames with their times, and both you and the model are told that they are frames and that the sound is missing. This needs ffmpeg on the PC.
 
 ### Improvements
 
@@ -21,6 +22,7 @@
 - Phone: reading back no longer jumps to the end by itself, long code wraps, wide tables slide sideways with a fade that shows there is more, and an opened step is no longer a small box that scrolls inside the page.
 - Phone: a reply that was being written while the conversation loaded no longer shows some words twice.
 - Commands an AI had left running in the background are ended when Jolty closes. They used to stay on the PC with nobody to read them.
+- A chat that looks at your accounts no longer says that Gemini needs a key, and the Gemini card offers to connect the account, not a key. What a question to Gemini finds out about its sign-in now shows on the Accounts page too.
 
 ## 0.45.1
 

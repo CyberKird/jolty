@@ -2682,5 +2682,7 @@
  "Bifat: pragul ales mai jos e doar al ei, celelalte rămân cum sunt. Nebifat: urmează din nou pragul general.": "선택: 아래에서 고른 기준은 이 대화에만 적용되고 나머지는 그대로입니다. 선택 해제: 다시 일반 기준을 따릅니다.",
  "Pragul de compactare al sesiunilor pornite": "시작된 세션의 압축 기준",
  "Ca la celelalte conversații": "다른 대화와 동일",
- "Cât de plin e contextul când se rezumă singur (Claude Code și Codex). O sesiune care conduce altele poate avea pragul ei: clic dreapta pe sfera din antetul conversației.": "컨텍스트가 얼마나 차면 자동으로 요약되는지 정합니다(Claude Code와 Codex). 다른 세션을 이끄는 세션은 자체 기준을 가질 수 있습니다. 대화 머리글의 구체를 마우스 오른쪽 버튼으로 클릭하세요."
+ "Cât de plin e contextul când se rezumă singur (Claude Code și Codex). O sesiune care conduce altele poate avea pragul ei: clic dreapta pe sfera din antetul conversației.": "컨텍스트가 얼마나 차면 자동으로 요약되는지 정합니다(Claude Code와 Codex). 다른 세션을 이끄는 세션은 자체 기준을 가질 수 있습니다. 대화 머리글의 구체를 마우스 오른쪽 버튼으로 클릭하세요.",
+ "{name}: din video, modelul vede doar cadre ({n}), fără sunet.": "{name}: 모델은 동영상에서 뽑은 정지 화면({n}장)만 보며, 소리는 포함되지 않습니다.",
+ "{name}: din video nu s-au putut lua cadre, deci modelul primește doar calea fișierului. Pentru cadre e nevoie de ffmpeg pe acest PC.": "{name}: 동영상에서 정지 화면을 뽑지 못해 모델에는 파일 경로만 전달됩니다. 정지 화면을 뽑으려면 이 PC에 ffmpeg가 필요합니다."
 }

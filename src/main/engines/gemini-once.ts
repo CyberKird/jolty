@@ -50,12 +50,15 @@ function toFiles(items: Attachment[]): { files: string[]; cleanup: () => void } 
   }
 }
 
-async function ready(page: GeminiPage): Promise<void> {
+async function ready(page: GeminiPage, account?: (loggedIn: boolean, email?: string) => void): Promise<void> {
   await page.eval(PAGE_LIB)
   for (const start = Date.now(); Date.now() - start < 10_000; ) {
-    const a = await page.eval<{ composer: boolean; signIn: boolean }>(ACCOUNT_SCRIPT)
-    if (a.composer) return
-    if (a.signIn && Date.now() - start > 1000) break
+    const a = await page.eval<{ composer: boolean; signIn: boolean; email?: string }>(ACCOUNT_SCRIPT)
+    if (a.composer) return account?.(true, a.email)
+    if (a.signIn && Date.now() - start > 1000) {
+      account?.(false)
+      break
+    }
     await sleep(50)
   }
   throw new Error(tr("Nu ești conectat la Google în browserul Jolty. Deschide gemini.google.com acolo, conectează-te cu abonamentul tău și încearcă din nou."))
@@ -141,11 +144,11 @@ async function answer(page: GeminiPage, before: PageState, timing: OnceTiming, s
   }
 }
 
-export async function geminiOnce(browser: GeminiBrowser, prompt: string, files: Attachment[], model?: string, timing: Partial<OnceTiming> = {}, signal?: AbortSignal, effort?: string): Promise<string> {
+export async function geminiOnce(browser: GeminiBrowser, prompt: string, files: Attachment[], model?: string, timing: Partial<OnceTiming> = {}, signal?: AbortSignal, effort?: string, account?: (loggedIn: boolean, email?: string) => void): Promise<string> {
   const t = { ...TIMING, ...timing }
   const page = await browser.open(`gemini-once-${randomUUID().slice(0, 8)}`, GEMINI_APP)
   try {
-    await ready(page)
+    await ready(page, account)
     if (model) await choose(page, model, t)
     if (effort) await chooseLevel(page, effort)
     if (files.length) await attach(page, files, t)

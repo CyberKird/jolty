@@ -219,7 +219,11 @@ test('Gemini: an unknown model, a locked one, a sign-in page and a page that nev
   assert.deepEqual(wrong.calls, [], 'nothing was typed')
 
   const out = fakeOnce({ states: [], account: { composer: false, signIn: true, email: '' } })
-  await assert.rejects(geminiOnce(out.browser, 'q', [], undefined, FAST), /Google/)
+  const seen: unknown[] = []
+  await assert.rejects(geminiOnce(out.browser, 'q', [], undefined, FAST, undefined, undefined, (...a) => seen.push(a)), /Google/)
+  assert.deepEqual(seen, [[false]], 'the Accounts page hears that the sign-in is gone')
+  await geminiOnce(fakeOnce({ states: [st('ok', false)] }).browser, 'q', [], undefined, FAST, undefined, undefined, (ok) => seen.push(ok))
+  assert.equal(seen[1], true)
   assert.equal(out.disposed(), true)
 
   const silent = fakeOnce({ states: [{ responses: 1, busy: false, stop: false, markdown: '' }] })

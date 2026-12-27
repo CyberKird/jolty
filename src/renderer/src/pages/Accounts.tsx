@@ -201,7 +201,7 @@ function ProfileCard({ profile, onEdit, dragProps }: { profile: Profile; onEdit:
         {profile.auth === 'existing' && <button className="btn small" disabled={busy} onClick={() => void check()}><RefreshCw size={14} /> {tr("Verifică {agent}", { agent: ENGINE_LABEL[profile.engine] })}</button>}
         {!status?.loggedIn && ((profile.auth !== 'endpoint' && profile.auth !== 'existing') || profile.engine === 'gemini') && (
           <button className="btn primary small" disabled={busy} onClick={() => void login()}>
-            <LogIn size={14} /> {profile.auth === 'subscription' ? tr("Conectează contul") : tr("Conectează cheia")}
+            <LogIn size={14} /> {profile.auth === 'subscription' || profile.engine === 'gemini' ? tr("Conectează contul") : tr("Conectează cheia")}
           </button>
         )}
         {status?.loggedIn && profile.auth === 'subscription' && (

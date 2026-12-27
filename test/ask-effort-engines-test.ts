@@ -1,8 +1,9 @@
 // ask_model with an effort, on the real engines with mock models: what leaves the PC is read on the way, so it is the engine that was
-// told the level, not only Jolty. Run with: npm run test:ask-effort-engines   (starts its own mocks, needs python)
+// told the level, not only Jolty. And a video for a model that takes none, asked and in a chat: sheets of frames and the words that go with
+// them reach it. Run with: npm run test:ask-effort-engines   (starts its own mocks, needs python)
 import './no-dialogs'
 import { app } from 'electron'
-import { spawn, type ChildProcess } from 'child_process'
+import { execFileSync, spawn, type ChildProcess } from 'child_process'
 import fs from 'fs'
 import http from 'http'
 import net from 'net'
@@ -100,6 +101,32 @@ void app.whenReady().then(async () => {
     check(cown.who === 'Codex (Codex)', `none named: as before: ${cown.sent}`)
     const refused = await ask(x, codex.id, 'max').then(() => '', (e: Error) => e.message)
     check(/accepts the efforts low, high, not "max"/.test(refused) && !x.bodies.length, `a level it does not have is refused before anything is sent: ${refused}`)
+
+    const { ffmpegs } = await import('../src/main/video-frames')
+    const [exe] = await ffmpegs()
+    if (!exe) console.log('SKIP  no ffmpeg on this PC: videos not tried')
+    else {
+      const clip = path.join(data, 'clip.mp4')
+      execFileSync(exe, ['-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', 'testsrc=size=640x360:rate=25:duration=12', '-f', 'lavfi', '-i', 'sine=duration=12', '-c:v', 'mpeg4', '-c:a', 'aac', clip], { windowsHide: true })
+      const seen = (from: { bodies: Record<string, unknown>[] }, mark: string): { pictures: number; told: boolean } => {
+        const s = from.bodies.map((q) => JSON.stringify(q)).filter((q) => q.includes(mark)).at(-1) ?? ''
+        return { pictures: (s.match(/"media_type":"image\/jpeg"|data:image\/jpeg;base64/g) ?? []).length, told: /You cannot watch the video/.test(s) && /sound is not included/.test(s) }
+      }
+      for (const [from, id, what] of [[a, claude.id, 'Claude Code'], [x, codex.id, 'Codex']] as const) {
+        from.bodies.length = 0
+        if (id === claude.id) store.saveProfiles(store.loadProfiles().map((p) => (p.id === id ? { ...p, vision: true } : p)))
+        inside.askProfiles = async () => [{ profile: store.loadProfiles().find((p) => p.id === id), models: [{ id: id === claude.id ? 'claude-opus-5-5' : 'gpt-5.1-codex', label: 'M', isDefault: true }] }]
+        await inside.askModel({ profile: id, question: 'What moves in the clip?', files: [clip] })
+        const asked = seen(from, 'What moves in the clip?')
+        check(asked.pictures === 2 && asked.told, `${what}, ask_model with a video: ${JSON.stringify(asked)}`)
+        const meta = await jolty.startSession({ profileId: id, cwd: data, permissionMode: 'ask' } as never)
+        await jolty.sendMessage(meta.id, 'Look at my clip please', [{ id: 'v', name: 'clip.mp4', mime: 'video/mp4', path: clip }])
+        for (let i = 0; i < 200 && !seen(from, 'Look at my clip please').pictures; i++) await pause(200)
+        const chat = seen(from, 'Look at my clip please')
+        check(chat.pictures === 2 && chat.told, `${what}, a video in a chat: ${JSON.stringify(chat)}`)
+        check(inside.transcript(meta.id).some((i: { kind: string; text: string }) => i.kind === 'notice' && /18/.test(i.text) && /clip\.mp4/.test(i.text)), `${what}: the chat says that the model sees frames`)
+      }
+    }
   } catch (e) {
     check(false, e instanceof Error ? e.stack || e.message : String(e))
   }

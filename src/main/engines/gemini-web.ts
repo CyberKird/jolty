@@ -722,8 +722,11 @@ export class GeminiWebDriver implements EngineDriver {
   }
 
   /** One question and one answer in a tab of its own (ask_model); `files` may be anything the Gemini page takes. */
-  async describe(_profile: Profile, files: Attachment[], prompt: string, model?: string, opts: OneShotOpts = {}): Promise<string> {
-    return geminiOnce(this.browser, prompt, files, model, opts.timeoutMs ? { cap: opts.timeoutMs } : {}, opts.signal, opts.effort)
+  async describe(profile: Profile, files: Attachment[], prompt: string, model?: string, opts: OneShotOpts = {}): Promise<string> {
+    return geminiOnce(this.browser, prompt, files, model, opts.timeoutMs ? { cap: opts.timeoutMs } : {}, opts.signal, opts.effort, (loggedIn, email) =>
+      // the page was open anyway: the Accounts page shows what it said
+      this.browser.account?.write({ profileId: profile.id, at: Date.now(), loggedIn, email: email || undefined })
+    )
   }
 
   async history(): Promise<ChatItem[]> {

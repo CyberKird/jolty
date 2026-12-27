@@ -411,7 +411,7 @@ function bindModelAccess(): void {
     runTask: (id) => jolty.scheduler.runNow(id),
     accounts: () => {
       const limits = store.loadLimits()
-      return Promise.all(jolty.profiles().map(async (profile) => ({ profile, loggedIn: await jolty.status(profile.id).then((s) => s.loggedIn, () => false), limits: limits[profile.id] })))
+      return Promise.all(jolty.profiles().map(async (profile) => ({ profile, ...(await jolty.status(profile.id).then((s) => ({ loggedIn: s.loggedIn, checkedAt: s.checkedAt }), () => ({ loggedIn: false }))), limits: limits[profile.id] })))
     },
     open: (sessionId, page, tab, chat) => send({ type: 'show', sessionId, page, tab, chat }),
     disk: { report: () => care.report(), plan: () => care.plan(), clean: (paths) => care.clean(true, paths) },

@@ -2703,5 +2703,7 @@
  "Bifat: pragul ales mai jos e doar al ei, celelalte rămân cum sunt. Nebifat: urmează din nou pragul general.": "Coché : le seuil choisi ci-dessous ne vaut que pour elle, les autres restent comme elles sont. Décoché : elle suit de nouveau le seuil général.",
  "Pragul de compactare al sesiunilor pornite": "Seuil de compactage des sessions lancées",
  "Ca la celelalte conversații": "Comme les autres conversations",
- "Cât de plin e contextul când se rezumă singur (Claude Code și Codex). O sesiune care conduce altele poate avea pragul ei: clic dreapta pe sfera din antetul conversației.": "À quel point le contexte est plein quand il se résume tout seul (Claude Code et Codex). Une session qui en dirige d'autres peut avoir son propre seuil : clic droit sur la sphère dans l'en-tête de la conversation."
+ "Cât de plin e contextul când se rezumă singur (Claude Code și Codex). O sesiune care conduce altele poate avea pragul ei: clic dreapta pe sfera din antetul conversației.": "À quel point le contexte est plein quand il se résume tout seul (Claude Code et Codex). Une session qui en dirige d'autres peut avoir son propre seuil : clic droit sur la sphère dans l'en-tête de la conversation.",
+ "{name}: din video, modelul vede doar cadre ({n}), fără sunet.": "{name} : le modèle ne voit que des images fixes de la vidéo ({n}), sans le son.",
+ "{name}: din video nu s-au putut lua cadre, deci modelul primește doar calea fișierului. Pentru cadre e nevoie de ffmpeg pe acest PC.": "{name} : impossible d'extraire des images de la vidéo, le modèle ne reçoit donc que le chemin du fichier. Il faut ffmpeg sur ce PC pour les images."
 }

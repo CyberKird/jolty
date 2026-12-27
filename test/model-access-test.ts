@@ -12,7 +12,8 @@ fs.mkdirSync(home)
 Object.assign(process.env, { JOLTY_DATA_DIR: data, HOME: home, USERPROFILE: home })
 
 import { bindChanges, cleanReason, loadChanges, NOT_WATCHED, SAID_NO, undoByUser, userWrote } from '../src/main/model-changes'
-import { bindModelTools, MODEL_TOOLS, SELF_TOOLS, type AppHost } from '../src/main/model-tools'
+import { browserSignIn, formatAskable } from '../src/main/ask-model'
+import { accountState, bindModelTools, MODEL_TOOLS, SELF_TOOLS, type AppHost } from '../src/main/model-tools'
 import { bindJoltyTools, handleJoltyTools, JOLTY_READ_TOOLS, joltyToolsPrompt, type ToolHost } from '../src/main/jolty-tools'
 import { joltyRules } from '../src/main/engines/opencode-runtime'
 import { remoteArgs } from '../src/main/remote-policy'
@@ -297,6 +298,15 @@ test('the app: names, pins and pages at once, with undo; deleting, new words for
   assert.deepEqual(did, ['remove other', 'restore other'])
   assert.ok((await call('main', 'jolty_app', { action: 'delete_chat' })).error, 'not the chat it is in')
   assert.match((await call('main', 'jolty_app', { action: 'accounts' })).text, /Main \(id: p1\) claude, apiKey, ready; used: 5h 42%/)
+  // Gemini has no key: the accounts and list_models say the same thing about it
+  const gemini = { engine: 'gemini', auth: 'existing' } as const
+  const never = accountState(gemini, { loggedIn: false, checkedAt: 0 })
+  assert.match(never, /no key needed; not checked yet/)
+  assert.ok(formatAskable([{ id: 'g', name: 'Gemini', engine: 'gemini', models: [], files: ['video'], state: browserSignIn({ loggedIn: false, checkedAt: 0 }) }]).includes(never))
+  assert.match(accountState(gemini, { loggedIn: false, checkedAt: Date.UTC(2026, 0, 2) }), /signed out of Google in the Jolty browser at the last look \(2026-01-02 00:00 UTC\)/)
+  assert.equal(accountState(gemini, { loggedIn: true }), 'ready')
+  assert.match(accountState({ engine: 'claude', auth: 'endpoint' }, { loggedIn: false }), /no key: only the user can type it/)
+  assert.doesNotMatch(accountState({ engine: 'opencode', auth: 'existing' }, { loggedIn: false }), /key/)
 })
 
 test('the phone: what is only set at the PC is not approved or undone from there', async () => {
