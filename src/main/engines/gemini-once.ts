@@ -8,7 +8,7 @@ import path from 'path'
 import { tr } from '@shared/i18n'
 import type { Attachment } from '@shared/types'
 import type { GeminiBrowser, GeminiPage } from './gemini-web'
-import { ACCOUNT_SCRIPT, ATTACHED_SCRIPT, CLOSE_MENU_SCRIPT, MENU_SCRIPT, PAGE_LIB, SEND_SCRIPT, STATE_SCRIPT, STOP_SCRIPT, UPLOAD_SCRIPT, isFresh, nextScript, pickScript, quietNeeded, typeScript, type PageState } from './gemini-page'
+import { ACCOUNT_SCRIPT, ATTACHED_SCRIPT, CLOSE_MENU_SCRIPT, MENU_SCRIPT, PAGE_LIB, SEND_SCRIPT, STATE_SCRIPT, STOP_SCRIPT, UPLOAD_SCRIPT, effortIds, isFresh, nextScript, pickScript, quietNeeded, typeScript, type PageState } from './gemini-page'
 
 // not imported from gemini-web: that file imports this one
 const GEMINI_APP = 'https://gemini.google.com/app'
@@ -75,6 +75,16 @@ async function choose(page: GeminiPage, model: string, timing: OnceTiming): Prom
   await page.eval(CLOSE_MENU_SCRIPT)
 }
 
+/** The thinking level. Like the model: one the page does not have is an error, not an answer at another level. */
+async function chooseLevel(page: GeminiPage, effort: string): Promise<void> {
+  const { levels = [] } = await page.eval<{ levels?: { title: string; selected?: boolean }[] }>(MENU_SCRIPT)
+  const ids = effortIds(levels.length)
+  const index = ids.indexOf(effort)
+  if (index >= 0 && !levels[index].selected) await page.eval(pickScript('level', index))
+  await page.eval(CLOSE_MENU_SCRIPT)
+  if (index < 0) throw new Error(ids.length ? `Gemini accepts the efforts ${ids.join(', ')} with this model, not "${effort}"` : 'Gemini has no effort levels with this model: leave effort out')
+}
+
 async function attach(page: GeminiPage, items: Attachment[], timing: OnceTiming): Promise<void> {
   const { files, cleanup } = toFiles(items)
   try {
@@ -131,12 +141,13 @@ async function answer(page: GeminiPage, before: PageState, timing: OnceTiming, s
   }
 }
 
-export async function geminiOnce(browser: GeminiBrowser, prompt: string, files: Attachment[], model?: string, timing: Partial<OnceTiming> = {}, signal?: AbortSignal): Promise<string> {
+export async function geminiOnce(browser: GeminiBrowser, prompt: string, files: Attachment[], model?: string, timing: Partial<OnceTiming> = {}, signal?: AbortSignal, effort?: string): Promise<string> {
   const t = { ...TIMING, ...timing }
   const page = await browser.open(`gemini-once-${randomUUID().slice(0, 8)}`, GEMINI_APP)
   try {
     await ready(page)
     if (model) await choose(page, model, t)
+    if (effort) await chooseLevel(page, effort)
     if (files.length) await attach(page, files, t)
     if (signal?.aborted) throw new Error('stopped')
     const before = await page.eval<PageState>(STATE_SCRIPT)

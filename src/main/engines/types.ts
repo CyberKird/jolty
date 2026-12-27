@@ -79,6 +79,8 @@ export interface EngineSession {
 export interface OneShotOpts {
   /** the question must reach no tool at all: no shell, no files, no MCP server, nothing saved as a conversation of the engine */
   sealed?: boolean
+  /** the thinking level, already checked against the model; its own default unless given */
+  effort?: string
   signal?: AbortSignal
   /** 3 minutes unless given */
   timeoutMs?: number

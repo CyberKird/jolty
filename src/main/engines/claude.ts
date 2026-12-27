@@ -1568,7 +1568,12 @@ export class ClaudeDriver implements EngineDriver {
     }
     // sealed: also no MCP server the account brings along, and no conversation file left in the user's Claude Code
     const sealed = opts.sealed ? { persistSession: false, extraArgs: { 'strict-mcp-config': null } } : {}
-    const q = sdk.query({ prompt: one(), options: { ...baseOptions(profile, opts.sealed ? os.tmpdir() : os.homedir(), model), model, settingSources: [], tools: [], maxTurns: 1, ...sealed } })
+    const base = baseOptions(profile, opts.sealed ? os.tmpdir() : os.homedir(), model)
+    const endpoint = profile.auth === 'endpoint'
+    const thinking = !opts.effort ? {} : endpoint ? endpointThinking(opts.effort, profile) : { effort: opts.effort as EffortLevel }
+    // "off" is a field only the relay can add (see start())
+    if (endpoint && profile.baseUrl && opts.effort === 'off') base.env = { ...base.env, ANTHROPIC_BASE_URL: await relayUrl(profile.baseUrl, true) }
+    const q = sdk.query({ prompt: one(), options: { ...base, model, ...thinking, settingSources: [], tools: [], maxTurns: 1, ...sealed } })
     const timer = setTimeout(() => q.close(), opts.timeoutMs ?? 180000)
     const stop = (): void => q.close()
     opts.signal?.addEventListener('abort', stop, { once: true })

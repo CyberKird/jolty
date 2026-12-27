@@ -14,15 +14,16 @@ import { ACCOUNT_SCRIPT, ATTACHED_SCRIPT, CLOSE_MENU_SCRIPT, MENU_SCRIPT, PAGE_L
 const abs = (...p: string[]): string => path.resolve(os.tmpdir(), ...p)
 
 test('ask_model input: profile and question are needed, files must be absolute, at most 8, duplicates dropped', () => {
-  const ok = parseAskInput({ profile: ' codex-main ', question: ' why? ', model: ' gpt-5.5 ', files: [abs('a.png'), abs('a.png'), abs('b.txt')] })
-  assert.deepEqual(ok, { profile: 'codex-main', question: 'why?', model: 'gpt-5.5', files: [abs('a.png'), abs('b.txt')] })
-  assert.deepEqual(parseAskInput({ profile: 'x', question: 'q' }), { profile: 'x', question: 'q', model: undefined, files: [] })
+  const ok = parseAskInput({ profile: ' codex-main ', question: ' why? ', model: ' gpt-5.5 ', effort: ' high ', files: [abs('a.png'), abs('a.png'), abs('b.txt')] })
+  assert.deepEqual(ok, { profile: 'codex-main', question: 'why?', model: 'gpt-5.5', effort: 'high', files: [abs('a.png'), abs('b.txt')] })
+  assert.deepEqual(parseAskInput({ profile: 'x', question: 'q' }), { profile: 'x', question: 'q', model: undefined, effort: undefined, files: [] })
   assert.equal(parseAskInput({ profile: 'x', question: 'q', model: '', files: null }).model, undefined)
   assert.throws(() => parseAskInput({ question: 'q' }), /profile is needed/)
   assert.throws(() => parseAskInput({ profile: 5, question: 'q' }), /profile is needed/)
   assert.throws(() => parseAskInput({ profile: 'x', question: '  ' }), /question is empty/)
   assert.throws(() => parseAskInput({ profile: 'x', question: 'q'.repeat(200_001) }), /too long/)
   assert.throws(() => parseAskInput({ profile: 'x', question: 'q', model: 3 }), /model must be a text/)
+  assert.throws(() => parseAskInput({ profile: 'x', question: 'q', effort: 3 }), /effort must be a text/)
   assert.throws(() => parseAskInput({ profile: 'x', question: 'q', files: 'a.png' }), /list of absolute paths/)
   assert.throws(() => parseAskInput({ profile: 'x', question: 'q', files: ['relative/a.png'] }), /absolute paths/)
   assert.throws(() => parseAskInput({ profile: 'x', question: 'q', files: [7] }), /absolute paths/)
@@ -79,12 +80,12 @@ test('files: text goes into the question, images and PDF as bytes, audio and vid
 
 test('the model list names the profile id, the scores, the default model and the files each profile takes', () => {
   const text = formatAskable([
-    { id: 'claude-main', name: 'Claude', engine: 'claude', files: ['image', 'pdf'], models: [{ id: 'opus', label: 'Opus 5.5', isDefault: true, iq: 54, tps: 74, speed: 'mediu' }, { id: 'glm', label: 'glm', vision: false }] },
+    { id: 'claude-main', name: 'Claude', engine: 'claude', files: ['image', 'pdf'], models: [{ id: 'opus', label: 'Opus 5.5', isDefault: true, iq: 54, tps: 74, speed: 'mediu', efforts: ['low', 'high'] }, { id: 'glm', label: 'glm', vision: false }] },
     { id: 'g', name: 'Gemini', engine: 'gemini', files: ['image', 'pdf', 'audio', 'video'], models: [] },
     { id: 'oc', name: 'OpenCode', engine: 'opencode', files: [], models: [{ id: 'big', label: 'big' }] }
   ])
   assert.match(text, /Claude \(profile id: claude-main, claude\) takes files: image, pdf/)
-  assert.match(text, /opus \(Opus 5\.5\): intelligence 54, speed 74 tokens\/s \(mediu\), default/)
+  assert.match(text, /opus \(Opus 5\.5\): intelligence 54, speed 74 tokens\/s \(mediu\), efforts low\/high, default/)
   assert.match(text, /glm: no images/)
   assert.match(text, /Gemini \(profile id: g, gemini\) takes files: image, pdf, audio, video\n.*leave model out/)
   assert.match(text, /OpenCode .* takes files: text only/)
@@ -118,7 +119,7 @@ test('both tools are offered; looking is free, asking is not; a bad question nev
   const good = await call('ask_model', { profile: 'codex', question: 'meaning?', files: [] })
   assert.equal(good.isError, undefined)
   assert.equal(good.text, 'Answer from Codex (gpt):\n\nforty-two')
-  assert.deepEqual(asked, [{ profile: 'codex', question: 'meaning?', model: undefined, files: [] }])
+  assert.deepEqual(asked, [{ profile: 'codex', question: 'meaning?', model: undefined, effort: undefined, files: [] }])
 
   bindJoltyTools(host({ ask: async () => { throw new Error('Codex has no model "zzz".') } }))
   const failed = await call('ask_model', { profile: 'codex', question: 'q', model: 'zzz' })
@@ -138,7 +139,7 @@ const MENU = {
 }
 
 /** A Gemini page that answers the page scripts; `states` are what the page shows on each look after the question was sent. */
-function fakeOnce(opts: { states: object[]; account?: object }): { page: GeminiPage; calls: string[]; opened: string[]; browser: GeminiBrowser; disposed: () => boolean } {
+function fakeOnce(opts: { states: object[]; account?: object; levels?: object[] }): { page: GeminiPage; calls: string[]; opened: string[]; browser: GeminiBrowser; disposed: () => boolean } {
   const calls: string[] = []
   const opened: string[] = []
   let sent = false
@@ -149,7 +150,7 @@ function fakeOnce(opts: { states: object[]; account?: object }): { page: GeminiP
     async eval<T>(script: string): Promise<T> {
       if (script === PAGE_LIB) return true as T
       if (script === ACCOUNT_SCRIPT) return (opts.account ?? { composer: true, signIn: false, email: '' }) as T
-      if (script === MENU_SCRIPT) return MENU as T
+      if (script === MENU_SCRIPT) return { ...MENU, levels: opts.levels ?? [] } as T
       if (script === CLOSE_MENU_SCRIPT) return true as T
       if (script === ATTACHED_SCRIPT) return { count: uploaded, loading: 0 } as T
       if (script === SEND_SCRIPT) {
@@ -160,6 +161,10 @@ function fakeOnce(opts: { states: object[]; account?: object }): { page: GeminiP
       if (script === STATE_SCRIPT || script.includes('__joltyGemini.next(')) return (sent ? opts.states[Math.min(at++, opts.states.length - 1)] : { responses: 1, busy: false, stop: false, markdown: '' }) as T
       if (script === pickScript('model', 'bard-mode-option-c')) {
         calls.push('pick:3.1 Pro')
+        return true as T
+      }
+      if (opts.levels && script === pickScript('level', 1)) {
+        calls.push('level:1')
         return true as T
       }
       if (script.includes('const t =')) {
@@ -191,6 +196,20 @@ test('one question to Gemini: model chosen, files uploaded, question typed, the 
   assert.equal(f.opened.length, 1)
   assert.match(f.opened[0], /^gemini-once-/)
   assert.equal(f.disposed(), true)
+})
+
+test('Gemini: the effort is a level of its menu; one it does not have is an error before anything is typed', async () => {
+  const states = [st('ok', false)]
+  const f = fakeOnce({ states, levels: [{ title: 'Fast', selected: true }, { title: 'Deep' }] })
+  await geminiOnce(f.browser, 'q', [], undefined, FAST, undefined, 'high')
+  assert.deepEqual(f.calls, ['level:1', 'type:q', 'send'])
+  const on = fakeOnce({ states, levels: [{ title: 'Fast', selected: true }, { title: 'Deep' }] })
+  await geminiOnce(on.browser, 'q', [], undefined, FAST, undefined, 'low')
+  assert.deepEqual(on.calls, ['type:q', 'send'], 'the level it is on is not clicked')
+  const bad = fakeOnce({ states, levels: [{ title: 'Fast', selected: true }, { title: 'Deep' }] })
+  await assert.rejects(geminiOnce(bad.browser, 'q', [], undefined, FAST, undefined, 'max'), /accepts the efforts low, high/)
+  await assert.rejects(geminiOnce(fakeOnce({ states }).browser, 'q', [], undefined, FAST, undefined, 'low'), /no effort levels/)
+  assert.deepEqual(bad.calls, [])
 })
 
 test('Gemini: an unknown model, a locked one, a sign-in page and a page that never answers all end in an error and still close the tab', async () => {

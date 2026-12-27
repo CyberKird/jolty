@@ -300,6 +300,14 @@ export const STOP_SCRIPT = `(() => {
   return true
 })()`
 
+/** Thinking levels have no ids of their own on the page, so they get the names the pickers already know, by position. */
+export function effortIds(count: number): string[] {
+  if (count < 2) return []
+  if (count === 2) return ['low', 'high']
+  if (count === 3) return ['low', 'medium', 'high']
+  return ['minimal', 'low', 'medium', 'high', 'xhigh'].slice(-count)
+}
+
 /** Opens the model menu and reads it: the models, the thinking levels and which row is checked. Leaves the menu open. */
 export const MENU_SCRIPT = `(async () => {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms))

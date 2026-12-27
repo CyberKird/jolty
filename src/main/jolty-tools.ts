@@ -231,7 +231,7 @@ const TOOLS = [
   {
     name: 'list_models',
     description:
-      'Lists every profile you can ask a question with ask_model, or run a session on with start_session (profile, model and effort), right now (signed in, not at its usage limit), with the engine, the models, the intelligence and speed of each model, and which files the profile can read. Nothing is chosen for you: the user or you pick the profile and the model.',
+      'Lists every profile you can ask a question with ask_model, or run a session on with start_session (profile, model and effort), right now (signed in, not at its usage limit), with the engine, the models, the intelligence, speed and efforts of each model, and which files the profile can read. Nothing is chosen for you: the user or you pick the profile and the model.',
     inputSchema: { type: 'object', properties: {} },
     annotations: { readOnlyHint: true }
   },
@@ -245,6 +245,7 @@ const TOOLS = [
         profile: { type: 'string', description: 'profile id or name, from list_models' },
         question: { type: 'string', description: 'the full, self-contained question' },
         model: { type: 'string', description: 'a model id from list_models (default: the default model of the profile)' },
+        effort: { type: 'string', description: 'how hard it thinks: one of the efforts list_models shows for that model (default: the model\'s own)' },
         files: { type: 'array', items: { type: 'string' }, description: 'absolute paths of files to send with the question (at most 8)' }
       },
       required: ['profile', 'question']

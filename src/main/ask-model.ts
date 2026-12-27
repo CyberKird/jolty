@@ -14,6 +14,7 @@ export interface AskInput {
   profile: string
   question: string
   model?: string
+  effort?: string
   files: string[]
 }
 
@@ -26,12 +27,14 @@ export function parseAskInput(a: Record<string, unknown>): AskInput {
   if (question.length > MAX_QUESTION) throw new Error(`question is too long (${question.length} characters, at most ${MAX_QUESTION}); put the long part in a file`)
   if (a.model !== undefined && a.model !== null && typeof a.model !== 'string') throw new Error('model must be a text: an id from list_models')
   const model = typeof a.model === 'string' ? a.model.trim() : ''
+  if (a.effort !== undefined && a.effort !== null && typeof a.effort !== 'string') throw new Error('effort must be a text: one of the efforts list_models shows for the model')
+  const effort = typeof a.effort === 'string' ? a.effort.trim() : ''
   if (a.files !== undefined && a.files !== null && !Array.isArray(a.files)) throw new Error('files must be a list of absolute paths')
   const raw = (a.files as unknown[] | undefined | null) ?? []
   if (raw.length > MAX_ASK_FILES) throw new Error(`at most ${MAX_ASK_FILES} files`)
   const files = [...new Set(raw.map((f) => (typeof f === 'string' ? f.trim() : '')))]
   for (const f of files) if (!f || !path.isAbsolute(f)) throw new Error(`files need absolute paths, got ${JSON.stringify(f)}`)
-  return { profile, question, model: model || undefined, files }
+  return { profile, question, model: model || undefined, effort: effort || undefined, files }
 }
 
 export type FileKind = 'image' | 'pdf' | 'audio' | 'video' | 'text'
@@ -113,6 +116,8 @@ export interface AskModelRow {
   iq?: number
   tps?: number
   speed?: string
+  /** the thinking levels it takes; none for a model without them */
+  efforts?: string[]
 }
 
 export interface AskProfile {
@@ -133,7 +138,7 @@ export function formatAskable(list: AskProfile[]): string {
     const head = `- ${p.name} (profile id: ${p.id}, ${p.engine}) takes files: ${p.files.length ? p.files.join(', ') : 'text only'}`
     if (!p.models.length) return `${head}\n    no model list yet (the Jolty browser is not open); leave model out to use the model the page is on`
     const models = p.models.map((m) => {
-      const bits = [m.iq !== undefined ? `intelligence ${m.iq}` : '', m.tps !== undefined ? `speed ${m.tps} tokens/s${m.speed ? ` (${m.speed})` : ''}` : '', m.vision === false ? 'no images' : '', m.isDefault ? 'default' : '']
+      const bits = [m.iq !== undefined ? `intelligence ${m.iq}` : '', m.tps !== undefined ? `speed ${m.tps} tokens/s${m.speed ? ` (${m.speed})` : ''}` : '', m.vision === false ? 'no images' : '', m.efforts?.length ? `efforts ${m.efforts.join('/')}` : '', m.isDefault ? 'default' : '']
       return `    ${m.id}${m.label !== m.id ? ` (${m.label})` : ''}${bits.filter(Boolean).length ? `: ${bits.filter(Boolean).join(', ')}` : ''}`
     })
     return `${head}\n${models.join('\n')}`

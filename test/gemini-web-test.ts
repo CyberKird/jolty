@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { ChatEvent, Profile, SessionMeta, TurnUsage } from '../src/shared/types'
-import { effortIds, GeminiWebDriver, GeminiWebSession, parseMenu, type Catalog, type SeenAccount, type GeminiBrowser, type GeminiPage, type GeminiTools } from '../src/main/engines/gemini-web'
+import { effortIds } from '../src/main/engines/gemini-page'
+import { GeminiWebDriver, GeminiWebSession, parseMenu, type Catalog, type SeenAccount, type GeminiBrowser, type GeminiPage, type GeminiTools } from '../src/main/engines/gemini-web'
 import { splitReply, type ToolSet } from '../src/main/engines/gemini-tools'
 import { ACCOUNT_SCRIPT, ATTACHED_SCRIPT, MENU_SCRIPT, PAGE_LIB, SEND_SCRIPT, STATE_SCRIPT, STOP_SCRIPT, isFresh, pickScript, quietNeeded, readScript, typeScript, type PageState } from '../src/main/engines/gemini-page'
 

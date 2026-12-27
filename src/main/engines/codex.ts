@@ -406,7 +406,7 @@ export class CodexDriver implements EngineDriver {
     try {
       if (opts.signal?.aborted) stop()
       const input = [...saveImages(images).map((p) => ({ type: 'localImage', path: p })), { type: 'text', text: prompt, text_elements: [] }]
-      turnId = (await rpc.request<Any>('turn/start', { threadId, input }))?.turn?.id
+      turnId = (await rpc.request<Any>('turn/start', { threadId, input, ...(opts.effort ? { effort: opts.effort } : {}) }))?.turn?.id
       const text = await Promise.race([shot.done, new Promise<string>((_, rej) => (timer = setTimeout(() => rej(new Error(tr("descrierea a expirat"))), opts.timeoutMs ?? 180000)))])
       finished = true
       return text

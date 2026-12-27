@@ -14,7 +14,7 @@ import { claudeToolTitle, truncate } from './format'
 import { callTool, imageFiles, listTools, MAX_STEPS, resultMessage, splitReply, toolsPrompt, type ToolCall, type ToolDefLite, type ToolOutcome, type ToolSet } from './gemini-tools'
 import { geminiOnce } from './gemini-once'
 import { MID_RUN_NOTE } from './prompt'
-import { ACCOUNT_SCRIPT, ATTACHED_SCRIPT, CLOSE_MENU_SCRIPT, MENU_SCRIPT, PAGE_LIB, SEND_SCRIPT, STATE_SCRIPT, STOP_SCRIPT, UPLOAD_SCRIPT, isFresh, nextScript, pace, pickScript, quietNeeded, readScript, typeScript, type PageState } from './gemini-page'
+import { ACCOUNT_SCRIPT, ATTACHED_SCRIPT, CLOSE_MENU_SCRIPT, MENU_SCRIPT, PAGE_LIB, SEND_SCRIPT, STATE_SCRIPT, STOP_SCRIPT, UPLOAD_SCRIPT, effortIds, isFresh, nextScript, pace, pickScript, quietNeeded, readScript, typeScript, type PageState } from './gemini-page'
 
 export const GEMINI_URL = 'https://gemini.google.com/app'
 export const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
@@ -70,14 +70,6 @@ interface MenuRead {
   models?: { id: string; title: string; note: string; locked: boolean; selected?: boolean }[]
   levels?: { title: string; note: string; selected?: boolean }[]
   current?: string
-}
-
-/** Thinking levels have no ids of their own on the page, so they get the names the pickers already know, by position. */
-export function effortIds(count: number): string[] {
-  if (count < 2) return []
-  if (count === 2) return ['low', 'high']
-  if (count === 3) return ['low', 'medium', 'high']
-  return ['minimal', 'low', 'medium', 'high', 'xhigh'].slice(-count)
 }
 
 /** The model menu as the picker's list: locked rows (upsells for a plan the user does not have) are left out. */
@@ -731,7 +723,7 @@ export class GeminiWebDriver implements EngineDriver {
 
   /** One question and one answer in a tab of its own (ask_model); `files` may be anything the Gemini page takes. */
   async describe(_profile: Profile, files: Attachment[], prompt: string, model?: string, opts: OneShotOpts = {}): Promise<string> {
-    return geminiOnce(this.browser, prompt, files, model, opts.timeoutMs ? { cap: opts.timeoutMs } : {}, opts.signal)
+    return geminiOnce(this.browser, prompt, files, model, opts.timeoutMs ? { cap: opts.timeoutMs } : {}, opts.signal, opts.effort)
   }
 
   async history(): Promise<ChatItem[]> {

@@ -32,6 +32,16 @@ export function parseChildPick(a: Record<string, unknown>): ChildPickInput {
 
 export const wantsOwnModel = (p: ChildPickInput): boolean => Boolean(p.profile || p.model || p.effort)
 
+/**
+ * Refuses an effort the model does not take, naming the ones it takes. A list that is empty means the model has none; a model that
+ * says nothing about it (no list) gets the effort as it was asked, and its engine decides.
+ */
+export function checkEffort(profile: Pick<Profile, 'name' | 'engine'>, row: Pick<ModelOption, 'id' | 'efforts'> | undefined, effort: string): void {
+  if (!hasEffort(profile.engine)) throw new Error(`${profile.name} (${profile.engine}) has no effort levels: leave effort out.`)
+  if (row?.efforts && !row.efforts.length) throw new Error(`${row.id} has no effort levels: leave effort out.`)
+  if (row?.efforts && !row.efforts.includes(effort)) throw new Error(`${row.id} accepts the efforts ${row.efforts.join(', ')}, not "${effort}".`)
+}
+
 const findModel = (models: Usable['models'], wanted: string): Usable['models'][number] | undefined => {
   const w = wanted.toLowerCase()
   return models.find((m) => m.id === wanted) ?? models.find((m) => m.id.toLowerCase() === w || m.label.toLowerCase() === w)
@@ -85,8 +95,7 @@ export function resolveChildPick(usable: Usable[], input: ChildPickInput, lead: 
   if (input.profile && !model && profile.engine !== 'gemini' && models.length) throw new Error(`${profile.name} has no default model: name one of ${models.map((m) => m.id).join(', ')}.`)
   let effort: string | undefined
   if (input.effort) {
-    if (!hasEffort(profile.engine)) throw new Error(`${profile.name} (${profile.engine}) has no effort levels: leave effort out.`)
-    if (row?.efforts?.length && !row.efforts.includes(input.effort)) throw new Error(`${row.id} accepts the efforts ${row.efforts.join(', ')}, not "${input.effort}".`)
+    checkEffort(profile, row, input.effort)
     effort = input.effort
   } else if (hasEffort(profile.engine)) {
     // the lead's effort carries over only to the same profile and model; another model starts on its own default

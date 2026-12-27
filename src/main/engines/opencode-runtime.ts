@@ -158,7 +158,7 @@ export async function opencodeOnce(prompt: string, model: string, opts: OneShotO
     // OpenCode 2 dropped `--dir`: the same thing is the working directory of the command
     // Windows takes about 32,000 characters on a command line: a longer question goes in through stdin, which `run` adds to the message
     const long = prompt.length > 20000
-    const child = execFile(exe, ['run', '-m', model, '--format', 'json', long ? 'Answer the request that follows.' : prompt], { cwd: os.tmpdir(), windowsHide: true, timeout: opts.timeoutMs ?? 120000, signal: opts.signal, maxBuffer: 16 * 1024 * 1024, env }, (error, stdout) => {
+    const child = execFile(exe, ['run', '-m', opts.effort ? `${model}#${opts.effort}` : model, '--format', 'json', long ? 'Answer the request that follows.' : prompt], { cwd: os.tmpdir(), windowsHide: true, timeout: opts.timeoutMs ?? 120000, signal: opts.signal, maxBuffer: 16 * 1024 * 1024, env }, (error, stdout) => {
       let text = ''
       let session = ''
       let failure = ''

@@ -88,7 +88,7 @@ import { cleanAnswers } from './ask-user'
 import { isWish } from '@shared/ask'
 import { CouncilDesk, type CouncilTarget } from './council'
 import { accepts, fileKindsOf, readAskFiles, type AskInput, type AskProfile } from './ask-model'
-import { resolveChildPick, wantsOwnModel, type ChildPickInput } from './child-pick'
+import { checkEffort, resolveChildPick, wantsOwnModel, type ChildPickInput } from './child-pick'
 import { addWorktree, removeWorktree } from './workers'
 import * as trash from './trash'
 import { learnedFiles, learnedSince, learningNudge } from './learning'
@@ -129,6 +129,8 @@ const COMPACT_MIN = 20000
 const TASK_SOON_MS = 2 * 60_000
 /** sessions one lead may start in all, and how many of all started sessions work at the same time */
 const MAX_CHILDREN = 20
+/** The longest one answer of ask_model may take. */
+const ASK_MS = 600_000
 const MAX_RUNNING_CHILDREN = 8
 
 function gitState(cwd: string): Promise<string> {
@@ -1929,7 +1931,7 @@ export class Jolty {
       files: fileKindsOf(p),
       models: models.map((m) => {
         const s = modelScore(p, m)
-        return { id: m.id, label: m.label, isDefault: m.isDefault, vision: m.vision, iq: s?.iq, tps: s?.tps, speed: s?.speed }
+        return { id: m.id, label: m.label, isDefault: m.isDefault, vision: m.vision, iq: s?.iq, tps: s?.tps, speed: s?.speed, efforts: hasEffort(p.engine) ? m.efforts : undefined }
       })
     }))
   }
@@ -1972,11 +1974,14 @@ export class Jolty {
     }
     const model = chosen?.id ?? (free ? input.model : undefined)
     if (!model && p.engine !== 'gemini') throw new Error(`${p.name} has no model to ask.`)
-    const who = `${p.name}${model ? ` (${chosen?.label ?? model})` : ''}`
+    if (input.effort) checkEffort(p, chosen, input.effort)
+    const who = `${p.name}${model ? ` (${chosen?.label ?? model})` : ''}${input.effort ? ` ${input.effort}` : ''}`
     const files = readAskFiles(input.files, (kind) => accepts(p, chosen, kind), who)
     const prompt = input.question + files.inlined
     const d = this.driver(p.engine)
-    const answer = p.engine === 'opencode' ? await opencodeOnce(prompt, model!, this.onTheSide(p, model)) : await d.describe(p, files.attachments, prompt, model, this.onTheSide(p, model))
+    // a model that thinks hard over a long question needs minutes; Codex gives a tool of ours 11 (browser-mcp.ts)
+    const opts = { ...this.onTheSide(p, model), effort: input.effort, timeoutMs: ASK_MS }
+    const answer = p.engine === 'opencode' ? await opencodeOnce(prompt, model!, opts) : await d.describe(p, files.attachments, prompt, model, opts)
     if (!answer.trim()) throw new Error(`${who} gave no answer.`)
     return { who, answer: answer.trim() }
   }

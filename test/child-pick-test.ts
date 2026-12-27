@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { parseChildPick, resolveChildPick, wantsOwnModel } from '../src/main/child-pick'
+import { checkEffort, parseChildPick, resolveChildPick, wantsOwnModel } from '../src/main/child-pick'
 import { bindJoltyTools, handleJoltyTools, type ToolHost } from '../src/main/jolty-tools'
 
 const claude = { id: 'claude-main', name: 'Claude', engine: 'claude' as const }
@@ -55,6 +55,8 @@ test('effort: checked against the model, carried over only to the same model, no
   assert.equal(resolveChildPick(usable, { effort: 'low' }, lead).effort, 'low')
   assert.throws(() => resolveChildPick(usable, { model: 'haiku', effort: 'high' }, lead), /haiku accepts the efforts low, not "high"/)
   assert.throws(() => resolveChildPick(usable, { profile: 'h', effort: 'low' }, lead), /no effort levels/)
+  assert.throws(() => checkEffort({ name: 'C', engine: 'claude' }, { id: 'haiku', efforts: [] }, 'low'), /haiku has no effort levels/)
+  assert.doesNotThrow(() => checkEffort({ name: 'C', engine: 'claude' }, { id: 'glm' }, 'low'), 'a model that says nothing about it: its engine decides')
   assert.equal(resolveChildPick(usable, { profile: 'h' }, lead).effort, undefined)
   // the lead's effort stays on the lead's own model, another model starts on its default
   assert.equal(resolveChildPick(usable, { model: 'opus' }, lead).effort, 'high')
