@@ -133,7 +133,7 @@ export interface AgentSource {
   files: boolean
 }
 
-export function AgentView({ from, live, prompt, answer, failed }: { from: AgentSource; live: boolean; prompt?: string; answer?: string; failed?: boolean }) {
+export function AgentView({ from, live, prompt, answer, failed, waitText }: { from: AgentSource; live: boolean; prompt?: string; answer?: string; failed?: boolean; /** what stands there while it works, when it has no steps to show */ waitText?: string }) {
   const file = useAgentFile(from.sessionId, from.files ? from.id : undefined, from.runId, live)
   const thread = useAgentThread(from.sessionId, from.files ? undefined : from.id, live)
   const kept = useMemo<ChatItem[]>(
@@ -171,7 +171,7 @@ export function AgentView({ from, live, prompt, answer, failed }: { from: AgentS
             )
           })}
         </PicScope.Provider>
-        {!asked?.length && (waiting || live) && <div className="agent-view-wait">{live ? tr("Pașii lui apar aici imediat ce îi face.") : tr("Se încarcă…")}</div>}
+        {!asked?.length && (waiting || live) && <div className="agent-view-wait">{live ? (waitText ?? tr("Pașii lui apar aici imediat ce îi face.")) : tr("Se încarcă…")}</div>}
         {!asked?.length && !waiting && !live && !answer && <div className="agent-view-wait">{tr("Nu a rămas nimic din ce a făcut agentul.")}</div>}
       </div>
     </div>

@@ -980,6 +980,8 @@ export interface JoltyApi {
     /** the side chat becomes a normal saved conversation */
     promoteSide(sideId: string): Promise<SessionMeta>
     onEvent(cb: (e: ChatEvent) => void): () => void
+    /** what runs and waits right now, as events: the window asks for it after a load (a phone gets it on connect) */
+    replay(): Promise<ChatEvent[]>
   }
   skills: {
     /** every skill found, with problems and the last known status; fast, no network */

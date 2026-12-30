@@ -167,6 +167,8 @@ export function App() {
     void useStore.getState().loadOutcomes()
     setupOutbox()
     const off = api.sessions.onEvent(batchDeltas(onEvent, () => (lowPower() ? 120 : 40)))
+    // after a reload (Ctrl+R) the turns still run: without this every one of them shows as idle until it ends
+    if (!document.documentElement.classList.contains('remote')) void api.sessions.replay().then((events) => events.forEach(onEvent), () => undefined)
     // limits and 24 h spend for the sidebar meter; events keep them live afterwards
     void loadUsage()
     const applySettings = (): void =>

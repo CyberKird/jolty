@@ -86,7 +86,8 @@ export function createApi(call: Call, listen: Listen, filePath: (file: File) => 
       promoteSide: (id) => call('sessions:promoteSide', id),
       review: (id) => call('sessions:review', id),
       improvePrompt: (text, profileId, model, cwd, sessionId) => call('sessions:improvePrompt', text, profileId, model, cwd, sessionId),
-      onEvent: (cb) => listen('jolty:event', (ev) => cb(ev as ChatEvent))
+      onEvent: (cb) => listen('jolty:event', (ev) => cb(ev as ChatEvent)),
+      replay: () => call('sessions:replay')
     },
     skills: {
       list: () => call('skills:list'),

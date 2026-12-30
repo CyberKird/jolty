@@ -1,7 +1,8 @@
-// The agents a chat starts, as the cards of the conversation show them (AgentCards.tsx): which tool calls start one, what is known about
-// it, and the state the card is in. Only agents that work inside the chat's own turn: a subagent (Claude Code's Agent, Codex's spawn,
-// OpenCode's task, Hermes' delegation) or a Workflow with agents of its own. The sessions a chat starts (start_session) are conversations
-// of their own, listed in the sidebar, and a question to another model (ask_model) is a tool: neither is an agent here.
+// The agents a chat starts, as the cards of the conversation show them (AgentCards.tsx) and the Live list under their chat
+// (LiveAgents.tsx): which tool calls start one, what is known about it, and the state the card is in. Only what works inside the chat's
+// own turn: a subagent (Claude Code's Agent, Codex's spawn, OpenCode's task, Hermes' delegation), a Workflow with agents of its own, or
+// a question to another model (ask_model). The sessions a chat starts (start_session) are conversations of their own, listed in the
+// sidebar: they are not agents here.
 // The note on the call (AgentNote) is written while the agent works and saved with the conversation, so an old chat says the same.
 import type { AgentInfo, AgentState } from './agents'
 import type { ChatItem } from './types'
@@ -30,7 +31,7 @@ export interface AgentNote {
   answer?: string
 }
 
-export type AgentCallKind = 'agent' | 'workflow'
+export type AgentCallKind = 'agent' | 'workflow' | 'consult'
 
 export interface AgentCall {
   kind: AgentCallKind
@@ -44,7 +45,15 @@ export interface AgentCall {
   runId?: string
   /** the engine's id of the agent, when the answer of the call names it */
   key?: string
+  /** a consultation: the profile asked (id or name, as the call says it) and the effort asked for */
+  profile?: string
+  effort?: string
 }
+
+// Claude names it mcp__jolty__ask_model, Codex jolty/ask_model, OpenCode jolty_ask_model
+const ASK = /^(?:mcp__)?jolty(?:__|\/|_|\.)ask_model$/
+// the first line of what ask_model answers (main/jolty-tools.ts): who answered
+const ANSWER_FROM = /^Answer from ([^\n]+):\n\n/
 
 /** The last words an agent leaves in the saved chat are cut here. */
 export const ANSWER_MAX = 20_000
@@ -61,6 +70,18 @@ const DELEGATE = /^delegate(?::\s*(.*)| batch \((.*)\)| task)$/i
 function read(item: Tool): AgentCall | undefined {
   const i = (item.input && typeof item.input === 'object' ? item.input : {}) as Record<string, unknown>
   const prompt = text(i.prompt) || undefined
+  if (ASK.test(item.name)) {
+    const question = text(i.question)
+    const files = Array.isArray(i.files) ? i.files.map((f) => text(f).split(/[\\/]/).pop()).filter(Boolean) : []
+    return {
+      kind: 'consult',
+      label: firstLine(question),
+      prompt: [question, ...files.map((f) => `📎 ${f}`)].filter(Boolean).join('\n\n') || undefined,
+      model: text(i.model) || undefined,
+      profile: text(i.profile) || undefined,
+      effort: text(i.effort) || undefined
+    }
+  }
   if (item.name === 'Workflow') {
     const script = text(i.script)
     const named = /\bname:\s*(['"`])(.+?)\1/.exec(script)?.[2]
@@ -113,8 +134,42 @@ export function agentAnswer(item: Tool): { text: string; tokens?: number; tools?
     // the report is indented under the note about it
     t = rest.join('\n').replace(/^ {2}/gm, '').trim() || head
   }
+  if (ASK.test(item.name)) t = t.replace(ANSWER_FROM, '')
   t = t.replace(/^<task\b[^>]*>\s*<task_result>\s*/, '').replace(/\s*<\/task_result>(?:\s*<\/task>)?\s*$/, '')
   return { text: t.trim() || item.agent?.answer || '', tokens: num('(?:subagent_|total_)tokens'), tools: num('tool_uses'), ms: num('duration_ms') }
+}
+
+/** Who answered a consultation, as its answer says it: "Claude CONT 2 (Opus 5.6) medium". */
+export function consultedWho(item: Tool): string | undefined {
+  return ASK.test(item.name) ? ANSWER_FROM.exec((item.output ?? '').trim())?.[1] : undefined
+}
+
+/** An agent or a consultation at work, for the rows under its chat in the Live list. */
+export interface LiveAgent {
+  id: string
+  kind: AgentCallKind
+  label: string
+  model?: string
+  profile?: string
+  effort?: string
+  startedAt?: number
+  now?: string
+}
+
+// an agent at work is near the end of its chat: the look back stops there, it runs on every streamed token
+const LIVE_LOOK = 400
+
+export function liveAgents(items: readonly ChatItem[] | undefined): LiveAgent[] {
+  const out: LiveAgent[] = []
+  if (!items) return out
+  for (let i = items.length - 1; i >= 0 && i >= items.length - LIVE_LOOK; i--) {
+    const it = items[i]
+    if (it.kind !== 'tool' || it.agent?.state !== 'running') continue
+    const c = agentCall(it)
+    if (!c) continue
+    out.unshift({ id: it.id, kind: c.kind, label: c.label || it.agent.name || '', model: it.agent.model ?? c.model, profile: c.profile, effort: c.effort, startedAt: it.agent.startedAt, now: it.agent.now })
+  }
+  return out
 }
 
 export type CardState = AgentState | 'waiting'

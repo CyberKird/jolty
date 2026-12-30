@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { ChatEvent, ChatItem } from '../src/shared/types'
-import { agentAnswer, agentCall, cardState, stampAgent, stopAgent } from '../src/shared/agent-cards'
+import { agentAnswer, agentCall, cardState, consultedWho, liveAgents, stampAgent, stopAgent } from '../src/shared/agent-cards'
 import { stepRuns } from '../src/shared/steps'
 import { ClaudeAgents } from '../src/main/engines/claude-agents'
 import { CodexAgents } from '../src/main/engines/codex-agents'
@@ -20,8 +20,20 @@ test('calls that start an agent, whatever the engine calls them', () => {
   assert.equal(agentCall(tool('w', 'Workflow', { input: { script: "export const meta = { name: 'read-all' }" }, output: 'Started wf_ab-1' }))?.runId, 'wf_ab-1')
   assert.equal(agentCall(tool('o', 'think', { input: { agent: 'explore', description: 'Find it', prompt: 'x' } }))?.type, 'explore')
   assert.equal(agentCall(tool('h', 'execute', { title: 'delegate: read the logs' }))?.label, 'read the logs')
-  // sessions are conversations of their own and a question to another model is a tool: no cards for them
-  for (const t of [tool('s', 'mcp__jolty__start_session', { input: { title: 'Docs', brief: 'Write' } }), tool('q', 'jolty/ask_model', { input: { profile: 'p', question: 'Safe?', model: 'm' } }), tool('b', 'Bash', { input: { command: 'ls', description: 'List' } }), tool('x', 'mcp__jolty__send_to_session', { input: { id: '1', message: 'hi' } })]) assert.equal(agentCall(t), undefined)
+  // sessions are conversations of their own: no cards for them
+  for (const t of [tool('s', 'mcp__jolty__start_session', { input: { title: 'Docs', brief: 'Write' } }), tool('b', 'Bash', { input: { command: 'ls', description: 'List' } }), tool('x', 'mcp__jolty__send_to_session', { input: { id: '1', message: 'hi' } })]) assert.equal(agentCall(t), undefined)
+})
+
+test('a question to another model has a card and a row in Live while it waits', () => {
+  const input = { profile: 'p', question: '# Is it safe?\ndetails', model: 'm', effort: 'medium', files: ['C:\\x\\plan.png'] }
+  for (const name of ['mcp__jolty__ask_model', 'jolty/ask_model', 'jolty_ask_model']) assert.equal(agentCall(tool(name, name, { input }))?.kind, 'consult')
+  const c = agentCall(tool('q', 'jolty/ask_model', { input }))
+  assert.deepEqual([c?.label, c?.profile, c?.model, c?.effort], ['Is it safe?', 'p', 'm', 'medium'])
+  assert.match(c?.prompt ?? '', /plan\.png$/)
+  const answered = tool('q', 'mcp__jolty__ask_model', { input, output: 'Answer from Claude (Opus) medium:\n\nYes.' })
+  assert.deepEqual([agentAnswer(answered).text, consultedWho(answered)], ['Yes.', 'Claude (Opus) medium'])
+  const asking = stampAgent(undefined, tool('q', 'mcp__jolty__ask_model', { input, status: 'running' }), 100)
+  assert.deepEqual(liveAgents([asking, answered]).map((a) => [a.id, a.kind, a.startedAt]), [['q', 'consult', 100]])
 })
 
 test('agents started together are one run of their own, apart from the steps around them', () => {

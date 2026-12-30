@@ -4,7 +4,7 @@
 // in the sidebar. The rows stay in the order they were started: nothing moves under the pointer.
 import { Check, ChevronRight, CornerLeftUp, Minus, X } from 'lucide-react'
 import { memo, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react'
-import { agentAnswer, agentCall, cardState, countStates, firstLine, type AgentCall, type CardState } from '@shared/agent-cards'
+import { agentAnswer, agentCall, cardState, consultedWho, countStates, firstLine, type AgentCall, type CardState } from '@shared/agent-cards'
 import { groupByPhase, modelBadge, type AgentInfo, type AgentRun } from '@shared/agents'
 import { lastIndexWhere } from '@shared/last-index'
 import { prettyModelName } from '@shared/model-names'
@@ -38,6 +38,22 @@ const subscribe = (l: () => void): (() => void) => {
   return () => void listeners.delete(l)
 }
 const useOpened = (id: string): boolean => useSyncExternalStore(subscribe, () => opened.has(id))
+
+/** Opens the card of one call and brings it into view, once its conversation is on screen (a click on its row in Live). */
+export function showAgent(id: string): void {
+  setOpened(id, true)
+  let tries = 30
+  const find = (): void => {
+    const el = document.querySelector(`.agc-row[data-item="${CSS.escape(id)}"]`)
+    if (!el) {
+      if (--tries) requestAnimationFrame(find)
+      return
+    }
+    hold(el)
+    el.scrollIntoView({ block: 'center' })
+  }
+  requestAnimationFrame(find)
+}
 
 function durationText(ms: number): string {
   const s = Math.max(0, Math.round(ms / 1000))
@@ -197,6 +213,34 @@ function agentFacts(item: Tool, call: AgentCall, file: AgentInfo | undefined, li
   }
 }
 
+/** A question to another model: who was asked, with what effort and on which account, the question and the answer. */
+function ConsultRow({ item, call, sessionId, live }: { item: Tool; call: AgentCall; sessionId: string; live: boolean }) {
+  const open = useOpened(item.id)
+  const own = useWho(sessionId)
+  const profile = useStore((s) => s.profiles.find((p) => p.id === call.profile || p.name.toLowerCase() === call.profile?.toLowerCase()))
+  const f = agentFacts(item, call, undefined, live, false)
+  const busy = f.state === 'running'
+  const said = consultedWho(item)
+  useWholeItem(item, open)
+  return (
+    <Row
+      id={item.id}
+      state={f.state}
+      who={{ engine: profile?.engine ?? own.engine, profile, model: f.model }}
+      label={call.label || tr("Consultare")}
+      type={[tr("Consultare"), call.effort, profile?.name ?? call.profile].filter(Boolean).join(' · ')}
+      now={busy ? tr("Așteaptă răspunsul…") : f.said ? oneLineOf(f.said) : undefined}
+      startedAt={f.startedAt}
+      endedAt={f.endedAt}
+      hint={open ? tr("Ascunde întrebarea și răspunsul") : tr("Arată întrebarea și răspunsul")}
+      open={open}
+      onClick={() => setOpened(item.id, !open)}
+    >
+      <AgentView from={{ sessionId, files: false }} live={busy} prompt={call.prompt} answer={said && f.said ? `**${said}**\n\n${f.said}` : f.said} failed={f.state === 'failed'} waitText={tr("Răspunsul apare aici când e gata.")} />
+    </Row>
+  )
+}
+
 function AgentRow({ item, call, sessionId, live, nested }: { item: Tool; call: AgentCall; sessionId: string; live: boolean; nested?: boolean }) {
   const open = useOpened(item.id)
   const who = useWho(sessionId)
@@ -251,9 +295,10 @@ function Counts({ items, sessionId, live }: { items: Tool[]; sessionId: string; 
     return JSON.stringify(c)
   })
   const c = JSON.parse(text) as ReturnType<typeof countStates>
+  const asked = items.every((it) => agentCall(it)?.kind === 'consult')
   return (
     <div className="agc-head">
-      <span className="agc-title">{agentsText(c.total)}</span>
+      <span className="agc-title">{asked ? tr("Consultări: {n}", { n: c.total }) : agentsText(c.total)}</span>
       {c.waiting > 0 && <span className="agc-n waiting">{tr("{n} te așteaptă", { n: c.waiting })}</span>}
       {c.running > 0 && <span className="agc-n running">{tr("{n} rulează", { n: c.running })}</span>}
       {c.failed > 0 && <span className="agc-n failed">{c.failed === 1 ? tr("{n} eșuat", { n: c.failed }) : tr("{n} eșuate", { n: c.failed })}</span>}
@@ -290,6 +335,7 @@ export const AgentGroup = memo(function AgentGroup({ items, run, first, sessionI
       {calls.length > 1 && !nested && <Counts items={calls} sessionId={sessionId} live={live} />}
       {calls.map((it) => {
         const call = agentCall(it)!
+        if (call.kind === 'consult') return <ConsultRow key={it.id} item={it} call={call} sessionId={sessionId} live={live} />
         return <AgentRow key={it.id} item={it} call={call} sessionId={sessionId} live={live} nested={nested} />
       })}
     </div>

@@ -131,13 +131,19 @@ export function toolActivity(t: Tool): Activity {
 function agentsAtWork(items: readonly ChatItem[]): Activity | undefined {
   let last: Tool | undefined
   let n = 0
+  let asked: Tool | undefined
   for (let i = items.length - 1; i >= 0 && i >= items.length - 400; i--) {
     const it = items[i]
     if (it.kind !== 'tool' || it.agent?.state !== 'running') continue
+    // a question to another model is not a subagent
+    if (agentCall(it)?.kind === 'consult') {
+      asked ??= it
+      continue
+    }
     n++
     if (!last || (it.agent.nowAt ?? 0) > (last.agent?.nowAt ?? 0)) last = it
   }
-  if (!last) return undefined
+  if (!last) return asked && { kind: 'agent', head: tr("Întreabă alt model"), detail: agentCall(asked)?.label || undefined, step: asked.id }
   const head = n > 1 ? trn("Rulează {n} subagenți", n, undefined, { many: "Rulează {n} de subagenți" }) : tr("Rulează un subagent")
   return { kind: 'agent', head, detail: agentCall(last)?.label || undefined, live: last.agent?.now, ...(n === 1 ? { step: last.id } : {}) }
 }

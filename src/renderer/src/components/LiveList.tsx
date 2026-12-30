@@ -3,6 +3,7 @@ import { Fragment, useMemo } from 'react'
 import { api, basename, liveRows, useStore } from '../store'
 import { attentionCount, liveGroups, nextAttention, type LiveState } from '@shared/live'
 import { KidsToggle, useOpenKids } from './KidsToggle'
+import { LiveAgents } from './LiveAgents'
 import { useSavedFold } from './saved-fold'
 import type { SessionMeta } from '@shared/types'
 import { keyLabels } from '@shared/shortcuts'
@@ -124,8 +125,14 @@ export function LiveList() {
         return (
           <Fragment key={g.session.id}>
             {row(g.session, g.state, 0, g.kids.length)}
+            {(g.state === 'running' || g.state === 'waiting') && <LiveAgents session={g.session} depth={0} />}
             {g.kids.length > 0 && <KidsToggle lead={g.session.id} counts={{ running: n('running') + n('leading'), waiting: n('waiting'), done: n('done') }} active={page === 'chat' && g.kids.some((k) => k.session.id === activeId)} />}
-            {open && g.kids.map((k) => row(k.session, k.state, 1, 0))}
+            {open && g.kids.map((k) => (
+              <Fragment key={k.session.id}>
+                {row(k.session, k.state, 1, 0)}
+                {(k.state === 'running' || k.state === 'waiting') && <LiveAgents session={k.session} depth={1} />}
+              </Fragment>
+            ))}
           </Fragment>
         )
       })}

@@ -216,6 +216,16 @@ export class Remote {
     else if (e.type === 'permissionResolved' && e.requestId) this.asking.delete(e.requestId)
   }
 
+  /**
+   * The turns running now, the compactions and the questions waiting for a yes, as the events that would have told them: for a phone
+   * that connects, and for the window of the PC after a reload (Ctrl+R), which otherwise shows every running chat as idle.
+   */
+  replay(): ChatEvent[] {
+    const running = [...this.working].map(([sessionId, since]) => ({ type: 'status', sessionId, status: 'running', ageMs: Date.now() - since }))
+    const compacting = [...this.compacting.values()].map(({ since, ev }) => ({ ...ev, ageMs: Date.now() - since }))
+    return [...running, ...compacting, ...this.asking.values()] as ChatEvent[]
+  }
+
   /** Pushes an event (a streamed chunk, a status) to every connected phone. */
   broadcast(channel: string, data: unknown): void {
     if (channel === 'jolty:event' && data && typeof data === 'object') this.track(data as Parameters<Remote['track']>[0])
@@ -580,10 +590,7 @@ export class Remote {
           if (missed.length) sendEvents(out.sink, coalesce(missed.map((e) => [e.channel, e.data, e.seq])))
           return
         }
-        // the turns running now and the questions waiting for a yes, as the events that would have told it
-        for (const [id, since] of this.working) reply({ t: 'ev', channel: 'jolty:event', data: { type: 'status', sessionId: id, status: 'running', ageMs: Date.now() - since } })
-        for (const { since, ev } of this.compacting.values()) reply({ t: 'ev', channel: 'jolty:event', data: { ...ev, ageMs: Date.now() - since } })
-        for (const ev of this.asking.values()) reply({ t: 'ev', channel: 'jolty:event', data: ev })
+        for (const data of this.replay()) reply({ t: 'ev', channel: 'jolty:event', data })
         return
       }
       if (client) client.spoke = Date.now()
