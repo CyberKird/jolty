@@ -168,7 +168,12 @@ export function App() {
     setupOutbox()
     const off = api.sessions.onEvent(batchDeltas(onEvent, () => (lowPower() ? 120 : 40)))
     // after a reload (Ctrl+R) the turns still run: without this every one of them shows as idle until it ends
-    if (!document.documentElement.classList.contains('remote')) void api.sessions.replay().then((events) => events.forEach(onEvent), () => undefined)
+    if (!document.documentElement.classList.contains('remote'))
+      void api.sessions.replay().then((events) => {
+        events.forEach(onEvent)
+        // their subagents and consultations show in Live only once their messages are read
+        for (const e of events) if (e.type === 'status') void useStore.getState().readSession(e.sessionId).catch(() => undefined)
+      }, () => undefined)
     // limits and 24 h spend for the sidebar meter; events keep them live afterwards
     void loadUsage()
     const applySettings = (): void =>

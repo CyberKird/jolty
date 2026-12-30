@@ -138,6 +138,8 @@ interface State {
   loadSessions(): Promise<void>
   loadUsage(): Promise<void>
   openSession(id: string | undefined): Promise<void>
+  /** reads a chat that runs, without opening it: what Live shows under it comes from its messages */
+  readSession(id: string): Promise<void>
   activateSession(meta: SessionMeta): void
   onEvent(e: ChatEvent): void
   setLiveOpen(v: boolean): void
@@ -181,6 +183,13 @@ function dropOldTranscripts(): void {
     const transcripts = keepTranscripts(s.transcripts, (id) => s.activeId === id || s.status[id] === 'running' || Boolean(s.permissions[id]?.length) || !listed.has(id))
     return transcripts === s.transcripts ? s : { transcripts }
   })
+}
+
+/** A conversation as it was read from disk, with the task list it saved (one opened again after a restart or a reload). */
+function withHistory(s: State, id: string, h: ChatItem[]): Partial<State> {
+  markWhole(id)
+  const steps = s.plans[id] ? undefined : new TaskBoard().replay(h).steps()
+  return { transcripts: { ...s.transcripts, [id]: h }, plans: steps?.length ? { ...s.plans, [id]: steps } : s.plans }
 }
 
 export const useStore = create<State>((set, get) => ({
@@ -309,24 +318,24 @@ export const useStore = create<State>((set, get) => ({
     if (history) await Promise.race([history.then((h) => void (items = h), () => undefined), new Promise((r) => setTimeout(r, 150))])
     // something else was clicked while this one was being read
     if (mine !== switches) return
-    const withHistory = (s: State, h: ChatItem[]): Partial<State> => {
-      markWhole(id!)
-      // the task list of a conversation opened again (after a restart) comes from what it saved
-      const steps = s.plans[id!] ? undefined : new TaskBoard().replay(h).steps()
-      return { transcripts: { ...s.transcripts, [id!]: h }, plans: steps?.length ? { ...s.plans, [id!]: steps } : s.plans }
-    }
     // in one step with the switch: a chat that runs would first be drawn with only the pieces its events brought
     const ready = items
-    if (ready) set((s) => ({ ...withHistory(s, ready), activeId: id, page: 'chat' }))
+    if (ready) set((s) => ({ ...withHistory(s, id!, ready), activeId: id, page: 'chat' }))
     else if (get().activeId !== id || get().page !== 'chat') set({ activeId: id, page: 'chat' })
     if (id && (get().unseen[id] || seenWith(id, get().sessions, get().outcomes).length)) void api.sessions.seen(id).catch(() => undefined)
     if (id) get().dismissUnseen(id)
     if (id) noteOpened(id)
     if (id && history && !ready) {
       const late = await history
-      set((s) => withHistory(s, late))
+      set((s) => withHistory(s, id, late))
     }
     dropOldTranscripts()
+  },
+
+  readSession: async (id) => {
+    if (get().transcripts[id] && isWhole(id)) return
+    const h = await api.sessions.history(id)
+    set((s) => withHistory(s, id, h))
   },
 
   activateSession: (meta) => {

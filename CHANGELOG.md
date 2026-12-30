@@ -1,9 +1,19 @@
 # Changelog
 
-## 0.47.2
+## 0.48.0
+
+### New
+
+- **See who Jolty is asking.** While a chat asks another model or runs subagents, each one shows under that chat in Live, with its model and its time. A click takes you to it.
+- A question to another model is now a card in the conversation: the model, the account, the question, the files and the answer.
+
+### Improvements
+
+- Claude Code and Codex come in their newest versions.
 
 ### Fixes
 
+- After a reload (Ctrl+R) the chats that are still working show as working again, not as idle.
 - The line above the message box for an agent that works out of sight is now as wide as the box, and in Glass and Frost it has its own background.
 - A long command no longer pushes the status line past the message box or hides what Jolty is doing.
 
