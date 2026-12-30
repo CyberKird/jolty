@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.47.2
+
+### Fixes
+
+- The line above the message box for an agent that works out of sight is now as wide as the box, and in Glass and Frost it has its own background.
+- A long command no longer pushes the status line past the message box or hides what Jolty is doing.
+
 ## 0.47.0
 
 ### New

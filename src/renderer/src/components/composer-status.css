@@ -90,6 +90,15 @@
   font-size: 10.5px;
   color: var(--grey-2);
 }
+/* what runs right now can be a whole command: it gives way first, and only then the words before it */
+.work-live {
+  /* from nothing up to its own width: it takes only what the words and the times leave, so neither is cut for it */
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: max-content;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .work-step {
   flex: none;
   color: var(--grey);

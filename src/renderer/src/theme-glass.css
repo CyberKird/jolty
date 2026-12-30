@@ -366,6 +366,13 @@ html:is([data-theme='glass'], [data-theme='frost']) .main > .messages ~ .compose
   /* the dense fill twice: one layer still let the text behind ghost through the open list */
   background: var(--glass-sheen), linear-gradient(var(--glass-bar-solid), var(--glass-bar-solid)), var(--glass-bar-solid);
 }
+/* the line of the agents at work has no box of its own: without one the chat ran straight through its words */
+html:is([data-theme='glass'], [data-theme='frost']) .main > .messages ~ .composer-wrap .agc-strip {
+  margin-bottom: 4px;
+  border-radius: 999px;
+  background: linear-gradient(var(--glass-bar-solid), var(--glass-bar-solid)), var(--glass-bar-solid);
+  box-shadow: var(--glass-rim);
+}
 /* the working line stands on a small dense pane of its own, so what scrolls behind it (an approval's buttons, the text) never runs
    through its words. The rest of its row is empty: a click there reaches the chat below. */
 html:is([data-theme='glass'], [data-theme='frost']) .main:has(> .messages) > .composer-wrap > .work-status-row {

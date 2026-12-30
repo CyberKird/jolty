@@ -288,6 +288,10 @@
   align-items: center;
   gap: 8px;
   width: 100%;
+  /* as wide as the message box it stands on: without a cap a long command ran past it on both sides */
+  max-width: 940px;
+  margin: 0 auto;
+  box-sizing: border-box;
   min-height: 30px;
   padding: 5px 14px;
   border: 0;
@@ -297,6 +301,11 @@
   font-size: 13px;
   text-align: start;
   cursor: pointer;
+}
+@media (min-width: 1700px) {
+  .agc-strip {
+    max-width: 1020px;
+  }
 }
 .agc-strip:hover {
   color: var(--white);
