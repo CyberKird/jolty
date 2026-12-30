@@ -1,6 +1,7 @@
 // ask_model with an effort, on the real engines with mock models: what leaves the PC is read on the way, so it is the engine that was
 // told the level, not only Jolty. And a video for a model that takes none, asked and in a chat: sheets of frames and the words that go with
 // them reach it. Run with: npm run test:ask-effort-engines   (starts its own mocks, needs python)
+import './tmp-root.mjs'
 import './no-dialogs'
 import { app } from 'electron'
 import { execFileSync, spawn, type ChildProcess } from 'child_process'

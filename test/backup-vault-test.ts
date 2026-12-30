@@ -2,6 +2,7 @@
 // again (only the changed chunks travel, measured), then a NEW PC with other folders downloads, resumes a cut-off
 // download, refuses a tampered pack, applies the restore without losing its own files, and ends up with the same
 // files as the first PC (paths mapped onto its own folders). Secrets, caches and models never leave the first PC.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
 import fs from 'node:fs'

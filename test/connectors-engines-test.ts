@@ -1,6 +1,7 @@
 // Connectors through Jolty's main process with the real engines on mock models and mock MCP servers: every connector a chat loads is listed,
 // one switched off is out of reach in that chat only, it comes back, and the default applies to new chats.
 // Run with: npm run test:connectors-engines   (needs python; OpenCode only when it is installed)
+import './tmp-root.mjs'
 import { app } from 'electron'
 import { spawn, type ChildProcess } from 'child_process'
 import fs from 'fs'

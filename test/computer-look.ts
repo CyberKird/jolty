@@ -2,6 +2,7 @@
 // way to a target, clicks, drags, typing, the bar in every state, the marks. Not a pass or fail test: npm run test:computer-look writes
 // PNGs with their transparency to SHOTS_DIR (and scenes.json, where each one lies on the screen), scripts/computer-sheet.py puts them on
 // a desktop. The windows are far outside every monitor, nothing is clicked, no shortcut is registered. Needs out/ (npm run build).
+import './tmp-root.mjs'
 import { THEME_IDS, type ThemeId } from '../src/shared/themes'
 import './no-dialogs'
 import { app, BrowserWindow, globalShortcut, ipcMain, screen } from 'electron'

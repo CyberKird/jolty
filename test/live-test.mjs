@@ -1,6 +1,7 @@
 // Drives the built Jolty app on the mock model and checks the Live list in the sidebar: working, waiting and
 // finished chats show up, one click or Alt+N switches, a finished one stays until opened or dismissed.
 // Needs: python test/mocks/mock_anthropic.py 8766, JOLTY_DATA_DIR and HOME pointing at empty folders.
+import './tmp-root.mjs'
 import { _electron as electron } from 'playwright-core'
 import fs from 'fs'
 import os from 'os'

@@ -5,6 +5,7 @@
 // window itself (capturePage: Playwright's are offset under the interface zoom) to SHOTS_DIR. It checks geometry (no shift on hover,
 // pill clear of the selection and of the action row, nothing clipped), keyboard, find, the streamed answer (pinned to the end, long
 // tasks counted), and the end of the turn (footer stamped by the main process, marks agree). Needs no model, one window on screen 2.
+import './tmp-root.mjs'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'

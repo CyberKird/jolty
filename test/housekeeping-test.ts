@@ -1,5 +1,6 @@
 // The automatic cleanup on a made-up PC: what is on the never list survives whatever its age, name or place, links are never followed, and
 // what is open stays. Nothing outside the test's own folder is read or written.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
 import fs from 'node:fs'

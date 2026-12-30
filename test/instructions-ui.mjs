@@ -1,5 +1,6 @@
 // Two cards of Settings in the built app: the user's instructions for every conversation, and where models may save files from the browser.
 // Its own data dir and home, a window off screen, the folder dialog answered by the test. Shots of both cards in every theme go to SHOTS_DIR.
+import './tmp-root.mjs'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'

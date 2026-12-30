@@ -1,6 +1,7 @@
 // Computer control of started sessions: the setting, the lead's word (start_session, send_to_session), the cap at the lead's own
 // permissions, the kill key. The real main process on a data folder of its own; the PC is a fake, so no key is registered, no
 // helper runs and nothing moves. Run with: npm run test:child-computer
+import './tmp-root.mjs'
 import { app } from 'electron'
 import { randomUUID } from 'crypto'
 import fs from 'fs'

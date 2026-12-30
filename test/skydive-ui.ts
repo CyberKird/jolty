@@ -1,6 +1,7 @@
 // What the user sees of Skydive, drawn for real by the built renderer: the bar in every state, the marks on the screen, the start box,
 // in every theme and in long and right-to-left languages. The windows are far outside every monitor, no input is sent, no
 // shortcut is registered, and Jolty's own data is not read. Needs out/ (npm run build). Shots go to SHOTS_DIR.
+import './tmp-root.mjs'
 import './no-dialogs'
 import { app, BrowserWindow, ipcMain, screen } from 'electron'
 import assert from 'node:assert/strict'

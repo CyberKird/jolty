@@ -1,5 +1,6 @@
 // Taking things out of the chat: the copy buttons put the exact text on the clipboard, nothing moves when the
 // controls appear, and the keyboard reaches them. Run once and short: it opens one window.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

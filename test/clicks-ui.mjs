@@ -1,5 +1,6 @@
 // Every click finds what it was aimed at (npm run test:clicks-ui): right after a switch of page or conversation, while the lists of the
 // sidebar would sort themselves again between press and release, and when a second click comes before the first one has its content.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

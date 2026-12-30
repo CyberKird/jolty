@@ -1,5 +1,6 @@
 // Starts everything a browser tool test needs: a local web server, the Jolty hub + service, and a real
 // Chromium with the Jolty extension loaded. Tools are called over HTTP, exactly like a model's client does.
+import '../tmp-root.mjs'
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process'
 import fs from 'node:fs'
 import http from 'node:http'

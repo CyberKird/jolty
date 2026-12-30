@@ -4,6 +4,7 @@
 // writes over it, whatever the environment says. So the feed gives a file that is no program, the older copy loses its elevate.exe, every
 // way to an installer is cut in the running app, and the test fails when the installed Jolty changes or is ended.
 //   OLD=<unpacked older app> NEW=<unpacked new app> FEED=<folder with latest.yml> node test/upgrade-packaged.mjs
+import './tmp-root.mjs'
 import { execFileSync, spawn } from 'node:child_process'
 import crypto from 'node:crypto'
 import fs from 'node:fs'

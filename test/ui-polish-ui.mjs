@@ -3,6 +3,7 @@
 // diagnostics puts a cleaned report on the clipboard, and the error card of a part that stopped fits the theme. Per theme
 // (THEME=volt|glass|frost, CALM=1 for Reduce motion, LANG_UI=en|ro) at the widths in WIDTHS; screenshots taken by the window itself go to SHOTS_DIR.
 // One window on screen 2, shown without focus. Needs no model and never presses Delete (that asks Windows and restarts).
+import './tmp-root.mjs'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'

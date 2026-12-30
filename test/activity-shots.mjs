@@ -2,6 +2,7 @@
 //   node test/activity-shots.mjs shots   [LABEL=before] [SHOTS=out-test/activity]  every theme x widths
 //   node test/activity-shots.mjs perf    [LABEL=before]                             GPU 3D % + CPU % per state, one small window
 // Builds the gallery first (vite). One Electron process, one window, closed at the end.
+import './tmp-root.mjs'
 import { execFileSync, spawn } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'

@@ -1,6 +1,7 @@
 // A question from the real Claude Code on the mock API: its own AskUserQuestion with a picture in a preview shows on the card, the answer
 // with its note reaches the model, and what was chosen is in the saved conversation after a restart.
 // Needs: python test/mocks/mock_anthropic.py <port>, MOCK_ANTHROPIC=http://127.0.0.1:<port>.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

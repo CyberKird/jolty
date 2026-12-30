@@ -1,5 +1,6 @@
 // Find in the conversation (Ctrl+F) over a long, windowed chat, and the keyboard shortcuts sheet (Ctrl+/).
 // One window, local data only. SHOTS=<dir> keeps the screenshots (default: a temp dir).
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

@@ -1,6 +1,7 @@
 // GitHub on a button of its own: the pull request of the branch with its checks, auto-merge on and off, and an
 // open issue that lands in the message box. Where gh finds no repository there is no button at all.
 // gh is a stub script (test/fixtures/gh-stub.js); no network, no model.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

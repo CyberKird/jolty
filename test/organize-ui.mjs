@@ -1,6 +1,7 @@
 // Pin, archive and reopen-closed in the real sidebar: pinned section on top, Archived at the bottom, Undo toasts,
 // "Archive finished", Ctrl+Shift+T, and pins/archive surviving a restart while the removed ones do not. Local data only.
 // SHOTS=<folder> keeps screenshots there.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

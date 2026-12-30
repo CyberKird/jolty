@@ -1,5 +1,6 @@
 // A full disk: no save throws into the timer or event that asked for it, the good files stay whole, reads see what waits in
 // memory, everything is written once there is room, and the user is told once.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

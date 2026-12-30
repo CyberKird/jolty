@@ -2,6 +2,7 @@
 // carries a short brief, refuses writes and commands, keeps its answer out of the main transcript, quotes the answer
 // into the main composer and can be promoted to a normal chat. Opens one window.
 // Needs: python test/mocks/mock_anthropic.py <port>, MOCK_ANTHROPIC=http://127.0.0.1:<port>, HOME/APPDATA on a temp folder.
+import './tmp-root.mjs'
 import { _electron as electron } from 'playwright-core'
 import fs from 'fs'
 import os from 'os'

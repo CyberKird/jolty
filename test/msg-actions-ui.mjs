@@ -1,6 +1,7 @@
 // The action row under the user's own messages: time, Reply, Mention, Fork, Undo, Edit, Copy. Undo drops what came after and puts the text back in
 // the box, Edit opens an editor in the bubble (Esc closes it), Fork opens a new chat holding what came before with the text in its box.
 // Needs no model: the profile is local and nothing is sent. The window opens on the second screen without taking focus.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

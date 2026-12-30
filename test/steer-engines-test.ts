@@ -2,6 +2,7 @@
 // path of every endpoint too: NanoGPT, DeepSeek, Xiaomi, local), Codex, and OpenCode's side of the protocol (mock_acp).
 // Also: a session started by a lead takes over the lead's computer switch, with the lead's own questions.
 // Run with: npm run test:steer-engines   (starts its own mocks, needs python)
+import './tmp-root.mjs'
 import { app } from 'electron'
 import { spawn, type ChildProcess } from 'child_process'
 import fs from 'fs'

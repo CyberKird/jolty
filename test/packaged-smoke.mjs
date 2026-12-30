@@ -1,4 +1,5 @@
 // Starts the packaged app (dist/*-unpacked) and checks that it finds its bundled engines.
+import './tmp-root.mjs'
 import { _electron as electron } from 'playwright-core'
 import fs from 'fs'
 import os from 'os'

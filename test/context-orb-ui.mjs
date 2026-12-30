@@ -1,6 +1,7 @@
 // The context sphere of the header and the hover explanations of the page (npm run test:context-orb-ui): the card, the menu by mouse and by
 // keys, the autocompact settings it writes, what it says on an engine that cannot be told, and tips that replace the system's without
 // getting in the way of a click. SHOTS_DIR=dir takes pictures in every theme (DSF=1.5 for the scale). One window, off every screen.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

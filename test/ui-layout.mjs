@@ -1,6 +1,7 @@
 // The PC window's home screen beside the Live panel: at every window size Jolty can open in (its minimum, common laptop sizes, its
 // default), opened at that size (a reload, as a launch), with the sidebar and the Live panel on, every theme and long languages. The
 // headline and the starter buttons must stay inside the chat column and never under the Live panel. Fails on any overlap.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

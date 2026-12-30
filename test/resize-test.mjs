@@ -1,6 +1,7 @@
 // Dragging the sidebar edge, the line above live usage and the Live panel's edge: each must follow the mouse,
 // start from what is on screen (a saved Live width above the CSS cap used to leave a dead zone), and leave
 // no inline overrides or drag layer behind.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

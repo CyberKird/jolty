@@ -1,4 +1,5 @@
 // The routes of the activity board computed in activity-geometry.ts against the browser's own measure of the same paths, in Electron.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import { _electron as electron } from 'playwright-core'
 import fs from 'node:fs'

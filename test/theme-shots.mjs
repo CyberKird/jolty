@@ -4,6 +4,7 @@
 //   THEMES=volt,glass,frost WIDTHS=1920,1280,900,390 SHOTS_DIR=dir ONLY=chat,settings node test/theme-shots.mjs   (needs a build)
 // MARKS=1 DSF=3: only the sidebar, close up, with a conversation of every engine and every state.
 // One window, off every screen and never focused, with its own data folder. Pictures are the window's own (capturePage).
+import './tmp-root.mjs'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'

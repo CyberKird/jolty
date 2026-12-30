@@ -1,4 +1,5 @@
 // The notes of a project: short for whoever starts, nothing lost, and the files written by earlier versions read as they are.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

@@ -2,6 +2,7 @@
 // server the chat loads is a row (the user's, the folder's) that switches it off for this chat only, one button switches all, the list
 // can become the default and the chat can go back to it, and the choice survives a restart. The Settings card has the same default.
 // Needs no model: the profile is local, nothing is sent.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

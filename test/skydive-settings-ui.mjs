@@ -1,6 +1,7 @@
 // Skydive in the built app: the level and its shortcut in Settings, at every size and theme, the ordinary quick entry shortcut beside it,
 // and a chat started for it (Computer on for that chat only). Its own data dir and home, a window off screen, no global shortcut is
 // really registered and no input is sent. Shots go to SHOTS_DIR.
+import './tmp-root.mjs'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'

@@ -1,6 +1,7 @@
 // Dictation end to end: Chromium's fake microphone plays a WAV, the composer's mic button records it, whisper
 // transcribes it and the words land in the composer. Local only (needs the model and a GPU or patience):
 //   VOICE_MODEL=path/to/ggml-large-v3-turbo-q5_0.bin VOICE_WAV=speech.wav VOICE_EXPECT=word node test/voice-test.mjs
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

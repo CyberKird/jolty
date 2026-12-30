@@ -1,6 +1,7 @@
 // A full disk in the real app: the main process gets ENOSPC from every write (fs patched from outside), the window says it once,
 // no "JavaScript error" dialog appears, what was changed is still there, and it reaches the disk when there is room again.
 // One window on screen 2, shown without focus. Needs no model.
+import './tmp-root.mjs'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'

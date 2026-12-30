@@ -1,5 +1,6 @@
 // "Ask another model" without an engine: what goes out (and what never does), who receives it, the consent, the comparison, the
 // choice the chat's own model is told about, stopping, and answers left behind by a closed Jolty.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

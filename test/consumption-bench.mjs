@@ -6,6 +6,7 @@
 // BENCH_SETTINGS (json), BENCH_RANK (which transcript by size is opened), BENCH_SIZE=3840x2160 (px, default: maximized),
 // BENCH_SHOT=file.png, BENCH_PROFILE=file.json (renderer CPU profile of the last state), BENCH_SOAK=40 and BENCH_SOAK_MIN=5 (memory over use), BENCH_MAIN_PROFILE=file, BENCH_TRACE=file (4 s
 // timeline trace of the last state), BENCH_JSON=file (append one line)
+import './tmp-root.mjs'
 import { _electron as electron } from 'playwright-core'
 import { execFile } from 'node:child_process'
 import fs from 'node:fs'

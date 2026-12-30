@@ -1,4 +1,5 @@
 // Sound for a model that hears: what is measured, how a video is cut into parts, what the model is told, and in which order Codex gets it.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'child_process'
 import fs from 'fs'

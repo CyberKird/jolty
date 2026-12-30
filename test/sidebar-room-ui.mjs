@@ -2,6 +2,7 @@
 // sessions, two accounts) at several window heights; the handles between the sections by mouse and by keyboard, kept over a restart,
 // put back by a double click, and never pushing a section out in a much smaller window; Live and the usage folded and kept so.
 // OUT=<other build folder>: only count and picture that build. SHOTS=<dir> keeps pictures.   (needs a build)
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

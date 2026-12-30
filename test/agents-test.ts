@@ -1,5 +1,6 @@
 // The agents panel's logic: the Workflow journal, the transcript of one agent read in pieces, the running/done/failed/stopped
 // rules, grouping, and the disk reader with its path checks. Every fixture is synthetic (written here, in a temp folder).
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

@@ -1,6 +1,7 @@
 // The engines of sessions a chat started run below normal, down to the program a command of theirs starts, and the ones of the user's own
 // chats do not: the real engines on mock models run a command that writes down the class it was given.
 // Run with: npm run test:low-priority-engines   (starts its own mocks, needs python; Windows)
+import './tmp-root.mjs'
 import './no-dialogs'
 import { app } from 'electron'
 import { spawn, type ChildProcess } from 'child_process'

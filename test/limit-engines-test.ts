@@ -1,6 +1,7 @@
 // A usage limit in the middle of real turns of Claude Code and Codex, on mock servers: the work goes on elsewhere once, whole, and
 // the command that already ran does not run again.
 // Needs both mocks with LIMIT_FILE=<file> and LOG_ALL=1; MOCK_ANTHROPIC, MOCK_RESPONSES (urls), MOCK_ANTHROPIC_LOG, MOCK_RESPONSES_LOG.
+import './tmp-root.mjs'
 import { app } from 'electron'
 import { execFileSync } from 'child_process'
 import fs from 'fs'

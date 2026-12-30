@@ -1,5 +1,6 @@
 // Which connectors a chat has and which are off: the list from the configuration files of each engine, the merge with what the running
 // engine says, and what is written into the configuration of an engine for the ones that are off.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import fs from 'fs'

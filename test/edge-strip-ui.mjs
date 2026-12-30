@@ -1,6 +1,7 @@
 // The thin line under a maximized window when the taskbar hides itself (src/main/edge-strip.ts), on what Windows really puts on the screen.
 // A bright window goes behind Jolty, a bar that hides itself is announced to Windows at the right edge (fake-autohide-bar.ps1; the person's
 // own taskbar is left alone), and the last pixels of the monitor are read. The bottom edge: edge-strip-test.ts. Needs a second monitor; shows a window there for a few seconds per scale, never focused. SCALES=1,1.25,1.5,1.75
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
 import fs from 'node:fs'

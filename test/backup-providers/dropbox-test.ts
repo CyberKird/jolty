@@ -1,5 +1,6 @@
 // Dropbox backup provider against a local Dropbox (test/mocks/dropbox-mock.mjs): sign-in with PKCE and no secret on the
 // fixed redirect, one file per account in the app folder, a refused token retried once, and disconnect.
+import '../tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

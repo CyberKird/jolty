@@ -1,5 +1,6 @@
 // Themes: the saved theme is on <html> when the window opens, the picker in Settings switches it at once and keeps it
 // across a restart, and a theme does not break the chat. Opens one window twice. Screenshots go to SHOTS.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

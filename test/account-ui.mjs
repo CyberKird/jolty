@@ -1,6 +1,7 @@
 // In the real app: the text typed in the chat box stays when the chat changes, on a new chat and after a restart; the
 // Account tab connects a (mock) Google account, backs up and offers the restore; the account shows under live usage.
 // Home and data folders are temporary; Google is a local server. Interface language: Romanian (the keys).
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

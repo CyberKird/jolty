@@ -1,5 +1,6 @@
 // A sidebar with hundreds of conversations keeps only the rows near the visible part in the page: wherever it is scrolled the visible
 // part is full of rows, the whole list keeps its height, and far fewer rows are in the page than in the list. BENCH_OUT_DIR: another build.
+import './tmp-root.mjs'
 import { _electron as electron } from 'playwright-core'
 import fs from 'node:fs'
 import os from 'node:os'

@@ -2,6 +2,7 @@
 // nothing sent before the user says so, the company named first, secrets left out, no tools in the requests, two answers side by
 // side or as tabs, the comparison, the usage, going on from a chosen answer, stop, failure and retry, and the same from a phone.
 // Env: SHOTS_DIR, MOCK_PORT (18941), PHONE_PORT (18942). One window on the second screen, plus one that stands in for a phone.
+import './tmp-root.mjs'
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'

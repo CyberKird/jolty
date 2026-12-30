@@ -1,6 +1,7 @@
 // Motion check on the built app (npm run test:transitions): every state change must animate, exits must exist,
 // and with the CPU throttled 4x no frame may take over 24 ms. Also saves mid-transition screenshots.
 // SHOTS=dir (default shots-transitions/after), RATE=4 (CPU throttle), NO_SHOTS=1, JSON=file for the table.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
 import fs from 'node:fs'

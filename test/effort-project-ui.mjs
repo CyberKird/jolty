@@ -1,6 +1,7 @@
 // The thinking level asked once per model, and a chat started without a project (main/projects.ts), in the built app on the mock
 // model with the real Claude Code. Its own data dir, home and mock (MOCK_PORT, default 8861), a window off screen; stops what it started.
 // Shots of the question, the new chat and the settings go to SHOTS_DIR, for every theme and width.
+import './tmp-root.mjs'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'

@@ -1,5 +1,6 @@
 // The tools a lead has for the sessions it started (main/session-tools.ts) and pc_status (main/pc-status.ts), without an engine
 // and without PowerShell. Run with: npm run test:session-tools
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

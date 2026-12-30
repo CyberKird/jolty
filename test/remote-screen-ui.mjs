@@ -1,6 +1,7 @@
 // The PC screen on the phone, for real: the app's own capture and input helper, a second window with no preload standing in
 // for the phone. It checks the "off" state, then pictures arriving, the cursor, the display chips, the keys sheet and that the
 // PC window shows who is looking. It only ever moves the pointer to where it already is: nothing is clicked on the machine.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

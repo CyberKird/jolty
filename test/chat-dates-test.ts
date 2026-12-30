@@ -2,6 +2,7 @@
 // not for the Computer kill key (Ctrl+Alt+Esc), which once gave hundreds of old chats today's date. The real main process, on a
 // data folder of its own. The kill key itself is never registered or sent.
 // Run with: npm run test:chat-dates
+import './tmp-root.mjs'
 import { app } from 'electron'
 import fs from 'fs'
 import os from 'os'

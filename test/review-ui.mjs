@@ -1,5 +1,6 @@
 // Comments on diff lines: in the Changes tab a line shows a plus on hover, the comment is written in place, the
 // bar counts them, and one button sends them all as a single message that quotes each line. No model is called.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

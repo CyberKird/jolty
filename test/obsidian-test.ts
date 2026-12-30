@@ -1,4 +1,5 @@
 // The vault export: one zip per day, notes in, Obsidian's scratch out, only the newest 14 kept.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

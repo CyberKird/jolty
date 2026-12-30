@@ -2,6 +2,7 @@
 // grid for eight, one for a path written twice; nothing for a missing file, a huge one, a server path, a symlink or a junction out of the
 // folder; the hover preview, the one lightbox (copy path, show in folder, Escape), cards of tools that read an image, the setting.
 //   SHOTS_DIR=<folder> keeps pictures at 1280x720 and 3840x2160 in every theme. No model and no network. One window, never focused.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

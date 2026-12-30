@@ -1,6 +1,7 @@
 // From Enter to the answer, and a compaction, as the user sees them: the desktop window and a paired phone, in one Electron with a seeded
 // data dir. No model runs: the main process's handlers for sending are replaced, and the phone's messages are caught on its own line.
 //   SHOTS=<folder> node test/delivery-ui.mjs      (after npm run build)
+import './tmp-root.mjs'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'

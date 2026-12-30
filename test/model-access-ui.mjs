@@ -2,6 +2,7 @@
 // once and is undone from the chat, a safety one waits for a click on the card, text from a file changes nothing, Jolty's own file is not
 // edited by hand, and the Settings page has the switches and the history, in every theme and size. Its own data dir, home and mock
 // (MOCK_PORT, default 8867), a window off screen; stops what it started. Shots go to SHOTS_DIR.
+import './tmp-root.mjs'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'

@@ -1,6 +1,7 @@
 // A paired phone for the phone UI tests: one Electron with a seeded data dir (never the user's), the desktop window, and a second
 // window with no preload standing in for the phone's browser. Returns helpers that move the phone between its screens, resize it
 // and switch the theme through the real settings. close() ends Electron and removes the data dir.
+import './tmp-root.mjs'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'

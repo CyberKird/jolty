@@ -1,6 +1,7 @@
 // Live dictation in the real app with the real engine: Chromium's fake microphone plays a WAV into the composer. Local only:
 //   VOICE_MODEL=.../ggml-large-v3-turbo-q5_0.bin VOICE_WAV=speech.wav VOICE_EXPECT=word [VOICE_SHOTS=dir] node test/live-dictation-ui.mjs
 // The WAV should hold at least 10 seconds of speech. build/whisper needs whisper-cli.exe and whisper-live.exe.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

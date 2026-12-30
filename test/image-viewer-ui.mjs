@@ -1,6 +1,7 @@
 // The big preview of a picture on the PC: however it is zoomed or moved (wheel, keys, double click, drag, a window that changes size)
 // the picture never leaves the window, a double click zooms where it lands, and the bar's buttons stand clear of the window's own
 // minimize, maximize and close, in the chat and in the Library, at every width, scale and theme. SHOTS=<dir> keeps pictures.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

@@ -1,5 +1,6 @@
 // What the marks of working conversations cost (EngineMark.tsx): GPU 3D % and CPU % of a whole Jolty window with 10 conversations at work,
 // first with every mark held still, then moving. One window on the second screen, not focused.  node test/mark-perf.mjs [theme]
+import './tmp-root.mjs'
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'

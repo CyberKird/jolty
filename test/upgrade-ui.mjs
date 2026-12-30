@@ -1,6 +1,7 @@
 // A new version on the data of an older one: OLD=<out folder of that build> writes it (menu order, settings, a theme by name, usage),
 // then this build opens it. The menu order, the settings and the recorded usage survive, "volt" is the new Volt, and the window answers
 // while the history is counted for the first time.   OLD=../jolty-0.44/out node test/upgrade-ui.mjs
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

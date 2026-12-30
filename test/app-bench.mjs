@@ -2,6 +2,7 @@
 // does synchronously, opening chats, pages, sidebar search, and memory over repeated use. Synthetic data only, no engine starts.
 // Needs a build. Env: BENCH_OUT_DIR (built app, default out), BENCH_LABEL, BENCH_SESSIONS=2700, BENCH_SETTINGS (json),
 // BENCH_PARTS=start,use,library,leak,idle, BENCH_LIBRARY=300 (MB of conversations for the library part), BENCH_ROUNDS=5 (leak), BENCH_SECS=12 (idle), BENCH_CPUPROF=dir (main and renderer profiles of the start), BENCH_JSON=file (append)
+import './tmp-root.mjs'
 import { _electron as electron } from 'playwright-core'
 import { execFile } from 'node:child_process'
 import fs from 'node:fs'

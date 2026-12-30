@@ -1,6 +1,7 @@
 // Looking at Jolty's pages opens nothing: with a Gemini profile, every page of the sidebar and every tab of Settings is opened
 // while the main process counts what would open a browser (a started program, shell.openExternal) or a window. Accounts shows
 // the last known Gemini status with a button to check. One window on screen 2, shown without focus. Needs no model or browser.
+import './tmp-root.mjs'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'

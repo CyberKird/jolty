@@ -1,4 +1,5 @@
 // engine_config: the engines' own files, read without their secrets and changed one value at a time. All of it in a temporary home.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

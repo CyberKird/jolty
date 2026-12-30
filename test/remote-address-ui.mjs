@@ -1,6 +1,7 @@
 // Settings > Phone with a made-up Tailscale (test/fixtures/fake-tailscale.cjs): the address is lost and comes back, the QR code is there,
 // what cannot be fixed alone is said with a Repair button, and the phone's side of pairing: a new link over an old key, a code typed
 // by hand, "Disconnect the phones now". The real Tailscale is never asked for anything. Screenshots go to SHOTS.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

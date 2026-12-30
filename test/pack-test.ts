@@ -1,5 +1,6 @@
 // Share packs: the file format (untrusted input), what leaves this PC, and importing with overwrite choices and undo.
 // Everything runs against a temporary home folder and data folder.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

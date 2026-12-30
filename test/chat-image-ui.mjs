@@ -1,6 +1,7 @@
 // Images an answer embeds with Markdown are shown inside the reply: a local image file loads by itself (through the main
 // process, as data:), a web image whose address could carry data out waits behind a button, and right-click offers the
 // image actions. Needs no model and no network: the reply is already in the transcript.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

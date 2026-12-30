@@ -1,6 +1,7 @@
 // The card of a chat stopped by a usage limit, on the PC and on a phone page, in every theme: it offers the places, one click goes on in
 // the same chat, the plan for the reset shows in the sidebar and on the Scheduled page and can be cancelled. Opens two windows.
 // Needs: LIMIT_FILE=<file> python test/mocks/mock_anthropic.py <port>, MOCK_ANTHROPIC=http://127.0.0.1:<port>, the same LIMIT_FILE here.
+import './tmp-root.mjs'
 import { _electron as electron } from 'playwright-core'
 import fs from 'node:fs'
 import os from 'node:os'

@@ -2,6 +2,7 @@
 // push-to-talk on Alt with Chromium's fake microphone playing a spoken WAV and the real whisper on this PC.
 //   SPEECH=<wav> WHISPER=<dir with whisper-cli.exe> MODEL=<ggml model> SHOTS=<folder> node test/composer-status-ui.mjs
 // Opens ONE window; run it alone and short. The folder of screenshots defaults to the temp data folder.
+import './tmp-root.mjs'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'

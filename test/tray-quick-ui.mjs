@@ -1,6 +1,7 @@
 // Drives the built app (Windows): closing the window hides it to the tray, a second launch shows it again,
 // the global shortcut opens the quick entry box, and Enter there starts a chat on the mock model in the main window.
 // Starts its own mock on MOCK_PORT (default 8830) and stops it by PID; data, HOME and APPDATA go to a temp folder.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
 import fs from 'node:fs'

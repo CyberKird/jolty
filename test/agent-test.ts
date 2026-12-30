@@ -1,4 +1,5 @@
 // Hermes-like behaviour: schedule math, conversation search, the scheduler loop and Jolty's MCP tools over HTTP.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

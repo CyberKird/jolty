@@ -2,6 +2,7 @@
 // what was open, written and not yet said is there after the restart; "restart now" and closing the window say what stops.
 // One hidden window, a mock model behind the real engine and an updater that installs nothing.
 // Env: SHOTS (folder), THEMES=volt,glass,frost (pictures of each), LANGUAGE (en).
+import './tmp-root.mjs'
 import { execFileSync, spawn } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'

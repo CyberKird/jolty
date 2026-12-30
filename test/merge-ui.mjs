@@ -1,6 +1,7 @@
 // The merge assistant in a real window: a throwaway repository with a lead chat and three worktree sessions
 // (conflicting, clean, dirty). Opens the panel from the branch mark, runs the dry run, merges the clean one,
 // and opens the remove confirm. Screenshots go to SHOTS (default: the temp data folder). Local data only.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'

@@ -1,6 +1,7 @@
 // Jolty the mascot must never be in the way: over minutes of sped-up behaviour, in three window sizes, his
 // silhouette may not sit over anything clickable (or the newest message) for more than a short grace time, and
 // clicks must pass through his layer to what is beneath. Starts its own mock model; needs `electron-vite build`.
+import './tmp-root.mjs'
 import { _electron as electron } from 'playwright-core'
 import { spawn } from 'child_process'
 import fs from 'fs'

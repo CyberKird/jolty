@@ -4,6 +4,7 @@
 // the release), click on the track, touch on the phone width, aria values, the saved session effort, nothing clipped. Once: RTL,
 // 3/6/0 levels, Reduce motion and low power, the spring's overshoot per tier, and the GPU load with the picker closed and open.
 // Writes capturePage() shots to SHOTS_DIR: the levels side by side and a frame strip of every level's snap.
+import './tmp-root.mjs'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'

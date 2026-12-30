@@ -1,5 +1,6 @@
 // The card of the sessions a chat starts, in the built app: when they compact, and that they give way to other programs, saved and read back,
 // in every theme, wide and narrow. Its own data dir and home, a window off screen. Shots go to SHOTS_DIR. Run with: npm run test:child-settings-ui
+import './tmp-root.mjs'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'

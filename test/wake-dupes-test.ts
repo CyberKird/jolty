@@ -2,6 +2,7 @@
 // message, or for what it read itself with wait_for_sessions, and not at all while its own account refuses it. The real main
 // process on a data folder of its own, with engines that only write down what they are sent.
 // Run with: npm run test:wake-dupes
+import './tmp-root.mjs'
 import { app } from 'electron'
 import { randomUUID } from 'crypto'
 import fs from 'fs'

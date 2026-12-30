@@ -3,6 +3,7 @@
 // A click is what a person does: the pointer aims at what is there, goes down, and comes up 100 ms later. It counts as arrived when the
 // element it was aimed at (by name, not by node) gets the click. Also: event loop stalls of the main process and long tasks of the page.
 // Needs a build. Env: BENCH_OUT_DIR, BENCH_LABEL, CLICKS=120, LIVE=10, THROTTLE=4, THEME=volt, CORES=1 (the whole app on so many processor cores, like a PC that is busy elsewhere; 0: all), GAP=350 (ms between clicks), CPUPROF=dir, BENCH_JSON=file
+import './tmp-root.mjs'
 import { _electron as electron } from 'playwright-core'
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'

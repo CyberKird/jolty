@@ -1,5 +1,6 @@
 // What "improve message" has to say shows in one slot right above the box, not as a toast: it stays until closed
 // or until the next send, and a newer one replaces it instead of stacking. The profile is local, so no model is called.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

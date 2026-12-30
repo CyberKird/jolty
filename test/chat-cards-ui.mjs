@@ -4,6 +4,7 @@
 //   THEME=volt|glass|frost WIDTH=1200 SHOTS_DIR=<folder> node test/chat-cards-ui.mjs
 //   PERF=1 node test/chat-cards-ui.mjs  -> a 3840x2160 window on the main screen, GPU of this run per state (C:/work/jolty-gpu/gpu.py)
 // Opens ONE window (on the second screen unless PERF), without focus, closed by its PID at the end.
+import './tmp-root.mjs'
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'

@@ -1,5 +1,6 @@
 // Sidebar rows with a second line, the Live counter, the "next" footer and Ctrl+J / Ctrl+D in the real window.
 // Events are sent to the page from the main process (channel jolty:event), no engine runs. SHOTS=<folder> keeps screenshots.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

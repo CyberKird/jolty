@@ -3,6 +3,7 @@
 // message box only between two of them). Then the real windows, with the side panels open and closed. Checked: the message box's
 // controls stay inside it, on top of nothing, with the model's name readable; the header keeps its title and shows a chip whole or not at
 // all; no rounded corner bites the letters of a text box. LANGS, THEMES (comma lists) and STEP (px) narrow it; SHOTS keeps pictures.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

@@ -1,5 +1,6 @@
 // The reader thread answers exactly what the main process used to: same search hits, same Library, same pictures, in pieces or whole.
 // Runs the built worker (npm run test:transcript-query builds both), so the thread itself is what is tested.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

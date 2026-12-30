@@ -1,6 +1,7 @@
 // The sessions a chat started, folded under it in the Live list (and only there: the conversation list stays as it was): closed at first, a count of what works, waits
 // and is done, the waiting one in sight through its chat, the choice kept after a restart, nothing moving under the pointer.
 //   THEMES=volt,glass WIDTHS=1280,390 SHOTS_DIR=<folder> node test/kids-ui.mjs      (needs a build; one window off every screen)
+import './tmp-root.mjs'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'

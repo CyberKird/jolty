@@ -2,6 +2,7 @@
 // the phone link (its own port, no Tailscale) and Whisper on this PC writes it. Three phones: Chrome on Android, an iPhone's sound
 // (its own sample rate, sound switched off until asked for) and a slow line that is cut halfway. Local only, like voice-test.mjs:
 //   VOICE_MODEL=.../ggml-large-v3-turbo-q5_0.bin VOICE_WAV=speech.wav VOICE_EXPECT=word node test/remote-dictation-ui.mjs
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

@@ -1,5 +1,6 @@
 // The dev build line, the machine name in the chat header and the file chips with size, in the real window. Local data only.
 // Runs the unpackaged build (so DEV shows), in volt and glass, with the machine name off and on. SHOTS=<folder> keeps screenshots.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

@@ -1,6 +1,7 @@
 // The message box's bar with a model that has a very long name (an abliterated community model): nothing is cut that should not be,
 // nothing overlaps, and the switches and the send button stay in reach, at several window widths and in the three themes.
 // Local data only. SHOTS=<folder> keeps screenshots there.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

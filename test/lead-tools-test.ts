@@ -1,6 +1,7 @@
 // What a lead does with the sessions it started, in the real main process with engines that only take messages: waiting for the first
 // one, a session that waits for the user, closing one, a folder of its own. Real engines: lead-tools-engines-test.ts.
 // Run with: npm run test:lead-tools
+import './tmp-root.mjs'
 import { app } from 'electron'
 import { execFileSync } from 'child_process'
 import { randomUUID } from 'crypto'

@@ -2,6 +2,7 @@
 //   node test/orb-shots.mjs shots   [LOOKS=crystal] [THEMES=...] [DSF=1.5] [SHOTS=out-test/orb]   real size and close up
 //   node test/orb-shots.mjs film    [THEMES=volt]   frames of a level that jumps from 23 to 77 percent, 30 a second
 //   node test/orb-shots.mjs perf                    what it costs at rest and while a conversation works
+import './tmp-root.mjs'
 import { execFileSync, spawn } from 'node:child_process'
 import fs from 'node:fs'
 import http from 'node:http'

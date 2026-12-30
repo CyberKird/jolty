@@ -1,5 +1,6 @@
 // Manual end-to-end check (needs a logged-in Claude and/or Codex on this PC): the real Jolty app, a real
 // model and a real Chromium with the Jolty extension. Usage: node test/jbrowser/app-e2e.mjs [claude|codex]
+import '../tmp-root.mjs'
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
 import http from 'node:http'

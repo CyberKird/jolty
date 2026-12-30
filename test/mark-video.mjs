@@ -1,5 +1,6 @@
 // Films the marks of the conversations in every state (test/mark-gallery), frame by frame on a clock of its own, so the film is smooth
 // whatever the PC is doing:  node test/mark-video.mjs <folder> [theme]   writes marks-<theme>.mp4 and .gif (needs ffmpeg and Chrome).
+import './tmp-root.mjs'
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import http from 'node:http'

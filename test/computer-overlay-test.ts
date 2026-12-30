@@ -1,5 +1,6 @@
 // What the user sees of a step is the step itself: the same way, times and presses the helper plays, on every level, with the bar out of
 // the way. And what makes a step quick: no wait nobody needs, fewer calls. On a fake PC; the real helper is only asked to look.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'

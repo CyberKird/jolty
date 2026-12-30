@@ -1,6 +1,7 @@
 // Drives the built Jolty app on the mock model: the task list shows in the strip above the composer and in the Plan
 // tab while the model works, and is still there when the app is closed and the conversation opened again.
 // Needs: python test/mocks/mock_anthropic.py 8766, JOLTY_DATA_DIR and HOME pointing at empty folders.
+import './tmp-root.mjs'
 import { _electron as electron } from 'playwright-core'
 import fs from 'fs'
 import os from 'os'

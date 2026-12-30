@@ -3,6 +3,7 @@
 // phone the date under the user's own message is whole. The desktop window and a paired phone's page (320, 390 and 430 px).
 //   THEMES=volt,glass,frost LANG_UI=ro REMOTE_UI_PORT=47943 SHOTS=<folder> node test/small-fit-ui.mjs
 // Needs no model: the chat is on disk and events go straight to the windows.
+import './tmp-root.mjs'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'

@@ -1,3 +1,4 @@
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { codeBlocks, diffText, newContent, quotePath, resolvePath, shellCommand, tableText, valueKind } from '../src/shared/copy-values'

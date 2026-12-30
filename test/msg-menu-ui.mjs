@@ -5,6 +5,7 @@
 // Needs no model: the profile is local and sessions:send is replaced in the main process, so nothing runs and nothing is
 // written outside the temporary data dir. One window, on the second screen, without taking focus.
 // Env: THEME (volt, glass, ...), WIDTH (default 1200), LANG_UI (en), SHOTS_DIR.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

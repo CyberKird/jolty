@@ -1,5 +1,6 @@
 // Sessions a chat started give way to other programs. That Windows hands the class down is looked at on real processes, two levels deep:
 // the engine starts a shell, the shell starts the build. Run with: npm run test:low-priority
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'

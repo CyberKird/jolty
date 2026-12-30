@@ -1,6 +1,7 @@
 // "Waiting for you": what a night of work left is there after a restart, approvals and questions of a real engine (Claude Code on a
 // mock API) are answered on the page, replies go out, everything can be looked at from a paired phone. One desktop window and one
 // phone window, a data folder of its own, a fake Tailscale. SHOTS=<folder> keeps the screenshots.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'

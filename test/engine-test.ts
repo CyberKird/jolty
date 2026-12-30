@@ -1,5 +1,6 @@
 // End-to-end check of both engines through Jolty's main-process API, against mock model servers.
 // Run with: npm run test:engines   (needs the mocks from test/README.md running)
+import './tmp-root.mjs'
 import { app } from 'electron'
 import fs from 'fs'
 import http from 'http'

@@ -1,4 +1,5 @@
 // The local folder provider: the checks on the path, the atomic replace, and that a link is never followed.
+import '../tmp-root.mjs'
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
 import fs from 'node:fs'

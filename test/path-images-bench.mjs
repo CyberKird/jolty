@@ -1,5 +1,6 @@
 // How much work the page does while a long answer streams, for a build of the app (BENCH_OUT_DIR, "out" unless set): plain text, and text
 // that names image files. Compare two builds by running it for each: BENCH_OUT_DIR=out-base node test/path-images-bench.mjs
+import './tmp-root.mjs'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'

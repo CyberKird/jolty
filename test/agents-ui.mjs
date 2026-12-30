@@ -4,6 +4,7 @@
 //   THEMES=volt,glass WIDTHS=1280,390 LANG_UI=en SHOTS_DIR=<folder> node test/agents-ui.mjs
 //   OUT=<other build folder> BEFORE=1: only pictures, of a build without the cards.  GIF=1: frames of the live state in SHOTS_DIR/frames
 // One window, off every screen and never focused, closed by its PID at the end.
+import './tmp-root.mjs'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'

@@ -1,6 +1,7 @@
 // The lead's tools called by real engines (Claude Code and Codex) on mock models, through Jolty's own server: the short list, a session
 // that waits for the user, wait with any, a session in another folder, closing and reopening one, pc_status.
 // Run with: npm run test:lead-tools-engines   (starts its own mocks, needs python; own data dir and home)
+import './tmp-root.mjs'
 import { app } from 'electron'
 import { execFileSync, spawn, type ChildProcess } from 'child_process'
 import fs from 'fs'

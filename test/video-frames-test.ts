@@ -1,4 +1,5 @@
 // A video for a model that takes none: which frames, how they are drawn (with the real ffmpeg, when this PC has one) and what the model is told.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'child_process'
 import fs from 'fs'

@@ -3,6 +3,7 @@
 // PC B starts empty, takes "I have Jolty on another PC" from the welcome, connects the same folder, waits instead of
 // backing up its empty state, restores, starts again and opens with A's chats and settings. Screenshots in
 // out-test/backup-ui/. Needs `npx electron-vite build` first. Never touches the user's own Jolty or home folder.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

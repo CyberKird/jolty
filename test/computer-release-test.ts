@@ -1,6 +1,7 @@
 // A plan that stops halfway (stop button) must not leave a key held down: a stuck Windows key turns every
 // key the user presses next into a Windows shortcut (show desktop, minimize all). Runs the real helper with F24,
 // a key nothing listens to, and reads its state back from Windows.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
 import fs from 'node:fs'

@@ -1,4 +1,5 @@
 // The counting behind the Usage page (main/work-stats): made-up conversations of every engine, and a history in the old format.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

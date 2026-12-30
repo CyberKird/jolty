@@ -7,6 +7,7 @@
 //     a stopped turn and a failed one end on their own marks
 //   THEME=volt|glass|frost SHOTS_DIR=<folder> CALM=1 (Reduce motion) LOWPOWER=1 TAG=<name in the shot files> node test/status-morph-ui.mjs
 // Opens ONE window on the second screen, without focus, closed by its PID at the end.
+import './tmp-root.mjs'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'

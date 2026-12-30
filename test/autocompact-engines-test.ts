@@ -1,6 +1,7 @@
 // The autocompact setting on the real engines with mock models: Claude Code says itself whether it compacts and at how many tokens, before
 // and after the setting changes, in a running process and in a new one. Codex gets its limit in the thread's config.
 // Run with: npm run test:autocompact-engines   (starts its own mocks, needs python)
+import './tmp-root.mjs'
 import './no-dialogs'
 import { app } from 'electron'
 import { spawn, type ChildProcess } from 'child_process'

@@ -1,6 +1,7 @@
 // Box backup provider against a local Box (test/mocks/box-mock.mjs): sign-in with the client secret and no PKCE on the
 // fixed redirect, one file per account found by name in a paged root listing, multipart create and replace, the
 // download redirect followed without the token, and the single-use refresh token that rotates.
+import '../tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

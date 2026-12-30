@@ -1,6 +1,7 @@
 // What was left in the message box stays with its chat: the text, the pasted and the picked files, the cursor, also while the
 // chat works, and it is gone once the message is sent. Opens one window (monitor 2, no focus) and a mock Claude API.
 // Env: SHOTS_DIR (screenshots), BIG=0 skips the four large pictures.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'

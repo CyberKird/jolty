@@ -1,6 +1,7 @@
 // OneDrive backup provider against a local Microsoft (test/mocks/onedrive-mock.mjs): sign-in with PKCE on
 // http://localhost without a secret, one file per account in the app folder, the download redirect followed without the
 // token, a refused token retried once, and the rotated refresh token kept.
+import '../tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

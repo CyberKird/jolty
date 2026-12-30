@@ -1,4 +1,5 @@
 // Live dictation: which words are decided, where they sit in a box the user edits, and the engine process (a script in its place).
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

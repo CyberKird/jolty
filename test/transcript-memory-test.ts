@@ -1,4 +1,5 @@
 // Conversations leave memory when nobody needs them, and never when something would be lost.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

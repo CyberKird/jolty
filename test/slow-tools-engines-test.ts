@@ -2,6 +2,7 @@
 // Claude Code gives a remote server 60 seconds to begin its answer unless the server's entry says otherwise.
 // Run with: npm run test:slow-tools-engines   (starts its own mocks, needs python; takes as long as SLOW_SECONDS says, 75 by default;
 // SLOW_SECONDS=330 also needs TEST_LIMIT_S=900)
+import './tmp-root.mjs'
 import './no-dialogs'
 import { app } from 'electron'
 import { spawn, type ChildProcess } from 'child_process'

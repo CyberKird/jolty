@@ -1,6 +1,7 @@
 // The work section of the Usage page on a made-up history: numbers, ranges, the calendar, outside work, a narrow window, and that asking
 // for it never holds the main process. SHOTS=folder saves pictures
 // (with THEMES=1 the whole page in every theme and at four widths too). Nothing here is anyone's data.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import { _electron as electron } from 'playwright-core'
 import fs from 'node:fs'

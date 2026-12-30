@@ -1,5 +1,6 @@
 // The disk space card in Settings, on a made-up PC: sizes, the dry run, cleaning what the list shows, the log, the switch; and the Library
 // filled by the reader thread of the built app. SHOTS=folder saves pictures of the card in each theme.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import { _electron as electron } from 'playwright-core'
 import fs from 'node:fs'

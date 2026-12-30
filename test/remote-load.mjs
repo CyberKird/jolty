@@ -6,6 +6,7 @@
 // A throttling proxy (net-shaper.mjs) sits between a phone-sized window with no preload and a test Jolty with its own
 // data folder and port, so it counts every byte both ways (page, socket, pictures) and can cut the line. The phone's CPU
 // is slowed 4x (a low-end phone). It opens one window pair; nothing of the user's real Jolty is touched.
+import './tmp-root.mjs'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'

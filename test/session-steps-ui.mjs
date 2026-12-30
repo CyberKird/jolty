@@ -1,5 +1,6 @@
 // Steps that write to other sessions name the chat (never the model's id) and show what was sent, folded and open, on every theme.
 // No model needed: a saved conversation is opened. SHOTS: folder for the pictures. Opens one window at a time.
+import './tmp-root.mjs'
 import { _electron as electron } from 'playwright-core'
 import fs from 'node:fs'
 import os from 'node:os'

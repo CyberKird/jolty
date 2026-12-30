@@ -1,6 +1,7 @@
 // Backup to a Google Drive: the sign-in (loopback + PKCE), the encrypted incremental backup in the app folder, a full
 // restore on another PC, the old single-file backup still restored through the import review, and that two accounts
 // never see each other's backup. Google is a local server (JOLTY_GOOGLE_MOCK).
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

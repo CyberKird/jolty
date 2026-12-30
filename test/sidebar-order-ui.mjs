@@ -1,5 +1,6 @@
 // The sidebar: the conversation list's scrollbar is not covered by the width handle, and the sections (pages and
 // project groups) can be reordered by drag or Alt+Up/Down, and stay that way after a reload. One window, local data only.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

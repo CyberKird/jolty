@@ -1,6 +1,7 @@
 // A chat started without a project (main/projects.ts) on the engines other than Claude Code (that one: effort-project-ui.mjs):
 // the real Codex on a mock model, OpenCode's side of the protocol (mock_acp), the setup helper, moves to another account, plan mode.
 // Run with: npm run test:projects-engines   (starts its own mocks, needs python; own data dir and home)
+import './tmp-root.mjs'
 import { app } from 'electron'
 import { spawn, type ChildProcess } from 'child_process'
 import fs from 'fs'

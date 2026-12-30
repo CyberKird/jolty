@@ -1,5 +1,6 @@
 // Dialogs opened from the sidebar cover the window on every theme, the quick entry is readable on Frost, Save in Settings keeps a theme
 // chosen a moment before, and "automatic updates off" is still off after a start. BENCH_OUT_DIR: another built app; SHOTS: folder.
+import './tmp-root.mjs'
 import { _electron as electron } from 'playwright-core'
 import fs from 'node:fs'
 import os from 'node:os'

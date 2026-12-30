@@ -1,4 +1,5 @@
 // Chat scroll: a reader who moves up from the bottom, even by a few pixels, must not be pulled back by the next resize.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

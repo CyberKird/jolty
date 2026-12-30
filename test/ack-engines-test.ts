@@ -2,6 +2,7 @@
 // Claude Code on a mock model: received at once, queued, read, one message per id, a compaction that shows from the click on, takes
 // messages meanwhile, can be stopped, and leaves Claude Code's own request for the summary as it is.
 // Run with: npm run test:ack-engines   (starts its own mock, needs python)
+import './tmp-root.mjs'
 import { app } from 'electron'
 import { spawn } from 'child_process'
 import { randomUUID } from 'crypto'

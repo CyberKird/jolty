@@ -1,6 +1,7 @@
 // The first message of a new chat whose turn is over almost as soon as it began (on a busy PC the window is
 // late): the chat must not go on showing "running", nor lose its model and title. Real Claude Code on the mock API, a window off screen.
 // Needs: python test/mocks/mock_anthropic.py <port>, MOCK_ANTHROPIC=http://127.0.0.1:<port>.
+import './tmp-root.mjs'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'

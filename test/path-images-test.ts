@@ -1,5 +1,6 @@
 // Image files a chat mentions by path: which words of a text are a path (shared/image-paths.ts), and which files the main process may read
 // for a preview (main/path-images.ts): only inside the allowed folders, links followed, no server paths, 30 MB at most.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

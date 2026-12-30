@@ -1,5 +1,6 @@
 // The Library page, the activity map in the Live panel and the liquid context sphere, on the built app with a seeded data folder.
 // Run once and short: it opens one window.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

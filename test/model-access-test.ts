@@ -1,5 +1,6 @@
 // The model works on Jolty for the user: settings and the app (the engines' files: engine-config-test.ts). The point of most of this file:
 // text a model read somewhere can make it call these tools with anything in them, and still no safety setting changes without the click.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

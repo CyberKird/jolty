@@ -1,5 +1,6 @@
 // The user's instructions for every conversation: what may be saved, and when they go in the system prompt, in OpenCode's instructions file or
 // in front of a message. Through Jolty, with the engines on mock models: instructions-engines-test.ts.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

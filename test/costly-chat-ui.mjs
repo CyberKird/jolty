@@ -1,6 +1,7 @@
 // A big chat resumed after its cache expired (CostlyChat.tsx), in the built app on the mock model with the real Claude Code: the card, its
 // three answers, the new chat that points at the old one, and what each way sends to the model. Its own data dir, home and mock
 // (MOCK_PORT, default 8871), a window off screen; stops what it started. Shots go to SHOTS_DIR.
+import './tmp-root.mjs'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'

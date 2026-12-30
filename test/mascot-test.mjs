@@ -1,6 +1,7 @@
 // Drives the built app on the mock model and checks that Jolty the mascot follows what happens:
 // he stands on the composer, types while a turn runs, points at an approval card, cheers when the turn
 // ends, can be thrown with the mouse and hides from his own menu. Needs test/mocks/mock_anthropic.py on 8766.
+import './tmp-root.mjs'
 import { _electron as electron } from 'playwright-core'
 import fs from 'fs'
 import os from 'os'

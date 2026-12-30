@@ -1,6 +1,7 @@
 // The phone page must never stay on the server's bare bar (bolt only, black screen): when the app's entry script cannot be loaded
 // (a copy kept on the phone is older than the PC's Jolty) the guard clears the kept copy and reloads once, then says so with a way out.
 // Needs `npm run build` first. Opens one extra window; run once.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

@@ -2,6 +2,7 @@
 // model is sent, a change reaches a chat that is open already, and nothing is left of them once they are cleared. A small recorder sits in
 // front of each mock model and keeps the requests as they were sent.
 // Run with: npm run test:instructions-engines   (needs python; OpenCode only when it is installed)
+import './tmp-root.mjs'
 import { app, dialog } from 'electron'
 import { spawn, type ChildProcess } from 'child_process'
 import fs from 'fs'

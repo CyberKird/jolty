@@ -1,5 +1,6 @@
 // Agents started by the real Claude Code and Codex on mock models: the card's data from start to end, in the saved chat, and an approval an
 // agent asks for reaching the user. Run with: npm run test:agent-engines (starts its own mocks, needs python; own data folder and home)
+import './tmp-root.mjs'
 import './no-dialogs'
 import { app } from 'electron'
 import { spawn, type ChildProcess } from 'child_process'

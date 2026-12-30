@@ -2,6 +2,7 @@
 // the aurora included) and every line of text and every icon is checked against the pixels behind it (test/remote-ui-contrast.mjs).
 // Prints the lowest ratios per theme and page, writes SHOTS/contrast-desktop-<LABEL>.json, and fails on any text under its minimum
 // (FAILS=0 only reports). A seeded data dir of its own: the user's real Jolty is never touched.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

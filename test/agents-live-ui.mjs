@@ -1,6 +1,7 @@
 // The chat never looks frozen while a subagent works: the real Claude Code on the mock model starts one that is busy for about a minute,
 // a single 25 second command included. Once a second the test reads what the chat shows, scrolled to the end, and measures the longest
 // time nothing on screen changed. Needs a build and python; starts its own mock. SHOTS_DIR: frames for a GIF, THEME.
+import './tmp-root.mjs'
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'

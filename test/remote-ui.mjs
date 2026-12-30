@@ -1,5 +1,6 @@
 // The phone page: a second window with no preload (like a phone's browser) pairs with the running Jolty through
 // the phone link, lists the conversations and opens one. Run once and short: it opens two windows.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

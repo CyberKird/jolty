@@ -1,6 +1,7 @@
 // Manual end-to-end check (needs a logged-in Claude on this PC): the real Jolty app and a real model use
 // Jolty's own tools: search an earlier conversation, schedule a task, list it and cancel it.
 // Usage: npm run build && node test/agent-e2e.mjs [claude|codex]
+import './tmp-root.mjs'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'

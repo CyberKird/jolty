@@ -1,6 +1,7 @@
 // While the model writes a big file the page must stay clickable: the mock model streams a 4000-line HTML
 // page through the real Claude engine with the Live code tab open. Before the fix the page was blocked
 // about all the time and clicks stopped landing. Needs test/mocks/mock_anthropic.py on 8766.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

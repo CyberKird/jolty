@@ -1,5 +1,6 @@
 // Drives the built Jolty app with Playwright and saves screenshots of every screen.
 // Needs the mock servers from test/mocks and a display (xvfb-run on Linux).
+import './tmp-root.mjs'
 import { _electron as electron } from 'playwright-core'
 import fs from 'fs'
 import os from 'os'

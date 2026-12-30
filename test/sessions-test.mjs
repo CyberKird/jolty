@@ -1,6 +1,7 @@
 // Drives the built Jolty app on the mock model: a lead chat starts a session of its own through the app's MCP tool
 // (own git worktree and branch), the session writes a file there, the lead waits for it, and the ledger is shared.
 // Needs: python test/mocks/mock_anthropic.py 8766, JOLTY_DATA_DIR and HOME pointing at empty folders.
+import './tmp-root.mjs'
 import { _electron as electron } from 'playwright-core'
 import { execFileSync } from 'child_process'
 import fs from 'fs'

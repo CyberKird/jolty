@@ -1,6 +1,7 @@
 // Skydive, the quickest level of computer use: no human pace, few trips to the model, its own bar, a countdown before something is
 // sent or deleted. The protections of the other levels hold. Everything runs on a fake PC; the real helper is only asked what it
 // would press (dryText, dryEsc), nothing is pressed.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'

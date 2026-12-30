@@ -1,6 +1,7 @@
 // Performance numbers of the built app: startup, memory, long tasks and frame times, with a small and a 60 MB conversation.
 // Needs a build (npx electron-vite build). Env: BENCH_LABEL, BENCH_BIG=1 (60 MB transcript), BENCH_THROTTLE=4 (renderer CPU slowdown),
 // BENCH_IDLE=30 (seconds of idle before the memory sample), BENCH_OUT=file.json
+import './tmp-root.mjs'
 import { _electron as electron } from 'playwright-core'
 import { spawn, execFileSync } from 'node:child_process'
 import fs from 'node:fs'

@@ -1,6 +1,7 @@
 // The question card: options with pictures are tiles with their picture, one click chooses, the magnifier and V show one large without
 // choosing it, the arrows step between them; previews to read stand beside the list; the card scrolls inside, folds to a line and never
 // takes the whole conversation; a double click sends. THEMES=volt,glass WIDTHS=1280,390 SHOTS=<dir>   (needs a build, no model)
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

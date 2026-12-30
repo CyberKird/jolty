@@ -1,6 +1,7 @@
 // The phone's own settings (name, notifications, the test of its line), the same things at the PC, the card with the QR code in a chat, the
 // home screen app that starts without a second code, a tapped notification, and the warning at the PC. The real app with a made-up
 // Tailscale; the browser's push service is played by the page, and what the PC would send goes to a file. Screenshots go to SHOTS.
+import './tmp-root.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
