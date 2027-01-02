@@ -191,9 +191,12 @@ class InputQueue implements AsyncIterable<SDKUserMessage> {
 
 function baseOptions(profile: Profile, cwd: string, model?: string): Options {
   const exe = claudeExecutable()
+  const env = claudeEnv(profile, model)
+  // Claude Code tells the server who is calling. Left unset, the SDK calls itself `sdk-ts`: a subscription says Jolty.
+  if (profile.auth === 'subscription') env.CLAUDE_CODE_ENTRYPOINT = 'jolty'
   return {
     cwd,
-    env: claudeEnv(profile, model),
+    env,
     ...(exe ? { pathToClaudeCodeExecutable: exe } : {})
   }
 }

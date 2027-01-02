@@ -154,6 +154,15 @@ test('imported work stays apart, sessions Jolty never had are not counted', asyn
   assert.equal((await counted(p, [chat('c1', s1)], true)).total.tokens.output, 7)
 })
 
+test('a session counts as its own under both names Jolty has used', async () => {
+  const p = pc()
+  const [s1, s2] = [uid(), uid()]
+  p.lines(`home/.claude/projects/p/${s1}.jsonl`, [prompt(T0, 'sdk-ts'), says(T0 + MIN, 'old', 7, [], 'sdk-ts')])
+  p.lines(`home/.claude/projects/p/${s2}.jsonl`, [prompt(T0, 'jolty'), says(T0 + MIN, 'new', 9, [], 'jolty')])
+  const s = await counted(p, [chat('c1', s1), chat('c2', s2)])
+  assert.deepEqual([s.total.turns, s.total.tokens.output], [2, 16])
+})
+
 /** What the app had before: usage.jsonl without sessions, use-time.json, transcripts without times. */
 function oldHistory(p: Pc): { chats: ChatIn[]; days: Map<number, { tokens: number; turns: number }> } {
   const day = (n: number): number => dayStart(addDays(dayOf(Date.now()), -n)) + 12 * 60 * MIN

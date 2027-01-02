@@ -168,8 +168,8 @@ export function claudeLine(rows: Rows, thread: number, key: string, line: string
   }
   const at = time(d?.timestamp)
   if (!at || (d.type !== 'assistant' && d.type !== 'user') || !d.message) return
-  // Jolty runs Claude Code through its SDK; a terminal or another app names itself otherwise
-  const own = /^sdk/.test(String(d.entrypoint ?? '')) ? 1 : 0
+  // Jolty names itself (older runs and API keys show the SDK's name); a terminal or another app names itself otherwise
+  const own = /^(jolty|sdk)/.test(String(d.entrypoint ?? '')) ? 1 : 0
   const day = dayOf(at)
   const blocks = list(d.message.content)
   if (d.type === 'user') {

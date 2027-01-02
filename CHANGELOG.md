@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.48.1
+
+### Improvements
+
+- **Claude subscriptions: Jolty now says it is Jolty** when it talks to Claude, instead of the name every app built the same way shares. This can make your 5-hour limit last longer. How much depends on your work.
+
 ## 0.48.0
 
 ### New
